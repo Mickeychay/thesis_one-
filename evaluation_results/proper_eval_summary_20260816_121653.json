@@ -1,0 +1,233 @@
+{
+  "metadata": {
+    "timestamp": "2026-08-16T12:16:53.634975",
+    "num_cases": 3,
+    "split": "test",
+    "repeat_count": 1,
+    "strategies": [
+      "bm25_only"
+    ],
+    "top_k": 15,
+    "problem_source": "detected",
+    "status": "complete",
+    "completed_strategies": [
+      "bm25_only"
+    ],
+    "pending_strategies": [],
+    "completed_strategy_count": 1,
+    "total_strategy_count": 1,
+    "ground_truth_path": "data/expanded_ground_truth.json",
+    "ground_truth_sha256": "c774e39238cdd7b500c91cedea693e48f838129833d1eb23d25dc21cc0970058",
+    "taxonomy_path": "data/problem_codes.json",
+    "taxonomy_sha256": "00be6391f15f61afe6e44d7d5b2a1f2e3c5d25a23e56552f838a9ebfe843a339",
+    "corpus_sha256": "c03f8ed4fe1f2271f26784444667bbed2dd1cde631b137621a6a6ad30575e21b",
+    "qrels_path": "evaluation_results/corpus_qrels.json",
+    "qrels_sha256": "11e084acd88d990a38aca01ee1d96523a72cb7d769dad2c6112cf2a2ca57345b",
+    "evaluation_code_sha256": "28f4d2261f0175e1a9d65007041f013ff549c01da0251ada4bf95e9fb0e60e21"
+  },
+  "aggregates": {
+    "bm25_only": {
+      "total_docs": {
+        "mean": 15.0,
+        "std": 0.0,
+        "median": 15.0,
+        "min": 15.0,
+        "max": 15.0,
+        "n": 100
+      },
+      "total_relevant": {
+        "mean": 1.63,
+        "std": 2.143151884491624,
+        "median": 1.0,
+        "min": 0.0,
+        "max": 8.0,
+        "n": 100
+      },
+      "MAP": {
+        "mean": 0.2267072656840514,
+        "std": 0.29242538318887884,
+        "median": 0.11022727272727273,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "MRR": {
+        "mean": 0.26358344433344433,
+        "std": 0.3572325728825104,
+        "median": 0.09090909090909091,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "P@3": {
+        "mean": 0.15333333333333332,
+        "std": 0.2556907854768681,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "R@3": {
+        "mean": 0.16422619047619047,
+        "std": 0.2944070665478893,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "F1@3": {
+        "mean": 0.1428116883116883,
+        "std": 0.23387777580777377,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "DCG@3": {
+        "mean": 0.7505882236071519,
+        "std": 1.4211277307893462,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 5.392789260714372,
+        "n": 100
+      },
+      "IDCG@3": {
+        "mean": 2.1965274806785975,
+        "std": 2.5290371220108607,
+        "median": 1.0,
+        "min": 0.0,
+        "max": 6.392789260714372,
+        "n": 100
+      },
+      "nDCG@3": {
+        "mean": 0.15702099992886415,
+        "std": 0.28304822646002303,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "P@5": {
+        "mean": 0.136,
+        "std": 0.20761502835777565,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "R@5": {
+        "mean": 0.23816666666666667,
+        "std": 0.34554509420843943,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "F1@5": {
+        "mean": 0.1565890775890776,
+        "std": 0.2208229010466247,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.9090909090909091,
+        "n": 100
+      },
+      "DCG@5": {
+        "mean": 0.933512346533617,
+        "std": 1.6371443910907086,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 6.98402424049139,
+        "n": 100
+      },
+      "IDCG@5": {
+        "mean": 2.395363953402833,
+        "std": 2.8717746581347074,
+        "median": 1.0,
+        "min": 0.0,
+        "max": 8.845377356638178,
+        "n": 100
+      },
+      "nDCG@5": {
+        "mean": 0.18699874117030219,
+        "std": 0.28784973612686815,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "P@10": {
+        "mean": 0.118,
+        "std": 0.16575886099994772,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.6,
+        "n": 100
+      },
+      "R@10": {
+        "mean": 0.3926904761904762,
+        "std": 0.42727240364444286,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "F1@10": {
+        "mean": 0.16710916044739574,
+        "std": 0.2107037054033733,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.7058823529411764,
+        "n": 100
+      },
+      "DCG@10": {
+        "mean": 1.2684391593971993,
+        "std": 1.9566513414137812,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 8.015431340281864,
+        "n": 100
+      },
+      "IDCG@10": {
+        "mean": 2.4568865465461265,
+        "std": 3.002911595902711,
+        "median": 1.0,
+        "min": 0.0,
+        "max": 10.562797128081307,
+        "n": 100
+      },
+      "nDCG@10": {
+        "mean": 0.2487713133452148,
+        "std": 0.30516975004658226,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 1.0,
+        "n": 100
+      },
+      "retrieval_time": {
+        "mean": 0.0035623836517333983,
+        "std": 0.0028715295420754542,
+        "median": 0.002434372901916504,
+        "min": 0.00037598609924316406,
+        "max": 0.02031993865966797,
+        "n": 100
+      },
+      "num_detected_problems": {
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 100
+      }
+    }
+  },
+  "experiment_diagnostics": {
+    "metadata": {
+      "problem_source": "detected",
+      "num_cases": 3,
+      "top_k": 15
+    },
+    "pairs": [],
+    "interpretation": "ใช้ paired diagnostics เพื่อดู mean delta, CI, ROPE และผลแยก category; ถ้า CI คร่อม 0 หรือ p_rope สูง ควรสรุปว่าแนวโน้มยังไม่ชัด"
+  }
+}
