@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "2.0-expanded",
-    "total_cases": 225,
+    "total_cases": 226,
     "original_cases": 92,
     "generated_cases": 84,
     "complexity_distribution": {
@@ -20,10 +20,10 @@
     "generated_at": "2026-02-27T16:14:55.235461",
     "categories": 15,
     "negation_cases_added": 18,
-    "last_updated": "2026-07-30T20:15:36.738052",
+    "last_updated": "2026-08-23T00:00:00",
     "split_ratio": "target 70%/30%; held-out adversarial test slice appended",
     "train_cases": 125,
-    "test_cases": 100,
+    "test_cases": 101,
     "polarity_cases_added": 18,
     "test_affirmative_cases": 32,
     "test_negated_cases": 18,
@@ -39,9 +39,9 @@
     "code_type_tagged": true,
     "code_type_note": "Each expected problem now carries code_type: ICD (medical, ICD-10 pattern letter+digit) or SOCIAL (4-digit social problem code). Classification is deterministic by code pattern; verified 202 taxonomy codes split cleanly (98 ICD / 104 SOCIAL, no ambiguity).",
     "adversarial_cases_added": 15,
-    "adversarial_cases_total": 20,
+    "adversarial_cases_total": 21,
     "adversarial_test_slice": "adversarial_test",
-    "adversarial_test_cases": 20,
+    "adversarial_test_cases": 21,
     "headline_metrics_note": "Existing headline artifacts were generated before the 15-case adversarial extension and must be rerun before reporting updated 95-case test metrics.",
     "implicit_cases_added": 5
   },
@@ -18415,6 +18415,37 @@
           }
         ]
       }
+    },
+    {
+      "case_id": "ADV_TEMPORAL_ACTOR_001",
+      "case_description": "ยายเล่าให้แพทย์ฟังว่าตนเคยป่วยเป็นโรคซึมเศร้าเมื่อสิบปีที่แล้วเคยคิดจะฆ่าตัวตายแต่ก็ไม่ได้ทำเพราะหลานพามาหาหมอก่อน ปัจจุบันได้รับการรักษาจนหายดีแล้ว แต่แม่ของเด็กยังทำร้ายร่างกายลูกของตนอยู่เป็นประจำ",
+      "problem_list": [
+        "0206"
+      ],
+      "expected_problems": {
+        "0206": {
+          "name": "การกระทำทารุณกรรมต่อบุตร",
+          "severity": 4,
+          "confidence": "high",
+          "code_type": "SOCIAL",
+          "evidence": "แม่ของเด็กยังทำร้ายร่างกายลูกของตนอยู่เป็นประจำ",
+          "rationale": "มีการระบุชัดเจนว่าแม่ทำร้ายลูก (parent → child violence) และเกิดขึ้นเป็นประจำ"
+        }
+      },
+      "false_positives_to_avoid": {
+        "0102": "ไม่มีการกล่าวถึงความรุนแรงระหว่างคู่สมรส - เป็นพ่อแม่ทำร้ายลูกแทน",
+        "X60-X84": "เป็นเหตุการณ์ในอดีต (เมื่อสิบปีที่แล้ว) และ 'ไม่ได้ทำ' + 'หายดีแล้ว'",
+        "F32": "เป็นอดีตและระบุว่า 'ปัจจุบันได้รับการรักษาจนหายดีแล้ว'"
+      },
+      "complexity": "complex",
+      "split": "test",
+      "slice": "adversarial_test",
+      "category": [
+        "02"
+      ],
+      "augmentation_type": "adversarial",
+      "test_purpose": "Actor confusion (spouse vs parent-child) + Temporal negation (past resolved vs current)",
+      "added_date": "2026-08-23"
     }
   ]
 }

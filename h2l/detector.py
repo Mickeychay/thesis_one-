@@ -40,6 +40,55 @@ DOCUMENT_REVIEW_HINTS = [
     "สิทธิ", "ประกันสังคม", "บัตรทอง", "ใบส่งต่อ", "ขึ้นทะเบียน",
 ]
 
+# Temporal Negation Markers (เหตุการณ์ในอดีตที่แก้ไขแล้ว)
+PAST_RESOLVED_MARKERS = [
+    # Past time indicators
+    "เคย", "เมื่อ", "ปีที่แล้ว", "ปีก่อน", "เดือนที่แล้ว", "เดือนก่อน",
+    "สัปดาห์ที่แล้ว", "สัปดาห์ก่อน", "วันก่อน", "ก่อนหน้านี้",
+
+    # Recovery/resolution indicators
+    "หายแล้ว", "หายดีแล้ว", "ดีขึ้นแล้ว", "ไม่ได้...อีกแล้ว",
+    "ได้รับการรักษาจนหาย", "รักษาจนหาย", "ปัจจุบันหาย",
+    "ไม่เป็นอีกแล้ว", "ไม่มีอาการแล้ว", "อาการดีขึ้น",
+
+    # Relationship ended
+    "หย่ากันแล้ว", "หย่ากันไปแล้ว", "แยกทางกันแล้ว", "เลิกกันแล้ว",
+    "เสียชีวิตแล้ว", "เสียชีวิตไปแล้ว", "ตายไปแล้ว", "เสียไปแล้ว",
+    "ไม่ได้อยู่ด้วยกันแล้ว", "ไม่ได้พบกันแล้ว", "ไม่ได้เจออีกแล้ว",
+
+    # Action stopped
+    "แต่ก็ไม่ได้ทำ", "แต่ไม่ได้ทำ", "แต่ไม่ได้กระทำ",
+    "ไม่ได้ทำอีกแล้ว", "หยุดทำแล้ว", "เลิกทำแล้ว",
+    "เลิกไปแล้ว", "เลิกได้แล้ว", "เลิกแล้ว",
+    "ไม่ได้ดื่มอีกแล้ว", "ไม่ดื่มแล้ว", "เลิกดื่มแล้ว",
+
+    # Current state (no longer applies)
+    "ปัจจุบันใช้ชีวิตปกติ", "ตอนนี้ปกติแล้ว", "ตอนนี้ไม่มีปัญหา",
+    "ปัจจุบันไม่มีปัญหา", "ไม่มีปัญหาในปัจจุบัน",
+
+    # Positive current state (showing resolved negative past)
+    "ปัจจุบันดูแลดี", "ตอนนี้ดูแลดี", "กลับมาดูแลแล้ว",
+    "ปัจจุบันเลี้ยงดู", "ตอนนี้รับผิดชอบ", "กลับมาแล้ว"
+]
+
+# Parent-Child Relationship Indicators
+PARENT_CHILD_ACTORS = {
+    "parent": ["พ่อ", "แม่", "บิดา", "มารดา", "ผู้ปกครอง", "พ่อเลี้ยง", "แม่เลี้ยง", "แม่ของเด็ก", "พ่อของเด็ก",
+               "พ่อแม่", "บิดามารดา", "ปู่", "ย่า", "ตา", "ยาย"],
+    "child": ["ลูก", "บุตร", "ลูกชาย", "ลูกสาว", "เด็ก", "ทารก", "ลูกของตน", "บุตรของตน", "ลูกเลี้ยง",
+              "หลาน", "ทารก", "เด็กทารก"]
+}
+
+# Spouse Relationship Indicators
+SPOUSE_ACTORS = ["สามี", "ภรรยา", "คู่สมรส", "แฟน", "คู่รัก", "ผัว", "เมีย", "สามีภรรยา", "ภริยา", "คู่ชีวิต"]
+
+# Self-reference Indicators (for X60-X84, self-harm)
+SELF_REFERENCE_INDICATORS = ["ตัวเอง", "ตนเอง", "ฉัน", "ผม", "ดิฉัน", "ข้าพเจ้า", "ตน", "ตัวของตนเอง"]
+
+# Violence/Harm Action Keywords
+VIOLENCE_KEYWORDS = ["ทำร้าย", "ทุบตี", "ตี", "เตะ", "ทารุณ", "รุนแรง", "ทำร้ายร่างกาย", "ทอดทิ้ง",
+                     "ละเลย", "บีบคอ", "ฟาด", "ตบ", "ผลักล้ม", "ทำให้บาดเจ็บ"]
+
 
 def classify_review_status_dict(item: Dict, *, filtered: bool = False, baseline: bool = False) -> Dict:
     code = str(item.get("code") or "")
@@ -195,23 +244,60 @@ CATEGORY_CONTEXT_RULES = {
 # Context Rules สำหรับ Code เฉพาะที่ต้องการความระวังเป็นพิเศษ
 # ใช้สำหรับ codes ที่มี keywords คล้ายกันแต่หมายความต่างกัน
 SPECIFIC_CODE_RULES = {
+    # 0102: ความรุนแรงระหว่างคู่สมรส
+    "0102": {
+        "requires_spouse_relationship": True,
+        "check_temporal_context": True,  # ตรวจสอบว่าเป็นอดีตที่แก้ไขแล้วหรือไม่
+        "spouse_actors": ["สามี", "ภรรยา", "คู่สมรส", "แฟน", "ผัว", "เมีย", "คู่รัก"],
+        "violence_indicators": ["ทำร้าย", "ทุบตี", "ตี", "เตะ", "ทารุณ", "รุนแรง", "ทำร้ายร่างกาย"],
+        "conflicting_codes": ["0206", "X60-X84"],  # ห้ามปะปนกับทารุณกรรมต่อบุตรหรือทำร้ายตัวเอง
+    },
+
+    # 0206: การกระทำทารุณกรรมต่อบุตร
+    "0206": {
+        "requires_parent_child_relationship": True,
+        "check_temporal_context": True,  # ตรวจสอบว่าเป็นอดีตที่แก้ไขแล้วหรือไม่
+        "parent_actors": ["พ่อ", "แม่", "บิดา", "มารดา", "ผู้ปกครอง", "พ่อเลี้ยง", "แม่เลี้ยง", "แม่ของเด็ก", "พ่อของเด็ก"],
+        "child_victims": ["ลูก", "บุตร", "ลูกชาย", "ลูกสาว", "เด็ก", "ลูกของตน"],
+        "violence_indicators": ["ทำร้าย", "ทุบตี", "ตี", "เตะ", "ทารุณ", "ทำร้ายร่างกาย", "ทอดทิ้ง", "ละเลย"],
+        "conflicting_codes": ["0102", "X60-X84"],  # ห้ามปะปนกับความรุนแรงคู่สมรสหรือทำร้ายตัวเอง
+    },
+
     # X60-X84: ทำร้ายตัวเอง/ฆ่าตัวตาย
     "X60-X84": {
         "requires_self_reference": True,  # ต้องอ้างถึงตัวเอง
         "self_indicators": ["ตัวเอง", "ตนเอง", "ฉัน", "ผม", "ตาย", "ไม่อยากมีชีวิต", "ไม่อยากอยู่"],
+        "check_temporal_context": True,  # ต้องตรวจสอบว่าเป็นปัจจุบันหรืออดีต
         "conflicting_codes": ["0102", "0206", "T74"],  # codes ที่ keywords คล้ายกัน
     },
     
     # T74: ทารุณกรรม - ต้องเป็นการถูกกระทำ
     "T74": {
         "requires_passive": True,  # ต้องเป็น passive voice
+        "check_temporal_context": True,  # ตรวจสอบว่าเป็นอดีตที่แก้ไขแล้วหรือไม่
         "passive_indicators": ["ถูก", "โดน", "ถูกทำร้าย", "ถูกทารุณ", "ถูกกระทำ"],
         "conflicting_codes": ["X60-X84"],
     },
-    
+
+    # 0208: การทอดทิ้ง/ละเลยบุตร
+    "0208": {
+        "check_temporal_context": True,  # ตรวจสอบว่าเป็นอดีตที่แก้ไขแล้วหรือไม่
+    },
+
+    # 1201: ปัญหาการใช้สุรา
+    "1201": {
+        "check_temporal_context": True,  # ตรวจสอบว่าเป็นอดีตที่เลิกแล้วหรือไม่
+    },
+
+    # 1601: ปัญหาติดสุรา/สารเสพติด
+    "1601": {
+        "check_temporal_context": True,  # ตรวจสอบว่าเป็นอดีตที่เลิกแล้วหรือไม่
+    },
+
     # F32: ซึมเศร้า
     "F32": {
         "requires_self_reference": True,
+        "check_temporal_context": True,  # ตรวจสอบว่าเป็นอดีตที่หายแล้วหรือไม่
         "self_indicators": ["เศร้า", "ซึม", "ท้อแท้", "หมดหวัง", "ไม่มีความสุข"],
         "conflicting_codes": [],
     },
@@ -628,24 +714,67 @@ class L1ContextAwareDetector:
             if rule.get("requires_self_reference", False):
                 rule_evaluated = True
                 self_indicators = rule.get("self_indicators", [])
+
+                # Check for self-reference indicators
                 has_self = any(any(ind in context for ind in self_indicators) for context in local_contexts)
+
+                # Check if it's about another person doing harm to others
                 other_person_mentioned = self._has_other_person_mention(local_contexts)
-                
-                if has_self and not other_person_mentioned:
-                    base_valid, base_conf, base_reason = True, 1.0, f"ตรวจพบการระบุถึงตนเอง (Self-reference) ซึ่งสอดคล้องกับนิยามของ {code_name}"
-                elif not has_self:
-                    return False, 0.3, f"ไม่พบหลักฐานการอ้างถึงตนเองตามเกณฑ์ของ {code_name} (พบเพียงบริบทบุคคลอื่นหรือบริบททั่วไป)"
+
+                # For suicide/self-harm: if keywords like "ฆ่าตัวตาย", "คิดจะฆ่าตัวตาย" exist, it's valid
+                # even without explicit "ตัวเอง" - the act itself implies self
+                suicide_keywords = ["ฆ่าตัวตาย", "คิดจะฆ่าตัวตาย", "คิดฆ่าตัวตาย", "กรีดข้อมือ",
+                                   "แขวนคอ", "กินยาเกิน", "ไม่อยากมีชีวิต", "ไม่อยากอยู่"]
+                has_suicide_keyword = any(kw in text_lower for kw in suicide_keywords)
+
+                # Check if violence is directed at others (e.g., "แม่ทำร้ายลูก", "สามีตีภรรยา")
+                violence_to_others = any(pattern in text_lower for pattern in [
+                    "ทำร้ายลูก", "ทำร้ายบุตร", "ทำร้ายภรรยา", "ทำร้ายสามี",
+                    "ตีลูก", "ตีภรรยา", "ตีสามี", "ทุบตีลูก", "ทุบตีภรรยา"
+                ])
+
+                if violence_to_others:
+                    return False, 0.3, f"พบบริบทว่าเป็นการทำร้ายบุคคลอื่น ไม่ใช่ตนเอง สำหรับ {code_name}"
+
+                if has_suicide_keyword or has_self:
+                    if not other_person_mentioned or has_suicide_keyword:
+                        base_valid, base_conf, base_reason = True, 1.0, f"ตรวจพบการระบุถึงตนเอง (Self-reference) หรือคำที่บ่งบอกการทำร้ายตนเอง ซึ่งสอดคล้องกับนิยามของ {code_name}"
+                    else:
+                        return False, 0.3, f"พบการกล่าวถึงบุคคลอื่นในบริบทเดียวกัน ไม่ชัดเจนว่าเป็นการทำร้ายตนเอง สำหรับ {code_name}"
+                else:
+                    return False, 0.3, f"ไม่พบหลักฐานการอ้างถึงตนเองหรือคำที่บ่งบอกการทำร้ายตนเองตามเกณฑ์ของ {code_name}"
             
             # Check passive requirement
             if rule.get("requires_passive", False):
                 rule_evaluated = True
                 passive_indicators = rule.get("passive_indicators", [])
                 has_passive = any(ind in text_lower for ind in passive_indicators)
-                
+
                 if has_passive:
                     base_valid, base_conf, base_reason = True, 1.0, f"ตรวจพบรูปแบบการถูกกระทำ (Passive voice) สอดคล้องกับเกณฑ์วินิจฉัยของ {code_name}"
                 else:
                     return False, 0.4, f"ไม่พบรูปแบบการถูกกระทำ (Passive voice) ซึ่งเป็นเงื่อนไขสำคัญสำหรับรหัส {code_name}"
+
+            # Check temporal context (อดีตที่แก้ไขแล้ว vs ปัจจุบัน)
+            if rule.get("check_temporal_context", False):
+                rule_evaluated = True
+                temporal_result = self._check_temporal_context(code_name, text_lower, local_contexts)
+                if not temporal_result[0]:
+                    return temporal_result
+
+            # Check parent-child relationship for code 0206
+            if rule.get("requires_parent_child_relationship", False):
+                rule_evaluated = True
+                parent_child_result = self._check_parent_child_relationship(code_name, text_lower, local_contexts, rule)
+                if not parent_child_result[0]:
+                    return parent_child_result
+
+            # Check spouse relationship for code 0102
+            if rule.get("requires_spouse_relationship", False):
+                rule_evaluated = True
+                spouse_result = self._check_spouse_relationship(code_name, text_lower, local_contexts, rule)
+                if not spouse_result[0]:
+                    return spouse_result
 
             if rule.get("requires_distress_context", False):
                 return self._check_distress_context(code_name, text_lower, matched_keywords, rule, matched_spans=matched_spans)
@@ -1266,6 +1395,282 @@ class L1ContextAwareDetector:
 
         return False, 0.35, f"พบคำว่าเครียด แต่ยังไม่พบผลกระทบต่อชีวิตประจำวันหรือเหตุเครียดชัดเจนพอสำหรับ {code_name}"
 
+    def _check_temporal_context(
+        self,
+        code_name: str,
+        text_lower: str,
+        local_contexts: List[str],
+    ) -> Tuple[bool, float, str]:
+        """Check if problem is in the past and resolved (not current).
+
+        Handles:
+        1. Pure past resolved: "เคยป่วยแต่หายแล้ว" → Filter out
+        2. Mixed temporal: "แม่เคยป่วยแต่หายแล้ว แต่ลูกกำลังป่วย" → Check for current indicators
+        3. Current: No past markers → Allow through
+        """
+        combined_text = " ".join(local_contexts)
+
+        # Current/ongoing indicators (คำบ่งชี้ว่ายังเป็นปัญหาปัจจุบัน)
+        CURRENT_INDICATORS = [
+            "กำลัง", "อยู่ในขณะนี้", "ขณะนี้",
+            "ยังคง", "ยัง", "ต่อเนื่อง", "ทุกวัน", "เสมอ",
+            "เป็นประจำ", "บ่อยครั้ง", "หลายครั้ง", "ทุกครั้ง"
+        ]
+
+        # "ปัจจุบัน" และ "ตอนนี้" ต้องเช็คว่าไม่ได้หมายถึง "ไม่มีปัญหาแล้ว"
+        RESOLVED_WITH_PRESENT = [
+            "ปัจจุบันหาย", "ปัจจุบันใช้ชีวิตปกติ", "ปัจจุบันไม่มีปัญหา",
+            "ตอนนี้ปกติแล้ว", "ตอนนี้ไม่มีปัญหา", "ตอนนี้หายแล้ว"
+        ]
+
+        # Check for "resolved with present" phrases (ควรถือว่าเป็น resolved)
+        resolved_present_found = [phrase for phrase in RESOLVED_WITH_PRESENT if phrase in combined_text]
+
+        # Check for current indicators (but not if they're part of resolved phrases)
+        current_found = []
+        for indicator in CURRENT_INDICATORS:
+            if indicator in combined_text:
+                # Make sure it's not part of a resolved phrase
+                is_part_of_resolved = any(indicator in resolved_phrase for resolved_phrase in resolved_present_found)
+                if not is_part_of_resolved:
+                    current_found.append(indicator)
+
+        # Special handling for "ปัจจุบัน" and "ตอนนี้" - check context
+        if not resolved_present_found:
+            if "ปัจจุบัน" in combined_text and "ปัจจุบัน" not in current_found:
+                # Check if used with negative context
+                if not any(neg in combined_text for neg in ["ไม่มี", "หาย", "ปกติ", "ดีขึ้น"]):
+                    current_found.append("ปัจจุบัน")
+            if "ตอนนี้" in combined_text and "ตอนนี้" not in current_found:
+                # Check if used with negative context
+                if not any(neg in combined_text for neg in ["ไม่มี", "หาย", "ปกติ", "ดีขึ้น"]):
+                    current_found.append("ตอนนี้")
+
+        # Check for past resolved markers
+        past_resolved_found = []
+        for marker in PAST_RESOLVED_MARKERS:
+            if marker in combined_text:
+                past_resolved_found.append(marker)
+
+        # Case 1: Has "resolved with present" phrases → Treat as pure past resolved
+        if resolved_present_found:
+            markers_text = ", ".join(resolved_present_found[:2])
+            return False, 0.15, f"พบบริบทว่าปัจจุบันไม่มีปัญหาแล้ว ({markers_text}) สำหรับ {code_name}"
+
+        # Case 2: Has current indicators → Problem is ongoing (ignore past markers)
+        if current_found:
+            current_text = ", ".join(current_found[:2])
+            return True, 1.0, f"พบบริบทว่ายังเป็นปัญหาปัจจุบัน ({current_text}) แม้จะมีการกล่าวถึงอดีต สำหรับ {code_name}"
+
+        # Case 3: Has past resolved markers but no current indicators → Pure past resolved
+        if past_resolved_found:
+            markers_text = ", ".join(past_resolved_found[:3])
+            return False, 0.15, f"พบบริบทว่าเป็นเหตุการณ์ในอดีตที่แก้ไขแล้ว ({markers_text}) ไม่ใช่ปัญหาปัจจุบัน สำหรับ {code_name}"
+
+        # Case 4: No temporal markers → Assume current
+        return True, 1.0, f"ไม่พบบริบทว่าเป็นอดีตที่แก้ไขแล้ว ถือเป็นปัญหาปัจจุบันสำหรับ {code_name}"
+
+    def _check_parent_child_relationship(
+        self,
+        code_name: str,
+        text_lower: str,
+        local_contexts: List[str],
+        rule: Dict,
+    ) -> Tuple[bool, float, str]:
+        """Check if violence involves parent → child relationship (for code 0206)."""
+
+        parent_actors = rule.get("parent_actors", [])
+        child_victims = rule.get("child_victims", [])
+        violence_indicators = rule.get("violence_indicators", [])
+
+        # Check EACH local context window separately (not combined)
+        # This handles multi-actor scenarios like "สามีทำร้ายภรรยา และภรรยาก็ทำร้ายลูกตามด้วย"
+        for context in local_contexts:
+            parent_found = [actor for actor in parent_actors if actor in context]
+            child_found = [victim for victim in child_victims if victim in context]
+            violence_found = [v for v in violence_indicators if v in context]
+            spouse_found = [spouse for spouse in SPOUSE_ACTORS if spouse in context]
+
+            # If this context window has parent-child indicators
+            if parent_found and child_found:
+                if violence_found:
+                    parent_text = ", ".join(parent_found[:2])
+                    child_text = ", ".join(child_found[:2])
+                    return True, 1.0, f"พบบริบทชัดเจนว่า {parent_text} ทำร้าย {child_text} สอดคล้องกับ {code_name}"
+                else:
+                    return True, 0.85, f"พบความสัมพันธ์พ่อแม่-ลูก แต่ไม่ชัดเจนว่ามีการทำร้าย สำหรับ {code_name}"
+
+        # Check combined text only if no local context matched
+        combined_text = " ".join(local_contexts)
+        parent_found_all = [actor for actor in parent_actors if actor in combined_text]
+        child_found_all = [victim for victim in child_victims if victim in combined_text]
+        spouse_found_all = [spouse for spouse in SPOUSE_ACTORS if spouse in combined_text]
+
+        # If spouse indicators are present but no parent-child in same window, could be spouse violence
+        if spouse_found_all and not parent_found_all and not child_found_all:
+            spouse_text = ", ".join(spouse_found_all[:2])
+            return False, 0.25, f"พบบริบทคู่สมรส ({spouse_text}) ไม่ใช่ความสัมพันธ์พ่อแม่-ลูก สำหรับ {code_name}"
+
+        if not parent_found_all and not child_found_all:
+            return False, 0.30, f"ไม่พบบริบทความสัมพันธ์พ่อแม่-ลูกที่ชัดเจน สำหรับ {code_name}"
+
+        return True, 0.60, f"พบบริบทบางส่วนของความสัมพันธ์พ่อแม่-ลูก แต่ไม่สมบูรณ์ สำหรับ {code_name}"
+
+    def _check_spouse_relationship(
+        self,
+        code_name: str,
+        text_lower: str,
+        local_contexts: List[str],
+        rule: Dict,
+    ) -> Tuple[bool, float, str]:
+        """Check if violence involves spouse relationship (for code 0102)."""
+        combined_text = " ".join(local_contexts)
+
+        spouse_actors = rule.get("spouse_actors", [])
+        violence_indicators = rule.get("violence_indicators", [])
+
+        # Check for spouse indicators
+        spouse_found = [spouse for spouse in spouse_actors if spouse in combined_text]
+        violence_found = [v for v in violence_indicators if v in combined_text]
+
+        # Check for parent-child indicators (conflicting)
+        parent_found = [actor for actor in PARENT_CHILD_ACTORS["parent"] if actor in combined_text]
+        child_found = [victim for victim in PARENT_CHILD_ACTORS["child"] if victim in combined_text]
+
+        if (parent_found or child_found) and not spouse_found:
+            relation_text = ", ".join((parent_found + child_found)[:2])
+            return False, 0.25, f"พบบริบทพ่อแม่-ลูก ({relation_text}) ไม่ใช่ความสัมพันธ์คู่สมรส สำหรับ {code_name}"
+
+        if spouse_found and violence_found:
+            spouse_text = ", ".join(spouse_found[:2])
+            return True, 1.0, f"พบบริบทชัดเจนว่าเกี่ยวกับคู่สมรส ({spouse_text}) และมีความรุนแรง สอดคล้องกับ {code_name}"
+
+        if spouse_found:
+            return True, 0.80, f"พบบริบทคู่สมรส แต่ไม่ชัดเจนว่ามีความรุนแรง สำหรับ {code_name}"
+
+        return False, 0.30, f"ไม่พบบริบทความสัมพันธ์คู่สมรสที่ชัดเจน สำหรับ {code_name}"
+
+    def _extract_actors_from_text(self, text: str) -> Dict[str, Any]:
+        """Extract actors and relationships from text."""
+        text_lower = text.lower()
+
+        result = {
+            "has_parent": False,
+            "has_child": False,
+            "has_spouse": False,
+            "has_self": False,
+            "has_violence": False,
+            "parent_actors": [],
+            "child_actors": [],
+            "spouse_actors": [],
+            "violence_keywords": [],
+            "relationship_type": None  # "parent_child", "spouse", "self", "other", "mixed"
+        }
+
+        # Check for parent actors
+        for parent in PARENT_CHILD_ACTORS["parent"]:
+            if parent in text_lower:
+                result["has_parent"] = True
+                result["parent_actors"].append(parent)
+
+        # Check for child victims
+        for child in PARENT_CHILD_ACTORS["child"]:
+            if child in text_lower:
+                result["has_child"] = True
+                result["child_actors"].append(child)
+
+        # Check for spouse actors
+        for spouse in SPOUSE_ACTORS:
+            if spouse in text_lower:
+                result["has_spouse"] = True
+                result["spouse_actors"].append(spouse)
+
+        # Check for self-reference
+        for self_ref in SELF_REFERENCE_INDICATORS:
+            if self_ref in text_lower:
+                result["has_self"] = True
+                break
+
+        # Check for violence keywords
+        for violence in VIOLENCE_KEYWORDS:
+            if violence in text_lower:
+                result["has_violence"] = True
+                result["violence_keywords"].append(violence)
+
+        # Determine relationship type
+        if result["has_parent"] and result["has_child"]:
+            result["relationship_type"] = "parent_child"
+        elif result["has_spouse"]:
+            if result["has_parent"] or result["has_child"]:
+                result["relationship_type"] = "mixed"
+            else:
+                result["relationship_type"] = "spouse"
+        elif result["has_self"]:
+            result["relationship_type"] = "self"
+        else:
+            result["relationship_type"] = "other"
+
+        return result
+
+    def _resolve_conflicting_codes(self, problems: List[Dict], text: str) -> List[Dict]:
+        """Resolve conflicting codes based on actor relationships."""
+        if not problems:
+            return problems
+
+        # Extract actors once
+        actors = self._extract_actors_from_text(text)
+
+        # Get detected codes
+        detected_codes = {p["code"] for p in problems}
+
+        # Rule 1: 0102 vs 0206 conflict - BUT check if it's multi-actor scenario first
+        if "0102" in detected_codes and "0206" in detected_codes:
+            # Check for multi-actor indicators (e.g., "และ", "ก็", "ตามด้วย")
+            multi_actor_indicators = ["และ", "ก็", "ตามด้วย", "พร้อมกับ", "รวมทั้ง", "นอกจากนี้"]
+            is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
+
+            if is_multi_actor:
+                # Keep both - it's likely describing multiple problems
+                pass
+            elif actors["relationship_type"] == "parent_child":
+                # Single actor: Keep 0206, remove 0102
+                problems = [p for p in problems if p["code"] != "0102"]
+            elif actors["relationship_type"] == "spouse":
+                # Single actor: Keep 0102, remove 0206
+                problems = [p for p in problems if p["code"] != "0206"]
+            # If mixed or unclear, keep both and let L2 decide
+
+        # Rule 2: X60-X84 vs 0102/0206/T74 conflict
+        if "X60-X84" in detected_codes:
+            if actors["relationship_type"] in ["parent_child", "spouse"] and not actors["has_self"]:
+                # Remove X60-X84 if violence is clearly from others
+                problems = [p for p in problems if p["code"] != "X60-X84"]
+            elif actors["has_self"] and any(code in detected_codes for code in ["0102", "0206", "T74"]):
+                # Both self-harm and abuse can co-exist
+                pass
+
+        # Rule 3: 0102 should not exist without spouse indicators (unless multi-actor)
+        if "0102" in detected_codes and not actors["has_spouse"]:
+            if actors["has_parent"] or actors["has_child"]:
+                # Check if multi-actor
+                multi_actor_indicators = ["และ", "ก็", "ตามด้วย"]
+                is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
+                if not is_multi_actor:
+                    # Likely misclassified, remove 0102
+                    problems = [p for p in problems if p["code"] != "0102"]
+
+        # Rule 4: 0206 should not exist without parent-child indicators (unless multi-actor)
+        if "0206" in detected_codes and not (actors["has_parent"] or actors["has_child"]):
+            if actors["has_spouse"]:
+                # Check if multi-actor
+                multi_actor_indicators = ["และ", "ก็", "ตามด้วย"]
+                is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
+                if not is_multi_actor:
+                    # Likely misclassified, remove 0206
+                    problems = [p for p in problems if p["code"] != "0206"]
+
+        return problems
+
     def _calculate_confidence(
         self,
         text_lower: str,
@@ -1315,14 +1720,29 @@ class L1ContextAwareDetector:
         return any(word in str(text) for word in other_person_words)
     
     def _is_self_action(self, text: str) -> bool:
-        """ตรวจสอบว่าเป็นการกระทำต่อตัวเองหรือไม่"""
-        self_patterns = [
-            "ตัวเอง", "ตนเอง", "ร่างกายตัวเอง", 
-            "ทำร้ายตัวเอง", "ทำร้ายร่างกายตัวเอง",
-            "ฆ่าตัวตาย", "ไม่อยากมีชีวิต", "ไม่อยากอยู่",
-            "แอบทำ", "กรีดข้อมือ", "เจ็บตัวเอง" , "กรีดข้อมือตัวเอง"
+        """ตรวจสอบว่าเป็นการกระทำต่อตัวเองหรือไม่ (self-harm, not possession)"""
+
+        # Possession patterns that should NOT be considered self-action
+        possession_patterns = [
+            "ของตนเอง", "ของตัวเอง", "ลูกของตน", "ลูกเลี้ยงของตนเอง",
+            "บุตรของตน", "ครอบครัวของตนเอง", "พ่อแม่ของตนเอง"
         ]
-        return any(pattern in text for pattern in self_patterns)
+
+        # If it's just possession, not self-harm
+        if any(pattern in text for pattern in possession_patterns):
+            # Check if it's ALSO self-harm (rare)
+            if not any(harm in text for harm in ["ทำร้ายตัวเอง", "ฆ่าตัวตาย", "กรีดข้อมือตัวเอง"]):
+                return False  # Just possession, not self-action
+
+        # True self-action patterns (self-harm)
+        self_harm_patterns = [
+            "ทำร้ายตัวเอง", "ทำร้ายร่างกายตัวเอง", "ทำร้ายตนเอง",
+            "ฆ่าตัวตาย", "กรีดข้อมือ", "เจ็บตัวเอง", "กรีดข้อมือตัวเอง",
+            "คิดจะฆ่าตัวตาย", "คิดฆ่าตัวตาย", "ไม่อยากมีชีวิต", "ไม่อยากอยู่",
+            "แขวนคอ", "กินยาเกิน"
+        ]
+
+        return any(pattern in text for pattern in self_harm_patterns)
     
     def _find_conflicting_codes(self, detected_codes: Set[str]) -> Dict[str, List[str]]:
         """หา codes ที่ conflict กัน"""
@@ -2019,15 +2439,24 @@ class H2LDetectorV3:
         
         # Combine
         all_results = l1_results + l2_results
-        
+
         # Enforce taxonomy names and categories to prevent LLM hallucination
         for p in all_results:
             if p.code in self.l1_detector.taxonomy:
                 p.name = self.l1_detector.taxonomy[p.code].get("name", p.name)
                 p.category = self.l1_detector.taxonomy[p.code].get("category", p.category)
-                
+
+        # Convert to dicts for conflict resolution
+        all_dicts = [self._to_dict(p) for p in all_results]
+
+        # Resolve conflicting codes based on actor relationships
+        all_dicts = self._resolve_conflicting_codes(all_dicts, text)
+
+        # Convert back to DetectedProblem objects
+        all_results = [self._from_dict(d) for d in all_dicts]
+
         all_results.sort(key=lambda x: (x.severity, x.confidence), reverse=True)
-        
+
         # Final quality filter: remove items with extremely low confidence
         # These are L1-flagged items that lack proper context
         FINAL_MIN_CONFIDENCE = 0.25
@@ -2251,7 +2680,145 @@ class H2LDetectorV3:
             "context_valid": p.context_valid,
             "validation_notes": p.validation_notes,
         }
-    
+
+    def _from_dict(self, d: Dict) -> DetectedProblem:
+        """Convert dict back to DetectedProblem"""
+        return DetectedProblem(
+            code=d.get("code", ""),
+            name=d.get("name", ""),
+            category=d.get("category", ""),
+            severity=d.get("severity", 0),
+            confidence=d.get("confidence", 0.0),
+            detection_level=d.get("detection_level", "L1"),
+            reasoning=d.get("reasoning", ""),
+            matched_keywords=d.get("matched_keywords", []),
+            matched_spans=d.get("matched_spans", []),
+            evidence_spans=d.get("evidence_spans", []),
+            context_valid=d.get("context_valid", True),
+            validation_notes=d.get("validation_notes", []),
+        )
+
+    def _extract_actors_from_text(self, text: str) -> Dict[str, Any]:
+        """Extract actors and relationships from text."""
+        text_lower = text.lower()
+
+        result = {
+            "has_parent": False,
+            "has_child": False,
+            "has_spouse": False,
+            "has_self": False,
+            "has_violence": False,
+            "parent_actors": [],
+            "child_actors": [],
+            "spouse_actors": [],
+            "violence_keywords": [],
+            "relationship_type": None  # "parent_child", "spouse", "self", "other", "mixed"
+        }
+
+        # Check for parent actors
+        for parent in PARENT_CHILD_ACTORS["parent"]:
+            if parent in text_lower:
+                result["has_parent"] = True
+                result["parent_actors"].append(parent)
+
+        # Check for child victims
+        for child in PARENT_CHILD_ACTORS["child"]:
+            if child in text_lower:
+                result["has_child"] = True
+                result["child_actors"].append(child)
+
+        # Check for spouse actors
+        for spouse in SPOUSE_ACTORS:
+            if spouse in text_lower:
+                result["has_spouse"] = True
+                result["spouse_actors"].append(spouse)
+
+        # Check for self-reference
+        for self_ref in SELF_REFERENCE_INDICATORS:
+            if self_ref in text_lower:
+                result["has_self"] = True
+                break
+
+        # Check for violence keywords
+        for violence in VIOLENCE_KEYWORDS:
+            if violence in text_lower:
+                result["has_violence"] = True
+                result["violence_keywords"].append(violence)
+
+        # Determine relationship type
+        if result["has_parent"] and result["has_child"]:
+            result["relationship_type"] = "parent_child"
+        elif result["has_spouse"]:
+            if result["has_parent"] or result["has_child"]:
+                result["relationship_type"] = "mixed"
+            else:
+                result["relationship_type"] = "spouse"
+        elif result["has_self"]:
+            result["relationship_type"] = "self"
+        else:
+            result["relationship_type"] = "other"
+
+        return result
+
+    def _resolve_conflicting_codes(self, problems: List[Dict], text: str) -> List[Dict]:
+        """Resolve conflicting codes based on actor relationships."""
+        if not problems:
+            return problems
+
+        # Extract actors once
+        actors = self._extract_actors_from_text(text)
+
+        # Get detected codes
+        detected_codes = {p["code"] for p in problems}
+
+        # Rule 1: 0102 vs 0206 conflict - BUT check if it's multi-actor scenario first
+        if "0102" in detected_codes and "0206" in detected_codes:
+            # Check for multi-actor indicators (e.g., "และ", "ก็", "ตามด้วย")
+            multi_actor_indicators = ["และ", "ก็", "ตามด้วย", "พร้อมกับ", "รวมทั้ง", "นอกจากนี้"]
+            is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
+
+            if is_multi_actor:
+                # Keep both - it's likely describing multiple problems
+                pass
+            elif actors["relationship_type"] == "parent_child":
+                # Single actor: Keep 0206, remove 0102
+                problems = [p for p in problems if p["code"] != "0102"]
+            elif actors["relationship_type"] == "spouse":
+                # Single actor: Keep 0102, remove 0206
+                problems = [p for p in problems if p["code"] != "0206"]
+            # If mixed or unclear, keep both and let L2 decide
+
+        # Rule 2: X60-X84 vs 0102/0206/T74 conflict
+        if "X60-X84" in detected_codes:
+            if actors["relationship_type"] in ["parent_child", "spouse"] and not actors["has_self"]:
+                # Remove X60-X84 if violence is clearly from others
+                problems = [p for p in problems if p["code"] != "X60-X84"]
+            elif actors["has_self"] and any(code in detected_codes for code in ["0102", "0206", "T74"]):
+                # Both self-harm and abuse can co-exist
+                pass
+
+        # Rule 3: 0102 should not exist without spouse indicators (unless multi-actor)
+        if "0102" in detected_codes and not actors["has_spouse"]:
+            if actors["has_parent"] or actors["has_child"]:
+                # Check if multi-actor
+                multi_actor_indicators = ["และ", "ก็", "ตามด้วย"]
+                is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
+                if not is_multi_actor:
+                    # Likely misclassified, remove 0102
+                    problems = [p for p in problems if p["code"] != "0102"]
+
+        # Rule 4: 0206 should not exist without parent-child indicators (unless multi-actor)
+        if "0206" in detected_codes and not (actors["has_parent"] or actors["has_child"]):
+            if actors["has_spouse"]:
+                # Check if multi-actor
+                multi_actor_indicators = ["และ", "ก็", "ตามด้วย"]
+                is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
+                if not is_multi_actor:
+                    # Likely misclassified, remove 0206
+                    problems = [p for p in problems if p["code"] != "0206"]
+
+        return problems
+
     def get_taxonomy(self) -> Dict:
         """Get taxonomy for external use"""
         return self.l1_detector.get_taxonomy()

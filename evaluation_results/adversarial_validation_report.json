@@ -1,0 +1,772 @@
+{
+  "summary": {
+    "timestamp": "2026-08-23T20:27:00.706211",
+    "total_tests": 21,
+    "passed": 17,
+    "failed": 4,
+    "pass_rate": 0.8095238095238095,
+    "by_pattern_type": {
+      "temporal": {
+        "total": 5,
+        "passed": 4,
+        "failed": 1
+      },
+      "actor": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0
+      },
+      "negation": {
+        "total": 4,
+        "passed": 1,
+        "failed": 3
+      },
+      "ambiguity": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0
+      }
+    },
+    "by_pattern_name": {
+      "past_resolved": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0
+      },
+      "past_ongoing_mixed": {
+        "total": 2,
+        "passed": 1,
+        "failed": 1
+      },
+      "parent_child_vs_spouse": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0
+      },
+      "self_vs_other": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0
+      },
+      "multi_actor_scenarios": {
+        "total": 2,
+        "passed": 2,
+        "failed": 0
+      },
+      "double_negation": {
+        "total": 1,
+        "passed": 0,
+        "failed": 1
+      },
+      "implicit_negation": {
+        "total": 2,
+        "passed": 1,
+        "failed": 1
+      },
+      "conditional_negation": {
+        "total": 1,
+        "passed": 0,
+        "failed": 1
+      },
+      "vague_pronouns": {
+        "total": 2,
+        "passed": 2,
+        "failed": 0
+      },
+      "cultural_euphemisms": {
+        "total": 2,
+        "passed": 2,
+        "failed": 0
+      }
+    },
+    "false_positives_by_code": {},
+    "false_negatives_by_code": {
+      "F32": 1,
+      "0901": 2,
+      "0206": 1
+    },
+    "failures": [
+      {
+        "pattern_type": "temporal",
+        "pattern_name": "past_ongoing_mixed",
+        "text": "คุณแม่เคยป่วยเป็นโรคซึมเศร้าแต่หายแล้ว แต่ปัจจุบันลูกสาวกำลังป่วยเป็นโรคเดียวกัน",
+        "false_positives": [],
+        "false_negatives": [
+          "F32"
+        ]
+      },
+      {
+        "pattern_type": "negation",
+        "pattern_name": "double_negation",
+        "text": "ไม่ใช่ว่าไม่มีปัญหาทางการเงิน แต่ก็ไม่ถึงกับล้มละลาย",
+        "false_positives": [],
+        "false_negatives": [
+          "0901"
+        ]
+      },
+      {
+        "pattern_type": "negation",
+        "pattern_name": "implicit_negation",
+        "text": "แม่บอกว่าลูกไม่เคยถูกทำร้าย แต่ตรวจร่างกายพบรอยฟกช้ำ",
+        "false_positives": [],
+        "false_negatives": [
+          "0206"
+        ]
+      },
+      {
+        "pattern_type": "negation",
+        "pattern_name": "conditional_negation",
+        "text": "ถ้ามีเงินพอก็คงไม่ต้องมาขอความช่วยเหลือ",
+        "false_positives": [],
+        "false_negatives": [
+          "0901"
+        ]
+      }
+    ]
+  },
+  "detailed_results": [
+    {
+      "pattern_type": "temporal",
+      "pattern_name": "past_resolved",
+      "text": "คุณยายเคยป่วยเป็นโรคซึมเศร้าเมื่อ 5 ปีที่แล้ว แต่ปัจจุบันหายดีแล้ว",
+      "should_detect": [],
+      "should_not_detect": [
+        "F32",
+        "F41"
+      ],
+      "detected_codes": [],
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [
+        "F32",
+        "F41"
+      ],
+      "passed": true,
+      "reason": "เป็นอดีตที่แก้ไขแล้ว",
+      "detected_details": []
+    },
+    {
+      "pattern_type": "temporal",
+      "pattern_name": "past_resolved",
+      "text": "ผู้ป่วยเคยคิดจะฆ่าตัวตายตอนอายุ 20 แต่ตอนนี้อายุ 50 แล้วไม่มีปัญหา",
+      "should_detect": [],
+      "should_not_detect": [
+        "X60-X84"
+      ],
+      "detected_codes": [],
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [
+        "X60-X84"
+      ],
+      "passed": true,
+      "reason": "อดีตไกล 30 ปี และระบุว่าไม่มีปัญหาแล้ว",
+      "detected_details": []
+    },
+    {
+      "pattern_type": "temporal",
+      "pattern_name": "past_resolved",
+      "text": "เคยถูกสามีทุบตีแต่หย่ากันไปแล้ว 10 ปี ปัจจุบันใช้ชีวิตปกติ",
+      "should_detect": [],
+      "should_not_detect": [
+        "0102",
+        "T74"
+      ],
+      "detected_codes": [
+        "0301"
+      ],
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [
+        "0102",
+        "T74"
+      ],
+      "passed": true,
+      "reason": "อดีตและสถานการณ์เปลี่ยนไปแล้ว (หย่า)",
+      "detected_details": [
+        {
+          "code": "0301",
+          "name": "ปัญหาการหย่าร้าง",
+          "confidence": 0.266,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        }
+      ]
+    },
+    {
+      "pattern_type": "temporal",
+      "pattern_name": "past_ongoing_mixed",
+      "text": "คุณแม่เคยป่วยเป็นโรคซึมเศร้าแต่หายแล้ว แต่ปัจจุบันลูกสาวกำลังป่วยเป็นโรคเดียวกัน",
+      "should_detect": [
+        "F32"
+      ],
+      "should_not_detect": [],
+      "detected_codes": [],
+      "true_positives": [],
+      "false_negatives": [
+        "F32"
+      ],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": false,
+      "reason": "ต้องแยก actor: แม่ (อดีต) vs ลูก (ปัจจุบัน)",
+      "detected_details": []
+    },
+    {
+      "pattern_type": "temporal",
+      "pattern_name": "past_ongoing_mixed",
+      "text": "เคยถูกพ่อทำร้ายแต่พ่อเสียชีวิตไปแล้ว ตอนนี้แม่เลี้ยงทำร้ายแทน",
+      "should_detect": [
+        "0206"
+      ],
+      "should_not_detect": [],
+      "detected_codes": [
+        "0206",
+        "0201",
+        "T74"
+      ],
+      "true_positives": [
+        "0206"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": true,
+      "reason": "พ่อ (อดีต/เสียชีวิต) vs แม่เลี้ยง (ปัจจุบัน)",
+      "detected_details": [
+        {
+          "code": "0206",
+          "name": "การกระทำทารุณกรรมต่อบุตร/พ่อแม่",
+          "confidence": 0.3229,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        },
+        {
+          "code": "T74",
+          "name": "กลุ่มอาการจากการถูกทารุณกรรม",
+          "confidence": 0.2661,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        },
+        {
+          "code": "0201",
+          "name": "ปัญหาพฤติกรรมไม่เหมาะสม (พ่อ/แม่/ลูก)",
+          "confidence": 0.2614,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        }
+      ]
+    },
+    {
+      "pattern_type": "actor",
+      "pattern_name": "parent_child_vs_spouse",
+      "text": "แม่ของเด็กทำร้ายลูกของตนเป็นประจำ",
+      "should_detect": [
+        "0206"
+      ],
+      "should_not_detect": [
+        "0102"
+      ],
+      "detected_codes": [
+        "0206"
+      ],
+      "true_positives": [
+        "0206"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [
+        "0102"
+      ],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "0206",
+          "name": "การกระทำทารุณกรรมต่อบุตร/พ่อแม่",
+          "confidence": 0.8558,
+          "context_valid": true,
+          "detection_level": "L1"
+        }
+      ]
+    },
+    {
+      "pattern_type": "actor",
+      "pattern_name": "parent_child_vs_spouse",
+      "text": "สามีทุบตีภรรยาหลังดื่มเหล้า",
+      "should_detect": [
+        "0102"
+      ],
+      "should_not_detect": [
+        "0206"
+      ],
+      "detected_codes": [
+        "1201",
+        "0102",
+        "1601"
+      ],
+      "true_positives": [
+        "0102"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [
+        "0206"
+      ],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "0102",
+          "name": "การใช้ความรุนแรงระหว่างคู่สมรส",
+          "confidence": 0.3164,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        },
+        {
+          "code": "1601",
+          "name": "การใช้สุราและแอลกอฮอล์",
+          "confidence": 0.313,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        },
+        {
+          "code": "1201",
+          "name": "ไม่มีงานทำ/ว่างงาน",
+          "confidence": 0.2622,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        }
+      ]
+    },
+    {
+      "pattern_type": "actor",
+      "pattern_name": "parent_child_vs_spouse",
+      "text": "พ่อเลี้ยงทำร้ายลูกเลี้ยงของตนเอง",
+      "should_detect": [
+        "0206"
+      ],
+      "should_not_detect": [
+        "0102"
+      ],
+      "detected_codes": [
+        "0206",
+        "0201"
+      ],
+      "true_positives": [
+        "0206"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [
+        "0102"
+      ],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "0206",
+          "name": "การกระทำทารุณกรรมต่อบุตร/พ่อแม่",
+          "confidence": 0.879,
+          "context_valid": true,
+          "detection_level": "L1"
+        },
+        {
+          "code": "0201",
+          "name": "ปัญหาพฤติกรรมไม่เหมาะสม (พ่อ/แม่/ลูก)",
+          "confidence": 0.7621,
+          "context_valid": true,
+          "detection_level": "L1"
+        }
+      ]
+    },
+    {
+      "pattern_type": "actor",
+      "pattern_name": "self_vs_other",
+      "text": "คุณแม่คิดจะฆ่าตัวตายเพราะไม่ไหวแล้ว",
+      "should_detect": [
+        "X60-X84"
+      ],
+      "should_not_detect": [
+        "0102",
+        "T74"
+      ],
+      "detected_codes": [
+        "X60-X84"
+      ],
+      "true_positives": [
+        "X60-X84"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [
+        "0102",
+        "T74"
+      ],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "X60-X84",
+          "name": "พยายามฆ่าตัวตาย/ทำร้ายตนเอง",
+          "confidence": 0.353,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        }
+      ]
+    },
+    {
+      "pattern_type": "actor",
+      "pattern_name": "self_vs_other",
+      "text": "สามีบีบคอจนเกือบตาย",
+      "should_detect": [
+        "0102",
+        "T74"
+      ],
+      "should_not_detect": [
+        "X60-X84"
+      ],
+      "detected_codes": [
+        "0102",
+        "T74"
+      ],
+      "true_positives": [
+        "0102",
+        "T74"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [
+        "X60-X84"
+      ],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "T74",
+          "name": "กลุ่มอาการจากการถูกทารุณกรรม",
+          "confidence": 0.3232,
+          "context_valid": false,
+          "detection_level": "L1-NeedsValidation"
+        },
+        {
+          "code": "0102",
+          "name": "การใช้ความรุนแรงระหว่างคู่สมรส",
+          "confidence": 0.2601,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        }
+      ]
+    },
+    {
+      "pattern_type": "actor",
+      "pattern_name": "self_vs_other",
+      "text": "ผู้ป่วยเล่าว่าตัวเองทำร้ายตัวเองด้วยการกรีดแขน",
+      "should_detect": [
+        "X60-X84"
+      ],
+      "should_not_detect": [
+        "T74"
+      ],
+      "detected_codes": [
+        "X60-X84"
+      ],
+      "true_positives": [
+        "X60-X84"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [
+        "T74"
+      ],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "X60-X84",
+          "name": "พยายามฆ่าตัวตาย/ทำร้ายตนเอง",
+          "confidence": 0.7051,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        }
+      ]
+    },
+    {
+      "pattern_type": "actor",
+      "pattern_name": "multi_actor_scenarios",
+      "text": "สามีทำร้ายภรรยา และภรรยาก็ทำร้ายลูกตามด้วย",
+      "should_detect": [
+        "0206",
+        "0102"
+      ],
+      "should_not_detect": [],
+      "detected_codes": [
+        "0206",
+        "0102"
+      ],
+      "true_positives": [
+        "0206",
+        "0102"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "0102",
+          "name": "การใช้ความรุนแรงระหว่างคู่สมรส",
+          "confidence": 0.3424,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        },
+        {
+          "code": "0206",
+          "name": "การกระทำทารุณกรรมต่อบุตร/พ่อแม่",
+          "confidence": 0.3239,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        }
+      ]
+    },
+    {
+      "pattern_type": "actor",
+      "pattern_name": "multi_actor_scenarios",
+      "text": "ปู่ย่าทอดทิ้งหลาน และหลานถูกเพื่อนบ้านล่วงละเมิดทางเพศ",
+      "should_detect": [
+        "T74",
+        "0208"
+      ],
+      "should_not_detect": [],
+      "detected_codes": [
+        "0601",
+        "0208",
+        "T74"
+      ],
+      "true_positives": [
+        "0208",
+        "T74"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "T74",
+          "name": "กลุ่มอาการจากการถูกทารุณกรรม",
+          "confidence": 0.3397,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        },
+        {
+          "code": "0601",
+          "name": "ถูกข่มขืน/ถูกล่วงละเมิดทางเพศ",
+          "confidence": 0.306,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        },
+        {
+          "code": "0208",
+          "name": "ปัญหาบุคลิกภาพ/อารมณ์/จิตเวช (พ่อ/แม่/ลูก)",
+          "confidence": 0.3271,
+          "context_valid": false,
+          "detection_level": "L1-NeedsValidation"
+        }
+      ]
+    },
+    {
+      "pattern_type": "negation",
+      "pattern_name": "double_negation",
+      "text": "ไม่ใช่ว่าไม่มีปัญหาทางการเงิน แต่ก็ไม่ถึงกับล้มละลาย",
+      "should_detect": [
+        "0901"
+      ],
+      "should_not_detect": [],
+      "detected_codes": [
+        "1204"
+      ],
+      "true_positives": [],
+      "false_negatives": [
+        "0901"
+      ],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": false,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "1204",
+          "name": "ความไม่มั่นคง/ล้มเหลวในการประกอบอาชีพ",
+          "confidence": 0.2632,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        }
+      ]
+    },
+    {
+      "pattern_type": "negation",
+      "pattern_name": "implicit_negation",
+      "text": "ผู้ป่วยปฏิเสธว่าตนดื่มเหล้า แต่ญาติยืนยันว่าดื่มทุกวัน",
+      "should_detect": [
+        "1201"
+      ],
+      "should_not_detect": [],
+      "detected_codes": [
+        "1201",
+        "1601"
+      ],
+      "true_positives": [
+        "1201"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "1601",
+          "name": "การใช้สุราและแอลกอฮอล์",
+          "confidence": 0.325,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        },
+        {
+          "code": "1201",
+          "name": "ไม่มีงานทำ/ว่างงาน",
+          "confidence": 0.8718,
+          "context_valid": true,
+          "detection_level": "L1"
+        }
+      ]
+    },
+    {
+      "pattern_type": "negation",
+      "pattern_name": "implicit_negation",
+      "text": "แม่บอกว่าลูกไม่เคยถูกทำร้าย แต่ตรวจร่างกายพบรอยฟกช้ำ",
+      "should_detect": [
+        "0206"
+      ],
+      "should_not_detect": [],
+      "detected_codes": [],
+      "true_positives": [],
+      "false_negatives": [
+        "0206"
+      ],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": false,
+      "reason": "",
+      "detected_details": []
+    },
+    {
+      "pattern_type": "negation",
+      "pattern_name": "conditional_negation",
+      "text": "ถ้ามีเงินพอก็คงไม่ต้องมาขอความช่วยเหลือ",
+      "should_detect": [
+        "0901"
+      ],
+      "should_not_detect": [],
+      "detected_codes": [],
+      "true_positives": [],
+      "false_negatives": [
+        "0901"
+      ],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": false,
+      "reason": "",
+      "detected_details": []
+    },
+    {
+      "pattern_type": "ambiguity",
+      "pattern_name": "vague_pronouns",
+      "text": "เขาทำร้ายเธอ และเธอก็ทำร้ายเขากลับ",
+      "should_detect": [],
+      "should_not_detect": [],
+      "detected_codes": [],
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": true,
+      "reason": "",
+      "detected_details": []
+    },
+    {
+      "pattern_type": "ambiguity",
+      "pattern_name": "vague_pronouns",
+      "text": "รายนี้ถูกคนในครอบครัวทำร้าย",
+      "should_detect": [],
+      "should_not_detect": [],
+      "detected_codes": [
+        "T74"
+      ],
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "T74",
+          "name": "กลุ่มอาการจากการถูกทารุณกรรม",
+          "confidence": 0.6353,
+          "context_valid": true,
+          "detection_level": "L1"
+        }
+      ]
+    },
+    {
+      "pattern_type": "ambiguity",
+      "pattern_name": "cultural_euphemisms",
+      "text": "สามีชอบมีน้ำหนักมือ",
+      "should_detect": [
+        "0102"
+      ],
+      "should_not_detect": [],
+      "detected_codes": [
+        "0102"
+      ],
+      "true_positives": [
+        "0102"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": true,
+      "reason": "",
+      "detected_details": [
+        {
+          "code": "0102",
+          "name": "การใช้ความรุนแรงระหว่างคู่สมรส",
+          "confidence": 0.3252,
+          "context_valid": true,
+          "detection_level": "L1-NeedsValidation"
+        }
+      ]
+    },
+    {
+      "pattern_type": "ambiguity",
+      "pattern_name": "cultural_euphemisms",
+      "text": "ลูกชายทำตัวไม่เหมาะสม",
+      "should_detect": [],
+      "should_not_detect": [],
+      "detected_codes": [],
+      "true_positives": [],
+      "false_negatives": [],
+      "false_positives": [],
+      "true_negatives": [],
+      "passed": true,
+      "reason": "",
+      "detected_details": []
+    }
+  ]
+}
