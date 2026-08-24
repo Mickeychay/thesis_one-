@@ -24,10 +24,191 @@ import logging
 import re
 import time
 from pathlib import Path
-from typing import Any, List, Dict, Optional, Tuple, Set
+from typing import Any, Iterable, List, Dict, Optional, Tuple, Set
 from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
+
+try:
+    from pythainlp import word_tokenize as _th_word_tokenize
+except ImportError:  # pragma: no cover - pythainlp is a declared dependency
+    _th_word_tokenize = None
+
+_THAI_CHAR = re.compile(r"[฀-๿]")
+
+# keyword ภาษาไทยที่สั้นกว่านี้ต้องชนขอบโทเคนทั้งสองด้าน
+# (เช่น "อา" ต้องไม่แมตช์กลางคำ "อาการ"/"อายุ"/"อาหาร")
+MIN_UNAMBIGUOUS_THAI_KEYWORD = 3
+
+_TOKEN_BOUNDARY_CACHE: Dict[str, Tuple[Set[int], Set[int]]] = {}
+_TOKEN_BOUNDARY_CACHE_LIMIT = 512
+
+
+def _contains_thai(text: str) -> bool:
+    return bool(_THAI_CHAR.search(text))
+
+
+def _token_boundaries(text: str) -> Tuple[Set[int], Set[int]]:
+    """คืน (ตำแหน่งเริ่มโทเคน, ตำแหน่งจบโทเคน) ของข้อความ โดย cache ไว้ต่อข้อความ"""
+    cached = _TOKEN_BOUNDARY_CACHE.get(text)
+    if cached is not None:
+        return cached
+    starts: Set[int] = {0}
+    ends: Set[int] = {len(text)}
+    if _th_word_tokenize is not None:
+        try:
+            cursor = 0
+            for token in _th_word_tokenize(text, engine="newmm", keep_whitespace=True):
+                starts.add(cursor)
+                cursor += len(token)
+                ends.add(cursor)
+        except Exception:  # pragma: no cover - tokenizer ล้มเหลวไม่ควรทำ detection ล่ม
+            logger.debug("word_tokenize failed; falling back to permissive boundaries")
+            return (set(range(len(text) + 1)), set(range(len(text) + 1)))
+    else:
+        return (set(range(len(text) + 1)), set(range(len(text) + 1)))
+    if len(_TOKEN_BOUNDARY_CACHE) >= _TOKEN_BOUNDARY_CACHE_LIMIT:
+        _TOKEN_BOUNDARY_CACHE.clear()
+    _TOKEN_BOUNDARY_CACHE[text] = (starts, ends)
+    return starts, ends
+
+
+def is_word_boundary_match(keyword: str, text: str, start: int) -> bool:
+    """ตรวจว่า keyword ที่พบตำแหน่ง start เป็นคำจริง ไม่ใช่เศษกลางคำอื่น
+
+    ออกแบบให้ครอบคลุมทั่วระบบ (ไม่ผูกกับ problem code ใด):
+      - keyword ที่ไม่ใช่ภาษาไทย ใช้ขอบเขตแบบ \\b (เช่น "copd" ใน "(copd)" ผ่าน แต่ "xcopdy" ไม่ผ่าน)
+      - keyword ไทยสั้น (< MIN_UNAMBIGUOUS_THAI_KEYWORD) ต้องชนขอบโทเคน/วรรคตอนทั้งสองด้าน
+      - keyword ไทยที่ยาวกว่านั้น ยอมรับเมื่อชนขอบด้านใดด้านหนึ่ง
+        (รองรับคำประสมที่ตัวตัดคำรวมเป็นโทเคนเดียว เช่น "ทำร้าย" ใน "ทำร้ายร่างกาย")
+    """
+    if not keyword or start < 0:
+        return False
+    end = start + len(keyword)
+    if end > len(text):
+        return False
+
+    if not _contains_thai(keyword):
+        left = text[start - 1] if start > 0 else " "
+        right = text[end] if end < len(text) else " "
+        left_ok = not (left.isascii() and left.isalnum())
+        right_ok = not (right.isascii() and right.isalnum())
+        return left_ok and right_ok
+
+    starts, ends = _token_boundaries(text)
+    left_hard = start == 0 or not _contains_thai(text[start - 1])
+    right_hard = end >= len(text) or not _contains_thai(text[end])
+
+    if len(keyword) < MIN_UNAMBIGUOUS_THAI_KEYWORD:
+        return (start in starts or left_hard) and (end in ends or right_hard)
+    return (start in starts) or (end in ends) or left_hard or right_hard
+
+
+def find_word_boundary_occurrences(text: str, keyword: str) -> List[int]:
+    """คืนทุกตำแหน่งของ keyword ที่ผ่านการตรวจขอบเขตคำ"""
+    positions: List[int] = []
+    if not keyword:
+        return positions
+    start = text.find(keyword)
+    while start >= 0:
+        if is_word_boundary_match(keyword, text, start):
+            positions.append(start)
+        start = text.find(keyword, start + 1)
+    return positions
+
+
+def keyword_in_text(keyword: str, text: str) -> bool:
+    """แทน `keyword in text` โดยบังคับขอบเขตคำ"""
+    return bool(find_word_boundary_occurrences(text, keyword))
+
+
+# ---------------------------------------------------------------------------
+# Code notation normalization
+#
+# taxonomy กับ ground truth เขียนรหัส ICD คนละรูปได้ เช่น taxonomy เก็บช่วง
+# "F32-F33" แต่ผู้บันทึกเขียน "F32" หรือ "F32.3"; taxonomy เก็บ "Z61.0" แต่
+# ผู้บันทึกเขียน "Z61" กฎด้านล่าง derive ความสัมพันธ์จากรูปแบบรหัสเอง
+# (block letter + ตัวเลข + ทศนิยม) จึงรองรับช่วง/รหัสย่อยที่จะเพิ่มในอนาคต
+# โดยไม่ต้องมาไล่แก้ตารางแมปมือ
+# ---------------------------------------------------------------------------
+
+_ICD_RANGE_RE = re.compile(r"^([A-Z])(\d+)\s*-\s*([A-Z]?)(\d+)$")
+_ICD_CODE_RE = re.compile(r"^([A-Z])(\d+)(?:\.(\d+))?$")
+
+
+def _parse_icd_range(code: str) -> Optional[Tuple[str, int, int]]:
+    """แยกรหัสช่วง เช่น 'F32-F33' -> ('F', 32, 33); คืน None ถ้าไม่ใช่ช่วง"""
+    match = _ICD_RANGE_RE.match(code.strip().upper())
+    if not match:
+        return None
+    letter, low, end_letter, high = match.groups()
+    if end_letter and end_letter != letter:
+        return None
+    return letter, int(low), int(high)
+
+
+def _parse_icd_code(code: str) -> Optional[Tuple[str, int]]:
+    """แยกรหัสเดี่ยว เช่น 'F32.3' -> ('F', 32); คืน None ถ้าไม่ใช่รูปแบบ ICD"""
+    match = _ICD_CODE_RE.match(code.strip().upper())
+    if not match:
+        return None
+    return match.group(1), int(match.group(2))
+
+
+def codes_refer_to_same_problem(code_a: str, code_b: str) -> bool:
+    """รหัสสองตัวหมายถึงปัญหาเดียวกันหรือไม่ (ต่างแค่รูปการเขียน)
+
+    ครอบคลุมสามรูปแบบที่ derive ได้จากตัวรหัส:
+      1. เหมือนกันตรงตัว
+      2. รหัสเดี่ยวอยู่ในรหัสช่วง — 'F32', 'F32.3' อยู่ใน 'F32-F33'
+      3. รหัสหนึ่งเป็น parent ของอีกตัว — 'Z61' กับ 'Z61.0'
+    """
+    a = (code_a or "").strip().upper()
+    b = (code_b or "").strip().upper()
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+
+    for first, second in ((a, b), (b, a)):
+        span = _parse_icd_range(first)
+        if span is None:
+            continue
+        letter, low, high = span
+        parsed = _parse_icd_code(second)
+        if parsed and parsed[0] == letter and low <= parsed[1] <= high:
+            return True
+
+    # parent ↔ descendant เท่านั้น เช่น 'Z61' กับ 'Z61.0'
+    # ห้ามจับรหัสพี่น้อง (เช่น L89.3 ระยะ 3 กับ L89.4 ระยะ 4, T74.1 ทำร้ายร่างกาย
+    # กับ T74.2 ล่วงละเมิดทางเพศ) เพราะเป็นปัญหาต่างกันจริง ไม่ใช่คนละรูปการเขียน
+    if _parse_icd_code(a) and _parse_icd_code(b):
+        a_stem, _, a_sub = a.partition(".")
+        b_stem, _, b_sub = b.partition(".")
+        if a_stem == b_stem and (not a_sub or not b_sub):
+            return True
+    return False
+
+
+def resolve_code_to_taxonomy(code: str, taxonomy_codes: Iterable[str]) -> Optional[str]:
+    """หา key ใน taxonomy ที่ตรงกับรหัสที่ให้มา โดยยอมรับรูปการเขียนที่ต่างกัน
+
+    คืน key ที่ตรงตัวก่อน ถ้าไม่มีจึงหาตัวที่หมายถึงปัญหาเดียวกัน โดยเลือก
+    ตัวที่เจาะจงที่สุด (ความยาวรหัสมากสุด) เพื่อให้ผลลัพธ์ไม่ขึ้นกับลำดับ dict
+    """
+    if not code:
+        return None
+    target = code.strip().upper()
+    candidates = list(taxonomy_codes)
+    for candidate in candidates:
+        if candidate.strip().upper() == target:
+            return candidate
+
+    matches = [c for c in candidates if codes_refer_to_same_problem(target, c)]
+    if not matches:
+        return None
+    return max(matches, key=lambda c: (len(c), c))
+
 
 REFERENCE_TERMS = [
     "เขา", "เธอ", "รายนี้", "รายดังกล่าว", "รายเดิม",
@@ -40,36 +221,82 @@ DOCUMENT_REVIEW_HINTS = [
     "สิทธิ", "ประกันสังคม", "บัตรทอง", "ใบส่งต่อ", "ขึ้นทะเบียน",
 ]
 
-# Temporal Negation Markers (เหตุการณ์ในอดีตที่แก้ไขแล้ว)
-PAST_RESOLVED_MARKERS = [
-    # Past time indicators
-    "เคย", "เมื่อ", "ปีที่แล้ว", "ปีก่อน", "เดือนที่แล้ว", "เดือนก่อน",
+# ---------------------------------------------------------------------------
+# Temporal lexicons — split along 5 independent axes.
+#
+# The previous single PAST_RESOLVED_MARKERS list conflated "happened in the
+# past" with "no longer a problem", so any past reference (เคย / เมื่อ) silently
+# filtered a code out even with no evidence of resolution. Keeping the axes
+# separate lets the resolver compose them, so unseen phrasings are handled by
+# the composition rules rather than needing a new literal per case.
+# ---------------------------------------------------------------------------
+
+# Axis 1: past-time reference only — says WHEN, says nothing about resolution.
+PAST_TIME_MARKERS = [
+    "เคย", "เมื่อก่อน", "ในอดีต", "อดีต", "สมัยก่อน", "แต่ก่อน",
+    "ปีที่แล้ว", "ปีก่อน", "เดือนที่แล้ว", "เดือนก่อน",
     "สัปดาห์ที่แล้ว", "สัปดาห์ก่อน", "วันก่อน", "ก่อนหน้านี้",
-
-    # Recovery/resolution indicators
-    "หายแล้ว", "หายดีแล้ว", "ดีขึ้นแล้ว", "ไม่ได้...อีกแล้ว",
-    "ได้รับการรักษาจนหาย", "รักษาจนหาย", "ปัจจุบันหาย",
-    "ไม่เป็นอีกแล้ว", "ไม่มีอาการแล้ว", "อาการดีขึ้น",
-
-    # Relationship ended
-    "หย่ากันแล้ว", "หย่ากันไปแล้ว", "แยกทางกันแล้ว", "เลิกกันแล้ว",
-    "เสียชีวิตแล้ว", "เสียชีวิตไปแล้ว", "ตายไปแล้ว", "เสียไปแล้ว",
-    "ไม่ได้อยู่ด้วยกันแล้ว", "ไม่ได้พบกันแล้ว", "ไม่ได้เจออีกแล้ว",
-
-    # Action stopped
-    "แต่ก็ไม่ได้ทำ", "แต่ไม่ได้ทำ", "แต่ไม่ได้กระทำ",
-    "ไม่ได้ทำอีกแล้ว", "หยุดทำแล้ว", "เลิกทำแล้ว",
-    "เลิกไปแล้ว", "เลิกได้แล้ว", "เลิกแล้ว",
-    "ไม่ได้ดื่มอีกแล้ว", "ไม่ดื่มแล้ว", "เลิกดื่มแล้ว",
-
-    # Current state (no longer applies)
-    "ปัจจุบันใช้ชีวิตปกติ", "ตอนนี้ปกติแล้ว", "ตอนนี้ไม่มีปัญหา",
-    "ปัจจุบันไม่มีปัญหา", "ไม่มีปัญหาในปัจจุบัน",
-
-    # Positive current state (showing resolved negative past)
-    "ปัจจุบันดูแลดี", "ตอนนี้ดูแลดี", "กลับมาดูแลแล้ว",
-    "ปัจจุบันเลี้ยงดู", "ตอนนี้รับผิดชอบ", "กลับมาแล้ว"
+    "ครั้งนั้น", "ตอนนั้น", "ช่วงนั้น",
 ]
+
+# Axis 2: recent-past reference — grammatically past, semantically current.
+# Guards against "ทำร้ายเมื่อคืนนี้" being read as an old, settled event.
+RECENT_PAST_MARKERS = [
+    "เมื่อคืน", "คืนนี้", "เมื่อวาน", "เมื่อวานนี้", "เมื่อเช้า", "เช้านี้",
+    "วันนี้", "เมื่อสักครู่", "สักครู่", "เพิ่ง", "เพิ่งจะ", "ล่าสุด",
+    "เมื่อไม่นาน", "ไม่นานมานี้", "สัปดาห์นี้", "เดือนนี้", "ระยะนี้",
+    "ช่วงนี้", "ตอนนี้เอง",
+]
+
+# Axis 3: explicit resolution / cessation of the problem itself.
+RESOLUTION_MARKERS = [
+    # Recovery
+    "หายแล้ว", "หายดีแล้ว", "ดีขึ้นแล้ว", "รักษาจนหาย",
+    "ได้รับการรักษาจนหาย", "ไม่เป็นอีกแล้ว", "ไม่มีอาการแล้ว",
+    "อาการดีขึ้น", "ทุเลาแล้ว", "ฟื้นตัวแล้ว",
+    # Relationship ended
+    "หย่ากันแล้ว", "หย่ากันไปแล้ว", "หย่าแล้ว", "แยกทางกันแล้ว",
+    "แยกทางแล้ว", "เลิกกันแล้ว", "เสียชีวิตแล้ว", "เสียชีวิตไปแล้ว",
+    "ตายไปแล้ว", "เสียไปแล้ว", "ไม่ได้อยู่ด้วยกันแล้ว",
+    "ไม่ได้พบกันแล้ว", "ไม่ได้เจออีกแล้ว",
+    # Action stopped
+    "แต่ก็ไม่ได้ทำ", "แต่ไม่ได้ทำ", "แต่ไม่ได้กระทำ", "ไม่ได้ทำอีกแล้ว",
+    "หยุดทำแล้ว", "เลิกทำแล้ว", "เลิกไปแล้ว", "เลิกได้แล้ว", "เลิกแล้ว",
+    "ไม่ได้ดื่มอีกแล้ว", "ไม่ดื่มแล้ว", "เลิกดื่มแล้ว", "หยุดแล้ว",
+    # Generic closure
+    "แก้ไขแล้ว", "คลี่คลายแล้ว", "ยุติแล้ว", "สิ้นสุดแล้ว", "จบแล้ว",
+    "ได้รับการช่วยเหลือแล้ว", "ช่วยเหลือแล้ว",
+]
+
+# Axis 4: present-time deictics — neutral pointers to "now". On their own they
+# do NOT mean the problem persists; polarity comes from what follows them.
+PRESENT_DEICTIC_MARKERS = ["ปัจจุบัน", "ตอนนี้", "ขณะนี้", "ทุกวันนี้", "เวลานี้"]
+
+# Axis 5: genuinely ongoing/recurring aspect markers.
+ONGOING_MARKERS = [
+    "กำลัง", "อยู่ในขณะนี้", "ยังคง", "ยัง", "ต่อเนื่อง", "เรื่อยมา",
+    "ทุกวัน", "เสมอ", "เป็นประจำ", "บ่อยครั้ง", "หลายครั้ง", "ทุกครั้ง",
+    "ซ้ำ ๆ", "ไม่หยุด", "มาตลอด", "ตลอดมา",
+]
+
+# Positive / problem-free state words. Composed with a present deictic these
+# signal resolution, which generalises past the handful of exact phrases the
+# old RESOLVED_WITH_PRESENT list enumerated.
+POSITIVE_STATE_TERMS = [
+    "หาย", "ดีขึ้น", "ปกติ", "ทุเลา", "ฟื้นตัว", "แข็งแรง", "สุขภาพดี",
+    "ปลอดภัย", "พ้นภัย", "มั่นคง", "มีความสุข", "สบายดี", "สุขสบาย",
+    "ราบรื่น", "ไม่มีปัญหา", "ไม่มีอาการ", "ไม่มีความเสี่ยง",
+    "แต่งงานใหม่", "เริ่มต้นใหม่", "ตั้งตัวได้", "ดูแลดี", "ดูแลได้ดี",
+    "รับผิดชอบ", "เลี้ยงดู", "มีงานทำ", "มีรายได้", "พึ่งพาตนเองได้",
+    "ช่วยเหลือตัวเองได้", "ใช้ชีวิตปกติ", "กลับมาดูแล", "กลับมาแล้ว",
+]
+
+# Backward-compatible union: any single signal that a problem may be historical.
+PAST_RESOLVED_MARKERS = PAST_TIME_MARKERS + RESOLUTION_MARKERS
+
+# Characters after a present deictic that still count as its predicate. Wide
+# enough for a Thai clause, narrow enough not to reach the next sentence.
+_DEICTIC_WINDOW = 60
 
 # Parent-Child Relationship Indicators
 PARENT_CHILD_ACTORS = {
@@ -240,6 +467,62 @@ CATEGORY_CONTEXT_RULES = {
         "exclude_if_self": False,
     },
 }
+
+# Validation rule keys the context validator understands.
+# Any key a taxonomy entry declares under "context_validation" must appear here,
+# otherwise it is ignored with a warning instead of silently doing nothing.
+# When adding a new validation behaviour, register its key here as well.
+RULE_KEYS = frozenset({
+    # Gate flags - turn a validation branch on for a code
+    "check_temporal_context",
+    "requires_self_reference",
+    "requires_passive",
+    "requires_spouse_relationship",
+    "requires_parent_child_relationship",
+    "requires_romantic_context",
+    "requires_distress_context",
+    "requires_external_harm_context",
+    "requires_external_relationship_context",
+    "requires_caregiver_burden_context",
+    "requires_education_impairment_context",
+    "requires_education_problem_context",
+    "requires_occupation_problem_context",
+    "requires_financial_context",
+    "requires_healthcare_rights_context",
+    "requires_labor_rights_context",
+    "requires_legal_issue_context",
+    "requires_migration_context",
+    # Lexicons / thresholds consumed by the branches above
+    "self_indicators",
+    "passive_indicators",
+    "spouse_actors",
+    "parent_actors",
+    "child_victims",
+    "partner_terms",
+    "external_terms",
+    "violence_indicators",
+    "distress_indicators",
+    "impact_indicators",
+    "impairment_indicators",
+    "issue_indicators",
+    "problem_indicators",
+    "learning_indicators",
+    "migration_indicators",
+    "non_migration_contexts",
+    "country_terms",
+    "denial_indicators",
+    "neutral_indicators",
+    "mild_indicators",
+    "severity_indicators",
+    "stressor_indicators",
+    "required_actors",
+    "exclude_if_self",
+    "exclude_if_other_actor",
+    "minimum_signal_count",
+    # Cross-code arbitration
+    "conflicting_codes",
+    "prefer_specific_codes",
+})
 
 # Context Rules สำหรับ Code เฉพาะที่ต้องการความระวังเป็นพิเศษ
 # ใช้สำหรับ codes ที่มี keywords คล้ายกันแต่หมายความต่างกัน
@@ -525,11 +808,60 @@ class L1ContextAwareDetector:
             self.taxonomy = taxonomy
         elif taxonomy_path:
             self._load_taxonomy(taxonomy_path)
-        
+
         # Build keyword index for fast lookup
         self._build_keyword_index()
-        
+
+        # Resolve the effective validation rules (taxonomy-declared + hardcoded)
+        self._build_code_rules()
+
         logger.info(f"✅ [L1-ContextAware] Loaded {len(self.taxonomy)} problem codes")
+
+    def _build_code_rules(self):
+        """Resolve effective per-code validation rules.
+
+        A code's rules may come from two places:
+          1. ``SPECIFIC_CODE_RULES`` in this module (rules needing extra lexicons).
+          2. ``context_validation`` in the taxonomy JSON (data-driven, no code change).
+
+        Merging both means declaring a rule in the taxonomy is enough to activate
+        it, so newly added codes never silently skip validation just because the
+        hardcoded table was not updated. List values are unioned (taxonomy
+        extends the lexicon) and scalars are overridden by the taxonomy, which is
+        the more specific source.
+        """
+        self.code_rules: Dict[str, Dict] = {
+            code: dict(rule) for code, rule in SPECIFIC_CODE_RULES.items()
+        }
+
+        for code, info in self.taxonomy.items():
+            declared = (info or {}).get("context_validation") or {}
+            if not isinstance(declared, dict) or not declared:
+                continue
+
+            merged = self.code_rules.setdefault(code, {})
+            for key, value in declared.items():
+                if key not in RULE_KEYS:
+                    logger.warning(
+                        f"⚠️ [{code}] unknown context_validation key '{key}' - ignored. "
+                        f"Add it to RULE_KEYS once the validator supports it."
+                    )
+                    continue
+                existing = merged.get(key)
+                if isinstance(value, list) and isinstance(existing, list):
+                    merged[key] = existing + [v for v in value if v not in existing]
+                else:
+                    merged[key] = value
+
+        taxonomy_only = [
+            code for code, info in self.taxonomy.items()
+            if ((info or {}).get("context_validation") or {}) and code not in SPECIFIC_CODE_RULES
+        ]
+        if taxonomy_only:
+            logger.info(
+                f"✅ [L1-ContextAware] Activated taxonomy-declared rules for "
+                f"{len(taxonomy_only)} code(s): {', '.join(sorted(taxonomy_only))}"
+            )
     
     def _load_taxonomy(self, path_str: str):
         """โหลด Taxonomy จากไฟล์"""
@@ -556,11 +888,16 @@ class L1ContextAwareDetector:
         logger.error(f"❌ Could not load taxonomy from any location")
     
     def _build_keyword_index(self):
-        """สร้าง index สำหรับค้นหา keyword เร็วขึ้น + cache lowercased keywords per code"""
+        """สร้าง index สำหรับค้นหา keyword เร็วขึ้น + cache lowercased keywords per code
+
+        P3 fix: สำหรับรหัสที่มี keyword เดียวซึ่งเป็นชื่อรหัสตัวเอง (เช่น F32-F33 'ซึมเศร้ารุนแรงมีอาการจิต')
+        จะสกัด keyword เพิ่มจากโครงสร้างชื่อโดยอัตโนมัติ เพื่อไม่ให้ miss gold ทั้งหมด
+        กฎเชิงสถิติ ไม่ใช่ hardcode รายรหัส รองรับรหัสใหม่ในอนาคตโดยอัตโนมัติ
+        """
         self.keyword_to_codes: Dict[str, List[str]] = {}
-        # Cache of lowercased keywords per code to avoid .lower() per detect() call
         self._lowered_keywords: Dict[str, List[str]] = {}
-        
+        self._derived_keywords: Dict[str, List[str]] = {}  # track derived vs curated
+
         for code, info in self.taxonomy.items():
             keywords = info.get("keywords", [])
             lowered = [kw.lower() for kw in keywords if kw]
@@ -569,6 +906,119 @@ class L1ContextAwareDetector:
                 if kw_lower not in self.keyword_to_codes:
                     self.keyword_to_codes[kw_lower] = []
                 self.keyword_to_codes[kw_lower].append(code)
+
+        # P3: derive keywords from name when curated keywords insufficient
+        for code, info in self.taxonomy.items():
+            curated = [kw.lower() for kw in info.get("keywords", []) if kw]
+            name = (info.get("name") or "").strip()
+            # trigger: keyword เดียว = ชื่อรหัสตัวเอง -> ตรวจจับไม่ได้จริง
+            if len(curated) == 1 and curated[0] == name.lower():
+                derived = self._derive_keywords_from_name(name, set(curated))
+                if derived:
+                    self._derived_keywords[code] = derived
+                    self._lowered_keywords[code] = curated + derived
+                    for kw_lower in derived:
+                        if kw_lower not in self.keyword_to_codes:
+                            self.keyword_to_codes[kw_lower] = []
+                        self.keyword_to_codes[kw_lower].append(code)
+
+    def _derive_keywords_from_name(self, name: str, existing: set) -> List[str]:
+        """P3: สกัด keyword จากชื่อรหัสโดยอัตโนมัติ ใช้กฎเชิงสถิติไม่ใช่ hardcode
+
+        เฉพาะเมื่อ curator ไม่ได้ให้ keyword จริง (มีแค่ชื่อเดียว)
+        กฎ:
+        - แยกตามวรรคตอน / () [] เพื่อให้ได้ส่วนย่อย
+        - ตัดคำนำหน้าทางคลินิก (โรค, ภาวะ, ปัญหา)
+        - ใช้ document frequency ตัดคำกว้างที่ปรากฏข้ามหมวดมาก
+        - ยอมรับชื่อจำเพาะสั้น (เช่น ALS, HIV) เฉพาะเมื่อ df=1
+        - dedup ให้เหลือ substring ที่ยาวสุด
+        """
+        if _th_word_tokenize is None:
+            return []
+
+        PREFIX = ("โรค", "ภาวะ", "ปัญหา", "กลุ่มอาการ", "การ", "ผู้", "คน", "สงสัย", "ความ")
+        SPLIT = re.compile(r'[/,()\[\]]|\s+-\s+')
+        # คำกว้างที่ไม่มีความจำเพาะพอต่อโรค
+        STOP = {'ระดับ', 'อาการ', 'เก่า', 'อยู่', 'สมอง', 'ตับ', 'ไต', 'ปอด', 'เลือด',
+                'หัก', 'ขาด', 'ติด', 'ลง', 'ตาม', 'ตัว', 'มี', 'จาก', 'ใน'}
+
+        def variants(text):
+            out = set()
+            for part in SPLIT.split(text):
+                s = part.strip()
+                if not s:
+                    continue
+                out.add(s)
+                changed = True
+                while changed:
+                    changed = False
+                    for p in PREFIX:
+                        if s.startswith(p) and len(s) > len(p) + 1:
+                            s = s[len(p):].strip()
+                            out.add(s)
+                            changed = True
+            return {v for v in out if v}
+
+        # คำนวณ document frequency ของโทเคนใน taxonomy ทั้งหมด (cache ถ้ามี)
+        if not hasattr(self, '_token_df'):
+            df = {}
+            cats_per_token = {}
+            for code_k, info_k in self.taxonomy.items():
+                name_k = info_k.get("name") or ""
+                try:
+                    toks = [x for x in _th_word_tokenize(name_k, engine="newmm", keep_whitespace=False)
+                            if x.strip() and not SPLIT.match(x)]
+                except Exception:
+                    toks = []
+                cat = (info_k.get("category") or "").split(":")[0]
+                for t in set(toks):
+                    df[t] = df.get(t, 0) + 1
+                    if t not in cats_per_token:
+                        cats_per_token[t] = set()
+                    cats_per_token[t].add(cat)
+            self._token_df = df
+            self._token_cats = cats_per_token
+
+        DF_MAX = 5
+        XCAT_MAX = 2
+        cand = set()
+
+        # สกัดวลีทั้งก้อนจาก variant ของชื่อ
+        for v in variants(name):
+            vl = v.lower()
+            if vl in existing or vl in STOP:
+                continue
+            try:
+                toks_v = [x for x in _th_word_tokenize(v, engine="newmm", keep_whitespace=False) if x.strip()]
+            except Exception:
+                toks_v = []
+            # ยอมรับถ้ายาวพอ หรือเป็นชื่อจำเพาะสั้น (โทเคนเดียว df=1)
+            if len(vl) >= 4 or (len(toks_v) <= 1 and self._token_df.get(v, 0) <= 1 and len(vl) >= 2):
+                cand.add(vl)
+
+        # สกัดโทเคนเดี่ยวที่มีความจำเพาะสูง
+        try:
+            toks = [x for x in _th_word_tokenize(name, engine="newmm", keep_whitespace=False)
+                    if x.strip() and not SPLIT.match(x)]
+        except Exception:
+            toks = []
+        for t in toks:
+            tl = t.lower()
+            if tl in existing or tl in STOP or len(tl) < 4:
+                continue
+            if self._token_df.get(t, 0) > DF_MAX or len(self._token_cats.get(t, set())) > XCAT_MAX:
+                continue
+            cand.add(tl)
+
+        cand.discard(name.lower())
+
+        # dedup: เก็บแต่ substring ที่ยาวสุดเมื่อมีหลายตัวที่ overlap
+        final = []
+        for c in sorted(cand, key=len, reverse=True):
+            if not any(c in other for other in final):
+                final.append(c)
+
+        return sorted(final)
 
     def _boundary_follow_cues(self) -> Tuple[str, ...]:
         return tuple(sorted({
@@ -622,14 +1072,12 @@ class L1ContextAwareDetector:
         for keyword in keywords:
             if not keyword:
                 continue
-            start = text_lower.find(keyword)
-            while start >= 0:
+            for start in find_word_boundary_occurrences(text_lower, keyword):
                 occurrences.append({
                     "keyword": keyword,
                     "start": start,
                     "end": start + len(keyword),
                 })
-                start = text_lower.find(keyword, start + len(keyword))
         occurrences.sort(key=lambda item: (int(item["start"]), -(int(item["end"]) - int(item["start"]))))
         filtered: List[Dict[str, int | str]] = []
         for occurrence in occurrences:
@@ -705,9 +1153,9 @@ class L1ContextAwareDetector:
         base_reason = f"ตรวจพบหลักฐานเชิงประจักษ์จากคำสำคัญ {kw_evidence} ตรงกับเกณฑ์ของ {code_name}"
         rule_evaluated = False
 
-        # 1. Check specific code rules first
-        if code in SPECIFIC_CODE_RULES:
-            rule = SPECIFIC_CODE_RULES[code]
+        # 1. Check specific code rules first (hardcoded + taxonomy-declared)
+        if code in self.code_rules:
+            rule = self.code_rules[code]
             local_contexts = self._keyword_windows(text_lower, matched_keywords, radius=40, matched_spans=matched_spans)
             
             # Check self-reference requirement
@@ -1018,7 +1466,7 @@ class L1ContextAwareDetector:
         actors: Set[str] = set()
         for rule in CATEGORY_CONTEXT_RULES.values():
             actors.update(rule.get("required_actors", []))
-        for rule in SPECIFIC_CODE_RULES.values():
+        for rule in self.code_rules.values():
             actors.update(rule.get("external_terms", []))
             actors.update(rule.get("partner_terms", []))
         actors.update([
@@ -1410,65 +1858,66 @@ class L1ContextAwareDetector:
         """
         combined_text = " ".join(local_contexts)
 
-        # Current/ongoing indicators (คำบ่งชี้ว่ายังเป็นปัญหาปัจจุบัน)
-        CURRENT_INDICATORS = [
-            "กำลัง", "อยู่ในขณะนี้", "ขณะนี้",
-            "ยังคง", "ยัง", "ต่อเนื่อง", "ทุกวัน", "เสมอ",
-            "เป็นประจำ", "บ่อยครั้ง", "หลายครั้ง", "ทุกครั้ง"
-        ]
+        found = lambda lexicon: [m for m in lexicon if m in combined_text]
 
-        # "ปัจจุบัน" และ "ตอนนี้" ต้องเช็คว่าไม่ได้หมายถึง "ไม่มีปัญหาแล้ว"
-        RESOLVED_WITH_PRESENT = [
-            "ปัจจุบันหาย", "ปัจจุบันใช้ชีวิตปกติ", "ปัจจุบันไม่มีปัญหา",
-            "ตอนนี้ปกติแล้ว", "ตอนนี้ไม่มีปัญหา", "ตอนนี้หายแล้ว"
-        ]
+        recent_found = found(RECENT_PAST_MARKERS)
+        ongoing_found = found(ONGOING_MARKERS)
+        resolution_found = found(RESOLUTION_MARKERS)
+        past_found = found(PAST_TIME_MARKERS)
+        deictic_found = found(PRESENT_DEICTIC_MARKERS)
 
-        # Check for "resolved with present" phrases (ควรถือว่าเป็น resolved)
-        resolved_present_found = [phrase for phrase in RESOLVED_WITH_PRESENT if phrase in combined_text]
+        # A present deictic followed by a positive-state term states resolution
+        # compositionally ("ปัจจุบันแต่งงานใหม่มีความสุขดี", "ตอนนี้อยู่ปลอดภัย"),
+        # instead of requiring each phrasing to be enumerated.
+        deictic_positive = []
+        for deictic in deictic_found:
+            tail = combined_text.split(deictic, 1)[1][:_DEICTIC_WINDOW]
+            for term in POSITIVE_STATE_TERMS:
+                if term in tail:
+                    deictic_positive.append(f"{deictic}…{term}")
+                    break
 
-        # Check for current indicators (but not if they're part of resolved phrases)
-        current_found = []
-        for indicator in CURRENT_INDICATORS:
-            if indicator in combined_text:
-                # Make sure it's not part of a resolved phrase
-                is_part_of_resolved = any(indicator in resolved_phrase for resolved_phrase in resolved_present_found)
-                if not is_part_of_resolved:
-                    current_found.append(indicator)
+        resolved_signals = resolution_found + deictic_positive
 
-        # Special handling for "ปัจจุบัน" and "ตอนนี้" - check context
-        if not resolved_present_found:
-            if "ปัจจุบัน" in combined_text and "ปัจจุบัน" not in current_found:
-                # Check if used with negative context
-                if not any(neg in combined_text for neg in ["ไม่มี", "หาย", "ปกติ", "ดีขึ้น"]):
-                    current_found.append("ปัจจุบัน")
-            if "ตอนนี้" in combined_text and "ตอนนี้" not in current_found:
-                # Check if used with negative context
-                if not any(neg in combined_text for neg in ["ไม่มี", "หาย", "ปกติ", "ดีขึ้น"]):
-                    current_found.append("ตอนนี้")
+        # Case 1: recent past overrides everything unless explicitly resolved.
+        # "ทำร้ายเมื่อคืนนี้" is past tense but an active problem.
+        if recent_found and not resolved_signals:
+            markers_text = ", ".join(recent_found[:2])
+            return True, 1.0, (
+                f"พบบริบทว่าเป็นเหตุการณ์ที่เพิ่งเกิด ({markers_text}) "
+                f"ถือเป็นปัญหาปัจจุบันสำหรับ {code_name}"
+            )
 
-        # Check for past resolved markers
-        past_resolved_found = []
-        for marker in PAST_RESOLVED_MARKERS:
-            if marker in combined_text:
-                past_resolved_found.append(marker)
+        # Case 2: explicit resolution, with no ongoing aspect to contradict it.
+        if resolved_signals and not ongoing_found:
+            markers_text = ", ".join(resolved_signals[:2])
+            return False, 0.15, (
+                f"พบบริบทว่าปัญหาคลี่คลายแล้ว ({markers_text}) "
+                f"ไม่ใช่ปัญหาปัจจุบันสำหรับ {code_name}"
+            )
 
-        # Case 1: Has "resolved with present" phrases → Treat as pure past resolved
-        if resolved_present_found:
-            markers_text = ", ".join(resolved_present_found[:2])
-            return False, 0.15, f"พบบริบทว่าปัจจุบันไม่มีปัญหาแล้ว ({markers_text}) สำหรับ {code_name}"
+        # Case 3: ongoing aspect present → problem persists despite past mentions.
+        if ongoing_found:
+            markers_text = ", ".join(ongoing_found[:2])
+            return True, 1.0, (
+                f"พบบริบทว่ายังเป็นปัญหาปัจจุบัน ({markers_text}) "
+                f"แม้จะมีการกล่าวถึงอดีต สำหรับ {code_name}"
+            )
 
-        # Case 2: Has current indicators → Problem is ongoing (ignore past markers)
-        if current_found:
-            current_text = ", ".join(current_found[:2])
-            return True, 1.0, f"พบบริบทว่ายังเป็นปัญหาปัจจุบัน ({current_text}) แม้จะมีการกล่าวถึงอดีต สำหรับ {code_name}"
+        # Case 4: past reference with no resolution evidence → unresolved past.
+        # Downweight for L2 review rather than filtering outright, so an
+        # unstated outcome does not silently drop a real problem.
+        if past_found:
+            markers_text = ", ".join(past_found[:3])
+            return True, 0.7, (
+                f"พบการกล่าวถึงอดีต ({markers_text}) แต่ไม่พบหลักฐานว่าคลี่คลายแล้ว "
+                f"จึงคงไว้เพื่อตรวจสอบสำหรับ {code_name}"
+            )
 
-        # Case 3: Has past resolved markers but no current indicators → Pure past resolved
-        if past_resolved_found:
-            markers_text = ", ".join(past_resolved_found[:3])
-            return False, 0.15, f"พบบริบทว่าเป็นเหตุการณ์ในอดีตที่แก้ไขแล้ว ({markers_text}) ไม่ใช่ปัญหาปัจจุบัน สำหรับ {code_name}"
-
-        # Case 4: No temporal markers → Assume current
-        return True, 1.0, f"ไม่พบบริบทว่าเป็นอดีตที่แก้ไขแล้ว ถือเป็นปัญหาปัจจุบันสำหรับ {code_name}"
+        # Case 5: no temporal markers at all → assume current.
+        return True, 1.0, (
+            f"ไม่พบบริบทว่าเป็นอดีตที่แก้ไขแล้ว ถือเป็นปัญหาปัจจุบันสำหรับ {code_name}"
+        )
 
     def _check_parent_child_relationship(
         self,
@@ -1749,8 +2198,8 @@ class L1ContextAwareDetector:
         conflicts = {}
         
         for code in detected_codes:
-            if code in SPECIFIC_CODE_RULES:
-                conflicting = SPECIFIC_CODE_RULES[code].get("conflicting_codes", [])
+            if code in self.code_rules:
+                conflicting = self.code_rules[code].get("conflicting_codes", [])
                 overlaps = [c for c in conflicting if c in detected_codes]
                 if overlaps:
                     conflicts[code] = overlaps
@@ -1763,7 +2212,7 @@ class L1ContextAwareDetector:
     ) -> List[DetectedProblem]:
         present_codes = {problem.code for problem in results}
         for problem in results:
-            rule = SPECIFIC_CODE_RULES.get(problem.code, {})
+            rule = self.code_rules.get(problem.code, {})
             preferred = rule.get("prefer_specific_codes", [])
             overlapping = [code for code in preferred if code in present_codes]
             if not overlapping:
@@ -1839,18 +2288,46 @@ class L1ContextAwareDetector:
             if not lowered_kws:
                 continue
             
-            matched = [kw for kw in lowered_kws if kw in text_lower]
+            matched = [kw for kw in lowered_kws if keyword_in_text(kw, text_lower)]
             matched_spans = self._find_keyword_occurrences(text_lower, matched)
-            
+
             if matched:
                 detected_codes.add(code)
                 evidence_spans = self._evidence_span_records(text, matched, matched_spans=matched_spans)
-                
+
+                # P3: แยก keyword ที่เป็น derived (มีความจำเพาะต่ำ) vs curated
+                derived_kws = set(self._derived_keywords.get(code, []))
+
+                # แยก spans ตามประเภท keyword และตรวจว่าทับซ้อนหรือไม่
+                derived_spans = [s for s in matched_spans if s['keyword'] in derived_kws]
+                curated_spans = [s for s in matched_spans if s['keyword'] not in derived_kws]
+
+                # ฟังก์ชันตรวจว่า span ทับซ้อนกัน
+                def spans_overlap(s1, s2):
+                    return int(s1['start']) < int(s2['end']) and int(s2['start']) < int(s1['end'])
+
+                # กรอง derived spans ที่ไม่ทับกับ curated ใดเลย (= หลักฐานเป็นอิสระ)
+                independent_derived = [
+                    d for d in derived_spans
+                    if not any(spans_overlap(d, c) for c in curated_spans)
+                ]
+
+                # P3: derived keywords ต้องมีหลักฐานร่วมจาก curated keyword จึงจะผ่าน
+                if independent_derived and not curated_spans:
+                    # ทุก derived span ไม่มี curated มาร่วม → skip detection นี้
+                    continue
+
                 # Phase 2: Context Validation
                 is_valid, conf_mult, reason = self._check_context_validity(
                     code, text, matched, matched_spans=matched_spans
                 )
-                
+
+                # P3: ถ้ามี derived keyword อิสระร่วมกับ curated ลด confidence เล็กน้อย
+                if independent_derived and curated_spans:
+                    conf_mult = min(conf_mult, 0.85)
+                    ind_kws = [s['keyword'] for s in independent_derived[:2]]
+                    reason = f"{reason} [มี derived kw อิสระร่วม: {ind_kws}]"
+
                 final_confidence = self._calculate_confidence(
                     text_lower=text_lower,
                     matched_keywords=matched,
@@ -1881,17 +2358,30 @@ class L1ContextAwareDetector:
                 ))
         
         # Phase 3: Find Conflicts
-        conflicts = self._find_conflicting_codes(detected_codes)
-        
+        # Only codes that survived context validation can create a conflict. A
+        # code already ruled out by context is not a competing interpretation,
+        # so letting it stay in the set would demote every surviving code it
+        # happens to be listed against.
+        surviving_codes = {r.code for r in results if r.context_valid}
+        conflicts = self._find_conflicting_codes(surviving_codes)
+
         # Mark conflicting codes for L2 validation
         for code, conflict_list in conflicts.items():
+            live_conflicts = [c for c in conflict_list if c in surviving_codes]
+            if not live_conflicts:
+                continue
             for result in results:
-                if result.code == code or result.code in conflict_list:
-                    if result.detection_level == "L1":
-                        result.detection_level = "L1-NeedsValidation"
-                        result.validation_notes = f"Conflict with: {conflict_list}"
-                        if result.code not in needs_l2_codes:
-                            needs_l2_codes.append(result.code)
+                if result.code != code and result.code not in live_conflicts:
+                    continue
+                # A code never conflicts with itself.
+                peers = [c for c in live_conflicts if c != result.code]
+                if not peers:
+                    continue
+                if result.detection_level == "L1":
+                    result.detection_level = "L1-NeedsValidation"
+                    result.validation_notes = f"Conflict with: {peers}"
+                    if result.code not in needs_l2_codes:
+                        needs_l2_codes.append(result.code)
         
         # Sort by severity and confidence
         results.sort(key=lambda x: (x.severity, x.confidence), reverse=True)
