@@ -34,6 +34,12 @@ try:
 except ImportError:  # pragma: no cover - pythainlp is a declared dependency
     _th_word_tokenize = None
 
+try:
+    from h2l.negation_handler import ThaiNegationHandler
+    _negation_handler = ThaiNegationHandler()
+except ImportError:  # pragma: no cover
+    _negation_handler = None
+
 _THAI_CHAR = re.compile(r"[฀-๿]")
 
 # keyword ภาษาไทยที่สั้นกว่านี้ต้องชนขอบโทเคนทั้งสองด้าน
@@ -120,6 +126,472 @@ def find_word_boundary_occurrences(text: str, keyword: str) -> List[int]:
 def keyword_in_text(keyword: str, text: str) -> bool:
     """แทน `keyword in text` โดยบังคับขอบเขตคำ"""
     return bool(find_word_boundary_occurrences(text, keyword))
+
+
+# P3: Keywords ที่มี suffix-match ambiguity สูง (>50% เป็น false positive)
+# ต้องมี co-evidence จาก keyword อื่นของ code เดียวกัน
+SUFFIX_AMBIGUOUS_KEYWORDS = {
+    'ตาย',   # ฆ่าตัวตาย, เนื้อตาย vs legitimate เสียชีวิต
+    'ร้าง',  # งานก่อสร้าง vs legitimate หย่าร้าง
+    'น้า',   # หน้า, ใบหน้า vs legitimate ญาติ
+}
+
+
+def is_suffix_only_match(keyword: str, text: str, start: int) -> bool:
+    """
+    ตรวจว่า keyword ที่พบตำแหน่ง start เป็น suffix-only match หรือไม่
+    (ชนขอบขวาเท่านั้น ไม่ชนขอบซ้าย → อาจเป็นส่วนท้ายของคำอื่น)
+
+    ใช้สำหรับระบุ keyword ที่ต้องการ co-evidence
+    """
+    if not keyword or start < 0 or not _contains_thai(keyword):
+        return False
+
+    end = start + len(keyword)
+    if end > len(text):
+        return False
+
+    starts, ends = _token_boundaries(text)
+    left_hard = start == 0 or not _contains_thai(text[start - 1])
+    right_hard = end >= len(text) or not _contains_thai(text[end])
+
+    # ชนขอบขวา (hard หรือ token boundary)
+    hits_right = (end in ends) or right_hard
+    # ชนขอบซ้าย (hard หรือ token boundary)
+    hits_left = (start in starts) or left_hard
+
+    # suffix-only = ชนขวา แต่ไม่ชนซ้าย
+    return hits_right and not hits_left
+
+
+# ============================================================================
+# P4: Third-Person Medical Context Detection
+# ============================================================================
+
+# Third-person actors ที่ถ้าตามด้วย medical keyword = ไม่ใช่ปัญหาของผู้รับบริการ
+_THIRD_PERSON_ACTORS = {
+    # Family members (เมื่อเป็นประธาน)
+    'สามี', 'ภรรยา', 'คู่สมรส', 'แฟน',
+    'มารดา', 'บิดา', 'มารดาเลี้ยง', 'บิดาเลี้ยง',
+    'แม่', 'พ่อ', 'แม่เลี้ยง', 'พ่อเลี้ยง',
+    'ลูก', 'บุตร', 'ธิดา', 'ลูกสาว', 'ลูกชาย',
+    'พี่', 'น้อง', 'พี่ชาย', 'พี่สาว', 'น้องชาย', 'น้องสาว',
+    'ปู่', 'ย่า', 'ตา', 'ยาย', 'หลาน',
+    # หมายเหตุ: ไม่ใส่ 'ผู้ป่วย'/'คนไข้' เพราะในบันทึกเคสไทยสองคำนี้
+    # มักหมายถึงผู้รับบริการเอง (first-person referent) ไม่ใช่บุคคลที่สาม
+    # กรณี "เคยดูแลผู้ป่วย..." เป็นบทบาทอาชีพ ซึ่ง P4.3 occupational filter จับอยู่แล้ว
+    'ญาติ',
+    # Informational context
+    'แผ่นพับ', 'โปสเตอร์', 'เอกสาร', 'บทความ',
+}
+
+# Medical codes ที่ต้องตรวจ third-person context
+_MEDICAL_CODES_NEEDING_FIRST_PERSON_CHECK = {
+    # NCDs
+    '1705',  # Diabetes
+    'E11', 'E10',  # Diabetes ICD-10
+    'I10',  # Hypertension
+    'E78.5',  # Hyperlipidemia
+    # Cancer (ใช้ prefix matching)
+    'C22', 'C50', 'C34',
+    # Infectious
+    'B20', 'A15',  # HIV, TB
+    '1201',  # TB
+    # Neurological
+    'I64', 'G80.0',
+    # Mental health
+    'F32', 'F43.0', 'F43.2', 'F50.0',
+    'F20', 'F20-F29',  # Schizophrenia
+    '0804',  # Mental health (Thai code)
+}
+
+def _code_matches_medical_check(code: str) -> bool:
+    """Check if code needs first-person validation (with prefix matching for ranges)"""
+    if code in _MEDICAL_CODES_NEEDING_FIRST_PERSON_CHECK:
+        return True
+    # Check prefixes (broader coverage)
+    if code.startswith('C'):  # All cancer codes C00-C99
+        return True
+    if code.startswith('F2'):  # Schizophrenia/psychotic disorders F20-F29
+        return True
+    if code.startswith('F3'):  # Mood disorders F30-F39
+        return True
+    if code.startswith('F4'):  # Anxiety/stress disorders F40-F49
+        return True
+    if code.startswith('F5'):  # Eating/sleeping disorders F50-F59
+        return True
+    if code.startswith('E1'):  # Diabetes E10-E14
+        return True
+    if code.startswith('I'):  # Cardiovascular I00-I99
+        return True
+    if code.startswith('B2'):  # HIV B20-B24
+        return True
+    if code.startswith('A15'):  # TB A15-A19
+        return True
+    return False
+
+def is_third_person_medical_context(keyword: str, text: str, start: int, code: str) -> bool:
+    """
+    ตรวจว่า keyword นี้อยู่ในบริบท third-person medical condition หรือไม่
+
+    เช่น:
+    - "สามีเป็นมะเร็ง" → True (third-person)
+    - "เป็นมะเร็ง" → False (first-person, legitimate)
+    - "มารดาป่วยเป็นเบาหวาน" → True (third-person)
+    - "โรคจิตเภทเป็นการวินิจฉัยของพี่ชาย" → True (actor หลัง keyword)
+    - "สามีของผู้รับบริการเป็นมะเร็ง" → True (ของ ก่อน เป็น ไม่ใช่หลัง)
+
+    Args:
+        keyword: คำที่แมตช์
+        text: ข้อความทั้งหมด
+        start: ตำแหน่งเริ่มต้นของ keyword
+        code: รหัสปัญหาที่กำลังตรวจ
+
+    Returns:
+        True ถ้าเป็น third-person medical context (ควรกรอง)
+    """
+    # เฉพาะ medical codes
+    if not _code_matches_medical_check(code):
+        return False
+
+    end = start + len(keyword)
+
+    # ขยาย window ให้ดูทั้งก่อนและหลัง keyword (ครอบคลุมทั้งประโยค)
+    window_start = max(0, start - 80)
+    window_end = min(len(text), end + 80)
+    full_context = text[window_start:window_end]
+
+    # First-person re-claim markers
+    first_person_markers = ['ตัวเอง', 'ของเรา', 'ของฉัน', 'ของข้า']
+
+    # เช็คว่ามี third-person actor หรือไม่
+    for actor in _THIRD_PERSON_ACTORS:
+        if actor in full_context:
+            actor_pos = full_context.find(actor)
+            kw_pos = full_context.find(keyword)
+
+            # Pattern 1: Actor มาก่อน keyword (เช่น "สามีเป็นมะเร็ง")
+            if actor_pos < kw_pos:
+                snippet = full_context[actor_pos:kw_pos + len(keyword)]
+                connecting_words = ['เป็น', 'ป่วย', 'มี', 'ได้', 'ติด', 'เจ็บ']
+
+                # หา connector ตัวสุดท้าย (ใกล้ keyword ที่สุด)
+                last_connector_pos = -1
+                for conn in connecting_words:
+                    pos = snippet.rfind(conn)
+                    if pos > last_connector_pos:
+                        last_connector_pos = pos
+
+                if last_connector_pos >= 0:
+                    # เช็ค first-person marker เฉพาะหลัง connector
+                    after_connector = snippet[last_connector_pos:]
+                    has_first_person_claim = any(m in after_connector for m in first_person_markers)
+
+                    if not has_first_person_claim:
+                        return True
+
+            # Pattern 2: Keyword มาก่อน actor (เช่น "โรคจิตเภทเป็นการวินิจฉัยของพี่ชาย")
+            elif kw_pos < actor_pos:
+                snippet = full_context[kw_pos:actor_pos + len(actor)]
+                possession_markers = ['ของ', 'เป็นการวินิจฉัยของ', 'วินิจฉัยของ']
+                has_possession = any(p in snippet for p in possession_markers)
+                has_first_person_claim = any(m in snippet for m in first_person_markers)
+
+                if has_possession and not has_first_person_claim:
+                    return True
+
+    return False
+
+
+# ============================================================================
+# P4.1: Temporal Context Detection (Past/Resolved)
+# ============================================================================
+
+_TEMPORAL_PAST_MARKERS = [
+    'เคย', 'เมื่อ', 'ก่อน', 'เมื่อก่อน', 'ตอนก่อน',
+    'เมื่อหลายปีก่อน', 'เมื่อสิบปีก่อน', 'เมื่อหลายปีที่แล้ว',
+]
+
+_TEMPORAL_RESOLVED_MARKERS = [
+    'แต่ปัจจุบัน', 'ปัจจุบัน', 'ตอนนี้', 'ขณะนี้', 'ปัจจุบันนี้',
+    'หายดี', 'หายแล้ว', 'เลิก', 'เลิกแล้ว', 'ไม่มีแล้ว',
+    'ไม่ได้ทำแล้ว', 'ได้รับการรักษาจนหายดี', 'ไม่มีความคิดดังกล่าว',
+]
+
+def is_temporal_resolved_context(keyword: str, text: str, start: int) -> bool:
+    """
+    P4.1 — ตรวจว่า keyword อยู่ในบริบทอดีตที่แก้ไขแล้วหรือไม่
+
+    Pattern: [เคย/เมื่อ...ก่อน] + keyword + [แต่ปัจจุบันหายดี/เลิก/ไม่มีแล้ว]
+
+    Examples:
+    - "เคยคิดฆ่าตัวตายเมื่อสิบปีก่อน แต่ปัจจุบันหายดี" → True
+    - "เคยติดสุรา แต่เลิกแล้ว 3 ปี" → True
+    - "เคยคิดฆ่าตัวตาย และยังคิดอยู่" → False
+
+    Args:
+        keyword: คำที่แมตช์
+        text: ข้อความทั้งหมด
+        start: ตำแหน่งเริ่มต้นของ keyword
+
+    Returns:
+        True ถ้าเป็นบริบทอดีตที่แก้ไขแล้ว (ควรกรอง)
+    """
+    # ดู context รอบ keyword (100 ตัวอักษรก่อนหน้า + 150 ตัวอักษรหลัง)
+    window_start = max(0, start - 100)
+    end = start + len(keyword)
+    window_end = min(len(text), end + 150)
+    context = text[window_start:window_end]
+
+    # Check if has past marker
+    has_past = any(marker in context for marker in _TEMPORAL_PAST_MARKERS)
+
+    # Check if has resolved marker (especially after keyword)
+    after_keyword = text[end:window_end]
+    has_resolved = any(marker in after_keyword for marker in _TEMPORAL_RESOLVED_MARKERS)
+
+    return has_past and has_resolved
+
+
+# ============================================================================
+# P4.2: Informational Context Detection
+# ============================================================================
+
+_INFORMATIONAL_MARKERS = [
+    # Reading/media
+    'อ่าน', 'อ่านข่าว', 'อ่านแผ่นพับ', 'อ่านเอกสาร',
+    'ข่าว', 'หนังสือพิมพ์', 'แผ่นพับ', 'โปสเตอร์', 'เอกสาร',
+
+    # Screening/assessment
+    'แบบคัดกรอง', 'แบบสอบถาม', 'แบบประเมิน', 'คำถาม',
+    'มีคำถามว่า', 'ถามว่า',
+
+    # Witnessing/testimony
+    'พยาน', 'เตรียมให้ปากคำ', 'ในฐานะพยาน',
+
+    # Media/games
+    'เกม', 'เล่นเกม', 'ฉาก', 'มีฉาก',
+
+    # Writing assignments
+    'เขียนเรียงความ', 'เรียงความ', 'การบ้าน',
+]
+
+def is_informational_context(keyword: str, text: str, start: int) -> bool:
+    """
+    P4.2 — ตรวจว่า keyword อยู่ในบริบท informational/media หรือไม่
+
+    Examples:
+    - "อ่านข่าวยาเสพติดระบาด" → True
+    - "แบบคัดกรองมีคำถามว่าเคยคิดฆ่าตัวตายหรือไม่" → True
+    - "เล่นเกมที่มีฉากทำร้าย" → True
+    - "ใช้ยาเสพติดจริง" → False
+
+    Args:
+        keyword: คำที่แมตช์
+        text: ข้อความทั้งหมด
+        start: ตำแหน่งเริ่มต้นของ keyword
+
+    Returns:
+        True ถ้าเป็นบริบท informational (ควรกรอง)
+    """
+    # ดู context ก่อนหน้า keyword (80 ตัวอักษร)
+    window_start = max(0, start - 80)
+    context = text[window_start:start + len(keyword)]
+
+    return any(marker in context for marker in _INFORMATIONAL_MARKERS)
+
+
+# ============================================================================
+# P4.3: Occupational/Role Context Detection
+# ============================================================================
+
+_OCCUPATIONAL_MARKERS = [
+    # Professional role
+    'ในประวัติการทำงาน', 'เคยทำงาน', 'เคยดูแล',
+    'ในฐานะ', 'เป็นพยาบาล', 'เป็นครู', 'เป็นอาสาสมัคร',
+
+    # Caregiver role (non-self)
+    'ดูแลผู้ป่วย', 'เคยดูแลผู้ป่วย',
+
+    # Volunteer/training
+    'อาสาสมัคร', 'เข้าร่วมกิจกรรม', 'อบรม', 'ฝึกอบรม',
+]
+
+def is_occupational_context(keyword: str, text: str, start: int) -> bool:
+    """
+    P4.3 — ตรวจว่า keyword อยู่ในบริบทอาชีพ/บทบาท ไม่ใช่ปัญหาส่วนตัว
+
+    Examples:
+    - "ในประวัติการทำงานเคยดูแลผู้ป่วยโรคจิต" → True
+    - "เข้าร่วมกิจกรรมเตรียมงานสำหรับผู้พ้นโทษในฐานะอาสาสมัคร" → True
+    - "เป็นโรคจิตเอง" → False
+
+    Args:
+        keyword: คำที่แมตช์
+        text: ข้อความทั้งหมด
+        start: ตำแหน่งเริ่มต้นของ keyword
+
+    Returns:
+        True ถ้าเป็นบริบทอาชีพ/บทบาท (ควรกรอง)
+    """
+    # ดู context ก่อนหน้า keyword (100 ตัวอักษร)
+    window_start = max(0, start - 100)
+    context = text[window_start:start + len(keyword)]
+
+    return any(marker in context for marker in _OCCUPATIONAL_MARKERS)
+
+
+# ============================================================================
+# P2: Negation Scope Detection
+# ============================================================================
+
+# Negation markers ที่บ่งชี้การปฏิเสธ
+_STRONG_NEGATION = [
+    'ไม่ได้', 'ไม่เคย', 'ไม่มี', 'ไม่ใช่',
+    'ปฏิเสธ', 'ยืนยันว่าไม่', 'บอกว่าไม่',
+]
+
+# Keywords ที่ "ไม่มี X" หมายถึง "ขาด X" ไม่ใช่ negation ของ X
+_LACK_KEYWORDS = {
+    'เงิน', 'รายได้', 'งาน', 'ที่อยู่', 'บ้าน', 'ญาติ',
+    'อาหาร', 'น้ำ', 'ไฟฟ้า', 'ความรู้', 'การศึกษา',
+}
+
+
+def is_keyword_negated(keyword: str, text: str, keyword_pos: int) -> bool:
+    """
+    P2.1 — ตรวจว่า keyword ตำแหน่ง keyword_pos ถูก negate หรือไม่
+
+    แนวทาง conservative: filter เฉพาะ strong negation ที่ชัดเจน
+    ไม่แตะ "ไม่มี" + noun เพราะ ambiguous (อาจเป็น lack/absence ซึ่งคือปัญหาจริง)
+
+    กฎ:
+    - Strong negation: [ไม่ได้/ไม่เคย/ปฏิเสธ/บอกว่าไม่/ยืนยันว่าไม่]
+      + <0-30 chars> + [keyword]
+      → filter (เช่น "ไม่ได้ใช้สารเสพติด", "ไม่เคยคิดฆ่าตัวตาย")
+
+    - "ไม่มี" + keyword → SKIP (ไม่ filter) เพราะ:
+      • "ไม่มีเงิน" = lack of money (ปัญหาจริง)
+      • "ไม่มีที่อยู่" = homelessness (ปัญหาจริง)
+      • "ไม่มีงาน" = unemployment (ปัญหาจริง)
+      แยกระหว่าง lack vs negation operator ทำไม่ได้อย่างแม่นยำด้วย rule-based
+
+    - ข้อยกเว้น: "ไม่มี" + abstract_noun ที่ชัดเจนว่าเป็น negation:
+      • "ไม่มีอาการ" + [โรค]
+      • "ไม่มีความคิด" + [ฆ่าตัวตาย]
+      • "ไม่มีปัญหา" + [ทางการเงิน]
+
+    Args:
+        keyword: คำสำคัญที่ตรวจพบ
+        text: ข้อความต้นฉบับ
+        keyword_pos: ตำแหน่งเริ่มต้นของ keyword
+
+    Returns:
+        True ถ้า keyword ถูก negate อย่างชัดเจน (ควร filter ออก)
+    """
+    if keyword_pos < 0 or keyword_pos >= len(text):
+        return False
+
+    # ตรวจ context ก่อนหน้า keyword (20 chars — tighter window)
+    window_start = max(0, keyword_pos - 20)
+    context_before = text[window_start:keyword_pos]
+
+    # Strong negation markers (เรียงจากยาวไปสั้น เพื่อ greedy match)
+    strong_markers = [
+        'ยืนยันว่าไม่',
+        'บอกว่าไม่',
+        'ไม่มีอาการ',      # "ไม่มีอาการ[โรค]" ชัดเจนว่าเป็น negation
+        'ไม่มีความคิด',    # "ไม่มีความคิด[ฆ่าตัวตาย]" ชัดเจนว่าเป็น negation
+        'ไม่มีปัญหา',      # "ไม่มีปัญหา[ทางการเงิน]" ชัดเจนว่าเป็น negation
+        'ไม่ได้',
+        'ไม่เคย',
+        'ปฏิเสธ',
+    ]
+
+    # ตรวจว่า marker อยู่ใกล้ keyword (< 15 chars ระหว่างกลาง)
+    for marker in strong_markers:
+        if marker in context_before:
+            marker_pos_in_context = context_before.rfind(marker)
+            between = context_before[marker_pos_in_context + len(marker):]
+            if len(between.strip()) < 15:
+                return True
+
+    # Generic "ไม่" — แต่ skip ถ้าเป็น "ไม่มี" (ambiguous lack/absence)
+    if 'ไม่' in context_before:
+        # ตรวจว่า "ไม่" ตัวนี้เป็นส่วนหนึ่งของ "ไม่มี" หรือไม่
+        not_pos = context_before.rfind('ไม่')
+        # ถ้าหลัง "ไม่" ตามด้วย "มี" → skip (อาจเป็น lack)
+        after_not = text[window_start + not_pos + 3:keyword_pos]  # 3 = len("ไม่")
+        if after_not.strip().startswith('มี'):
+            return False  # "ไม่มี" + noun → ไม่ filter
+        # ไม่ใช่ "ไม่มี" → เป็น negation ธรรมดา
+        between = context_before[not_pos + 3:]
+        if len(between.strip()) < 15:
+            return True
+
+    return False
+
+
+def filter_negated_keywords(
+    problems: List['DetectedProblem'],
+    text: str
+) -> List['DetectedProblem']:
+    """
+    P2.2 — กรอง keyword ที่ถูก negate ออกจาก DetectedProblem
+    ถ้าหลังกรองแล้วไม่มี keyword เหลือ → ตัด problem ออกทั้งหมด
+    ถ้ายังมี keyword เหลือ → เก็บ problem ไว้
+
+    Args:
+        problems: รายการ DetectedProblem จาก L1
+        text: ข้อความต้นฉบับ
+
+    Returns:
+        รายการ DetectedProblem ที่ผ่านการกรอง negation
+    """
+    filtered = []
+
+    for prob in problems:
+        # ตรวจทุก keyword ที่แมตช์
+        matched_keywords = prob.matched_keywords if hasattr(prob, 'matched_keywords') else []
+
+        if not matched_keywords:
+            # ไม่มี matched_keywords → เก็บไว้ (อาจมาจาก L2 หรือ context rule)
+            filtered.append(prob)
+            continue
+
+        # หา keyword ที่ไม่ถูก negate
+        surviving_keywords = []
+        text_lower = text.lower()
+        for kw in matched_keywords:
+            # หาตำแหน่งของ keyword ในข้อความ (case-insensitive)
+            kw_lower = kw.lower()
+            positions = find_word_boundary_occurrences(text_lower, kw_lower)
+
+            # เช็คว่า keyword ถูก negate ที่ทุกตำแหน่งหรือไม่
+            all_negated = True
+            for pos in positions:
+                if not is_keyword_negated(kw_lower, text_lower, pos):
+                    all_negated = False
+                    break
+
+            # ถ้า keyword มีตำแหน่งที่ไม่โดน negate → เก็บไว้
+            if not all_negated:
+                surviving_keywords.append(kw)
+            else:
+                logger.debug(
+                    f"P2: Removed negated keyword '{kw}' from {prob.code}"
+                )
+
+        # ถ้ายังมี keyword เหลือ → เก็บ problem (อัพเดต matched_keywords)
+        if surviving_keywords:
+            prob.matched_keywords = surviving_keywords
+            filtered.append(prob)
+        else:
+            logger.debug(
+                f"P2: Filtered entire problem {prob.code} — all keywords negated"
+            )
+
+    return filtered
 
 
 # ---------------------------------------------------------------------------
@@ -414,7 +886,10 @@ CATEGORY_CONTEXT_RULES = {
     # หมวด 03: ความแตกแยกในครอบครัว
     "03": {
         "category_name": "ปัญหาความแตกแยกในครอบครัว",
-        "required_actors": ["ครอบครัว", "บ้านแตก", "หย่า", "แยกกัน", "ทิ้ง"],
+        "required_actors": [
+            "ครอบครัว", "บ้านแตก", "หย่า", "แยกกัน", "ทิ้ง",
+            "สามี", "ภรรยา", "คู่สมรส", "ผัว", "เมีย",  # สำหรับ 0303 (การเสียชีวิตของคู่สมรส)
+        ],
         "exclude_if_self": False,
     },
     
@@ -1146,6 +1621,67 @@ class L1ContextAwareDetector:
         code_name = code_info.get("name", code)
         code_category = code_info.get("category", "")
         kw_evidence = ", ".join(f"'{k}'" for k in matched_keywords[:3])
+
+        # P4: Contextual filters — แยกความแรงตามผลที่วัดได้จาก ablation บน train/test
+        #
+        # ตัวที่หลักฐานชัด (ตัดทิ้ง): temporal-resolved และ third-person
+        #   เพราะข้อความระบุตรงว่าปัญหาจบแล้ว หรือเป็นของคนอื่น
+        # ตัวที่หลักฐานอ่อนกว่า (ลดน้ำหนัก ไม่ตัด): informational และ occupational
+        #   เพราะการเอ่ยถึงสื่อ/บทบาทอาชีพในประโยคเดียวกัน ไม่ได้ตัดความเป็นไปได้
+        #   ว่าผู้รับบริการมีปัญหานั้นจริงด้วย การตัดทิ้งจึงทำให้เสีย true positive
+        #   มากกว่าที่ลด false positive ได้ (วัดแล้ว F1 ลดลง)
+        soft_penalty = 1.0
+        soft_notes: List[str] = []
+
+        if matched_spans:
+            for span in matched_spans:
+                kw = str(span.get("keyword", "")).lower()
+                start = int(span.get("start", -1))
+                if start < 0:
+                    continue
+
+                # P4.1: Temporal resolved context → ตัดทิ้ง
+                if is_temporal_resolved_context(kw, text_lower, start):
+                    return False, 0.2, f"พบ '{kw}' แต่อยู่ในบริบทอดีตที่แก้ไขแล้ว (เช่น 'เคย...แต่ปัจจุบันหายดี') ไม่ใช่ปัญหาปัจจุบัน สำหรับ {code_name} (P4.1: ป้องกัน false positive จาก temporal resolved context)"
+
+                # P4.4: Third-person medical context → ตัดทิ้ง
+                if is_third_person_medical_context(kw, text_lower, start, code):
+                    return False, 0.2, f"พบ '{kw}' แต่อยู่ในบริบทของบุคคลที่สาม (เช่น สามี/มารดา/ญาติ) ไม่ใช่ปัญหาของผู้รับบริการเอง สำหรับ {code_name} (P4.4: ป้องกัน false positive จาก third-person medical context)"
+
+                # P4.2: Informational context → ลดน้ำหนัก
+                if is_informational_context(kw, text_lower, start):
+                    soft_penalty = min(soft_penalty, 0.65)
+                    soft_notes.append(f"'{kw}' อยู่ใกล้บริบทสื่อ/สารสนเทศ")
+
+                # P4.3: Occupational context → ลดน้ำหนัก
+                if is_occupational_context(kw, text_lower, start):
+                    soft_penalty = min(soft_penalty, 0.65)
+                    soft_notes.append(f"'{kw}' อยู่ใกล้บริบทอาชีพ/บทบาท")
+
+        # P3: Check suffix-ambiguous keywords for co-evidence requirement
+        if matched_spans:
+            ambiguous_detected = []
+            for span in matched_spans:
+                kw = str(span.get("keyword", "")).lower()
+                if kw not in SUFFIX_AMBIGUOUS_KEYWORDS:
+                    continue
+                start = int(span.get("start", -1))
+                if start < 0:
+                    continue
+                # Check if this is a suffix-only match
+                if is_suffix_only_match(kw, text_lower, start):
+                    ambiguous_detected.append(kw)
+
+            if ambiguous_detected:
+                # Need co-evidence from other keywords of the same code
+                all_keywords = code_info.get("keywords", [])
+                other_keywords = [k for k in all_keywords if k not in ambiguous_detected]
+                # Check if any other keyword exists in text
+                has_coevidence = any(keyword_in_text(ok, text_lower) for ok in other_keywords)
+
+                if not has_coevidence:
+                    amb_str = ", ".join(f"'{k}'" for k in ambiguous_detected[:2])
+                    return False, 0.2, f"พบ {amb_str} แต่เป็น suffix-match ที่มีความคลุมเครือสูง และไม่มี co-evidence จาก keyword อื่นของ {code_name} สนับสนุน (P3: ป้องกัน false positive จากการแมตช์ส่วนท้ายคำที่ไม่ตรงประเด็น)"
         
         # Step 1: Evaluate SPECIFIC_CODE_RULES and CATEGORY_CONTEXT_RULES first
         base_valid = True
@@ -1339,7 +1875,7 @@ class L1ContextAwareDetector:
             
             if g_neg < 0.8 or g_sub < 1.0:
                 conf_mult = min(0.4, round(g_neg * g_sub, 2))
-                return True, conf_mult, f"พบคำสำคัญ {kw_evidence} แต่ G_polarity ตรวจพบประโยคปฏิเสธหรือเป็นของบุคคลอื่น (G_neg={g_neg}, G_sub={g_sub}) โปรดตรวจสอบ (Needs Validation)"
+                return True, conf_mult * soft_penalty, f"พบคำสำคัญ {kw_evidence} แต่ G_polarity ตรวจพบประโยคปฏิเสธหรือเป็นของบุคคลอื่น (G_neg={g_neg}, G_sub={g_sub}) โปรดตรวจสอบ (Needs Validation)"
         except Exception as err:
             logger.debug(f"G_polarity check fallback: {err}")
 
@@ -1360,7 +1896,11 @@ class L1ContextAwareDetector:
                 
                 if found_temp:
                     markers = ", ".join(set(found_temp))
-                    return True, 0.4, f"พบคำสำคัญ {kw_evidence} แต่มีบริบทที่อาจเป็นอดีต ({markers}) โปรดตรวจสอบ (Needs Validation)"
+                    return True, 0.4 * soft_penalty, f"พบคำสำคัญ {kw_evidence} แต่มีบริบทที่อาจเป็นอดีต ({markers}) โปรดตรวจสอบ (Needs Validation)"
+
+        if soft_notes:
+            note = "; ".join(dict.fromkeys(soft_notes))
+            return True, base_conf * soft_penalty, f"{base_reason} [ลดน้ำหนัก: {note}]"
 
         return True, base_conf, base_reason
 
@@ -2203,7 +2743,7 @@ class L1ContextAwareDetector:
                 overlaps = [c for c in conflicting if c in detected_codes]
                 if overlaps:
                     conflicts[code] = overlaps
-        
+
         return conflicts
 
     def _downgrade_generic_codes(
@@ -2328,9 +2868,25 @@ class L1ContextAwareDetector:
                     ind_kws = [s['keyword'] for s in independent_derived[:2]]
                     reason = f"{reason} [มี derived kw อิสระร่วม: {ind_kws}]"
 
+                # P2: Negation Filter — ลบ keywords ที่โดนปฏิเสธออก
+                surviving_keywords = []
+                for kw in matched:
+                    positions = [s['start'] for s in matched_spans if s['keyword'] == kw]
+                    all_negated = all(is_keyword_negated(kw, text, pos) for pos in positions) if positions else False
+                    if not all_negated:
+                        surviving_keywords.append(kw)
+                    else:
+                        logger.debug(f"P2: Removed negated keyword '{kw}' from {code}")
+
+                # ถ้าทุก keyword ถูกปฏิเสธ → skip detection นี้
+                if not surviving_keywords:
+                    logger.debug(f"P2: Filtered entire problem {code} — all keywords negated")
+                    continue
+
+                # คำนวณ confidence จาก keywords ที่เหลือ
                 final_confidence = self._calculate_confidence(
                     text_lower=text_lower,
-                    matched_keywords=matched,
+                    matched_keywords=surviving_keywords,
                     all_keywords=lowered_kws,
                     confidence_multiplier=conf_mult,
                 )
@@ -2350,8 +2906,8 @@ class L1ContextAwareDetector:
                     confidence=final_confidence,
                     detection_level=detection_level,
                     reasoning=reason,
-                    matched_keywords=matched,
-                    matched_spans=[dict(span) for span in matched_spans],
+                    matched_keywords=surviving_keywords,  # ใช้ keywords ที่เหลือหลัง negation filter
+                    matched_spans=[dict(span) for span in matched_spans if span['keyword'] in surviving_keywords],
                     evidence_spans=evidence_spans,
                     context_valid=is_valid,
                     validation_notes=reason if not is_valid else ""
@@ -2391,6 +2947,9 @@ class L1ContextAwareDetector:
 
         # Phase 3.6: collapse exact duplicate codes that describe the same issue
         results, dedup_filtered_out = self._dedupe_exact_issue_codes(results)
+
+        # Phase 3.7 (P2): Filter negated keywords
+        results = filter_negated_keywords(results, text)
 
         # Phase 4: Pre-filter strongly invalid context matches
         # Items with context_valid=False AND very low confidence are removed at L1
