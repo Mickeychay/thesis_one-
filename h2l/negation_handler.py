@@ -1,180 +1,314 @@
+#!/usr/bin/env python3
 """
-Negation Handler for Thai Language
-Handles complex negation patterns that L1 keywords miss
+P5: Negation Handler
+กรองปัญหาที่ถูกปฏิเสธ (negation) เช่น "ไม่เคยคิดฆ่าตัวตาย"
+
+Strategy:
+1. Detect negation patterns within ±5 words of matched keyword
+2. Thai negation markers: ไม่, ไม่เคย, ไม่มี, ปฏิเสธ, ยืนยันว่าไม่
+3. Check sentence boundaries (don't cross sentence breaks)
+4. Special handling for financial/resource terms ("ไม่มีเงิน" = has problem, not negation)
 """
 
-from typing import List, Tuple, Dict
 import re
+from typing import List, Tuple, Optional, Set
+
+# Negation markers (sorted by strength)
+STRONG_NEGATION = [
+    'ไม่เคย',      # never
+    'ปฏิเสธว่า',   # deny that
+    'ยืนยันว่าไม่', # confirm that not
+    'แน่ใจว่าไม่',  # certain that not
+    'ไม่มีปัญหา',  # no problem
+]
+
+WEAK_NEGATION = [
+    'ไม่',         # not
+    'ไม่ได้',      # didn't/can't
+    'ไม่ใช่',      # is not
+]
+
+# Special case: "ไม่มี" + resource/financial terms = PROBLEM, not negation
+FINANCIAL_RESOURCES = [
+    'เงิน', 'รายได้', 'งาน', 'ที่อยู่', 'บ้าน', 'ที่พัก',
+    'อาหาร', 'ข้าว', 'น้ำ', 'ไฟฟ้า', 'ประกัน'
+]
+
+# Sentence boundary markers
+SENTENCE_BREAKS = ['.', '!', '?', '\n', '  ']  # period, exclamation, question, newline, double space
+
+# Exceptions: contexts where negation doesn't mean problem absence
+NEGATION_EXCEPTIONS = [
+    # Double negation
+    r'ไม่ใช่ว่าไม่มี',
+    r'ไม่ใช่ว่าไม่',
+    r'ไม่ได้ไม่มี',
+
+    # Uncertainty
+    r'ไม่แน่ใจว่า(ไม่|ไม่มี)',
+    r'ไม่รู้ว่า(ไม่|ไม่มี)',
+
+    # Conditional
+    r'ถ้า(ไม่|ไม่มี)',
+    r'หาก(ไม่|ไม่มี)',
+
+    # Comparison
+    r'เหมือน(ไม่|ไม่มี)',
+    r'คล้าย(ไม่|ไม่มี)',
+
+    # Past negation (problem may exist now)
+    r'เคย(ไม่|ไม่มี)',
+    r'แต่ก่อน(ไม่|ไม่มี)',
+]
+
+# Problem categories where negation is LESS reliable
+NEGATION_SENSITIVE_CATEGORIES = {
+    'crisis',      # X60-X84: suicide/self-harm
+    'violence',    # Abuse cases - victim may deny
+    'substance',   # F10-F19: substance abuse - denial is common
+}
 
 
-class ThaiNegationHandler:
-    """Handle complex negation patterns in Thai text"""
+def crosses_sentence_boundary(text: str, start: int, end: int) -> bool:
+    """Check if range crosses a sentence boundary"""
+    snippet = text[start:end]
+    for marker in SENTENCE_BREAKS:
+        if marker in snippet:
+            return True
+    return False
 
-    def __init__(self):
-        # Double negation patterns (ไม่ใช่ว่าไม่... = มี)
-        self.double_negation_patterns = [
-            (r"ไม่ใช่ว่าไม่มี(.+)", "มี{}", True),
-            (r"ไม่ใช่ว่าไม่(.+)", "{}", True),
-            (r"ไม่ได้ไม่(.+)", "{}", True),
-        ]
 
-        # Conditional negation (ถ้า...ก็คงไม่ต้อง... = ไม่มี)
-        self.conditional_negation_patterns = [
-            (r"ถ้า(.+?)ก็คงไม่ต้อง(.+)", "ไม่มี{} ต้อง{}", True),
-            (r"ถ้า(.+?)พอ\s*ก็คงไม่(.+)", "ไม่มี{} จึง{}", True),
-            (r"ถ้า(.+?)ก็ไม่(.+)", "ไม่มี{} จึง{}", True),
-        ]
+def is_financial_resource_problem(text: str, keyword: str, keyword_pos: int) -> bool:
+    """
+    Check if 'ไม่มี' + keyword indicates a problem, not negation
+    Example: "ไม่มีเงิน" = has financial problem (not negation)
+    """
+    # Check if ไม่มี appears before the keyword
+    window = text[max(0, keyword_pos - 20):keyword_pos + len(keyword) + 20]
 
-        # Implicit negation (บอกว่าไม่... แต่พบ... = จริงๆมี)
-        self.implicit_negation_patterns = [
-            (r"(.+?)บอกว่า(.+?)ไม่(.+?)\s*แต่(.+?)พบ(.+)", "จริงๆ{} มี{}", True),
-            (r"(.+?)ปฏิเสธว่า(.+?)\s*แต่(.+?)ยืนยัน(.+)", "จริงๆ{} มี{}", True),
-            (r"(.+?)บอกไม่(.+?)\s*แต่(.+?)เห็น(.+)", "จริงๆ{} มี{}", True),
-        ]
+    if 'ไม่มี' not in window:
+        return False
 
-        # Evidence-based detection markers
-        self.evidence_markers = [
-            "แต่พบ", "แต่ตรวจ", "แต่เห็น", "แต่มี", "แต่ยืนยัน",
-            "แต่หลักฐาน", "แต่จริงๆ", "แต่ความจริง", "พบรอย", "ตรวจร่างกาย"
-        ]
+    # Check if any financial resource term is mentioned
+    for resource in FINANCIAL_RESOURCES:
+        if resource in window:
+            return True
 
-        # Statement negation markers
-        self.statement_negation_markers = [
-            "บอกว่าไม่", "บอกไม่", "ปฏิเสธว่า", "ปฏิเสธ", "อ้างว่าไม่",
-            "บอกว่าไม่เคย", "บอกว่าไม่มี", "ไม่เคยถูก"
-        ]
+    return False
 
-    def detect_double_negation(self, text: str) -> Tuple[bool, str, str]:
-        """
-        Detect double negation: ไม่ใช่ว่าไม่มี = มี
 
-        Returns:
-            (detected, original_text, normalized_text)
-        """
-        text_lower = text.lower()
+def find_negation_context(text: str, keyword: str, keyword_pos: int,
+                          problem_code: str = None,
+                          window: int = 5) -> Tuple[bool, str, str]:
+    """
+    ตรวจสอบว่ามี negation ใกล้ keyword หรือไม่
 
-        for pattern, replacement, is_positive in self.double_negation_patterns:
-            match = re.search(pattern, text_lower)
-            if match:
-                # Extract the subject
-                subject = match.group(1) if match.groups() else ""
-                normalized = replacement.format(subject) if "{}" in replacement else replacement
-                return True, text, normalized
+    Args:
+        text: full text
+        keyword: the matched keyword
+        keyword_pos: starting position of matched keyword
+        problem_code: optional problem code for context-specific rules
+        window: จำนวนคำที่จะมองซ้าย-ขวา (default 5 words ≈ 30 chars)
 
-        return False, text, text
+    Returns:
+        (is_negated, negation_type, negation_snippet)
+        negation_type: 'strong' | 'weak' | ''
+    """
+    # Define window in characters (rough estimate: 1 word ≈ 6 chars in Thai)
+    char_window = window * 6
+    start = max(0, keyword_pos - char_window)
+    end = min(len(text), keyword_pos + len(keyword) + char_window)
 
-    def detect_conditional_negation(self, text: str) -> Tuple[bool, str, List[str]]:
-        """
-        Detect conditional negation: ถ้ามี...ก็คงไม่ต้อง... = ไม่มี
+    # Check sentence boundary
+    if crosses_sentence_boundary(text, start, end):
+        # Narrow to same sentence only
+        left_start = start
+        for i in range(keyword_pos - 1, start - 1, -1):
+            if text[i] in '.!?\n':
+                left_start = i + 1
+                break
 
-        Returns:
-            (detected, original_text, inferred_problems)
-        """
-        text_lower = text.lower()
-        inferred = []
+        right_end = end
+        for i in range(keyword_pos + len(keyword), end):
+            if text[i] in '.!?\n':
+                right_end = i
+                break
 
-        for pattern, replacement, indicates_lack in self.conditional_negation_patterns:
-            match = re.search(pattern, text_lower)
-            if match:
-                condition = match.group(1) if len(match.groups()) >= 1 else ""
-                consequence = match.group(2) if len(match.groups()) >= 2 else ""
+        start, end = left_start, right_end
 
-                # Infer what's lacking
-                if "เงิน" in condition:
-                    inferred.append("ขาดเงิน")
-                if "ช่วยเหลือ" in consequence or "ขอ" in consequence:
-                    inferred.append("ต้องการความช่วยเหลือ")
-                if "อาหาร" in condition:
-                    inferred.append("ขาดอาหาร")
+    context = text[start:end]
 
-                return True, text, inferred
+    # Check for negation exceptions first
+    for exception_pattern in NEGATION_EXCEPTIONS:
+        if re.search(exception_pattern, context):
+            return False, '', ''
 
-        return False, text, []
+    # Special case: financial resource problems
+    if is_financial_resource_problem(text, keyword, keyword_pos):
+        return False, '', ''
 
-    def detect_implicit_negation(self, text: str) -> Tuple[bool, str, str]:
-        """
-        Detect implicit negation: บอกว่าไม่... แต่พบ... = จริงๆมี
+    # Check for strong negation
+    for marker in STRONG_NEGATION:
+        if marker in context:
+            # Get snippet around the negation marker
+            marker_pos = context.find(marker)
+            snippet_start = max(0, marker_pos - 10)
+            snippet_end = min(len(context), marker_pos + 40)
+            snippet = context[snippet_start:snippet_end].strip()
+            return True, 'strong', f'...{snippet}...'
 
-        Returns:
-            (detected, original_text, truth_statement)
-        """
-        text_lower = text.lower()
+    # Check for weak negation (require closer proximity)
+    for marker in WEAK_NEGATION:
+        marker_pos = context.find(marker)
+        if marker_pos == -1:
+            continue
 
-        # Check for statement + evidence contradiction
-        has_negation_statement = any(marker in text_lower for marker in self.statement_negation_markers)
-        has_evidence = any(marker in text_lower for marker in self.evidence_markers)
+        keyword_rel_pos = context.find(keyword)
+        if keyword_rel_pos == -1:
+            continue
 
-        if has_negation_statement and has_evidence:
-            # Extract what the evidence shows
-            for marker in self.evidence_markers:
-                if marker in text_lower:
-                    parts = text_lower.split(marker)
-                    if len(parts) > 1:
-                        evidence_part = parts[1].strip()
-                        # Return that the evidence contradicts the statement
-                        return True, text, f"ความจริงคือ {evidence_part}"
+        # Check distance (must be within 15 chars for weak negation)
+        distance = abs(marker_pos - keyword_rel_pos)
+        if distance <= 15:
+            snippet_start = max(0, marker_pos - 10)
+            snippet_end = min(len(context), marker_pos + 40)
+            snippet = context[snippet_start:snippet_end].strip()
+            return True, 'weak', f'...{snippet}...'
 
-        return False, text, text
+    return False, '', ''
 
-    def augment_text_for_detection(self, text: str) -> Tuple[str, Dict]:
-        """
-        Augment text by resolving negations and adding inferred statements
 
-        Returns:
-            (augmented_text, metadata)
-        """
-        augmented = text
-        metadata = {
-            "original": text,
-            "negation_type": None,
-            "resolved_text": None,
-            "inferred_problems": []
+def is_negation_reliable(problem_code: str, problem_category: str,
+                         negation_type: str, confidence: float) -> bool:
+    """
+    ตัดสินว่าควรใช้ negation filter หรือไม่
+
+    Conservative approach: ใช้ strong negation เท่านั้น
+
+    Returns:
+        True = ใช้ negation filter (ตัดปัญหาทิ้ง)
+        False = ไม่ใช้ (เก็บปัญหาไว้)
+    """
+    # Only strong negation is reliable enough to filter
+    if negation_type != 'strong':
+        return False
+
+    # For sensitive categories, be extra conservative
+    # Only filter if confidence is already low
+    if problem_category in NEGATION_SENSITIVE_CATEGORIES:
+        return confidence < 0.5
+
+    # Default: trust strong negation
+    return True
+
+
+def filter_negated_problems(problems: List, text: str, verbose: bool = False) -> Tuple[List, List]:
+    """
+    กรองปัญหาที่มี negation
+
+    Args:
+        problems: List[DetectedProblem]
+        text: original case description
+        verbose: print filtering details
+
+    Returns:
+        (kept_problems, negated_problems)
+    """
+    kept = []
+    negated = []
+
+    for problem in problems:
+        # Skip if no keywords (shouldn't happen, but be safe)
+        if not problem.matched_keywords:
+            kept.append(problem)
+            continue
+
+        # Check each matched keyword
+        is_negated = False
+        negation_evidence = []
+
+        for keyword in problem.matched_keywords[:3]:  # check top 3 keywords
+            # Find keyword position in text
+            keyword_pos = text.find(keyword)
+            if keyword_pos == -1:
+                continue
+
+            # Check for negation
+            has_negation, neg_type, snippet = find_negation_context(
+                text, keyword, keyword_pos, problem.code
+            )
+
+            if has_negation:
+                # Decide if we should apply the filter
+                reliable = is_negation_reliable(
+                    problem.code,
+                    problem.category,
+                    neg_type,
+                    problem.confidence
+                )
+
+                if reliable:
+                    is_negated = True
+                    negation_evidence.append({
+                        'keyword': keyword,
+                        'type': neg_type,
+                        'snippet': snippet
+                    })
+
+                    if verbose:
+                        print(f"  🔍 Negation found for {problem.code}")
+                        print(f"     keyword: '{keyword}' ({neg_type})")
+                        print(f"     context: {snippet}")
+
+                    break  # One strong negation is enough
+
+        if is_negated:
+            # Add negation info to problem
+            negation_note = f"P5-Negation: filtered due to {negation_evidence[0]['type']} negation"
+            if isinstance(problem.validation_notes, str):
+                problem.validation_notes = f"{problem.validation_notes}; {negation_note}" if problem.validation_notes else negation_note
+            else:
+                problem.validation_notes = negation_note
+            negated.append(problem)
+
+            if verbose:
+                print(f"  ❌ Filtered: {problem.code} - {problem.name}")
+        else:
+            kept.append(problem)
+
+    return kept, negated
+
+
+def analyze_negation_patterns(text: str) -> dict:
+    """
+    วิเคราะห์ negation patterns ในข้อความ (for debugging/analysis)
+
+    Returns:
+        {
+            'has_negation': bool,
+            'negation_markers': List[str],
+            'contexts': List[str]
         }
+    """
+    result = {
+        'has_negation': False,
+        'negation_markers': [],
+        'contexts': []
+    }
 
-        # 1. Check double negation
-        detected, orig, normalized = self.detect_double_negation(text)
-        if detected:
-            augmented = f"{text} [แปลความ: {normalized}]"
-            metadata["negation_type"] = "double_negation"
-            metadata["resolved_text"] = normalized
-            return augmented, metadata
+    # Check all negation markers
+    all_markers = STRONG_NEGATION + WEAK_NEGATION
 
-        # 2. Check conditional negation
-        detected, orig, inferred = self.detect_conditional_negation(text)
-        if detected:
-            inferred_text = " ".join(inferred)
-            augmented = f"{text} [สรุป: {inferred_text}]"
-            metadata["negation_type"] = "conditional_negation"
-            metadata["inferred_problems"] = inferred
-            return augmented, metadata
+    for marker in all_markers:
+        if marker in text:
+            result['has_negation'] = True
+            result['negation_markers'].append(marker)
 
-        # 3. Check implicit negation
-        detected, orig, truth = self.detect_implicit_negation(text)
-        if detected:
-            augmented = f"{text} [ความจริง: {truth}]"
-            metadata["negation_type"] = "implicit_negation"
-            metadata["resolved_text"] = truth
-            return augmented, metadata
+            # Get context
+            pos = text.find(marker)
+            start = max(0, pos - 20)
+            end = min(len(text), pos + 40)
+            context = text[start:end].strip()
+            result['contexts'].append(f"...{context}...")
 
-        return augmented, metadata
-
-
-# Example usage
-if __name__ == "__main__":
-    handler = ThaiNegationHandler()
-
-    test_cases = [
-        "ไม่ใช่ว่าไม่มีปัญหาทางการเงิน แต่ก็ไม่ถึงกับล้มละลาย",
-        "ถ้ามีเงินพอก็คงไม่ต้องมาขอความช่วยเหลือ",
-        "แม่บอกว่าลูกไม่เคยถูกทำร้าย แต่ตรวจร่างกายพบรอยฟกช้ำ",
-        "ผู้ป่วยปฏิเสธว่าตนดื่มเหล้า แต่ญาติยืนยันว่าดื่มทุกวัน"
-    ]
-
-    print("🧪 Testing Negation Handler\n")
-
-    for text in test_cases:
-        augmented, metadata = handler.augment_text_for_detection(text)
-        print(f"Original: {text}")
-        print(f"Type: {metadata['negation_type']}")
-        print(f"Augmented: {augmented}")
-        print()
+    return result

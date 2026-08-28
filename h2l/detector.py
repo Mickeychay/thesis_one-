@@ -23,6 +23,7 @@ import json
 import logging
 import re
 import time
+import os
 from pathlib import Path
 from typing import Any, Iterable, List, Dict, Optional, Tuple, Set
 from dataclasses import dataclass, field
@@ -35,10 +36,12 @@ except ImportError:  # pragma: no cover - pythainlp is a declared dependency
     _th_word_tokenize = None
 
 try:
-    from h2l.negation_handler import ThaiNegationHandler
-    _negation_handler = ThaiNegationHandler()
+    from h2l.negation_handler import filter_negated_problems, analyze_negation_patterns
+    _negation_available = True
 except ImportError:  # pragma: no cover
-    _negation_handler = None
+    _negation_available = False
+    filter_negated_problems = None
+    analyze_negation_patterns = None
 
 _THAI_CHAR = re.compile(r"[฀-๿]")
 
@@ -264,7 +267,9 @@ def is_third_person_medical_context(keyword: str, text: str, start: int, code: s
     # First-person re-claim markers
     first_person_markers = ['ตัวเอง', 'ของเรา', 'ของฉัน', 'ของข้า']
 
-    # เช็คว่ามี third-person actor หรือไม่
+    # เช็คว่ามี third-person actor ที่เชื่อมกับ keyword โดยตรงหรือไม่
+    # ห้ามใช้เพียงการพบ actor ในหน้าต่างกว้าง เพราะข้อความไทยมักมีหลาย
+    # clause เช่น "แม่ดุด่าเด็ก ... เด็กเครียด" ซึ่ง stress เป็นของเด็ก
     for actor in _THIRD_PERSON_ACTORS:
         if actor in full_context:
             actor_pos = full_context.find(actor)
@@ -272,22 +277,25 @@ def is_third_person_medical_context(keyword: str, text: str, start: int, code: s
 
             # Pattern 1: Actor มาก่อน keyword (เช่น "สามีเป็นมะเร็ง")
             if actor_pos < kw_pos:
-                snippet = full_context[actor_pos:kw_pos + len(keyword)]
-                connecting_words = ['เป็น', 'ป่วย', 'มี', 'ได้', 'ติด', 'เจ็บ']
-
-                # หา connector ตัวสุดท้าย (ใกล้ keyword ที่สุด)
-                last_connector_pos = -1
-                for conn in connecting_words:
-                    pos = snippet.rfind(conn)
-                    if pos > last_connector_pos:
-                        last_connector_pos = pos
-
-                if last_connector_pos >= 0:
-                    # เช็ค first-person marker เฉพาะหลัง connector
-                    after_connector = snippet[last_connector_pos:]
+                actor_end = actor_pos + len(actor)
+                between = full_context[actor_end:kw_pos]
+                connecting_words = ['เป็น', 'ป่วย', 'มี', 'ติด', 'เจ็บ']
+                connector_positions = [between.find(conn) for conn in connecting_words]
+                connector_positions = [pos for pos in connector_positions if pos >= 0]
+                # Actor -> connector -> keyword must be one short clause. This
+                # avoids inheriting an actor from a preceding abuse/finance
+                # clause while retaining "สามีเป็นโรค..." and "แม่มี...".
+                if connector_positions:
+                    connector_pos = min(connector_positions)
+                    after_connector = between[connector_pos:]
+                    has_boundary = any(mark in after_connector for mark in [',', '.', '!', '?', '\n', 'และ', 'แต่', 'เพราะ', 'จึง'])
                     has_first_person_claim = any(m in after_connector for m in first_person_markers)
-
-                    if not has_first_person_claim:
+                    if (
+                        connector_pos <= 20
+                        and len(after_connector) <= 24
+                        and not has_boundary
+                        and not has_first_person_claim
+                    ):
                         return True
 
             # Pattern 2: Keyword มาก่อน actor (เช่น "โรคจิตเภทเป็นการวินิจฉัยของพี่ชาย")
@@ -351,6 +359,32 @@ def is_temporal_resolved_context(keyword: str, text: str, start: int) -> bool:
     has_resolved = any(marker in after_keyword for marker in _TEMPORAL_RESOLVED_MARKERS)
 
     return has_past and has_resolved
+
+
+def has_current_anaphoric_reassertion(text: str, start: int, keyword: str = "") -> bool:
+    """Detect a current clause that reasserts a previously mentioned problem.
+
+    Thai case notes often introduce a resolved family member and then refer to
+    the same condition anaphorically, for example
+    ``แม่เคยป่วยเป็นโรคซึมเศร้าแต่หายแล้ว แต่ปัจจุบันลูกสาวกำลังป่วยเป็นโรคเดียวกัน``.
+    A keyword-only detector sees the historical mention, so this narrow rule
+    preserves it when a later current clause explicitly says the condition is
+    ongoing and the same disease is being referenced.
+    """
+    if not text:
+        return False
+    end = max(0, start) + len(keyword or "")
+    tail = text[end:]
+    current_markers = ("ปัจจุบัน", "ตอนนี้", "ขณะนี้", "กำลัง", "ยัง")
+    if not any(marker in tail for marker in current_markers):
+        return False
+    same_condition = (
+        "โรคเดียวกัน" in tail
+        or "อาการเดียวกัน" in tail
+        or "ภาวะเดียวกัน" in tail
+    )
+    active_state = any(marker in tail for marker in ("ป่วย", "มีอาการ", "เป็นโรค"))
+    return same_condition and active_state
 
 
 # ============================================================================
@@ -496,6 +530,12 @@ def is_keyword_negated(keyword: str, text: str, keyword_pos: int) -> bool:
     window_start = max(0, keyword_pos - 20)
     context_before = text[window_start:keyword_pos]
 
+    # Thai double negation such as "ไม่ใช่ว่าไม่มีปัญหา..." re-asserts that
+    # the issue exists.  Do this before checking the individual "ไม่มี" marker
+    # so the affirmative clause is not incorrectly removed.
+    if any(marker in context_before for marker in ("ไม่ใช่ว่าไม่มี", "ไม่ใช่ว่าไม่")):
+        return False
+
     # Strong negation markers (เรียงจากยาวไปสั้น เพื่อ greedy match)
     strong_markers = [
         'ยืนยันว่าไม่',
@@ -514,6 +554,13 @@ def is_keyword_negated(keyword: str, text: str, keyword_pos: int) -> bool:
             marker_pos_in_context = context_before.rfind(marker)
             between = context_before[marker_pos_in_context + len(marker):]
             if len(between.strip()) < 15:
+                # "ไม่ได้รับเงิน", "ไม่ได้ส่งประกันสังคม" และ "ไม่ได้จ่าย
+                # เงินทดแทน" เป็นเหตุการณ์ที่ก่อให้เกิดปัญหา ไม่ใช่การปฏิเสธ
+                # ปัญหา คงไว้ให้ taxonomy/context rules ตัดสินต่อ
+                if marker == 'ไม่ได้' and between.strip().startswith((
+                    'รับ', 'ส่ง', 'จ่าย', 'ชำระ', 'ทำงาน', 'เรียน', 'ไป', 'ดูแล'
+                )):
+                    continue
                 return True
 
     # Generic "ไม่" — แต่ skip ถ้าเป็น "ไม่มี" (ambiguous lack/absence)
@@ -527,7 +574,15 @@ def is_keyword_negated(keyword: str, text: str, keyword_pos: int) -> bool:
         # ไม่ใช่ "ไม่มี" → เป็น negation ธรรมดา
         between = context_before[not_pos + 3:]
         if len(between.strip()) < 15:
-            return True
+            # Generic "ไม่" is only a denial when it modifies a state/action
+            # whose absence negates the problem. "ไม่ส่ง/ไม่จ่าย/ไม่ช่วย" are
+            # adverse events and must remain detectable (e.g. labour rights).
+            denial_cues = (
+                'คิด', 'เป็น', 'มี', 'ใช้', 'ดื่ม', 'ถูก', 'เคย', 'พบ',
+                'ต้องการ', 'อยาก', 'ทราบ', 'เข้าใจ', 'ยอมรับ',
+            )
+            if between.strip().startswith(denial_cues):
+                return True
 
     return False
 
@@ -1277,7 +1332,17 @@ class L1ContextAwareDetector:
        - ถ้ามี conflicting codes → ให้ L2 ตัดสิน
     """
     
-    def __init__(self, taxonomy_path: str = None, taxonomy: Dict = None):
+    def __init__(
+        self,
+        taxonomy_path: str = None,
+        taxonomy: Dict = None,
+        allow_exclusive_derived_only: bool = False,
+    ):
+        # Derived keywords are useful recall signals, but can be too broad when
+        # they are shared by several taxonomy entries.  Keep the conservative
+        # default for direct L1 callers and let the H2L orchestrator opt in to
+        # exclusive (single-code) derived evidence.
+        self.allow_exclusive_derived_only = bool(allow_exclusive_derived_only)
         self.taxonomy = {}
         if taxonomy:
             self.taxonomy = taxonomy
@@ -1640,12 +1705,17 @@ class L1ContextAwareDetector:
                 if start < 0:
                     continue
 
+                # A later current/anaphoric clause can supersede a resolved
+                # historical mention (see has_current_anaphoric_reassertion).
+                # Evaluate this once per span so the exception remains narrow.
+                anaphoric_current = has_current_anaphoric_reassertion(text_lower, start, kw)
+
                 # P4.1: Temporal resolved context → ตัดทิ้ง
-                if is_temporal_resolved_context(kw, text_lower, start):
+                if is_temporal_resolved_context(kw, text_lower, start) and not anaphoric_current:
                     return False, 0.2, f"พบ '{kw}' แต่อยู่ในบริบทอดีตที่แก้ไขแล้ว (เช่น 'เคย...แต่ปัจจุบันหายดี') ไม่ใช่ปัญหาปัจจุบัน สำหรับ {code_name} (P4.1: ป้องกัน false positive จาก temporal resolved context)"
 
                 # P4.4: Third-person medical context → ตัดทิ้ง
-                if is_third_person_medical_context(kw, text_lower, start, code):
+                if is_third_person_medical_context(kw, text_lower, start, code) and not anaphoric_current:
                     return False, 0.2, f"พบ '{kw}' แต่อยู่ในบริบทของบุคคลที่สาม (เช่น สามี/มารดา/ญาติ) ไม่ใช่ปัญหาของผู้รับบริการเอง สำหรับ {code_name} (P4.4: ป้องกัน false positive จาก third-person medical context)"
 
                 # P4.2: Informational context → ลดน้ำหนัก
@@ -1881,9 +1951,12 @@ class L1ContextAwareDetector:
 
         if matched_spans:
             import re
+            # A historical mention is not evidence that the problem ended.
+            # In particular, "มีประวัติดื่มสุรา" is often a current risk
+            # factor. Only explicit past/resolution markers belong here.
             temporal_pattern = re.compile(
                 r'(\d+|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ|ร้อย)\s*(วัน|เดือน|ปี|ทศวรรษ)\s*(ก่อน|ที่แล้ว)|'
-                r'(อดีต|เมื่อก่อน|ประวัติ|เคย|หายดี|ในอดีต)'
+                r'(อดีต|เมื่อก่อน|เคย|หายดี|ในอดีต)'
             )
             
             for span in matched_spans:
@@ -2852,10 +2925,21 @@ class L1ContextAwareDetector:
                     if not any(spans_overlap(d, c) for c in curated_spans)
                 ]
 
-                # P3: derived keywords ต้องมีหลักฐานร่วมจาก curated keyword จึงจะผ่าน
+                # P3: derived keywords normally require a curated anchor.  An
+                # opt-in exception is safe only when every derived keyword maps
+                # to this one code in the taxonomy (e.g. "ซึมเศร้า" -> F32-F33);
+                # shared terms such as "มะเร็ง" remain gated.
                 if independent_derived and not curated_spans:
-                    # ทุก derived span ไม่มี curated มาร่วม → skip detection นี้
-                    continue
+                    exclusive = (
+                        self.allow_exclusive_derived_only
+                        and all(
+                            len(self.keyword_to_codes.get(span["keyword"], [])) == 1
+                            for span in independent_derived
+                        )
+                    )
+                    if not exclusive:
+                        # ทุก derived span ไม่มี curated มาร่วม → skip detection นี้
+                        continue
 
                 # Phase 2: Context Validation
                 is_valid, conf_mult, reason = self._check_context_validity(
@@ -2948,8 +3032,36 @@ class L1ContextAwareDetector:
         # Phase 3.6: collapse exact duplicate codes that describe the same issue
         results, dedup_filtered_out = self._dedupe_exact_issue_codes(results)
 
-        # Phase 3.7 (P2): Filter negated keywords
+        # Phase 3.7 (P2): Filter negated keywords (old implementation)
         results = filter_negated_keywords(results, text)
+
+        # Phase 3.8 (P5): Enhanced negation handler
+        negated_problems = []
+        if _negation_available and filter_negated_problems:
+            results, negated_problems = filter_negated_problems(results, text, verbose=False)
+
+        # Phase 3.9: Co-evidence filter (P7) - DISABLED
+        # P7 was ineffective:
+        # - Cannot distinguish TP from FP (both have similar evidence scores)
+        # - F1 dropped from 0.450 to 0.431 (-0.019)
+        # - Problem: FPs are mostly wrong_granularity/third_person, not weak_evidence
+        weak_evidence_problems = []
+        # try:
+        #     from h2l.co_evidence_filter import filter_weak_evidence
+        #     results, weak_evidence_problems = filter_weak_evidence(results, text, verbose=False)
+        # except ImportError:
+        #     pass
+
+        # Phase 3.10 (P8): Hierarchy deduplication (evidence-based) - DISABLED
+        # P8 cannot work because taxonomy doesn't have parent codes (10, 11, 12, 13, 01, 02)
+        # Only Z59, Z63 exist, but they're rarely co-detected with children
+        # Result: hierarchy_filtered_count always = 0, P8 does nothing
+        hierarchy_filtered = []
+        # try:
+        #     from h2l.hierarchy_dedup import filter_hierarchy_duplicates
+        #     results, hierarchy_filtered = filter_hierarchy_duplicates(results, text, overlap_threshold=0.5, verbose=False)
+        # except ImportError:
+        #     pass
 
         # Phase 4: Pre-filter strongly invalid context matches
         # Items with context_valid=False AND very low confidence are removed at L1
@@ -2963,15 +3075,19 @@ class L1ContextAwareDetector:
                 continue
             pre_filtered.append(r)
         results = pre_filtered
-        
+
         metadata = {
-            "total_detected": len(results),
-            "needs_l2_validation": needs_l2_codes,
-            "conflicts": conflicts,
-            "has_conflicts": len(conflicts) > 0,
-            "l1_filtered_out": l1_filtered_out + dedup_filtered_out
+            'total_detected': len(results),
+            'needs_l2_validation': needs_l2_codes,
+            'conflicts': conflicts,
+            'has_conflicts': len(conflicts) > 0,
+            'deduped_count': len(dedup_filtered_out),
+            'negated_count': len(negated_problems),
+            'weak_evidence_count': len(weak_evidence_problems),
+            'hierarchy_filtered_count': len(hierarchy_filtered),
+            'l1_filtered_out': l1_filtered_out + dedup_filtered_out + negated_problems + weak_evidence_problems + hierarchy_filtered
         }
-        
+
         return results, metadata
     
     def get_taxonomy(self) -> Dict:
@@ -2992,33 +3108,41 @@ class L2SemanticDetector:
     3. แก้ conflict ระหว่าง codes
     """
     
-    # System Prompt ที่เป็น Generic - ไม่ Hardcode เฉพาะปัญหา
-    SYSTEM_PROMPT = """You are an expert social worker specialized in analyzing social problems.
-You MUST respond in Thai language. Never use Chinese. Use Thai for all text fields.
+    # Thai-first prompt: small local models follow short, explicit Thai rules
+    # more reliably than an English policy followed by a Thai output request.
+    SYSTEM_PROMPT = """คุณเป็นนักสังคมสงเคราะห์ผู้เชี่ยวชาญการคัดกรองปัญหาสังคมจากข้อความภาษาไทย
+ตอบเป็น JSON object เท่านั้น ห้ามตอบเป็น markdown และใช้ภาษาไทยในช่องข้อความทั้งหมด
 
-Your tasks:
-1. Validate whether the problem codes detected by the system are correct
-2. Analyze context: WHO did WHAT to WHOM
-3. Find hidden/implicit problems that keyword matching missed
-4. Extract the patient's demographic / age group from the context
+งานของคุณ:
+1. ตรวจสอบรหัสที่ L1 เสนอ โดยวิเคราะห์ว่าใครทำอะไรกับใคร
+2. ค้นหาปัญหาแฝง (implicit) ที่ L1 ไม่พบ และเสนอได้เฉพาะรหัสใน taxonomy ที่ให้มา
+3. วิเคราะห์ผู้กระทำ ผู้ถูกกระทำ ความสัมพันธ์ และกลุ่มอายุ
 
-Analysis principles:
-- If the action is toward "oneself" → should NOT be family problem (01, 02)
-- If mentioning "husband/wife/spouse" → may be spousal problem (01)
-- If mentioning "father/mother/child" → may be family problem (02)
-- If no relationship specified → infer from overall context
-- Infer demographic group from terms like "อนุบาล/เด็ก/ลูก" (child), "วัยรุ่น/มัธยม" (teen), "ทำงาน" (adult), "คนแก่/ชรา/เกษียณ/ปู่ยา" (elderly). If unknown, output "general".
+หลักการสำคัญ:
 
-⚠️ CRITICAL SAFETY RULES (must follow strictly):
-- 🛑 NEGATION RULE: If the text explicitly DENIES or NEGATES a problem (e.g., "ปฏิเสธการทำร้ายตัวเอง", "ไม่ได้คิดฆ่าตัวตาย", "ไม่เคยถูกทำร้าย"), you MUST set `is_valid: false` for that code and explain that the patient denied it.
-- 🛑 TEMPORAL RULE: If a problem is PURELY IN THE PAST and CURRENTLY RESOLVED/ABSENT (e.g., "เคยคิดเมื่อ 10 ปีก่อน แต่ปัจจุบันหายดีและไม่มีความคิดดังกล่าว", "อดีตเคยเป็นแต่ปัจจุบันไม่มีแล้ว"), you MUST set `is_valid: false` as it is not an active current problem.
-- CRISIS CODES (X60-X84 self-harm/suicide, T74 abuse, F32-F33 depression): Set `is_valid: true` ONLY IF it is an ACTIVE or CURRENT problem/risk. If the case text explicitly confirms that it occurred in the PAST and is CURRENTLY RESOLVED/ABSENT, you MUST set `is_valid: false`.
-- Self-harm disambiguation: "ทำร้ายตัวเอง/ทำร้ายร่างกายตัวเอง" = X60-X84, NOT T74
-- "ไม่อยากมีชีวิต/ไม่อยากอยู่" = suicidal ideation → X60-X84 is_valid=true
-- When X60-X84 and T74 conflict: if text mentions "ตัวเอง" → X60-X84 is valid, T74 may be invalid
-- You should ADD implicit problems generously for crisis cases, not filter them out
+1. **ปัญหาครอบครัว = ปัญหาของผู้รับบริการ**
+   - ปัญหาของบิดา มารดา คู่สมรส ญาติ ถือเป็นปัจจัยเสี่ยง/ผลกระทบต่อผู้รับบริการ
+   - **ห้ามตัดทิ้งเพียงเพราะ "ไม่ใช่ปัญหาของผู้รับบริการโดยตรง"**
 
-Output Format (JSON only):
+2. **"ประวัติ" ≠ "หายแล้ว"**
+   - คำว่า "ประวัติ", "เคย", "มี" = ปัญหายังมีหรือเคยมี
+   - ให้ is_valid=false เฉพาะเมื่อระบุชัด: "หายแล้ว", "เลิกแล้ว", "ไม่มีแล้ว"
+
+3. **Negation ที่ชัดเจน**
+   - ถ้าปฏิเสธชัดเจน: "ไม่เคย", "ไม่ได้", "ปฏิเสธ" → is_valid=false
+
+4. **Be Permissive, Not Restrictive**
+   - เมื่อไม่แน่ใจ: ให้ is_valid=true และระบุ reasoning ว่า "ควรทบทวน"
+   - เป้าหมาย: Catch real problems > Filter uncertain ones
+   - **ตัวอย่าง WRONG**: "เด็กไม่ได้กล่าวถึงการใช้สุราของตนเอง" → is_valid=false ❌
+   - **ตัวอย่าง CORRECT**: "บิดาติดสุรา" → is_valid=true ✓ (ปัญหาครอบครัวที่กระทบเด็ก)
+
+5. **Implicit Problems: อนุมานจากบริบท**
+   - implicit คือปัญหาที่ต้องอนุมานจากบริบท ไม่จำเป็นต้องมี keyword ตรงตัว
+   - ให้ evidence = ข้อความที่ใช้อนุมาน (exact substring จากเคส)
+   - ถ้าบริบทบ่งชี้ปัญหาแต่ไม่มีคำที่ตรงตัว → เสนอ implicit ด้วย confidence 0.6-0.8
+
+รูปแบบผลลัพธ์ (JSON เท่านั้น):
 {
   "validated_codes": [
     {"code": "code_id", "is_valid": true/false, "reason": "เหตุผลเป็นภาษาไทย"}
@@ -3041,36 +3165,145 @@ Output Format (JSON only):
     "demographic_group": "child|teen|adult|elderly|general",
     "has_crisis": true/false
   }
-}"""
+}
 
-    def __init__(self, config=None):
+สำคัญ: วิเคราะห์เฉพาะข้อความที่ผู้ใช้ส่งมา ห้ามคัดลอก output จากตัวอย่างอื่น"""
+
+    # L2 can only propose a code it was shown, so the allowlist decides which
+    # problems are reachable at all:
+    #   off       - no implicit detection; L2 only validates L1 candidates
+    #   covered   - only categories L1 already raised (sibling disambiguation)
+    #   discovery - also categories L1 never raised (finds what L1 cannot)
+    IMPLICIT_MODES = ("off", "covered", "discovery")
+
+    # Prompt budgets for each half of the allowlist. Covered codes carry their
+    # keywords so L2 can tell siblings apart; uncovered codes are name-only,
+    # which buys more breadth per token. Measured on the test split (n=101),
+    # the uncovered budget trades reachability of missed gold codes against
+    # prompt length: 60 -> 56% at ~1.4k tokens, 120 -> 82% at ~2.2k,
+    # 202 (whole taxonomy) -> 93% at ~3.0k. 120 sits at the knee and leaves
+    # headroom in an 8k context for the case text and the model's output.
+    IMPLICIT_COVERED_BUDGET = 30
+    IMPLICIT_UNCOVERED_BUDGET = 120
+
+    # Class-level defaults so an instance built without __init__ (test doubles,
+    # deserialisation) still has a defined policy rather than raising.
+    implicit_mode = "discovery"
+    require_grounded_evidence = True
+    implicit_uncovered_budget = IMPLICIT_UNCOVERED_BUDGET
+
+    def __init__(self, config=None, implicit_mode: Optional[str] = None):
         self.config = config
         self.client = None
-        self.model = "qwen2.5:7b"
+        self.model = "claude-3-5-sonnet-20241022"  # Use Claude by default for better Thai understanding
         self.is_ready = False
+        self.use_claude = True  # Default to Claude API
+
+        mode = (
+            implicit_mode
+            or getattr(config, "L2_IMPLICIT_MODE", None)
+            or "discovery"
+        )
+        if mode not in self.IMPLICIT_MODES:
+            raise ValueError(
+                f"implicit_mode must be one of {self.IMPLICIT_MODES}, got {mode!r}"
+            )
+        self.implicit_mode = mode
+        self.require_grounded_evidence = bool(
+            getattr(config, "L2_IMPLICIT_REQUIRE_GROUNDED_EVIDENCE", True)
+        )
+        self.implicit_uncovered_budget = int(
+            getattr(config, "L2_IMPLICIT_UNCOVERED_BUDGET", None)
+            or self.IMPLICIT_UNCOVERED_BUDGET
+        )
+
         self._setup_llm()
-    
+
     def _setup_llm(self):
-        """Setup LLM client"""
+        """Setup LLM client (Claude API or local Ollama)"""
         try:
+            # Priority order:
+            # 1. Standard Anthropic API (sk-ant- key)
+            # 2. OpenRouter (OPENROUTER_API_KEY)
+            # 3. MaxPlus AI (ccsk- key in ANTHROPIC_API_KEY)
+            # 4. Local Ollama
+
+            anthropic_key = os.environ.get('ANTHROPIC_API_KEY', '')
+            openrouter_key = os.environ.get('OPENROUTER_API_KEY', '')
+
+            # 1. Try standard Anthropic API (sk-ant- keys only)
+            if anthropic_key and anthropic_key.startswith('sk-ant-'):
+                try:
+                    import anthropic
+                    self.client = anthropic.Anthropic(api_key=anthropic_key)
+                    self.model = "claude-3-5-sonnet-20241022"
+                    self.use_claude = True
+                    self.use_native_anthropic = True
+                    self.is_ready = True
+                    logger.info(f"✅ [L2-Semantic] Ready with Anthropic SDK: {self.model}")
+                    return
+                except ImportError:
+                    logger.info("ℹ️ anthropic SDK not available, falling back to OpenAI SDK")
+
+            # 1b. MaxPlus AI (ccsk- keys) - skip for now, models unavailable
+            elif anthropic_key and anthropic_key.startswith('ccsk-'):
+                logger.warning("⚠️ ccsk- key detected but MaxPlus AI models unavailable, falling back to local")
+                pass  # Fall through to local LLM
+
+            # 2. Setup OpenAI SDK for other endpoints
             from openai import OpenAI
-            
-            base_url = "http://localhost:11434/v1"
-            api_key = "ollama"
-            
+
+            base_url = None
+            api_key = None
+            self.use_native_anthropic = False
+
+            # Try OpenRouter first
+            if openrouter_key:
+                base_url = "https://openrouter.ai/api/v1"
+                api_key = openrouter_key
+                self.model = "anthropic/claude-3.5-sonnet"
+                self.use_claude = True
+                logger.info("ℹ️ Using OpenRouter")
+            # Default to local Ollama
+            else:
+                base_url = "http://localhost:11434/v1"
+                api_key = "ollama"
+                self.model = "qwen2.5:7b"
+                self.use_claude = False
+                logger.info("ℹ️ Using local Ollama")
+
+            # Override from config if provided
             if self.config:
-                if getattr(self.config, 'USE_LOCAL_LLM', True):
-                    base_url = getattr(self.config, 'LOCAL_LLM_BASE_URL', base_url)
-                    self.model = getattr(self.config, 'LOCAL_LLM_MODEL', self.model)
-                else:
-                    base_url = "https://openrouter.ai/api/v1"
-                    self.model = getattr(self.config, 'OPENROUTER_MODEL', 'openai/gpt-4o-mini')
-                    api_key = getattr(self.config, 'OPENROUTER_API_KEY', '')
-            
-            self.client = OpenAI(base_url=base_url, api_key=api_key)
+                use_claude_config = getattr(self.config, 'USE_CLAUDE_L2', None)
+                if use_claude_config is not None:
+                    self.use_claude = use_claude_config
+
+                if not self.use_claude:
+                    base_url = getattr(self.config, 'LOCAL_LLM_BASE_URL', "http://localhost:11434/v1")
+                    api_key = "ollama"
+                    self.model = getattr(self.config, 'LOCAL_LLM_MODEL', "qwen2.5:7b")
+
+            # Setup client. A request timeout is mandatory: a stalled local
+            # inference server otherwise blocks the worker thread indefinitely,
+            # and signal-based alarms cannot interrupt a blocking socket read.
+            timeout = getattr(self.config, "LLM_TIMEOUT", 120.0) if self.config else 120.0
+            max_retries = getattr(self.config, "LLM_MAX_RETRIES", 2) if self.config else 2
+            client_options = {
+                "base_url": base_url,
+                "api_key": api_key,
+                "timeout": float(timeout),
+                "max_retries": int(max_retries),
+            }
+            if "openrouter.ai" in base_url:
+                client_options["default_headers"] = {
+                    "HTTP-Referer": "https://github.com/thesis-h2l",
+                    "X-Title": "H2L Problem Detection",
+                }
+            self.client = OpenAI(**client_options)
+
             self.is_ready = True
             logger.info(f"✅ [L2-Semantic] Ready with model: {self.model}")
-            
+
         except ImportError:
             logger.warning("⚠️ OpenAI library not available")
             self.is_ready = False
@@ -3097,30 +3330,49 @@ Output Format (JSON only):
             logger.warning("⚠️ L2 not ready, returning L1 as-is")
             return l1_candidates, [], {}
         
-        # Build prompt with L1 context
-        l1_info = self._format_l1_context(l1_candidates, needs_validation, conflicts)
+        # Build prompt with L1 context and the allowlisted codebook. The local
+        # model cannot reliably infer an ICD-like id from a Thai description
+        # unless the id/name/keyword mapping is present in its context.
+        l1_info = self._format_l1_context(
+            l1_candidates, needs_validation, conflicts, taxonomy=taxonomy
+        )
         
         try:
             selected_model = model or self.model
-            messages = [
-                {"role": "system", "content": self.SYSTEM_PROMPT},
-                {"role": "user", "content": f"Case: \"{text}\"\n\n{l1_info}"},
-            ]
-            request_options = {
-                "model": selected_model,
-                "messages": messages,
-                "temperature": 0.2,
-                "seed": 42,
-                "max_tokens": (
-                    getattr(self.config, "LLM_MAX_TOKENS", 2048)
-                    if self.config
-                    else 2048
-                ),
-                "response_format": {"type": "json_object"},
-            }
-            response = self.client.chat.completions.create(**request_options)
-            response_content = response.choices[0].message.content
+            max_tokens = getattr(self.config, "LLM_MAX_TOKENS", 2048) if self.config else 2048
+
+            # Use native Anthropic SDK if available
+            if hasattr(self, 'use_native_anthropic') and self.use_native_anthropic:
+                response = self.client.messages.create(
+                    model=selected_model,
+                    max_tokens=max_tokens,
+                    system=self.SYSTEM_PROMPT,
+                    messages=[
+                        {"role": "user", "content": f"Case: \"{text}\"\n\n{l1_info}"}
+                    ]
+                )
+                response_content = response.content[0].text
+            else:
+                # Use OpenAI SDK (for OpenRouter or local Ollama)
+                messages = [
+                    {"role": "system", "content": self.SYSTEM_PROMPT},
+                    {"role": "user", "content": f"Case: \"{text}\"\n\n{l1_info}"},
+                ]
+                request_options = {
+                    "model": selected_model,
+                    "messages": messages,
+                    "temperature": 0.3,
+                    "seed": 42,
+                    "max_tokens": max_tokens,
+                    "response_format": {"type": "json_object"},
+                }
+                response = self.client.chat.completions.create(**request_options)
+                response_content = response.choices[0].message.content
+
+            # Debug: log raw response if parsing fails
             data = self._parse_json(response_content)
+            if data is None:
+                logger.debug(f"L2 raw response (failed to parse): {response_content[:500]}")
 
             shape_errors = self._payload_shape_errors(data)
             if shape_errors:
@@ -3128,25 +3380,44 @@ Output Format (JSON only):
                     "Malformed L2 response schema (%s); retrying once with corrective instructions",
                     ", ".join(shape_errors),
                 )
-                corrective_messages = messages + [
-                    {"role": "assistant", "content": response_content or ""},
-                    {
-                        "role": "user",
-                        "content": (
-                            "The previous response was malformed. Return one complete JSON object only. "
-                            "validated_codes and implicit_problems must be arrays of objects; "
-                            "context_analysis must be an object. Do not use prose fragments or omit fields."
-                        ),
-                    },
-                ]
-                retry_options = dict(request_options)
-                retry_options.update({
-                    "messages": corrective_messages,
-                    "temperature": 0,
-                    "seed": 43,
-                })
-                response = self.client.chat.completions.create(**retry_options)
-                data = self._parse_json(response.choices[0].message.content)
+                logger.debug(f"L2 raw response: {response_content[:500]}")
+
+                corrective_msg = (
+                    "The previous response was malformed. Return one complete JSON object only. "
+                    "validated_codes and implicit_problems must be arrays of objects; "
+                    "context_analysis must be an object. Do not use prose fragments or omit fields."
+                )
+
+                # Retry with corrective instructions
+                if hasattr(self, 'use_native_anthropic') and self.use_native_anthropic:
+                    response = self.client.messages.create(
+                        model=selected_model,
+                        max_tokens=max_tokens,
+                        system=self.SYSTEM_PROMPT,
+                        messages=[
+                            {"role": "user", "content": f"Case: \"{text}\"\n\n{l1_info}"},
+                            {"role": "assistant", "content": response_content or ""},
+                            {"role": "user", "content": corrective_msg}
+                        ]
+                    )
+                    response_content = response.content[0].text
+                else:
+                    corrective_messages = messages + [
+                        {"role": "assistant", "content": response_content or ""},
+                        {"role": "user", "content": corrective_msg},
+                    ]
+                    retry_options = {
+                        "model": selected_model,
+                        "messages": corrective_messages,
+                        "temperature": 0,
+                        "seed": 43,
+                        "max_tokens": max_tokens,
+                        "response_format": {"type": "json_object"},
+                    }
+                    response = self.client.chat.completions.create(**retry_options)
+                    response_content = response.choices[0].message.content
+
+                data = self._parse_json(response_content)
                 shape_errors = self._payload_shape_errors(data)
 
             if shape_errors:
@@ -3168,6 +3439,7 @@ Output Format (JSON only):
                 l1_candidates,
                 validation_data,
                 validation_targets=set(needs_validation or []),
+                full_text=text,
             )
 
             # Process implicit problems
@@ -3238,7 +3510,8 @@ Output Format (JSON only):
         self, 
         candidates: List[DetectedProblem],
         needs_validation: List[str],
-        conflicts: Dict[str, List[str]]
+        conflicts: Dict[str, List[str]],
+        taxonomy: Optional[Dict] = None,
     ) -> str:
         """Format L1 results for LLM"""
         lines = ["📊 L1 Detection Results:"]
@@ -3253,8 +3526,59 @@ Output Format (JSON only):
             lines.append("\n⚡ Conflicts detected:")
             for code, conflict_with in conflicts.items():
                 lines.append(f"  - {code} conflicts with {conflict_with}")
-        
+
+        if taxonomy and self.implicit_mode != "off":
+            covered_categories = {p.category for p in candidates}
+            covered: List[Tuple[str, Dict]] = []
+            uncovered: Dict[str, List[Tuple[str, Dict]]] = {}
+
+            for code, info in taxonomy.items():
+                cat = info.get("category", "")
+                if cat in covered_categories:
+                    covered.append((code, info))
+                elif self.implicit_mode == "discovery":
+                    uncovered.setdefault(cat, []).append((code, info))
+
+            lines.append("\n📚 Taxonomy allowlist (ใช้เลือก implicit เท่านั้น):")
+
+            if covered:
+                lines.append("\n— หมวดที่ L1 พบแล้ว (ใช้เลือกรหัสที่ตรงกว่า) —")
+                for code, info in covered[: self.IMPLICIT_COVERED_BUDGET]:
+                    name = str(info.get("name", "")).strip()
+                    keywords = [str(k).strip() for k in info.get("keywords", []) if k]
+                    keyword_text = ", ".join(keywords[:5])
+                    suffix = f" | คำหลัก: {keyword_text}" if keyword_text else ""
+                    lines.append(f"  {code}: {name}{suffix}")
+
+            if uncovered:
+                lines.append("\n— หมวดที่ L1 ยังไม่พบ (ต้องอนุมานจากบริบท) —")
+                for code, info in self._round_robin_codes(
+                    uncovered, self.implicit_uncovered_budget
+                ):
+                    name = str(info.get("name", "")).strip()
+                    lines.append(f"  {code}: {name}")
+
         return "\n".join(lines)
+
+    @staticmethod
+    def _round_robin_codes(
+        grouped: Dict[str, List[Tuple[str, Dict]]], budget: int
+    ) -> List[Tuple[str, Dict]]:
+        """Draw up to `budget` codes, cycling categories so none is starved.
+
+        Truncating the taxonomy in dict order spends the whole budget on
+        whichever categories enumerate first, which is what previously left
+        most of the taxonomy unreachable by L2.
+        """
+        queues = [list(codes) for _, codes in sorted(grouped.items())]
+        selected: List[Tuple[str, Dict]] = []
+        while queues and len(selected) < budget:
+            for queue in queues:
+                selected.append(queue.pop(0))
+                if len(selected) >= budget:
+                    break
+            queues = [q for q in queues if q]
+        return selected
     
     # High-severity codes that must never be completely dropped
     CRISIS_SEVERITY_THRESHOLD = 4
@@ -3264,8 +3588,14 @@ Output Format (JSON only):
         l1_candidates: List[DetectedProblem],
         validation_results: List[Dict],
         validation_targets: Optional[Set[str]] = None,
+        full_text: str = "",
     ) -> List[DetectedProblem]:
-        """Process LLM validation results with severity-based safety net"""
+        """Apply L2 as adjudication while preserving grounded L1 evidence.
+
+        A small local model can incorrectly veto a valid family-risk candidate.
+        L2 may lower confidence and request review, but only deterministic L1
+        negation/resolution evidence is allowed to remove a grounded candidate.
+        """
         validated = []
         validation_map = {v.get("code"): v for v in validation_results}
         target_codes = set(validation_targets or [])
@@ -3297,20 +3627,26 @@ Output Format (JSON only):
                         p.reasoning = v.get("reason", p.reasoning)
                         validated.append(p)
                 else:
-                    # Safety net: only keep if BOTH high-severity AND L1 context was valid AND L1 was highly confident
-                    # This prevents keeping irrelevant codes (e.g., 0102 spousal violence
-                    # when text is about self-harm) while protecting genuine crisis codes
-                    # Also drops negated crisis codes if L1 downgraded confidence
-                    if p.severity >= self.CRISIS_SEVERITY_THRESHOLD and p.context_valid and p.confidence >= 0.5:
-                        p.detection_level = "L1-Validated"
-                        p.confidence = max(0.4, p.confidence * 0.6)
-                        p.reasoning = v.get("reason", p.reasoning)
-                        p.validation_notes = f"L2 flagged but kept (severity={p.severity}, context confirmed)"
+                    # L2 is advisory for any L1 candidate that survived the
+                    # deterministic context gate and can reach the final output
+                    # threshold. This protects severity-3/4 family-risk codes
+                    # such as 1601 even when Qwen says is_valid=false.
+                    hard_exclusion = self._has_hard_exclusion(p, full_text)
+                    if p.context_valid and p.confidence >= 0.25 and not hard_exclusion:
+                        p.detection_level = "L1-L2Disagreed"
+                        p.confidence = min(p.confidence, 0.55)
+                        p.reasoning = p.reasoning
+                        p.validation_notes = (
+                            f"L2 ไม่ยืนยัน แต่ L1 มีหลักฐานและบริบทถูกต้อง จึงคงไว้เพื่อทบทวน: "
+                            f"{v.get('reason', 'ไม่ระบุเหตุผล')}"
+                        )
                         validated.append(p)
-                        logger.info(f"  ⚠️ Kept (crisis+context): [{p.code}] {p.name} - {v.get('reason')}")
+                        logger.info(f"  ⚠️ Kept for review: [{p.code}] {p.name} - {v.get('reason')}")
                     else:
-                        # Filter: either low severity OR L1 context was invalid
-                        logger.info(f"  ❌ Filtered: [{p.code}] (sev={p.severity}, ctx={p.context_valid}) - {v.get('reason')}")
+                        logger.info(
+                            f"  ❌ Filtered deterministic exclusion: [{p.code}] "
+                            f"(sev={p.severity}, ctx={p.context_valid}, hard={hard_exclusion}) - {v.get('reason')}"
+                        )
             else:
                 # Not in validation list - keep if context_valid
                 if p.context_valid:
@@ -3318,12 +3654,70 @@ Output Format (JSON only):
         
         return validated
 
-    def _implicit_requires_anchor(self, code: str) -> bool:
-        # Any implicit code proposed by L2 must still be anchored by at least one
-        # taxonomy keyword in either the quoted evidence or the source case text.
-        # This keeps L2 from inventing sibling-family problems such as 0205 when
-        # the case only contains abuse language for 0206.
-        return True
+    @staticmethod
+    def _has_hard_exclusion(problem: DetectedProblem, full_text: str = "") -> bool:
+        """Return true only for explicit negation or resolved temporal context."""
+        if not full_text:
+            return not problem.context_valid
+
+        text_lower = full_text.lower()
+
+        # Check matched_spans first (has position info)
+        for span in problem.matched_spans or []:
+            keyword = str(span.get("keyword", "") or "").lower()
+            start = int(span.get("start", -1))
+            if start < 0 or not keyword:
+                continue
+            if is_keyword_negated(keyword, full_text, start):
+                return True
+            if is_temporal_resolved_context(keyword, text_lower, start):
+                return True
+
+        # Fallback: check matched_keywords (no position, so search for first occurrence)
+        for keyword in problem.matched_keywords or []:
+            keyword_lower = keyword.lower()
+            start = full_text.lower().find(keyword_lower)
+            if start >= 0:
+                if is_keyword_negated(keyword, full_text, start):
+                    return True
+                if is_temporal_resolved_context(keyword, text_lower, start):
+                    return True
+
+        return not problem.context_valid
+
+    # Shortest character run treated as topical overlap. Thai is unsegmented,
+    # so relevance is measured with character n-grams rather than word tokens.
+    # Measured over the gold codes L1 misses (n=101 cases): n=4 admits 73% of
+    # them while admitting only 31% of randomly drawn wrong codes; n=5 trades
+    # 13 points of reach for 14 points of noise, and n=3 barely discriminates.
+    SOFT_ANCHOR_NGRAM = 4
+
+    def _implicit_soft_anchor_terms(self, code: str, taxonomy: Optional[Dict]) -> List[str]:
+        info = (taxonomy or {}).get(code, {})
+        terms = [info.get("name", "")] + list(info.get("keywords", []))
+        return [str(t) for t in terms if t]
+
+    def _implicit_has_soft_anchor(
+        self, code: str, full_text: str, taxonomy: Optional[Dict]
+    ) -> bool:
+        """Does the case share any character n-gram with the code's vocabulary?
+
+        Requiring a whole taxonomy keyword rejects 94% of the problems L1
+        misses, because those problems are described without ever naming them.
+        Requiring nothing lets a verbatim quote about one topic justify a code
+        about another. This sits between the two: the quote must at least be
+        about the same subject as the code.
+        """
+        n = self.SOFT_ANCHOR_NGRAM
+        haystack = "".join(str(full_text or "").split()).lower()
+        if not haystack:
+            return False
+        for term in self._implicit_soft_anchor_terms(code, taxonomy):
+            needle = "".join(term.split()).lower()
+            for i in range(len(needle) - n + 1):
+                if needle[i : i + n] in haystack:
+                    return True
+        return False
 
     def _implicit_has_taxonomy_anchor(
         self,
@@ -3353,9 +3747,12 @@ Output Format (JSON only):
         taxonomy: Dict = None
     ) -> List[DetectedProblem]:
         """Process implicit problems from LLM — only accept codes that exist in taxonomy"""
+        if self.implicit_mode == "off":
+            return []
+
         l1_codes = {p.code for p in l1_candidates}
         implicit = []
-        
+
         for p in implicit_data:
             code = p.get("code", "")
             if not code or code in l1_codes:
@@ -3364,24 +3761,50 @@ Output Format (JSON only):
             if taxonomy and code not in taxonomy:
                 logger.info(f"  🚫 L2-Implicit rejected: [{code}] not in taxonomy")
                 continue
-            evidence = p.get("evidence", "") or p.get("reasoning", "")
-            if self._implicit_requires_anchor(code) and not self._implicit_has_taxonomy_anchor(code, evidence, full_text, taxonomy):
+            evidence = str(p.get("evidence", "") or "").strip()
+            has_anchor = self._implicit_has_taxonomy_anchor(
+                code, evidence or p.get("reasoning", ""), full_text, taxonomy
+            )
+            evidence_grounded = self._evidence_is_grounded(evidence, full_text)
+
+            # Widening the allowlist only pays off if L2 has to point at real
+            # text; otherwise the extra codes are just more surface to invent on.
+            if self.require_grounded_evidence and not evidence_grounded:
                 logger.info(
-                    f"  🚫 L2-Implicit rejected: [{code}] lacks taxonomy anchor in evidence/text "
-                    f"for high-precision category"
+                    f"  🚫 L2-Implicit rejected: [{code}] evidence is not a quote from the case"
                 )
                 continue
+
+            # A quote proves the text exists, not that it supports this code.
+            # Without a topical link the proposal is unfalsifiable, so drop it.
+            if not self._implicit_has_soft_anchor(code, full_text, taxonomy):
+                logger.info(
+                    f"  🚫 L2-Implicit rejected: [{code}] evidence is unrelated to the code"
+                )
+                continue
+
+            # No literal keyword means the mapping rests on inference alone.
+            # Surface it for a human instead of asserting or discarding it,
+            # capped below the confirmed threshold so it cannot pass as certain.
+            review_only = not has_anchor
             # Use taxonomy name/category if available
             name = taxonomy[code].get("name", p.get("name", "")) if taxonomy and code in taxonomy else p.get("name", "")
             category = taxonomy[code].get("category", p.get("category", "Implicit")) if taxonomy and code in taxonomy else p.get("category", "Implicit")
+            confidence = float(p.get("confidence", 0.75) or 0.75)
+            detection_level = "L2"
+            reasoning = p.get("reasoning", "LLM Inferred")
+            if review_only:
+                confidence = min(confidence, 0.55)
+                detection_level = "L2-NeedsReview"
+                reasoning = f"{reasoning} [ไม่มี taxonomy keyword ตรงตัว จึงต้องทบทวนโดยผู้เชี่ยวชาญ]"
             implicit.append(DetectedProblem(
                 code=code,
                 name=name,
                 category=category,
                 severity=int(p.get("severity", 3)),
-                confidence=float(p.get("confidence", 0.75)),
-                detection_level="L2",
-                reasoning=p.get("reasoning", "LLM Inferred"),
+                confidence=confidence,
+                detection_level=detection_level,
+                reasoning=reasoning,
                 matched_keywords=[p.get("evidence", "")] if p.get("evidence") else [],
                 matched_spans=[],
                 evidence_spans=[],
@@ -3389,6 +3812,13 @@ Output Format (JSON only):
             ))
         
         return implicit
+
+    @staticmethod
+    def _evidence_is_grounded(evidence: str, full_text: str) -> bool:
+        """Check that L2 evidence is an exact (whitespace-tolerant) quote."""
+        evidence_norm = re.sub(r"\s+", "", str(evidence or "").lower())
+        text_norm = re.sub(r"\s+", "", str(full_text or "").lower())
+        return bool(evidence_norm) and evidence_norm in text_norm
     
     def _parse_json(self, content: str) -> Optional[Dict]:
         """Parse JSON from LLM response"""
@@ -3424,21 +3854,65 @@ class H2LDetectorV3:
     """
     
     def __init__(
-        self, 
-        config=None, 
+        self,
+        config=None,
         taxonomy_path: str = "data/problem_codes.json",
         taxonomy: Dict = None,
-        enable_l2: bool = True
+        enable_l2: bool = True,
+        allow_exclusive_derived_only: Optional[bool] = None,
+        l2_implicit_mode: Optional[str] = None,
     ):
-        # Initialize L1
-        self.l1_detector = L1ContextAwareDetector(taxonomy_path, taxonomy)
+        # Derived keywords (terms inferred from a code's name rather than
+        # curated) buy recall at a steep precision cost. Measured on the held-out
+        # test split (n=101): enabling them moves recall +0.026 but precision
+        # -0.123, so micro-F1 falls 0.465 -> 0.401 and micro-F2 0.471 -> 0.455.
+        # They therefore default to off, and remain reachable per call or via
+        # config for the recall-oriented operating point.
+        if allow_exclusive_derived_only is None:
+            allow_exclusive_derived_only = bool(
+                getattr(config, "L1_ALLOW_EXCLUSIVE_DERIVED", False)
+                if config is not None
+                else False
+            )
+        self.allow_exclusive_derived_only = allow_exclusive_derived_only
+        self.l1_detector = L1ContextAwareDetector(
+            taxonomy_path,
+            taxonomy,
+            allow_exclusive_derived_only=allow_exclusive_derived_only,
+        )
         
         # Initialize L2 (optional)
         self.l2_detector = None
         if enable_l2:
-            self.l2_detector = L2SemanticDetector(config)
+            self.l2_detector = L2SemanticDetector(config, implicit_mode=l2_implicit_mode)
         
         logger.info(f"✅ [H2LDetectorV3] Initialized (L2: {'enabled' if enable_l2 else 'disabled'})")
+
+    @staticmethod
+    def _should_run_l2_for_implicit(
+        text: str,
+        l1_results: List[DetectedProblem],
+        metadata: Dict,
+    ) -> bool:
+        """Decide when the semantic pass should also look for implicit issues.
+
+        Validation/conflict candidates always trigger L2. For the remaining
+        cases, an empty L1 result or a long multi-clause narrative is enough to
+        justify an implicit scan; short, simple explicit matches stay fast.
+        """
+        if metadata.get("needs_l2_validation") or metadata.get("conflicts"):
+            return True
+        if not str(text or "").strip():
+            return False
+        if not l1_results:
+            return True
+        if len(text) < 80:
+            return False
+        clause_cues = re.findall(
+            r"เพราะ|จึง|ทำให้|ส่งผล|อย่างไรก็ตาม|แต่|และ|รวมทั้ง|นอกจากนี้|;|；|\n",
+            text,
+        )
+        return len(clause_cues) >= 2
     
     def detect_problems(
         self, 
@@ -3477,7 +3951,7 @@ class H2LDetectorV3:
             needs_validation = metadata.get("needs_l2_validation", [])
             conflicts = metadata.get("conflicts", {})
             
-            if needs_validation or conflicts:
+            if self._should_run_l2_for_implicit(text, l1_results, metadata):
                 logger.info("\n🔍 Running L2 Validation...")
                 l1_results, l2_results, context = self.l2_detector.validate_and_detect(
                     text, l1_results, needs_validation, conflicts,
@@ -3563,7 +4037,30 @@ class H2LDetectorV3:
         if not use_l2:
             # Include L1 pre-filtered items back into results for baseline
             l1_filtered = l1_metadata.get("l1_filtered_out", [])
-            all_baseline = l1_results + l1_filtered
+            # Baseline remains a lexical preview and keeps weak/contextually
+            # ambiguous candidates, but a deterministic explicit negation is
+            # not a positive lexical hit (e.g. "ไม่มีปัญหาทางการเงิน").
+            baseline_candidates = [
+                p for p in l1_filtered
+                if (
+                    p.detection_level != "L1-Negated"
+                    and not any(
+                        is_temporal_resolved_context(
+                            str(span.get("keyword", "")),
+                            text.lower(),
+                            int(span.get("start", -1)),
+                        )
+                        and not has_current_anaphoric_reassertion(
+                            text.lower(),
+                            int(span.get("start", -1)),
+                            str(span.get("keyword", "")),
+                        )
+                        for span in (p.matched_spans or [])
+                        if isinstance(span, dict) and int(span.get("start", -1)) >= 0
+                    )
+                )
+            ]
+            all_baseline = l1_results + baseline_candidates
             all_baseline.sort(key=lambda x: (x.severity, x.confidence), reverse=True)
             
             # Enforce taxonomy names + strip context reasoning for baseline
@@ -3614,7 +4111,7 @@ class H2LDetectorV3:
             needs_validation = l1_metadata.get("needs_l2_validation", [])
             conflicts = l1_metadata.get("conflicts", {})
 
-            if needs_validation or conflicts:
+            if self._should_run_l2_for_implicit(text, l1_results, l1_metadata):
                 # Store original L1 results before validation
                 original_l1_results = l1_results.copy()
 

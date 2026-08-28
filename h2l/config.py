@@ -106,6 +106,30 @@ class Config:
     )
     LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "2048"))
     LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.3"))
+    # Wall-clock ceiling for a single L2 request. Without it a stalled local
+    # inference server blocks the calling thread forever.
+    # Derived keywords are inferred from a code's name rather than curated.
+    # They raise recall slightly and cost far more precision (see
+    # H2LDetectorV3.__init__), so they are opt-in.
+    L1_ALLOW_EXCLUSIVE_DERIVED = _as_bool(
+        os.getenv("L1_ALLOW_EXCLUSIVE_DERIVED", "false"), default=False
+    )
+    LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))
+    LLM_MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))
+
+    # Which taxonomy codes L2 may propose as implicit problems. L2 cannot
+    # propose a code it was never shown, so this bounds what the tier can find:
+    #   off       - validation only, no implicit detection
+    #   covered   - only categories L1 already raised
+    #   discovery - also categories L1 never raised
+    L2_IMPLICIT_MODE = os.getenv("L2_IMPLICIT_MODE", "discovery")
+    # Require each implicit code to quote the case verbatim. Guards the wider
+    # discovery allowlist against unevidenced proposals.
+    L2_IMPLICIT_REQUIRE_GROUNDED_EVIDENCE = _as_bool(
+        os.getenv("L2_IMPLICIT_REQUIRE_GROUNDED_EVIDENCE", "true"), default=True
+    )
+    # How many codes from L1-untouched categories to show in discovery mode.
+    L2_IMPLICIT_UNCOVERED_BUDGET = int(os.getenv("L2_IMPLICIT_UNCOVERED_BUDGET", "120"))
 
     # =========================================================================
     # Retrieval Strategy Configuration
