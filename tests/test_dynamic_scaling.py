@@ -7,8 +7,12 @@ import os
 # Add project root to path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-# Mock heavy dependencies before importing core
+# Mock heavy dependencies before importing core.
+# Both the canonical and the pre-refactor module names are stubbed so the mock
+# keeps working regardless of which import path the code under test resolves.
+sys.modules['h2l.retriever'] = MagicMock()
 sys.modules['retrieval_engine'] = MagicMock()
+sys.modules['eval.baselines'] = MagicMock()
 sys.modules['unified_baselines'] = MagicMock()
 sys.modules['H2LAdaptiveRetriever'] = MagicMock()
 sys.modules['H2LMultiHopRetriever'] = MagicMock()

@@ -1,0 +1,4 @@
+Metric,Test,Statistic,p-value,Significant (α=0.05)
+Precision,Wilcoxon Signed-Rank,0.0,0.0001940423988164018,Yes
+Recall,Wilcoxon Signed-Rank,,,No
+F1-Score,Wilcoxon Signed-Rank,0.0,0.00019540793740897318,Yes

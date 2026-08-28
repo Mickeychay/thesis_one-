@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Detection performance by system configuration on the held-out test split (n=101 cases, 192 gold problems). Codes are matched notation-aware and one-to-one.}
+\label{tab:config-comparison}
+\begin{tabular}{lrrrrrrrrr}
+\hline
+Configuration & micro-P & micro-R & micro-F1 & micro-F2 & macro-F1 & TP & FP & FN & s/case \\
+\hline
+L1 strict (no LLM) & 0.457 & 0.474 & 0.465 & 0.471 & 0.412 & 91 & 108 & 101 & 0.01 \\
+L1 + derived keywords (no LLM) & 0.334 & 0.500 & 0.401 & 0.455 & 0.380 & 96 & 191 & 96 & 0.01 \\
+L1 strict + L2 (Typhoon 8B) & 0.371 & 0.500 & 0.426 & 0.467 & 0.378 & 96 & 163 & 96 & 14.01 \\
+L1 derived + L2 (Typhoon 8B) & 0.281 & 0.526 & 0.366 & 0.448 & 0.356 & 101 & 259 & 91 & 14.19 \\
+L1 derived + L2 (Gemma 4B) & 0.285 & 0.536 & 0.372 & 0.456 & 0.352 & 103 & 259 & 89 & 9.07 \\
+\hline
+\end{tabular}
+\end{table}

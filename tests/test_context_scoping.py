@@ -375,6 +375,86 @@ class TestContextScoping(unittest.TestCase):
         self.assertIn("1001", kept_codes)
         self.assertNotIn("1306", kept_codes)
 
+    def test_l2_false_keeps_grounded_valid_l1_candidate_for_review(self):
+        detector = L2SemanticDetector.__new__(L2SemanticDetector)
+        candidate = DetectedProblem(
+            code="1601",
+            name="การใช้สุราและแอลกอฮอล์",
+            category="16: ปัญหาสารเสพติด",
+            severity=4,
+            confidence=0.312,
+            detection_level="L1-NeedsValidation",
+            reasoning="พบคำสำคัญ สุรา และ ดื่ม",
+            matched_keywords=["สุรา", "ดื่ม"],
+            matched_spans=[
+                {"keyword": "สุรา", "start": 23, "end": 26},
+                {"keyword": "ดื่ม", "start": 19, "end": 22},
+            ],
+            context_valid=True,
+        )
+
+        kept = detector._process_validation(
+            [candidate],
+            [{"code": "1601", "is_valid": False, "reason": "เป็นปัญหาของบุคคลอื่น"}],
+            validation_targets={"1601"},
+            full_text="บิดาเลี้ยงมีประวัติดื่มสุรา",
+        )
+
+        self.assertEqual([item.code for item in kept], ["1601"])
+        self.assertEqual(candidate.detection_level, "L1-L2Disagreed")
+        self.assertIn("ทบทวน", candidate.validation_notes)
+
+    def test_history_word_does_not_lower_current_family_alcohol_evidence(self):
+        detector = H2LDetectorV3(enable_l2=False)
+        results, metadata = detector.l1_detector.detect(
+            "บิดาเลี้ยงมีประวัติดื่มสุรา ซึ่งเป็นปัจจัยเสี่ยงต่อพฤติกรรมรุนแรง"
+        )
+
+        alcohol = next(problem for problem in results if problem.code == "1601")
+        self.assertTrue(alcohol.context_valid)
+        self.assertGreaterEqual(alcohol.confidence, 0.70)
+        self.assertNotIn("1601", metadata["needs_l2_validation"])
+
+    def test_implicit_scan_is_triggered_for_empty_or_complex_cases(self):
+        self.assertTrue(H2LDetectorV3._should_run_l2_for_implicit("ข้อความที่ยังไม่พบรหัส", [], {}))
+        candidate = DetectedProblem(
+            code="1001", name="การเงิน", category="10", severity=3,
+            confidence=0.8, detection_level="L1", reasoning="", context_valid=True,
+        )
+        self.assertTrue(
+            H2LDetectorV3._should_run_l2_for_implicit(
+                "ครอบครัวมีรายได้น้อยและมีความเครียด เพราะต้องดูแลผู้ป่วย แต่ยังไม่ได้รับความช่วยเหลือ",
+                [candidate],
+                {},
+            )
+        )
+
+    def test_anchorless_grounded_implicit_is_review_only(self):
+        detector = L2SemanticDetector.__new__(L2SemanticDetector)
+        taxonomy = {
+            "0703": {
+                "name": "ภาระผู้ดูแล",
+                "category": "07: ผู้ดูแล",
+                "keywords": ["ภาระผู้ดูแล", "เหนื่อยจากการดูแล"],
+            }
+        }
+        implicit = detector._process_implicit(
+            [{
+                "code": "0703",
+                "severity": 3,
+                "confidence": 0.86,
+                "reasoning": "ต้องดูแลต่อเนื่องจนรู้สึกเหนื่อย",
+                "evidence": "ลูกต้องดูแลมารดาตลอดวันจนรู้สึกเหนื่อย",
+            }],
+            [],
+            full_text="ลูกต้องดูแลมารดาตลอดวันจนรู้สึกเหนื่อย",
+            taxonomy=taxonomy,
+        )
+
+        self.assertEqual([item.code for item in implicit], ["0703"])
+        self.assertEqual(implicit[0].detection_level, "L2-NeedsReview")
+        self.assertLessEqual(implicit[0].confidence, 0.55)
+
     def test_l2_implicit_high_precision_category_requires_taxonomy_anchor(self):
         detector = L2SemanticDetector.__new__(L2SemanticDetector)
         taxonomy = {

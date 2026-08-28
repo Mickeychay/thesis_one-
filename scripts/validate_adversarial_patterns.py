@@ -20,7 +20,7 @@ from collections import defaultdict
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from h2l.detector import H2LDetector
+from h2l.detector import H2LDetector, codes_refer_to_same_problem
 from h2l.adversarial_patterns import (
     TEMPORAL_PATTERNS,
     ACTOR_PATTERNS,
@@ -44,11 +44,22 @@ class AdversarialValidator:
         detected = self.detector.detect_problems(text, use_l2=False)
         detected_codes = set(r["code"] for r in detected)
 
-        # Calculate metrics
-        true_positives = should_detect & detected_codes
-        false_negatives = should_detect - detected_codes
-        false_positives = should_not_detect & detected_codes
-        true_negatives = should_not_detect - detected_codes
+        # Taxonomy may encode an ICD family as F32-F33 while the expected
+        # annotation records F32. Use the same notation-aware semantics as
+        # corpus measurement so this stress test does not manufacture an FP
+        # and FN from one clinically equivalent prediction.
+        def semantic_matches(expected_codes: set[str]) -> set[str]:
+            return {
+                expected
+                for expected in expected_codes
+                if any(codes_refer_to_same_problem(expected, detected) for detected in detected_codes)
+            }
+
+        # Calculate metrics using canonical code equivalence.
+        true_positives = semantic_matches(should_detect)
+        false_negatives = should_detect - true_positives
+        false_positives = semantic_matches(should_not_detect)
+        true_negatives = should_not_detect - false_positives
 
         # Pass/fail
         passed = len(false_negatives) == 0 and len(false_positives) == 0

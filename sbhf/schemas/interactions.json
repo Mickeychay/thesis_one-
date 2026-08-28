@@ -1,0 +1,675 @@
+{
+  "$schema": "sbhf-interaction-v1.0",
+  "domain": "social_behavioral_health",
+  "version": "1.0.0",
+  "metadata": {
+    "language": "th",
+    "country": "TH",
+    "last_updated": "2024-01-15",
+    "description": "Social interaction patterns taxonomy for behavioral health contexts"
+  },
+  "pattern_definitions": {
+    "self_directed": {
+      "description": "Action performed by subject on themselves",
+      "subject": "self",
+      "object": "self",
+      "requires_context": false,
+      "example": "ตัดเอง, ทำร้ายตัวเอง"
+    },
+    "agent_to_target": {
+      "description": "Action performed by agent on target",
+      "subject": "agent",
+      "object": "target",
+      "requires_context": true,
+      "example": "รังแก, ทำร้าย, ด่าว่า"
+    },
+    "mutual": {
+      "description": "Reciprocal action between parties",
+      "subject": "both",
+      "object": "both",
+      "requires_context": false,
+      "example": "ทะเลาะ, ทะเลาะกัน"
+    },
+    "context_only": {
+      "description": "Mentioned for context, not active harm",
+      "subject": "none",
+      "object": "none",
+      "requires_context": true,
+      "example": "ไม่รู้เรื่อง, ไม่เข้าใจ"
+    }
+  },
+  "interactions": {
+    "ตดเอง": {
+      "id": "int_ตดเอง",
+      "action": "ตัดเอง",
+      "action_en": "Self-Cutting",
+      "normalized": "ตัดเอง",
+      "pattern": "self",
+      "domain": "self_harm",
+      "severity": "critical",
+      "variants": [
+        "ตัดเอง"
+      ],
+      "typical_context": {
+        "requires_agent": false,
+        "requires_target": false,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "กรดขอมอ": {
+      "id": "int_กรดขอมอ",
+      "action": "กรีดข้อมือ",
+      "action_en": "Wrist Cutting",
+      "normalized": "กรีดข้อมือ",
+      "pattern": "self",
+      "domain": "self_harm",
+      "severity": "critical",
+      "variants": [
+        "กรีดข้อมือ"
+      ],
+      "typical_context": {
+        "requires_agent": false,
+        "requires_target": false,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "กรด": {
+      "id": "int_กรด",
+      "action": "กรีด",
+      "action_en": "Cut/Slash",
+      "normalized": "กรีด",
+      "pattern": "self_or_harm",
+      "domain": "self_harm",
+      "severity": "critical",
+      "variants": [
+        "กรีด"
+      ],
+      "typical_context": {
+        "requires_agent": false,
+        "requires_target": false,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "รอยกรด": {
+      "id": "int_รอยกรด",
+      "action": "รอยกรีด",
+      "action_en": "Cut Marks",
+      "normalized": "รอยกรีด",
+      "pattern": "evidence_mark",
+      "domain": "injury_evidence",
+      "severity": "high",
+      "variants": [
+        "รอยกรีด"
+      ],
+      "typical_context": {
+        "requires_agent": false,
+        "requires_target": false
+      }
+    },
+    "ทำรายตวเอง": {
+      "id": "int_ทำรายตวเอง",
+      "action": "ทำร้ายตัวเอง",
+      "action_en": "Self-Harm",
+      "normalized": "ทำร้ายตัวเอง",
+      "pattern": "self",
+      "domain": "self_harm",
+      "severity": "critical",
+      "variants": [
+        "ทำร้ายตัวเอง"
+      ],
+      "typical_context": {
+        "requires_agent": false,
+        "requires_target": false,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "กนยาเกนขนาด": {
+      "id": "int_กนยาเกนขนาด",
+      "action": "กินยาเกินขนาด",
+      "action_en": "Overdose",
+      "normalized": "กินยาเกินขนาด",
+      "pattern": "self",
+      "domain": "self_harm",
+      "severity": "critical",
+      "variants": [
+        "กินยาเกินขนาด"
+      ],
+      "typical_context": {
+        "requires_agent": false,
+        "requires_target": false,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "รงแก": {
+      "id": "int_รงแก",
+      "action": "รังแก",
+      "action_en": "Bully",
+      "normalized": "รังแก",
+      "pattern": "agent_action_target",
+      "domain": "bullying",
+      "severity": "moderate",
+      "variants": [
+        "รังแก"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "กลนแกลง": {
+      "id": "int_กลนแกลง",
+      "action": "กลั่นแกล้ง",
+      "action_en": "Harass",
+      "normalized": "กลั่นแกล้ง",
+      "pattern": "agent_action_target",
+      "domain": "bullying",
+      "severity": "moderate",
+      "variants": [
+        "กลั่นแกล้ง"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ดาวา": {
+      "id": "int_ดาวา",
+      "action": "ด่าว่า",
+      "action_en": "Verbal Abuse",
+      "normalized": "ด่าว่า",
+      "pattern": "agent_action_target",
+      "domain": "emotional_abuse",
+      "severity": "moderate",
+      "variants": [
+        "ด่าว่า"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ดดา": {
+      "id": "int_ดดา",
+      "action": "ดุด่า",
+      "action_en": "Scold/Berate",
+      "normalized": "ดุด่า",
+      "pattern": "agent_action_target",
+      "domain": "emotional_abuse",
+      "severity": "moderate",
+      "variants": [
+        "ดุด่า"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ลอเลยน": {
+      "id": "int_ลอเลยน",
+      "action": "ล้อเลียน",
+      "action_en": "Mock/Ridicule",
+      "normalized": "ล้อเลียน",
+      "pattern": "agent_action_target",
+      "domain": "bullying",
+      "severity": "moderate",
+      "variants": [
+        "ล้อเลียน"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "โพสตรปลอเลยน": {
+      "id": "int_โพสตรปลอเลยน",
+      "action": "โพสต์รูปล้อเลียน",
+      "action_en": "Post Mocking Images",
+      "normalized": "โพสต์รูปล้อเลียน",
+      "pattern": "agent_action_target",
+      "domain": "cyberbullying",
+      "severity": "moderate",
+      "variants": [
+        "โพสต์รูปล้อเลียน"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ประจาน": {
+      "id": "int_ประจาน",
+      "action": "ประจาน",
+      "action_en": "Shame Publicly",
+      "normalized": "ประจาน",
+      "pattern": "agent_action_target",
+      "domain": "cyberbullying",
+      "severity": "moderate",
+      "variants": [
+        "ประจาน"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ขมข": {
+      "id": "int_ขมข",
+      "action": "ข่มขู่",
+      "action_en": "Threaten",
+      "normalized": "ข่มขู่",
+      "pattern": "agent_action_target",
+      "domain": "emotional_abuse",
+      "severity": "moderate",
+      "variants": [
+        "ข่มขู่"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "กดดน": {
+      "id": "int_กดดน",
+      "action": "กดดัน",
+      "action_en": "Pressure",
+      "normalized": "กดดัน",
+      "pattern": "agent_action_target",
+      "domain": "emotional_abuse",
+      "severity": "moderate",
+      "variants": [
+        "กดดัน"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "เหยยด": {
+      "id": "int_เหยยด",
+      "action": "เหยียด",
+      "action_en": "Discriminate",
+      "normalized": "เหยียด",
+      "pattern": "agent_action_target",
+      "domain": "emotional_abuse",
+      "severity": "moderate",
+      "variants": [
+        "เหยียด"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ทำราย": {
+      "id": "int_ทำราย",
+      "action": "ทำร้าย",
+      "action_en": "Harm/Hurt",
+      "normalized": "ทำร้าย",
+      "pattern": "agent_action_target",
+      "domain": "violence",
+      "severity": "high",
+      "variants": [
+        "ทำร้าย"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "ทบต": {
+      "id": "int_ทบต",
+      "action": "ทุบตี",
+      "action_en": "Beat",
+      "normalized": "ทุบตี",
+      "pattern": "agent_action_target",
+      "domain": "violence",
+      "severity": "high",
+      "variants": [
+        "ทุบตี"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "ต": {
+      "id": "int_ต",
+      "action": "ตี",
+      "action_en": "Hit",
+      "normalized": "ตี",
+      "pattern": "agent_action_target",
+      "domain": "violence",
+      "severity": "high",
+      "variants": [
+        "ตี"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "ตบ": {
+      "id": "int_ตบ",
+      "action": "ตบ",
+      "action_en": "Slap",
+      "normalized": "ตบ",
+      "pattern": "agent_action_target",
+      "domain": "violence",
+      "severity": "high",
+      "variants": [
+        "ตบ"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "เตะ": {
+      "id": "int_เตะ",
+      "action": "เตะ",
+      "action_en": "Kick",
+      "normalized": "เตะ",
+      "pattern": "agent_action_target",
+      "domain": "violence",
+      "severity": "high",
+      "variants": [
+        "เตะ"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "ลวงละเมด": {
+      "id": "int_ลวงละเมด",
+      "action": "ล่วงละเมิด",
+      "action_en": "Abuse",
+      "normalized": "ล่วงละเมิด",
+      "pattern": "agent_action_target",
+      "domain": "sexual_abuse",
+      "severity": "critical",
+      "variants": [
+        "ล่วงละเมิด"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "คกคามทางเพศ": {
+      "id": "int_คกคามทางเพศ",
+      "action": "คุกคามทางเพศ",
+      "action_en": "Sexual Harassment",
+      "normalized": "คุกคามทางเพศ",
+      "pattern": "agent_action_target",
+      "domain": "sexual_abuse",
+      "severity": "critical",
+      "variants": [
+        "คุกคามทางเพศ"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "บงคบมเพศสมพนธ": {
+      "id": "int_บงคบมเพศสมพนธ",
+      "action": "บังคับมีเพศสัมพันธ์",
+      "action_en": "Force Sexual Intercourse",
+      "normalized": "บังคับมีเพศสัมพันธ์",
+      "pattern": "agent_action_target",
+      "domain": "sexual_abuse",
+      "severity": "critical",
+      "variants": [
+        "บังคับมีเพศสัมพันธ์"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true,
+        "temporal_markers": [
+          "กำลัง",
+          "ยังคง",
+          "เพิ่ง",
+          "เคย",
+          "เมื่อวาน",
+          "เมื่อกี้"
+        ]
+      }
+    },
+    "ทอดทง": {
+      "id": "int_ทอดทง",
+      "action": "ทอดทิ้ง",
+      "action_en": "Abandon",
+      "normalized": "ทอดทิ้ง",
+      "pattern": "agent_action_target",
+      "domain": "neglect",
+      "severity": "high",
+      "variants": [
+        "ทอดทิ้ง"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ไมดแล": {
+      "id": "int_ไมดแล",
+      "action": "ไม่ดูแล",
+      "action_en": "Neglect",
+      "normalized": "ไม่ดูแล",
+      "pattern": "agent_action_target",
+      "domain": "neglect",
+      "severity": "high",
+      "variants": [
+        "ไม่ดูแล"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ปลอยปละละเลย": {
+      "id": "int_ปลอยปละละเลย",
+      "action": "ปล่อยปละละเลย",
+      "action_en": "Neglect",
+      "normalized": "ปล่อยปละละเลย",
+      "pattern": "agent_action_target",
+      "domain": "neglect",
+      "severity": "high",
+      "variants": [
+        "ปล่อยปละละเลย"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "กกขง": {
+      "id": "int_กกขง",
+      "action": "กักขัง",
+      "action_en": "Confine/Imprison",
+      "normalized": "กักขัง",
+      "pattern": "agent_action_target",
+      "domain": "deprivation",
+      "severity": "high",
+      "variants": [
+        "กักขัง"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "บงคบ": {
+      "id": "int_บงคบ",
+      "action": "บังคับ",
+      "action_en": "Force/Coerce",
+      "normalized": "บังคับ",
+      "pattern": "agent_action_target",
+      "domain": "coercion",
+      "severity": "high",
+      "variants": [
+        "บังคับ"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ไมใหกน": {
+      "id": "int_ไมใหกน",
+      "action": "ไม่ให้กิน",
+      "action_en": "Withhold Food",
+      "normalized": "ไม่ให้กิน",
+      "pattern": "agent_action_target",
+      "domain": "deprivation",
+      "severity": "high",
+      "variants": [
+        "ไม่ให้กิน"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ไมใหเรยน": {
+      "id": "int_ไมใหเรยน",
+      "action": "ไม่ให้เรียน",
+      "action_en": "Deny Education",
+      "normalized": "ไม่ให้เรียน",
+      "pattern": "agent_action_target",
+      "domain": "deprivation",
+      "severity": "high",
+      "variants": [
+        "ไม่ให้เรียน"
+      ],
+      "typical_context": {
+        "requires_agent": true,
+        "requires_target": true
+      }
+    },
+    "ทะเลาะ": {
+      "id": "int_ทะเลาะ",
+      "action": "ทะเลาะ",
+      "action_en": "Quarrel/Fight",
+      "normalized": "ทะเลาะ",
+      "pattern": "mutual",
+      "domain": "conflict",
+      "severity": "moderate",
+      "variants": [
+        "ทะเลาะ"
+      ],
+      "typical_context": {
+        "requires_agent": false,
+        "requires_target": false
+      }
+    },
+    "ไมรเรอง": {
+      "id": "int_ไมรเรอง",
+      "action": "ไม่รู้เรื่อง",
+      "action_en": "Not Aware",
+      "normalized": "ไม่รู้เรื่อง",
+      "pattern": "context_only",
+      "domain": "family_context",
+      "severity": "low",
+      "variants": [
+        "ไม่รู้เรื่อง"
+      ],
+      "typical_context": {
+        "requires_agent": false,
+        "requires_target": false
+      }
+    }
+  }
+}

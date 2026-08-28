@@ -1477,7 +1477,7 @@ matrix ดังกล่าวเป็น frozen experimental artifact ที�
 | หลักฐาน | ไฟล์ | SHA-256 (12 ตัวแรก) |
 |---|---|---|
 | Ground truth | data/expanded_ground_truth.json | c774e39238cd |
-| Ground-truth audit | evaluation_results/ground_truth_audit.json | 80ed4df32188 |
+| Ground-truth audit | evaluation_results/ground_truth_audit.json | 25cee1b2bbe7 |
 | Taxonomy ของ frozen matrix | Git revision `0b80da2c3c0c`, data/problem_codes.json | 4082c225399d |
 | Taxonomy ของ runtime ปัจจุบัน | data/problem_codes.json | 00be6391f15f |
 | Document metadata | data/vector_db_lancedb/metadata.json | c03f8ed4fe1f |

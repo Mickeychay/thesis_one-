@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://sbhf.org/schemas/actor-v1.0.json",
+  "title": "SBHF Actor Roles Schema",
+  "description": "Schema for social actor roles in behavioral health contexts",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "sbhf-actor-v1.0"
+    },
+    "domain": {
+      "type": "string",
+      "const": "social_behavioral_health"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "role_definitions": {
+      "type": "object",
+      "description": "Definitions of role types",
+      "properties": {
+        "agent": {"type": "string", "default": "Person performing the action"},
+        "target": {"type": "string", "default": "Person receiving the action"},
+        "context": {"type": "string", "default": "Person mentioned for context only"},
+        "caregiver": {"type": "string", "default": "Person providing care or support"},
+        "authority": {"type": "string", "default": "Person with power or authority"}
+      }
+    },
+    "group_taxonomy": {
+      "type": "object",
+      "description": "Taxonomy of relationship groups"
+    },
+    "actors": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-z_]+$": {
+          "type": "object",
+          "required": ["id", "role", "name", "name_en", "variants", "relationship_group"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Unique actor identifier",
+              "pattern": "^actor_[a-z_]+$"
+            },
+            "role": {
+              "type": "string",
+              "description": "Primary role identifier",
+              "pattern": "^[a-z_]+$"
+            },
+            "name": {
+              "type": "string",
+              "description": "Actor name in primary language",
+              "minLength": 1
+            },
+            "name_en": {
+              "type": "string",
+              "description": "Actor name in English",
+              "minLength": 1
+            },
+            "variants": {
+              "type": "array",
+              "description": "Synonyms and variants of this actor role",
+              "items": {"type": "string"},
+              "minItems": 1
+            },
+            "relationship_group": {
+              "type": "string",
+              "description": "Relationship category",
+              "enum": [
+                "family",
+                "peer",
+                "professional",
+                "authority",
+                "community",
+                "caregiver",
+                "client",
+                "school",
+                "work",
+                "relative"
+              ]
+            },
+            "typical_roles": {
+              "type": "array",
+              "description": "Roles this actor typically plays",
+              "items": {
+                "type": "string",
+                "enum": ["agent", "target", "context", "caregiver", "authority", "dependent", "vulnerable"]
+              }
+            },
+            "context": {
+              "type": "object",
+              "description": "Contextual attributes",
+              "properties": {
+                "power_dynamic": {
+                  "type": "string",
+                  "enum": ["high", "medium", "low", "variable"]
+                },
+                "vulnerability": {
+                  "type": "string",
+                  "enum": ["high", "medium", "low"]
+                },
+                "responsibility_level": {
+                  "type": "string",
+                  "enum": ["high", "medium", "low"]
+                },
+                "age_range": {
+                  "type": "string",
+                  "description": "Typical age range (e.g., 0-18, 18-65, 65+)"
+                }
+              }
+            },
+            "aliases": {
+              "type": "array",
+              "description": "Alternative names in other languages or contexts",
+              "items": {"type": "string"}
+            },
+            "notes": {
+              "type": "string",
+              "description": "Additional notes"
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": ["$schema", "domain", "version", "actors"]
+}

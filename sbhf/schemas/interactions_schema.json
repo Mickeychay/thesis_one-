@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://sbhf.org/schemas/interaction-v1.0.json",
+  "title": "SBHF Interaction Patterns Schema",
+  "description": "Schema for social interactions and actions in behavioral health contexts",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "sbhf-interaction-v1.0"
+    },
+    "domain": {
+      "type": "string",
+      "const": "social_behavioral_health"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "pattern_definitions": {
+      "type": "object",
+      "description": "Definitions of interaction patterns",
+      "patternProperties": {
+        "^[a-z_]+$": {
+          "type": "object",
+          "properties": {
+            "description": {"type": "string"},
+            "subject": {"type": "string"},
+            "object": {"type": "string"},
+            "requires_context": {"type": "boolean"},
+            "example": {"type": "string"}
+          }
+        }
+      }
+    },
+    "interactions": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-z_]+$": {
+          "type": "object",
+          "required": ["id", "action", "action_en", "pattern", "domain", "severity", "variants"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Unique interaction identifier",
+              "pattern": "^int_[a-z_]+$"
+            },
+            "action": {
+              "type": "string",
+              "description": "Action name in primary language",
+              "minLength": 1
+            },
+            "action_en": {
+              "type": "string",
+              "description": "Action name in English",
+              "minLength": 1
+            },
+            "normalized": {
+              "type": "string",
+              "description": "Normalized form of the action"
+            },
+            "variants": {
+              "type": "array",
+              "description": "Synonyms and variants of this action",
+              "items": {"type": "string"},
+              "minItems": 1
+            },
+            "pattern": {
+              "type": "string",
+              "description": "Interaction pattern type",
+              "enum": [
+                "self_directed",
+                "agent_to_target",
+                "mutual",
+                "agent_to_object",
+                "context_only",
+                "ambiguous"
+              ]
+            },
+            "domain": {
+              "type": "string",
+              "description": "Action domain",
+              "enum": [
+                "violence",
+                "abuse",
+                "neglect",
+                "self_harm",
+                "conflict",
+                "support",
+                "care",
+                "bullying",
+                "cyberbullying",
+                "emotional_abuse",
+                "sexual_abuse",
+                "deprivation",
+                "coercion"
+              ]
+            },
+            "severity": {
+              "type": "string",
+              "description": "Action severity level",
+              "enum": ["critical", "high", "moderate", "low"]
+            },
+            "typical_context": {
+              "type": "object",
+              "description": "Typical context requirements",
+              "properties": {
+                "requires_agent": {
+                  "type": "boolean",
+                  "description": "Whether this action requires an identified agent"
+                },
+                "requires_target": {
+                  "type": "boolean",
+                  "description": "Whether this action requires an identified target"
+                },
+                "temporal_markers": {
+                  "type": "array",
+                  "description": "Words indicating timing of action",
+                  "items": {"type": "string"}
+                },
+                "typical_settings": {
+                  "type": "array",
+                  "description": "Settings where this action typically occurs",
+                  "items": {"type": "string"}
+                }
+              }
+            },
+            "related_problems": {
+              "type": "array",
+              "description": "Problems typically associated with this action",
+              "items": {"type": "string"}
+            },
+            "indicators": {
+              "type": "object",
+              "description": "Detection indicators",
+              "properties": {
+                "keywords": {
+                  "type": "array",
+                  "items": {"type": "string"}
+                },
+                "context_required": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "notes": {
+              "type": "string",
+              "description": "Additional notes"
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": ["$schema", "domain", "version", "interactions"]
+}

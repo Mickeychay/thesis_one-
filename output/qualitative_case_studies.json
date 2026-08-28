@@ -1,0 +1,289 @@
+{
+  "summary": {
+    "total_cases_analyzed": 6,
+    "categories": {
+      "perfect": 3,
+      "total_failure": 80,
+      "high_precision": 0,
+      "high_recall": 15,
+      "balanced": 0,
+      "l2_saved": 4
+    }
+  },
+  "case_studies": [
+    {
+      "case_id": "NCD_005",
+      "category": "Perfect Detection",
+      "narrative": "หญิงอายุ 52 ปี เป็นความดันโลหิตสูง กินยาสม่ำเสมอ ควบคุมได้ดี มารับยาประจำ ต้องการปรึกษาเรื่องการออกกำลังกายที่เหมาะสม",
+      "metrics": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "expected_problems": [
+        "I10"
+      ],
+      "detected_problems": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [
+        "I10"
+      ],
+      "l2_rejections": {
+        "rejected_count": 2,
+        "rejected_codes": [
+          "T74",
+          "I10"
+        ],
+        "were_correct_rejections": [
+          "T74"
+        ],
+        "were_wrong_rejections": [
+          "I10"
+        ]
+      },
+      "l2_sample_validations": []
+    },
+    {
+      "case_id": "NEG_MH_POS",
+      "category": "Perfect Detection",
+      "narrative": "เด็กหญิงอายุ 8 ปี ถูกบิดาเลี้ยงทำร้ายร่างกายเป็นประจำ มีรอยช้ำที่แขนและหลังหลายจุด มารดาทราบเรื่องแต่ไม่กล้าแจ้งตำรวจเพราะกลัวสามี เด็กร้องไห้บอกว่ากลัวกลับบ้าน อยากอยู่โรงพยาบาลต่อ",
+      "metrics": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "expected_problems": [
+        "T74",
+        "0206",
+        "0102"
+      ],
+      "detected_problems": [
+        "T74",
+        "0206",
+        "0102"
+      ],
+      "true_positives": [
+        "T74",
+        "0206",
+        "0102"
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "l2_rejections": {
+        "rejected_count": 0,
+        "rejected_codes": [],
+        "were_correct_rejections": [],
+        "were_wrong_rejections": []
+      },
+      "l2_sample_validations": [
+        {
+          "code": "T74",
+          "confidence": 0.9,
+          "reasoning": "มีปัญหาคนในครอบครัว (บิดาทำร้ายร่างกาย) และมีผลกระทบต่อเด็ก (รอยช้ำ, ความกลัว)..."
+        },
+        {
+          "code": "0206",
+          "confidence": 0.9,
+          "reasoning": "มีการทำร้ายร่างกายเด็กโดยบิดา และมารดารู้แต่ไม่กล้าแจ้งตำรวจ ซึ่งเป็นปัญหาการทารุณกรรมต่อบุตร/พ่อแม่..."
+        },
+        {
+          "code": "0102",
+          "confidence": 0.9,
+          "reasoning": "มีการใช้ความรุนแรงระหว่างคู่สมรส (บิดาทำร้ายร่างกายลูกสาว) และมีผลกระทบต่อเด็ก (ร้องไห้กลัวกลับบ้าน)..."
+        }
+      ]
+    },
+    {
+      "case_id": "ELDER_003",
+      "category": "L2 Improvement",
+      "narrative": "ชายอายุ 65 ปี เข้ารับการรักษาจากอาการไอมีเลือด ตรวจพบมะเร็งปอดระยะ 2 แพทย์แนะนำให้เคมีบำบัด ผู้ป่วยและภรรยามีรายได้จากเกษียณข้าราชการ มีบัตรสวัสดิการรักษาพยาบาล สามารถใช้สิทธิ์ได้ ต้องการข้อมูลเรื่องการเดินทางมารับยาเคมีบำบัด (อยู่ต่างจังหวัด ห่างโรงพยาบาล 80 กิโลเมตร)",
+      "metrics": {
+        "precision": 0.5,
+        "recall": 0.3333333333333333,
+        "f1": 0.4
+      },
+      "expected_problems": [
+        "C34",
+        "1401",
+        "0802"
+      ],
+      "detected_problems": [
+        "1705"
+      ],
+      "true_positives": [],
+      "false_positives": [
+        "1705"
+      ],
+      "false_negatives": [
+        "C34",
+        "1401",
+        "0802"
+      ],
+      "l2_rejections": {
+        "rejected_count": 2,
+        "rejected_codes": [
+          "T74",
+          "C34"
+        ],
+        "were_correct_rejections": [
+          "T74"
+        ],
+        "were_wrong_rejections": [
+          "C34"
+        ]
+      },
+      "l2_sample_validations": [
+        {
+          "code": "1705",
+          "confidence": 0.9,
+          "reasoning": "ผู้ป่วยมีอาการเจ็บป่วยโรคทางกาย (มะเร็งปอด) ซึ่งอาจส่งผลกระทบต่อจิตใจและส่งผลต่อครอบครัว..."
+        }
+      ]
+    },
+    {
+      "case_id": "NCD_005",
+      "category": "L2 Improvement",
+      "narrative": "หญิงอายุ 52 ปี เป็นความดันโลหิตสูง กินยาสม่ำเสมอ ควบคุมได้ดี มารับยาประจำ ต้องการปรึกษาเรื่องการออกกำลังกายที่เหมาะสม",
+      "metrics": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "expected_problems": [
+        "I10"
+      ],
+      "detected_problems": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [
+        "I10"
+      ],
+      "l2_rejections": {
+        "rejected_count": 2,
+        "rejected_codes": [
+          "T74",
+          "I10"
+        ],
+        "were_correct_rejections": [
+          "T74"
+        ],
+        "were_wrong_rejections": [
+          "I10"
+        ]
+      },
+      "l2_sample_validations": []
+    },
+    {
+      "case_id": "CHILD_001",
+      "category": "Total Failure",
+      "narrative": "เด็กหญิงอายุ 14 ปี ป.5 ตั้งครรภ์ 18 สัปดาห์ จากความสัมพันธ์กับเพื่อนชายในโรงเรียน อายุ 16 ปี ไม่รับผิดชอบ บิดามารดาเป็นแรงงานก่อสร้างรายได้ไม่แน่นอน วันละ 350-400 บาท มีพี่สาวแต่งงานไปแล้ว เด็กหญิงไม่ต้องการคลอดแต่ไม่รู้จะทำอย่างไร กลัวถูกตัดสินจากครอบครัวและโรงเรียน ปัจจุบันหยุดเรียนไปแล้ว 2 สัปดาห์",
+      "metrics": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "expected_problems": [
+        "1101",
+        "1001",
+        "1405",
+        "Z32.2"
+      ],
+      "detected_problems": [
+        "0301",
+        "T74",
+        "0104"
+      ],
+      "true_positives": [],
+      "false_positives": [
+        "0301",
+        "T74",
+        "0104"
+      ],
+      "false_negatives": [
+        "1101",
+        "1001",
+        "1405",
+        "Z32.2"
+      ],
+      "l2_rejections": {
+        "rejected_count": 1,
+        "rejected_codes": [
+          "1106"
+        ],
+        "were_correct_rejections": [
+          "1106"
+        ],
+        "were_wrong_rejections": []
+      },
+      "l2_sample_validations": [
+        {
+          "code": "0301",
+          "confidence": 0.9,
+          "reasoning": "มีปัญหาครอบครัว (บิดามารดา, พี่สาว) และปัญหาการตั้งครรภ์ในวัยรุ่น ซึ่งเกี่ยวข้องกับปัญหาการหย่าร้าง..."
+        },
+        {
+          "code": "0104",
+          "confidence": 0.9,
+          "reasoning": "มีปัญหาความสัมพันธ์ในครอบครัว (ไม่รับผิดชอบ) และสถานการณ์การตั้งครรภ์ของเด็กหญิง ซึ่งส่งผลกระทบต่อครอบครัว..."
+        },
+        {
+          "code": "T74",
+          "confidence": 0.9,
+          "reasoning": "มีปัญหาครอบครัว (บิดามารดาส่งเสียวยังไม่แน่นอน), เด็กหญิงตั้งครรภ์ (ปัญหาทางสุขภาพ), และความสัมพันธ์กับเพื่อนชาย (ปัญหาทางสังคม)..."
+        }
+      ]
+    },
+    {
+      "case_id": "CHILD_005",
+      "category": "Total Failure",
+      "narrative": "ทารกชายแรกเกิด 3 วัน ถูกทิ้งหน้าโรงพยาบาล พบใบความมาพร้อมชื่อ 'นัท' และวันเกิด ไม่มีข้อมูลบิดามารดา ตรวจร่างกายพบว่าสุขภาพปกติ ไม่มีความพิการ พยาบาลพบว่ามีผู้หญิงสวมหน้ากากมาวางทารกแล้วรีบขับรถจักรยานยนต์หนีไป กล้องวงจรปิดบันทึกได้ไม่ชัดเพราะฝนตก ทารกต้องการการดูแลและหาผู้ดูแล",
+      "metrics": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "expected_problems": [
+        "Z61.0",
+        "Z60.2",
+        "1405"
+      ],
+      "detected_problems": [
+        "T74",
+        "0206"
+      ],
+      "true_positives": [],
+      "false_positives": [
+        "T74",
+        "0206"
+      ],
+      "false_negatives": [
+        "Z61.0",
+        "Z60.2",
+        "1405"
+      ],
+      "l2_rejections": {
+        "rejected_count": 1,
+        "rejected_codes": [
+          "0703"
+        ],
+        "were_correct_rejections": [
+          "0703"
+        ],
+        "were_wrong_rejections": []
+      },
+      "l2_sample_validations": [
+        {
+          "code": "T74",
+          "confidence": 0.9,
+          "reasoning": "ทารกถูกทิ้ง ซึ่งบ่งบอกถึงการทอดทิ้งและการถูกทารุณกรรม..."
+        },
+        {
+          "code": "0206",
+          "confidence": 0.9,
+          "reasoning": "มีข้อมูลเกี่ยวกับทารกที่ถูกทิ้ง ซึ่งถือเป็นความรุนแรงต่อเด็กและครอบครัว..."
+        }
+      ]
+    }
+  ]
+}

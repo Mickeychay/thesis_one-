@@ -491,6 +491,20 @@ _LACK_KEYWORDS = {
     'อาหาร', 'น้ำ', 'ไฟฟ้า', 'ความรู้', 'การศึกษา',
 }
 
+# Abstract noun heads ที่ "ไม่มี <head>..." เป็น negation operator ชัดเจน
+# ไม่ใช่ lack/absence — ตรงข้ามกับ _LACK_KEYWORDS ข้างบน
+#
+#   "ไม่มีปัญหาทางการเงิน"   = ไม่มีปัญหา (negation)   ≠ ขาดปัญหา
+#   "ไม่มีเงิน"              = ขาดเงิน   (lack)        → ปัญหาจริง
+#
+# heads เหล่านี้จำเป็นเพราะ marker 'ไม่มี<head>' มีหางเป็น "หัวของ keyword"
+# เอง จึงอยู่ที่/หลัง keyword_pos และไม่เคยปรากฏใน context_before
+_ABSTRACT_NEGATION_HEADS = (
+    'ปัญหา',
+    'อาการ',
+    'ความคิด',
+)
+
 
 def is_keyword_negated(keyword: str, text: str, keyword_pos: int) -> bool:
     """
@@ -536,13 +550,44 @@ def is_keyword_negated(keyword: str, text: str, keyword_pos: int) -> bool:
     if any(marker in context_before for marker in ("ไม่ใช่ว่าไม่มี", "ไม่ใช่ว่าไม่")):
         return False
 
+    # Abstract-head negation: marker 'ไม่มี<head>' มีหางเป็น "หัวของ keyword"
+    # เอง จึงอยู่ที่/หลัง keyword_pos และไม่เคยปรากฏใน context_before ต้อง probe
+    # ข้อความที่ "คร่อม" keyword_pos แทน
+    #
+    #   text = "ผู้ป่วยไม่มีปัญหาทางการเงิน", keyword = "ปัญหาทางการเงิน" (pos=12)
+    #   context_before = "ผู้ป่วยไม่มี"   → 'ไม่มีปัญหา' ไม่อยู่ในนี้ → พลาด
+    #   span           = ทั้งวลี          → เจอที่ 7..17 ซึ่งคร่อม pos=12 → จับได้
+    #
+    # marker ต้องเริ่มก่อน keyword (marker_start < keyword_pos) เพื่อไม่ยิงผิดกับ
+    # marker ที่อยู่คนละ clause ท้ายประโยค แล้วรับสองกรณี:
+    #   overlap  — marker คร่อม keyword ("ไม่มีปัญหา" vs "ปัญหาทางการเงิน")
+    #   precede  — marker จบก่อน keyword และห่างไม่เกิน 15 chars
+    #              ("ไม่มีปัญหาทางการเงิน" vs keyword "การเงิน")
+    span_end = min(len(text), keyword_pos + len(keyword))
+    span = text[window_start:span_end]
+    for head in _ABSTRACT_NEGATION_HEADS:
+        marker = 'ไม่มี' + head
+        search_from = 0
+        while True:
+            found = span.find(marker, search_from)
+            if found < 0:
+                break
+            marker_start = window_start + found
+            marker_end = marker_start + len(marker)
+            if marker_start < keyword_pos:
+                if marker_end >= keyword_pos:
+                    return True  # overlap
+                gap = text[marker_end:keyword_pos]
+                if len(gap.strip()) < 15:
+                    return True  # precede
+            search_from = found + 1
+
     # Strong negation markers (เรียงจากยาวไปสั้น เพื่อ greedy match)
+    # หมายเหตุ: 'ไม่มีอาการ'/'ไม่มีความคิด'/'ไม่มีปัญหา' ย้ายไปอยู่ใน
+    # _ABSTRACT_NEGATION_HEADS ข้างบนแล้ว เพราะต้องเช็คแบบคร่อม keyword
     strong_markers = [
         'ยืนยันว่าไม่',
         'บอกว่าไม่',
-        'ไม่มีอาการ',      # "ไม่มีอาการ[โรค]" ชัดเจนว่าเป็น negation
-        'ไม่มีความคิด',    # "ไม่มีความคิด[ฆ่าตัวตาย]" ชัดเจนว่าเป็น negation
-        'ไม่มีปัญหา',      # "ไม่มีปัญหา[ทางการเงิน]" ชัดเจนว่าเป็น negation
         'ไม่ได้',
         'ไม่เคย',
         'ปฏิเสธ',

@@ -1,0 +1,73 @@
+{
+  "statistical_tests": {
+    "precision": {
+      "metric": "precision",
+      "test": "Wilcoxon signed-rank",
+      "statistic": 0.0,
+      "p_value": 0.0001940423988164018,
+      "is_significant": true,
+      "mean_improvement": 0.006331328455222262,
+      "cohens_d": 0.16174658866149608,
+      "effect_size": "negligible",
+      "ci_95": [
+        0.0022152346792833526,
+        0.012213171538392778
+      ],
+      "ci_includes_zero": false,
+      "n_pairs": 226
+    },
+    "recall": {
+      "metric": "recall",
+      "test": "Paired t-test",
+      "statistic": NaN,
+      "p_value": NaN,
+      "is_significant": false,
+      "mean_improvement": 0.0,
+      "cohens_d": 0.0,
+      "effect_size": "negligible",
+      "ci_95": [
+        0.0,
+        0.0
+      ],
+      "ci_includes_zero": true,
+      "n_pairs": 226
+    },
+    "f1": {
+      "metric": "f1",
+      "test": "Wilcoxon signed-rank",
+      "statistic": 0.0,
+      "p_value": 0.00019540793740897318,
+      "is_significant": true,
+      "mean_improvement": 0.0038875824274054367,
+      "cohens_d": 0.16024999000434467,
+      "effect_size": "negligible",
+      "ci_95": [
+        0.0014567125352523583,
+        0.007662154094676218
+      ],
+      "ci_includes_zero": false,
+      "n_pairs": 226
+    },
+    "mcnemar": {
+      "test": "McNemar (chi-square)",
+      "statistic": 0.0,
+      "p_value": 1.0,
+      "is_significant": false,
+      "contingency": {
+        "both_correct": 18,
+        "l1_only_correct": 0,
+        "l1l2_only_correct": 1,
+        "both_incorrect": 207
+      }
+    }
+  },
+  "n_cases": 226,
+  "summary": {
+    "any_significant": true,
+    "metrics_tested": [
+      "precision",
+      "recall",
+      "f1"
+    ]
+  }
+}

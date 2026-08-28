@@ -12,14 +12,14 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Sequence
+from typing import Any, Dict, Iterable, List, Sequence, Set, Tuple
 from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval"))
 
-from h2l.detector import H2LDetectorV3
+from h2l.detector import H2LDetectorV3, codes_refer_to_same_problem
 from h2l.config import get_config
 from evaluate_h2l_proper import (
     EvaluationRunner,
@@ -186,16 +186,36 @@ def _expected_codes(case: Dict[str, Any]) -> List[str]:
     return list(dict.fromkeys(str(item.get("code") or "") for item in problems if item.get("code")))
 
 
+def _match_codes(
+    expected_set: Set[str], predicted_set: Set[str]
+) -> Tuple[Set[str], Set[str]]:
+    """จับคู่ gold กับ predicted แบบ one-to-one โดยยอมรับรูปการเขียนที่ต่างกัน
+
+    ตรงตัวก่อนทั้งหมด แล้วจึงจับคู่ตามลำดับชั้น ICD (parent↔descendant, code↔range)
+    หนึ่ง predicted เคลมได้ gold เดียว จึงไม่เกิด TP เกินจริงเมื่อรหัสหนึ่ง
+    ครอบคลุมหลายตัว คืน (gold ที่ถูกจับคู่, predicted ที่ถูกใช้จับคู่)
+    """
+    matched_gold = expected_set & predicted_set
+    matched_pred = set(matched_gold)
+    for gold in sorted(expected_set - matched_gold):
+        for pred in sorted(predicted_set - matched_pred):
+            if codes_refer_to_same_problem(gold, pred):
+                matched_gold.add(gold)
+                matched_pred.add(pred)
+                break
+    return matched_gold, matched_pred
+
+
 def _set_metrics(expected: Sequence[str], predicted: Sequence[str]) -> Dict[str, float]:
     expected_set = set(expected)
     predicted_set = set(predicted)
-    tp = len(expected_set & predicted_set)
-    fp = len(predicted_set - expected_set)
-    fn = len(expected_set - predicted_set)
+    matched_gold, matched_pred = _match_codes(expected_set, predicted_set)
+    tp = len(matched_gold)
+    fp = len(predicted_set - matched_pred)
+    fn = len(expected_set - matched_gold)
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-    union = expected_set | predicted_set
     return {
         "tp": tp,
         "fp": fp,
@@ -203,8 +223,8 @@ def _set_metrics(expected: Sequence[str], predicted: Sequence[str]) -> Dict[str,
         "precision": precision,
         "recall": recall,
         "f1": f1,
-        "jaccard": len(expected_set & predicted_set) / len(union) if union else 1.0,
-        "exact_match": float(expected_set == predicted_set),
+        "jaccard": tp / (tp + fp + fn) if (tp + fp + fn) else 1.0,
+        "exact_match": float(fp == 0 and fn == 0),
     }
 
 

@@ -46,12 +46,12 @@ def test_master_uses_current_polarity_strata_and_runtime_adversarial_metrics():
     assert "การเปรียบเทียบรูปแบบ window หลายค่าที่เคยจัดทำ" in text
 
 
-def test_current_ground_truth_audit_matches_225_case_dataset():
+def test_current_ground_truth_audit_matches_226_case_dataset():
     audit_path = ROOT / "evaluation_results/ground_truth_audit.json"
     audit = json.loads(audit_path.read_text(encoding="utf-8"))
 
-    assert audit["total_cases"] == 225
-    assert audit["split_counts"] == {"train": 125, "test": 100}
+    assert audit["total_cases"] == 226
+    assert audit["split_counts"] == {"train": 125, "test": 101}
     assert audit["augmentation_counts"]["original"] == 105
     assert audit["cross_split_families"] == []
     assert audit["exact_duplicates"] == []

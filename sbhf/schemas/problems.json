@@ -1,0 +1,3310 @@
+{
+  "$schema": "sbhf-problem-v1.0",
+  "domain": "social_behavioral_health",
+  "version": "1.0.0",
+  "metadata": {
+    "language": "th",
+    "country": "TH",
+    "last_updated": "2024-01-15",
+    "author": "Social Work Research Team",
+    "description": "Problem taxonomy for Thai social work and behavioral health services"
+  },
+  "problems": {
+    "problem_0101": {
+      "id": "0101",
+      "name": "ปัญหาการสื่อสาร/ความสัมพันธ์ในคู่สมรส",
+      "name_en": "Communication Problem",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "สื่อสารไม่เหมาะสม",
+        "ไม่เข้าใจกัน",
+        "ทะเลาะ",
+        "ขัดแย้ง",
+        "ด่าว่า",
+        "พูดรุนแรง",
+        "หยาบคาย",
+        "บังคับ",
+        "ขู่เข็ญ",
+        "เจ้ากี้เจ้าการ",
+        "เฉยเมย",
+        "ไม่พูดกัน",
+        "ต่างคนต่างอยู่",
+        "ไม่สนใจกัน",
+        "พูดประชด",
+        "ตำหนิติเตียน"
+      ]
+    },
+    "problem_0102": {
+      "id": "0102",
+      "name": "การใช้ความรุนแรงระหว่างคู่สมรส",
+      "name_en": "Domestic Violence",
+      "category": "family",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "กำลังตี",
+        "กำลังทำร้าย",
+        "กำลังทุบตี",
+        "กำลังใช้ความรุนแรง",
+        "ความรุนแรงในครอบครัว",
+        "คู่สมรสทำร้าย",
+        "ชอบมีน้ำหนักมือ",
+        "ตบตี",
+        "ตีภรรยา",
+        "ตีสามี",
+        "ทารุณ",
+        "ทำร้ายคู่สมรส",
+        "ทำร้ายภรรยา",
+        "ทำร้ายร่างกาย",
+        "ทำร้ายสามี",
+        "ทุบตี",
+        "น้ำหนักมือ",
+        "บีบคอภรรยา",
+        "บีบคอสามี",
+        "ผัวตี",
+        "ภรรยาทำร้าย",
+        "ภรรยาทำร้ายสามี",
+        "ภรรยาทุบตี",
+        "มือหนัก",
+        "ยังคงตี",
+        "ยังคงทำร้าย",
+        "ยังคงทุบตี",
+        "รุนแรง",
+        "สามีทำร้าย",
+        "สามีทำร้ายภรรยา",
+        "สามีทุบตี",
+        "สามีบีบคอ",
+        "เมียตี",
+        "แฟนทำร้าย"
+      ],
+      "contexts": {
+        "requires_temporal_check": true
+      }
+    },
+    "problem_0103": {
+      "id": "0103",
+      "name": "ปัญหาทัศนคติ/วัฒนธรรมแตกต่างในคู่สมรส",
+      "name_en": "Attitude Difference",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ความคิดต่าง",
+        "ความเชื่อต่าง",
+        "ทัศนคติต่าง",
+        "วัฒนธรรมต่าง",
+        "ปรับตัวไม่ได้",
+        "ไม่ยอมรับ",
+        "ไม่ภูมิใจในคู่สมรส",
+        "จารีต",
+        "ประเพณี"
+      ]
+    },
+    "problem_0104": {
+      "id": "0104",
+      "name": "ฝ่ายใดฝ่ายหนึ่งไม่รับผิดชอบ/ผูกพันครอบครัวเดิม",
+      "name_en": "Irresponsibility",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ไม่รับผิดชอบ",
+        "ทิ้งภาระ",
+        "ผูกพันครอบครัวเดิม",
+        "ญาติวุ่นวาย"
+      ]
+    },
+    "problem_0105": {
+      "id": "0105",
+      "name": "ปัญหาความสัมพันธ์นอกสมรส",
+      "name_en": "Extramarital Affair",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "นอกใจ",
+        "มีชู้",
+        "มีกิ๊ก",
+        "มีคนอื่น",
+        "มือที่สาม",
+        "ภรรยาน้อย",
+        "สามีมีภรรยาอื่น"
+      ]
+    },
+    "problem_0106": {
+      "id": "0106",
+      "name": "ปัญหาเพศสัมพันธ์ในคู่สมรส",
+      "name_en": "Sexual Relationship Issue",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "เพศสัมพันธ์",
+        "ความต้องการทางเพศ",
+        "เย็นชา",
+        "หมดสมรรถภาพ",
+        "เบี่ยงเบนทางเพศ",
+        "ปัญหาการร่วมเพศ"
+      ]
+    },
+    "problem_0107": {
+      "id": "0107",
+      "name": "ปัญหาคู่สมรสอื่นๆ",
+      "name_en": "Problem 0107",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": []
+    },
+    "problem_0201": {
+      "id": "0201",
+      "name": "ปัญหาพฤติกรรมไม่เหมาะสม (พ่อ/แม่/ลูก)",
+      "name_en": "Inappropriate Behavior",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ติดสุรา",
+        "ยาเสพติด",
+        "การพนัน",
+        "ทะเลาะ",
+        "ดุด่า",
+        "หนีเรียน",
+        "เพศสัมพันธ์ก่อนวัย",
+        "ปล่อยปละละเลย",
+        "ก้าวร้าว",
+        "ไม่เชื่อฟัง",
+        "พ่อเลี้ยง",
+        "แม่เลี้ยง",
+        "ลูกเลี้ยง",
+        "ไม่ปรากฎบิดา",
+        "ไม่ปรากฎมารดา",
+        "single parent",
+        "ไม่มีพ่อ",
+        "ไม่มีแม่",
+        "พ่อหนี",
+        "แม่หนี",
+        "ทิ้งไว้"
+      ]
+    },
+    "problem_0202": {
+      "id": "0202",
+      "name": "ปัญหาการอบรมเลี้ยงดูบุตร",
+      "name_en": "Parenting Issue",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ไม่มีเวลาให้ลูก",
+        "สนใจน้อย",
+        "เลี้ยงดูไม่คงเส้นคงวา",
+        "ขัดแย้งการเลี้ยงดู",
+        "เปรียบเทียบลูก",
+        "ปกป้องลูกเกิน",
+        "ตามใจลูกเกิน"
+      ]
+    },
+    "problem_0203": {
+      "id": "0203",
+      "name": "ปัญหาทัศนคติต่อบุตร",
+      "name_en": "Attitude Difference",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ไม่ยอมรับลูก",
+        "รังเกียจลูก",
+        "อายสังคม",
+        "อิจฉาลูก",
+        "รักลูกไม่เท่ากัน",
+        "ลำเอียง",
+        "ไม่พร้อมมีลูก",
+        "ไม่ต้องการลูก",
+        "คาดหวังลูกสูงเกิน"
+      ]
+    },
+    "problem_0204": {
+      "id": "0204",
+      "name": "เพศสัมพันธ์ในสายเลือด",
+      "name_en": "Sexual Relationship Issue",
+      "category": "family",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "เพศสัมพันธ์ในสายเลือด",
+        "incest",
+        "ร่วมประเวณีสายเลือด"
+      ]
+    },
+    "problem_0205": {
+      "id": "0205",
+      "name": "ปัญหาเกี่ยวกับการเป็นบุตรบุญธรรม",
+      "name_en": "Adoption Issue",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "บุตรบุญธรรม",
+        "รับเป็นบุตรบุญธรรม",
+        "ลูกบุญธรรม"
+      ]
+    },
+    "problem_0206": {
+      "id": "0206",
+      "name": "การกระทำทารุณกรรมต่อบุตร/พ่อแม่",
+      "name_en": "Abuse",
+      "category": "family",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "กำลังทอดทิ้ง",
+        "กำลังทารุณ",
+        "กำลังทำร้ายลูก",
+        "ขู่เข็ญ",
+        "ดุด่า",
+        "ตบตี",
+        "ตรวจร่างกายพบ",
+        "ตี",
+        "ตีพ่อ",
+        "ตีลูก",
+        "ตีเด็ก",
+        "ตีแม่",
+        "ทอดทิ้ง",
+        "ทารุณกรรม",
+        "ทารุณต่อเด็ก",
+        "ทำร้ายจิตใจ",
+        "ทำร้ายบุตร",
+        "ทำร้ายร่างกาย",
+        "ทำร้ายลูก",
+        "ทำร้ายลูกของตน",
+        "ทำร้ายลูกเลี้ยง",
+        "ทำร้ายเด็ก",
+        "ทำโทษเกินเหตุ",
+        "ทุบตี",
+        "ทุบตีลูก",
+        "บังคับ",
+        "บาดเจ็บ",
+        "บีบคอเด็ก",
+        "ปล่อยปละละเลย",
+        "พบรอยแผล",
+        "พ่อของเด็กทำร้าย",
+        "พ่อทำร้าย",
+        "พ่อเลี้ยงทำร้าย",
+        "พ่อเลี้ยงทำร้ายลูก",
+        "พ่อเลี้ยงทำร้ายลูกเลี้ยง",
+        "ภรรยาก็ทำร้ายลูก",
+        "ภรรยาทำร้ายลูก",
+        "ยังคงทารุณ",
+        "ยังคงทำร้ายลูก",
+        "ยังคงละเลย",
+        "รอยบาดแผล",
+        "รอยฟกช้ำ",
+        "ละเลยลูก",
+        "ล่วงละเมิดทางเพศ",
+        "เข้มงวดเกิน",
+        "แม่ของเด็กทำร้าย",
+        "แม่ทำร้าย",
+        "แม่เลี้ยงทำร้าย",
+        "แม่เลี้ยงทำร้ายลูกเลี้ยง",
+        "ใช้งานหนัก"
+      ],
+      "contexts": {
+        "requires_temporal_check": true
+      }
+    },
+    "problem_0207": {
+      "id": "0207",
+      "name": "ขาดความรู้/ทักษะการเลี้ยงดูตามพัฒนาการ",
+      "name_en": "Lack of Knowledge",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ขาดความรู้",
+        "พัฒนาการ",
+        "เด็กพิเศษ",
+        "เลี้ยงลูกไม่เป็น"
+      ]
+    },
+    "problem_0208": {
+      "id": "0208",
+      "name": "ปัญหาบุคลิกภาพ/อารมณ์/จิตเวช (พ่อ/แม่/ลูก)",
+      "name_en": "Personality Issue",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ทอดทิ้ง",
+        "ทอดทิ้งลูก",
+        "ทอดทิ้งหลาน",
+        "บุคลิกภาพผิดปกติ",
+        "ปล่อยปละละเลย",
+        "ป่วยจิตเวช",
+        "ละเลย",
+        "สุขภาพจิต",
+        "อารมณ์แปรปรวน",
+        "ไม่ดูแล",
+        "ไม่เอาใจใส่"
+      ],
+      "contexts": {
+        "requires_temporal_check": true
+      }
+    },
+    "problem_0209": {
+      "id": "0209",
+      "name": "ปัญหาระหว่างบิดา มารดา บุตร อื่นๆ",
+      "name_en": "Problem 0209",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": []
+    },
+    "problem_0301": {
+      "id": "0301",
+      "name": "ปัญหาการหย่าร้าง",
+      "name_en": "Divorce",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "หย่า",
+        "ร้าง",
+        "หย่าร้าง",
+        "เลิกกัน"
+      ],
+      "contexts": {
+        "requires_temporal_check": true
+      }
+    },
+    "problem_0302": {
+      "id": "0302",
+      "name": "การแยกกันอยู่",
+      "name_en": "Separation",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "แยกกันอยู่",
+        "แยกทาง",
+        "ไม่ได้อยู่ด้วยกัน",
+        "ทอดทิ้งไป"
+      ]
+    },
+    "problem_0303": {
+      "id": "0303",
+      "name": "การเสียชีวิตของสมาชิกในครอบครัว",
+      "name_en": "Bereavement",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "เสียชีวิต",
+        "ตาย",
+        "ถึงแก่กรรม"
+      ]
+    },
+    "problem_0304": {
+      "id": "0304",
+      "name": "การสูญหายของสมาชิกในครอบครัว",
+      "name_en": "Missing Person",
+      "category": "family",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "สูญหาย",
+        "หายไป",
+        "ตามหา"
+      ]
+    },
+    "problem_0305": {
+      "id": "0305",
+      "name": "ปัญหาความแตกแยกในครอบครัว อื่นๆ",
+      "name_en": "Problem 0305",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": []
+    },
+    "problem_0401": {
+      "id": "0401",
+      "name": "ปัญหาความสัมพันธ์ระหว่างเครือญาติ",
+      "name_en": "Problem 0401",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ไม่เข้าใจกัน",
+        "ทะเลาะ",
+        "ไม่ไว้วางใจ",
+        "แตกร้าว",
+        "ญาติพี่น้อง",
+        "วงศ์ญาติ"
+      ]
+    },
+    "problem_0402": {
+      "id": "0402",
+      "name": "ปัญหาผลประโยชน์/ทรัพย์สินในเครือญาติ",
+      "name_en": "Problem 0402",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "หวังผลประโยชน์",
+        "แย่งมรดก",
+        "แย่งทรัพย์สิน",
+        "กลั่นแกล้ง",
+        "ใส่ร้าย",
+        "ข่มขู่"
+      ]
+    },
+    "problem_0403": {
+      "id": "0403",
+      "name": "ปัญหาระหว่างญาติคู่สมรส",
+      "name_en": "Problem 0403",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "แม่สามี",
+        "ลูกสะใภ้",
+        "แม่ยาย",
+        "ลูกเขย",
+        "ญาติสามี",
+        "ญาติภรรยา"
+      ]
+    },
+    "problem_0404": {
+      "id": "0404",
+      "name": "ปัญหาความสัมพันธ์ระหว่างเครือญาติ อื่นๆ",
+      "name_en": "Problem 0404",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": []
+    },
+    "problem_0501": {
+      "id": "0501",
+      "name": "ผิดหวังในความรัก",
+      "name_en": "Problem 0501",
+      "category": "relationship",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ผิดหวัง",
+        "อกหัก",
+        "ถูกปฏิเสธ",
+        "ตัดสัมพันธ์",
+        "ถูกหลอก",
+        "ปิดบัง"
+      ]
+    },
+    "problem_0502": {
+      "id": "0502",
+      "name": "ขัดแย้งกับคนรัก",
+      "name_en": "Problem 0502",
+      "category": "relationship",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ขัดแย้ง",
+        "ทะเลาะกับแฟน",
+        "แฟน",
+        "คนรัก"
+      ]
+    },
+    "problem_0503": {
+      "id": "0503",
+      "name": "การสูญเสีย/พลัดพรากจากคนรัก",
+      "name_en": "Problem 0503",
+      "category": "relationship",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "สูญเสีย",
+        "พลัดพราก",
+        "คนรักตาย"
+      ]
+    },
+    "problem_0504": {
+      "id": "0504",
+      "name": "แอบรัก/อยากมีคู่",
+      "name_en": "Problem 0504",
+      "category": "relationship",
+      "severity": {
+        "level": 1,
+        "label": "mild"
+      },
+      "indicators": [
+        "แอบรัก",
+        "รักข้างเดียว",
+        "อยากมีแฟน",
+        "อยากมีคู่"
+      ]
+    },
+    "problem_0505": {
+      "id": "0505",
+      "name": "รักสามเส้า/มีคนรักหลายคน",
+      "name_en": "Problem 0505",
+      "category": "relationship",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "รักสามเส้า",
+        "หลายใจ",
+        "มีกิ๊กเยอะ",
+        "คบซ้อน"
+      ]
+    },
+    "problem_0506": {
+      "id": "0506",
+      "name": "กลัว/วิตกกังวลเรื่องความรัก/ชีวิตคู่",
+      "name_en": "Anxiety",
+      "category": "relationship",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "กลัวความรัก",
+        "กลัวชีวิตคู่",
+        "วิตกกังวล"
+      ]
+    },
+    "problem_0507": {
+      "id": "0507",
+      "name": "ปัญหาความรัก อื่นๆ",
+      "name_en": "Problem 0507",
+      "category": "relationship",
+      "severity": {
+        "level": 1,
+        "label": "mild"
+      },
+      "indicators": []
+    },
+    "problem_0601": {
+      "id": "0601",
+      "name": "ถูกข่มขืน/ถูกล่วงละเมิดทางเพศ",
+      "name_en": "Problem 0601",
+      "category": "relationship",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ข่มขืน",
+        "ล่วงละเมิดทางเพศ",
+        "ถูกกระทำชำเรา",
+        "อนาจาร"
+      ]
+    },
+    "problem_0602": {
+      "id": "0602",
+      "name": "เพศสัมพันธ์ไม่เหมาะสม",
+      "name_en": "Sexual Relationship Issue",
+      "category": "relationship",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "เพศสัมพันธ์ก่อนวัย",
+        "เพศสัมพันธ์หมู่",
+        "พฤติกรรมทางเพศรุนแรง",
+        "sex"
+      ]
+    },
+    "problem_0603": {
+      "id": "0603",
+      "name": "ไม่พอใจในเพศตนเอง",
+      "name_en": "Problem 0603",
+      "category": "relationship",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ไม่พอใจเพศ",
+        "อยากเปลี่ยนเพศ",
+        "เพศสภาพ",
+        "LGBTQ+"
+      ]
+    },
+    "problem_0604": {
+      "id": "0604",
+      "name": "ความผิดปกติทางเพศ (พฤติกรรม)",
+      "name_en": "Problem 0604",
+      "category": "relationship",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ถ้ำมอง",
+        "ลักชุดชั้นใน",
+        "ชอบโชว์อวัยวะเพศ"
+      ]
+    },
+    "problem_0605": {
+      "id": "0605",
+      "name": "ปัญหาทางเพศ อื่นๆ",
+      "name_en": "Problem 0605",
+      "category": "relationship",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": []
+    },
+    "problem_0701": {
+      "id": "0701",
+      "name": "ภาระดูแลผู้สูงอายุ",
+      "name_en": "Problem 0701",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ดูแลผู้สูงอายุ",
+        "ดูแลคนแก่",
+        "ภาระดูแล",
+        "ปัญหาสุขภาพจิตผู้ดูแล",
+        "เหนื่อยดูแล",
+        "เครียดดูแล",
+        "caregiver burden"
+      ]
+    },
+    "problem_0702": {
+      "id": "0702",
+      "name": "ภาระดูแลผู้ป่วยเรื้อรัง/พิการ/สารเสพติด/จิตเวช",
+      "name_en": "Problem 0702",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ดูแลผู้ป่วยเรื้อรัง",
+        "ดูแลคนพิการ",
+        "ดูแลผู้ป่วยติดเตียง",
+        "ดูแลผู้ป่วยสารเสพติด",
+        "ดูแลผู้ป่วยจิตเวช",
+        "ภาระดูแล",
+        "เหนื่อยดูแล",
+        "เครียดดูแล",
+        "caregiver burden"
+      ]
+    },
+    "problem_0703": {
+      "id": "0703",
+      "name": "ปัญหาภาระในการดูแล อื่นๆ",
+      "name_en": "Problem 0703",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ดูแล",
+        "เหนื่อย"
+      ]
+    },
+    "problem_0801": {
+      "id": "0801",
+      "name": "ไม่มีที่อยู่อาศัย/เร่ร่อน",
+      "name_en": "Problem 0801",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ไม่มีบ้าน",
+        "ไม่มีที่อยู่",
+        "เร่ร่อน",
+        "homeless",
+        "ไร้ที่พึ่ง",
+        "ข้างถนน",
+        "จรจัด",
+        "พักในที่สาธารณะ",
+        "อาศัยอยู่ที่สาธารณะ",
+        "อยู่ที่สาธารณะ",
+        "นอนในที่สาธารณะ",
+        "นอนท้ายกระบะ"
+      ]
+    },
+    "problem_0802": {
+      "id": "0802",
+      "name": "สภาพบ้านไม่เหมาะสม/ไม่ถูกสุขลักษณะ",
+      "name_en": "Problem 0802",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "บ้านพัง",
+        "คับแคบ",
+        "แออัด",
+        "สกปรก",
+        "รกรุงรัง",
+        "อากาศไม่ถ่ายเท",
+        "ไม่ถูกสุขลักษณะ",
+        "เชื้อโรค",
+        "สารพิษ",
+        "วัสดุผุพัง",
+        "กองขยะ"
+      ]
+    },
+    "problem_0803": {
+      "id": "0803",
+      "name": "สภาพแวดล้อมบ้าน/ชุมชนไม่ปลอดภัย/เสื่อมโทรม",
+      "name_en": "Problem 0803",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ยั่วยุทางเพศ",
+        "รูปโป๊",
+        "สื่อลามก",
+        "แหล่งเสื่อมโทรม",
+        "ชุมชนใช้ยาเสพติด",
+        "แหล่งค้ายาเสพติด",
+        "สถานเริงรมย์",
+        "เสียงดัง",
+        "สถานค้าบริการ",
+        "เพื่อนบ้านรังแก"
+      ]
+    },
+    "problem_0804": {
+      "id": "0804",
+      "name": "สภาพแวดล้อมเป็นพิษ",
+      "name_en": "Problem 0804",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "มลพิษ",
+        "กลิ่นเหม็น",
+        "โรงงาน",
+        "น้ำเสีย",
+        "สารพิษ",
+        "เสียงรบกวน"
+      ]
+    },
+    "problem_0805": {
+      "id": "0805",
+      "name": "เปลี่ยนที่อยู่โดยสมัครใจ (มีปัญหาตามมา)",
+      "name_en": "Problem 0805",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ย้ายบ้าน",
+        "ย้ายที่อยู่",
+        "เปลี่ยนงาน",
+        "หนีปัญหา"
+      ]
+    },
+    "problem_0806": {
+      "id": "0806",
+      "name": "เปลี่ยนที่อยู่โดยไม่สมัครใจ",
+      "name_en": "Problem 0806",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ถูกไล่ออก",
+        "ถูกไล่ที่",
+        "เวนคืน"
+      ]
+    },
+    "problem_0807": {
+      "id": "0807",
+      "name": "ผู้ป่วยเร่ร่อนในโรงพยาบาล",
+      "name_en": "Problem 0807",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ผู้ป่วยเร่ร่อน",
+        "ไม่มีญาติ",
+        "จำหน่ายยาก"
+      ]
+    },
+    "problem_0808": {
+      "id": "0808",
+      "name": "ปัญหาที่อยู่อาศัย/สภาพแวดล้อม อื่นๆ",
+      "name_en": "Problem 0808",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": []
+    },
+    "problem_0901": {
+      "id": "0901",
+      "name": "ปัญหาความสัมพันธ์กับคนนอกครอบครัว",
+      "name_en": "Problem 0901",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ขอความช่วยเหลือ",
+        "ขาดเงิน",
+        "ขาดแคลน",
+        "ฐานะยากจน",
+        "ต้องการความช่วยเหลือทางการเงิน",
+        "ปัญหาทางการเงิน",
+        "ผู้พักร่วม",
+        "มีปัญหาทางการเงิน",
+        "เข้ากับเพื่อนไม่ได้",
+        "เงินไม่พอ",
+        "เจ้าของบ้านเช่า",
+        "เพื่อนบ้าน",
+        "เพื่อนร่วมงาน",
+        "ไม่พอ",
+        "ไม่มีพอ",
+        "ไม่มีเงิน",
+        "ไม่เพียงพอ",
+        "ไม่ใช่ว่าไม่มีปัญหาทางการเงิน"
+      ]
+    },
+    "problem_0902": {
+      "id": "0902",
+      "name": "ถูกรังเกียจ/หลอกลวง/ข่มขู่จากคนนอก",
+      "name_en": "Problem 0902",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ถูกรังเกียจ",
+        "ถูกหลอก",
+        "ถูกเอาเปรียบ",
+        "ถูกกลั่นแกล้ง",
+        "ใส่ร้าย",
+        "ข่มขู่",
+        "ศัตรู",
+        "ดูถูก",
+        "ล้อเลียน",
+        "นินทา",
+        "ปรักปรำ"
+      ]
+    },
+    "problem_0903": {
+      "id": "0903",
+      "name": "ถูกปฏิเสธ/ตัดสัมพันธ์จากคนใกล้ชิด (ไม่ใช่คนรัก)",
+      "name_en": "Problem 0903",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ถูกปฏิเสธ",
+        "ตัดสัมพันธ์",
+        "เพื่อนเลิกคบ"
+      ]
+    },
+    "problem_0904": {
+      "id": "0904",
+      "name": "การเสียชีวิต/พลัดพรากจากคนใกล้ชิด (ไม่ใช่คนรัก)",
+      "name_en": "Bereavement",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "พลัดพราก",
+        "เพื่อนตาย",
+        "เพื่อนสนิท"
+      ]
+    },
+    "problem_0905": {
+      "id": "0905",
+      "name": "ปัญหาที่เกิดจากบุคคลอื่นนอกครอบครัว อื่นๆ",
+      "name_en": "Problem 0905",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": []
+    },
+    "problem_1001": {
+      "id": "1001",
+      "name": "ไม่มีรายได้/รายได้ไม่เพียงพอ",
+      "name_en": "Problem 1001",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ไม่มีรายได้",
+        "รายได้ไม่พอ",
+        "รายได้ไม่เพียงพอ",
+        "รายได้น้อย",
+        "ยากจน",
+        "ขาดแคลน",
+        "ค่าเล่าเรียน",
+        "ค่าเช่าบ้าน",
+        "เงินไม่พอ",
+        "ไม่พอกิน",
+        "ขาดเงินทุน",
+        "ไม่มีเงินกลับบ้าน",
+        "ไม่มีเงิน",
+        "ค่าเทอม",
+        "ค่าเทอมไม่พอ",
+        "หาเงินค่าเทอมไม่พอ",
+        "เงินค่าเทอม",
+        "ไม่มีเงินจ่ายค่าเทอม",
+        "หาเงินไม่พอ"
+      ]
+    },
+    "problem_1002": {
+      "id": "1002",
+      "name": "มีหนี้สิน",
+      "name_en": "Problem 1002",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "มีหนี้",
+        "มีหนี้สิน",
+        "ค้างชำระ",
+        "ติดหนี้",
+        "ถูกเรียกเก็บหนี้",
+        "ถูกฟ้อง",
+        "หนี้นอกระบบ",
+        "หนี้สินล้นพ้นตัว"
+      ]
+    },
+    "problem_1003": {
+      "id": "1003",
+      "name": "ปัญหาค่าใช้จ่ายในการรักษาพยาบาล",
+      "name_en": "Problem 1003",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ค่ารักษา",
+        "ค่าพยาบาล",
+        "จ่ายไม่ไหว",
+        "ค่าตรวจ",
+        "ค่าพาหนะ",
+        "ส่วนเกินค่ารักษา",
+        "มีส่วนเกิน",
+        "ค่ารักษาเกินสิทธิ์",
+        "เงินไม่พอจ่ายค่ารักษา"
+      ]
+    },
+    "problem_1004": {
+      "id": "1004",
+      "name": "ถูกโกง/หลอกลวงเสียทรัพย์",
+      "name_en": "Problem 1004",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ถูกโกง",
+        "ถูกหลอก",
+        "เสียทรัพย์",
+        "แชร์ล้ม"
+      ]
+    },
+    "problem_1005": {
+      "id": "1005",
+      "name": "ปัญหาการเงิน อื่นๆ",
+      "name_en": "Problem 1005",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "เงิน",
+        "การเงิน"
+      ]
+    },
+    "problem_1101": {
+      "id": "1101",
+      "name": "ปัญหาพฤติกรรมไม่สนใจเรียน",
+      "name_en": "Problem 1101",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ไม่ได้เข้าเรียน",
+        "เรียนไม่จบ",
+        "ไม่สนใจเรียน",
+        "ออกจากโรงเรียน",
+        "โดดเรียน",
+        "ติดเกม",
+        "ไม่ได้เรียน",
+        "หนีเที่ยว",
+        "ไม่อยากไปโรงเรียน",
+        "ติดยา",
+        "ขาดเรียน"
+      ]
+    },
+    "problem_1102": {
+      "id": "1102",
+      "name": "ปัญหาการเรียนจากความเจ็บป่วย/บกพร่อง",
+      "name_en": "Problem 1102",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "สมาธิสั้น",
+        "สติปัญญา",
+        "ปัญหาทางสมอง",
+        "อุบัติเหตุ",
+        "เรียนไม่ทัน",
+        "บกพร่องทางการเรียนรู้",
+        "LD"
+      ]
+    },
+    "problem_1103": {
+      "id": "1103",
+      "name": "ไม่ประสบความสำเร็จทางการศึกษา",
+      "name_en": "Problem 1103",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "สอบตก",
+        "เอนท์ไม่ติด",
+        "เรียนไม่จบ",
+        "ซ้ำชั้น"
+      ]
+    },
+    "problem_1104": {
+      "id": "1104",
+      "name": "ขาดโอกาสทางการศึกษา",
+      "name_en": "Problem 1104",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ไม่มีค่าเทอม",
+        "ไม่มีค่าอุปกรณ์",
+        "เดินทางลำบาก",
+        "ระบบการศึกษาไม่เอื้อ",
+        "ขาดทุนเรียน",
+        "พ่อแม่ไม่สนับสนุน",
+        "ค่าเทอมไม่พอ",
+        "ขาดค่าเทอม",
+        "หาเงินค่าเทอมไม่พอ",
+        "เงินค่าเทอม"
+      ]
+    },
+    "problem_1105": {
+      "id": "1105",
+      "name": "มีปัญหากับครู/เพื่อน/รุ่นพี่",
+      "name_en": "Problem 1105",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ครูไม่เข้าใจ",
+        "เพื่อนแกล้ง",
+        "ทะเลาะกับเพื่อน",
+        "รุ่นพี่",
+        "bully",
+        "เพื่อนรังแก",
+        "เพื่อนล้อเลียน",
+        "ครูด่า"
+      ]
+    },
+    "problem_1106": {
+      "id": "1106",
+      "name": "ปัญหาการศึกษา อื่นๆ",
+      "name_en": "Problem 1106",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "การศึกษา",
+        "เรียน"
+      ]
+    },
+    "problem_1201": {
+      "id": "1201",
+      "name": "ไม่มีงานทำ/ว่างงาน",
+      "name_en": "Problem 1201",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "กำลังดื่ม",
+        "กำลังดื่มเหล้า",
+        "ครอบครัวบอกว่าดื่ม",
+        "ญาติยืนยันว่าดื่ม",
+        "ดื่มทุกวัน",
+        "ดื่มเหล้า",
+        "ตกงาน",
+        "ติดสุรา",
+        "ติดเหล้า",
+        "ยังคงดื่ม",
+        "ยังคงติดเหล้า",
+        "ว่างงาน",
+        "เปลี่ยนงานบ่อย",
+        "เลี้ยงลูก",
+        "เลือกงาน",
+        "ไม่มีงาน",
+        "ไม่อยากทำงาน"
+      ],
+      "contexts": {
+        "requires_temporal_check": true
+      }
+    },
+    "problem_1202": {
+      "id": "1202",
+      "name": "ปรับตัวกับงาน/เพื่อนร่วมงาน/นายจ้างไม่ได้",
+      "name_en": "Problem 1202",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ปรับตัวไม่ได้",
+        "เข้ากับเพื่อนร่วมงานไม่ได้",
+        "ปัญหากับนายจ้าง",
+        "ปัญหากับหัวหน้า"
+      ]
+    },
+    "problem_1203": {
+      "id": "1203",
+      "name": "ปัญหาความเป็นธรรม/สวัสดิการ/สภาพการจ้างงาน",
+      "name_en": "Problem 1203",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "รายได้ไม่เป็นธรรม",
+        "สวัสดิการไม่ดี",
+        "งานหนัก",
+        "เอาเปรียบแรงงาน",
+        "หลอกขายแรงงาน",
+        "ถูกเอาเปรียบ",
+        "ไม่จ่ายค่าแรง",
+        "ค้างค่าแรง",
+        "ละเมิดสิทธิ",
+        "ถูกกดขี่"
+      ]
+    },
+    "problem_1204": {
+      "id": "1204",
+      "name": "ความไม่มั่นคง/ล้มเหลวในการประกอบอาชีพ",
+      "name_en": "Problem 1204",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "กลัวถูกไล่ออก",
+        "ไม่มั่นคง",
+        "งานไม่ตรง",
+        "หางานไม่ได้",
+        "ขาดทุน",
+        "เลิกจ้าง",
+        "ล้มเหลว",
+        "ประสบภัย",
+        "ไม่มีที่ทำกิน",
+        "ล้มละลาย"
+      ]
+    },
+    "problem_1205": {
+      "id": "1205",
+      "name": "ปัญหาการประกอบอาชีพ อื่นๆ",
+      "name_en": "Problem 1205",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "อาชีพ",
+        "ทำงาน"
+      ]
+    },
+    "problem_1301": {
+      "id": "1301",
+      "name": "ปัญหาเกี่ยวกับกฎหมายแพ่ง/อาญา",
+      "name_en": "Problem 1301",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "กฎหมายแพ่ง",
+        "กฎหมายอาญา",
+        "ถูกจับ",
+        "ฟ้องร้อง",
+        "ดำเนินคดี",
+        "ผู้พิทักษ์",
+        "ผู้อนุบาล",
+        "หลอกลวง",
+        "เสียทรัพย์",
+        "เสียชื่อเสียง",
+        "ละเมิดสิทธิ"
+      ]
+    },
+    "problem_1302": {
+      "id": "1302",
+      "name": "ปัญหาเกี่ยวกับสิทธิประกันสังคม/คุ้มครองแรงงาน",
+      "name_en": "Problem 1302",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ประกันสังคม",
+        "คุ้มครองแรงงาน",
+        "เงินทดแทน",
+        "อุบัติเหตุจากการทำงาน",
+        "ถูกหลอกใช้แรงงาน",
+        "ค้าประเวณี"
+      ]
+    },
+    "problem_1303": {
+      "id": "1303",
+      "name": "ปัญหาเกี่ยวกับสิทธิคนพิการ/สุขภาพจิต",
+      "name_en": "Problem 1303",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "พ.ร.บ.คนพิการ",
+        "พ.ร.บ.สุขภาพจิต",
+        "สิทธิคนพิการ"
+      ]
+    },
+    "problem_1304": {
+      "id": "1304",
+      "name": "ปัญหาเกี่ยวกับสิทธิการรักษาพยาบาล",
+      "name_en": "Problem 1304",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "สิทธิการรักษา",
+        "หลักประกันสุขภาพ",
+        "บัตรทอง",
+        "ประกันสังคม",
+        "เบิกจ่ายตรง"
+      ]
+    },
+    "problem_1305": {
+      "id": "1305",
+      "name": "ไม่มีสถานะทางกฎหมาย/ไม่มีบัตร",
+      "name_en": "Problem 1305",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ไม่มีสถานะ",
+        "ไม่มีบัตรประชาชน",
+        "ไม่มีทะเบียนบ้าน",
+        "ไม่มีสูติบัตร",
+        "ตกหล่น",
+        "รอพิสูจน์"
+      ]
+    },
+    "problem_1306": {
+      "id": "1306",
+      "name": "ผู้ป่วยเข้าเมืองผิดกฎหมาย/ต่างด้าว/ต่างชาติ",
+      "name_en": "Problem 1306",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "เข้าเมืองผิดกฎหมาย",
+        "ต่างด้าว",
+        "ต่างชาติ",
+        "แรงงานข้ามชาติ",
+        "เมียนมา",
+        "กัมพูชา",
+        "ลาว",
+        "ข้ามชาติ"
+      ]
+    },
+    "problem_1307": {
+      "id": "1307",
+      "name": "ปัญหาทางกฎหมาย อื่นๆ",
+      "name_en": "Problem 1307",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "กฎหมาย"
+      ]
+    },
+    "problem_1401": {
+      "id": "1401",
+      "name": "ขาดความรู้/ความเข้าใจเกี่ยวกับโรค/การรักษา",
+      "name_en": "Lack of Knowledge",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ขาดความรู้",
+        "ไม่เข้าใจโรค",
+        "ไม่ยอมรับการป่วย",
+        "ไม่ร่วมมือรักษา",
+        "ไม่กินยา",
+        "ไม่มาตามนัด",
+        "ไม่ยอมกินยา",
+        "ไม่ให้ความร่วมมือ",
+        "ไม่ให้ความร่วมมือรักษา",
+        "ขาดนัด",
+        "ขาดนัดหมาย",
+        "กินยาไม่สม่ำเสมอ"
+      ]
+    },
+    "problem_1402": {
+      "id": "1402",
+      "name": "ปัญหาการสื่อสาร/ภาษา",
+      "name_en": "Communication Problem",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "สื่อสารไม่ได้",
+        "พูดไม่ได้",
+        "ฟังไม่เข้าใจ",
+        "ภาษาถิ่น",
+        "ต่างภาษา"
+      ]
+    },
+    "problem_1403": {
+      "id": "1403",
+      "name": "กลัวถูกรังเกียจ/อับอาย/ตีตรา",
+      "name_en": "Problem 1403",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ดูถูก",
+        "อับอาย",
+        "ตีตรา",
+        "stigma",
+        "กลัวถูกรังเกียจ",
+        "ถูกสังคมรังเกียจ",
+        "ถูกเหยียด"
+      ]
+    },
+    "problem_1404": {
+      "id": "1404",
+      "name": "ปัญหาการเข้าถึง/ความไม่สะดวกในการรับบริการ",
+      "name_en": "Problem 1404",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "เข้าถึงยาก",
+        "ไม่สะดวก",
+        "ข้อมูลไม่ชัดเจน",
+        "ขอใบส่งต่อ",
+        "นัดนาน",
+        "มาผิดวัน"
+      ]
+    },
+    "problem_1405": {
+      "id": "1405",
+      "name": "ขาดผู้ดูแล/ผู้ดูแลไม่พร้อม",
+      "name_en": "Problem 1405",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ไม่มีคนดูแล",
+        "ขาดคนดูแล",
+        "ดูแลไม่ได้",
+        "ดูแลไม่ไหว",
+        "ผู้ดูแลป่วย",
+        "ผู้ดูแลสูงอายุ",
+        "ผู้ดูแลต้องทำงาน"
+      ]
+    },
+    "problem_1406": {
+      "id": "1406",
+      "name": "ญาติปฏิเสธการดูแล/เกี่ยงกัน/รังเกียจ",
+      "name_en": "Problem 1406",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ญาติปฏิเสธ",
+        "ญาติไม่รับ",
+        "เกี่ยงกันดูแล",
+        "รู้สึกเป็นภาระ",
+        "รังเกียจ",
+        "หวาดกลัว"
+      ]
+    },
+    "problem_1407": {
+      "id": "1407",
+      "name": "ผู้ป่วยจำหน่ายยาก (สมองเสื่อม/จิตเวช/พิการ/ต่างด้าว)",
+      "name_en": "Problem 1407",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "จำหน่ายยาก",
+        "สมองเสื่อม",
+        "จิตเวชเรื้อรัง",
+        "พิการซับซ้อน",
+        "ต่างด้าวไม่มีญาติ"
+      ]
+    },
+    "problem_1408": {
+      "id": "1408",
+      "name": "ปัญหาที่เป็นอุปสรรคต่อการดูแลสุขภาพ อื่นๆ",
+      "name_en": "Problem 1408",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": []
+    },
+    "problem_1501": {
+      "id": "1501",
+      "name": "ความเชื่อที่มีผลต่อการเจ็บป่วย/การรักษา",
+      "name_en": "Problem 1501",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ความเชื่อ",
+        "ไสยศาสตร์",
+        "ร่างทรง",
+        "หมอผี",
+        "รักษาตามความเชื่อ"
+      ]
+    },
+    "problem_1502": {
+      "id": "1502",
+      "name": "มีความขัดแย้งทางการเมือง",
+      "name_en": "Problem 1502",
+      "category": "social_support",
+      "severity": {
+        "level": 1,
+        "label": "mild"
+      },
+      "indicators": [
+        "ขัดแย้งทางการเมือง",
+        "การเมือง"
+      ]
+    },
+    "problem_1503": {
+      "id": "1503",
+      "name": "ถูกปฏิเสธ/ไม่ยอมรับจากสังคม (เพศสภาพ/อื่นๆ)",
+      "name_en": "Problem 1503",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ถูกปฏิเสธ",
+        "ไม่ยอมรับ",
+        "รักเพศเดียวกัน",
+        "กลัวสังคมรังเกียจ",
+        "LGBTQ+"
+      ]
+    },
+    "problem_1504": {
+      "id": "1504",
+      "name": "ปัญหาการปรับตัวเข้ากับสังคม/วัฒนธรรมใหม่",
+      "name_en": "Problem 1504",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ปรับตัว",
+        "ย้ายถิ่น",
+        "วัฒนธรรมใหม่"
+      ]
+    },
+    "problem_1505": {
+      "id": "1505",
+      "name": "ปัญหาความเชื่อ วัฒนธรรม และการเมือง อื่นๆ",
+      "name_en": "Problem 1505",
+      "category": "social_support",
+      "severity": {
+        "level": 1,
+        "label": "mild"
+      },
+      "indicators": []
+    },
+    "problem_1601": {
+      "id": "1601",
+      "name": "การใช้สุราและแอลกอฮอล์",
+      "name_en": "Problem 1601",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "สุรา",
+        "แอลกอฮอล์",
+        "เหล้า",
+        "เบียร์",
+        "ดื่ม",
+        "เมา"
+      ],
+      "contexts": {
+        "requires_temporal_check": true
+      }
+    },
+    "problem_1602": {
+      "id": "1602",
+      "name": "การใช้สารเสพติด",
+      "name_en": "Problem 1602",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "สารเสพติด",
+        "ยาเสพติด",
+        "ยาบ้า",
+        "เฮโรอีน",
+        "กัญชา",
+        "ดมกาว",
+        "กระท่อม",
+        "ไอซ์",
+        "ฝิ่น",
+        "โคเคน",
+        "ยาแมว"
+      ]
+    },
+    "problem_1603": {
+      "id": "1603",
+      "name": "การใช้ยาลดความอ้วน",
+      "name_en": "Problem 1603",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ยาลดความอ้วน",
+        "ยาลดน้ำหนัก"
+      ]
+    },
+    "problem_1604": {
+      "id": "1604",
+      "name": "ถูกบังคับ/หลอกให้ใช้/จำหน่ายสารเสพติด",
+      "name_en": "Problem 1604",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ถูกบังคับ",
+        "ถูกหลอก",
+        "จำหน่ายยา",
+        "ส่งยา"
+      ]
+    },
+    "problem_1605": {
+      "id": "1605",
+      "name": "กลับไปเสพซ้ำ",
+      "name_en": "Problem 1605",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "เสพซ้ำ",
+        "กลับไปใช้ยา",
+        "เลิกไม่ได้"
+      ]
+    },
+    "problem_1606": {
+      "id": "1606",
+      "name": "ปัญหาสารเสพติด อื่นๆ",
+      "name_en": "Problem 1606",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": []
+    },
+    "problem_1701": {
+      "id": "1701",
+      "name": "ตั้งครรภ์ไม่พึงประสงค์",
+      "name_en": "Problem 1701",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ท้องไม่พร้อม",
+        "ตั้งครรภ์ไม่พร้อม",
+        "ตั้งครรภ์ไม่พึงประสงค์"
+      ]
+    },
+    "problem_1702": {
+      "id": "1702",
+      "name": "ตั้งครรภ์ในวัยรุ่น",
+      "name_en": "Problem 1702",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ท้องวัยรุ่น",
+        "ตั้งครรภ์วัยรุ่น",
+        "แม่วัยใส",
+        "อายุต่ำกว่า 18 ตั้งครรภ์"
+      ]
+    },
+    "problem_1703": {
+      "id": "1703",
+      "name": "ถูกหลอกใช้แรงงาน",
+      "name_en": "Problem 1703",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "หลอกใช้แรงงาน",
+        "แรงงานเด็ก",
+        "แรงงานข้ามชาติ"
+      ]
+    },
+    "problem_1704": {
+      "id": "1704",
+      "name": "ปัญหาการค้าประเวณี/ค้ามนุษย์",
+      "name_en": "Problem 1704",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ค้าประเวณี",
+        "ค้ามนุษย์",
+        "บังคับค้าประเวณี"
+      ]
+    },
+    "problem_1705": {
+      "id": "1705",
+      "name": "เจ็บป่วยโรคทางกายที่ต้องการปิดบัง/เรื้อรัง(มีผลต่อจิตใจ)",
+      "name_en": "Problem 1705",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "โรคเอดส์",
+        "โรคเรื้อน",
+        "มะเร็ง",
+        "เบาหวาน",
+        "วัณโรค",
+        "ปิดบังโรค",
+        "โรคติดต่อร้ายแรง"
+      ]
+    },
+    "problem_1706": {
+      "id": "1706",
+      "name": "ประสบภัยพิบัติ",
+      "name_en": "Problem 1706",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ภัยพิบัติ",
+        "น้ำท่วม",
+        "ไฟไหม้",
+        "แผ่นดินไหว",
+        "ภัยธรรมชาติ",
+        "ภัยจากมนุษย์"
+      ]
+    },
+    "problem_1707": {
+      "id": "1707",
+      "name": "สถานการณ์การก่อการร้าย",
+      "name_en": "Problem 1707",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ก่อการร้าย",
+        "วางระเบิด",
+        "ความไม่สงบ"
+      ]
+    },
+    "problem_1708": {
+      "id": "1708",
+      "name": "อุบัติเหตุรุนแรง",
+      "name_en": "Problem 1708",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "อุบัติเหตุรุนแรง",
+        "เครื่องบินตก",
+        "ตึกถล่ม",
+        "รถชน"
+      ]
+    },
+    "problem_1709": {
+      "id": "1709",
+      "name": "ปัญหาปรากฏการณ์ทางสังคม/จิตสังคมอื่นๆ",
+      "name_en": "Problem 1709",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": []
+    },
+    "problem_f20_f29": {
+      "id": "F20-F29",
+      "name": "โรคจิตเภทและโรคจิตอื่นๆ",
+      "name_en": "Problem F20-F29",
+      "category": "mental_health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "จิตเภท",
+        "schizophrenia",
+        "หลงผิด",
+        "ประสาทหลอน",
+        "หูแว่ว",
+        "ภาพหลอน",
+        "ความคิดผิดปกติ",
+        "โรคจิต"
+      ]
+    },
+    "problem_f32_f33": {
+      "id": "F32-F33",
+      "name": "ซึมเศร้ารุนแรงมีอาการจิต",
+      "name_en": "Depression",
+      "category": "mental_health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ซึมเศร้ารุนแรงมีอาการจิต"
+      ]
+    },
+    "problem_x60_x84": {
+      "id": "X60-X84",
+      "name": "พยายามฆ่าตัวตาย/ทำร้ายตนเอง",
+      "name_en": "Suicide",
+      "category": "mental_health",
+      "severity": {
+        "level": 5,
+        "label": "emergency"
+      },
+      "indicators": [
+        "กรีดข้อมือ",
+        "กินยาเกิน",
+        "คิดฆ่าตัวตาย",
+        "คิดจะฆ่าตัวตาย",
+        "คิดจะฆ่าตัวตายเพราะ",
+        "คิดร้าย",
+        "คิดลบ",
+        "คิดสั้น",
+        "คุณพ่อคิดจะฆ่าตัวตาย",
+        "คุณแม่คิดจะฆ่าตัวตาย",
+        "ฆ่าตัวตาย",
+        "ฆ่าตัวตายเพราะ",
+        "จบชีวิต",
+        "ตัดมือ",
+        "ตายดีกว่า",
+        "ทนไม่ไหว",
+        "ทำร้ายตัวเอง",
+        "ทำร้ายร่างกายตัวเอง",
+        "พ่อคิดฆ่าตัวตาย",
+        "หมดหนทาง",
+        "หมดหวัง",
+        "หมดหวังในชีวิต",
+        "อยากจบชีวิต",
+        "อยากตาย",
+        "เบื่อชีวิต",
+        "แขวนคอ",
+        "แม่คิดฆ่าตัวตาย",
+        "แอบทำร้าย",
+        "ไม่มีทางออก",
+        "ไม่อยากตื่น",
+        "ไม่อยากมีชีวิต",
+        "ไม่อยากมีชีวิตบ่อย",
+        "ไม่อยากอยู่",
+        "ไม่อยากอยู่บนโลก",
+        "ไม่ไหวแล้ว"
+      ],
+      "contexts": {
+        "requires_temporal_check": true
+      }
+    },
+    "problem_z63": {
+      "id": "Z63",
+      "name": "ปัญหาเกี่ยวข้องกับครอบครัวและบุคคลใกล้ชิด",
+      "name_en": "Problem Z63",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ขาดการสนับสนุน",
+        "ไม่กล้าบอกครอบครัว",
+        "ลูกไม่มาเยี่ยม",
+        "ปัญหาญาติ",
+        "อยู่คนเดียว",
+        "ครอบครัวไม่ยอมรับ",
+        "ไม่มีคนดูแล",
+        "ปัญหาครอบครัว",
+        "โดดเดี่ยว"
+      ]
+    },
+    "problem_z59": {
+      "id": "Z59",
+      "name": "ปัญหาเกี่ยวข้องกับที่อยู่อาศัยและสภาพเศรษฐกิจ",
+      "name_en": "Problem Z59",
+      "category": "housing",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ไม่มีที่อยู่",
+        "ไม่มีบ้าน",
+        "เร่ร่อน",
+        "homeless",
+        "ไร้ที่พึ่ง",
+        "พักในที่สาธารณะ",
+        "อาศัยอยู่ที่สาธารณะ",
+        "อยู่ที่สาธารณะ",
+        "นอนในที่สาธารณะ",
+        "นอนท้ายกระบะ",
+        "ยากจน",
+        "รายได้น้อย",
+        "ปัญหาเศรษฐกิจ"
+      ]
+    },
+    "problem_t74": {
+      "id": "T74",
+      "name": "กลุ่มอาการจากการถูกทารุณกรรม",
+      "name_en": "Abuse",
+      "category": "abuse",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "abuse",
+        "neglect",
+        "กำลังถูกทำร้าย",
+        "ญาติ",
+        "ถูกกระทำ",
+        "ถูกตบ",
+        "ถูกตี",
+        "ถูกทารุณ",
+        "ถูกทำร้าย",
+        "ถูกทำร้ายร่างกาย",
+        "ถูกทุบตี",
+        "ถูกบีบคอ",
+        "ถูกผลัก",
+        "ถูกฟาด",
+        "ถูกล่วงละเมิด",
+        "ถูกล่วงละเมิดทางเพศ",
+        "ถูกสามีทำร้าย",
+        "ถูกเตะ",
+        "ทางเพศ",
+        "ทารุณกรรม",
+        "ทำร้าย",
+        "น้องชาย",
+        "น้องสาว",
+        "น้า",
+        "บีบคอจนเกือบตาย",
+        "ป้า",
+        "พี่ชาย",
+        "พี่สาว",
+        "ยังคงถูกทำร้าย",
+        "ลุง",
+        "ล่วงละเมิด",
+        "ล่วงละเมิดทางเพศ",
+        "อา",
+        "เกือบตาย"
+      ],
+      "contexts": {
+        "requires_temporal_check": true
+      }
+    },
+    "problem_f20": {
+      "id": "F20",
+      "name": "โรคจิตเภท",
+      "name_en": "Problem F20",
+      "category": "mental_health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "โรคจิตเภท"
+      ]
+    },
+    "problem_f23": {
+      "id": "F23",
+      "name": "โรคจิตแบบเฉียบพลัน",
+      "name_en": "Problem F23",
+      "category": "mental_health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "โรคจิตแบบเฉียบพลัน"
+      ]
+    },
+    "problem_f12_5": {
+      "id": "F12.5",
+      "name": "โรคจิตจากกัญชา",
+      "name_en": "Problem F12.5",
+      "category": "mental_health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "โรคจิตจากกัญชา"
+      ]
+    },
+    "problem_f43_1": {
+      "id": "F43.1",
+      "name": "PTSD",
+      "name_en": "Problem F43.1",
+      "category": "mental_health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "PTSD"
+      ]
+    },
+    "problem_f43_2": {
+      "id": "F43.2",
+      "name": "Adjustment Disorder (ภาวะปรับตัวผิดปกติ/ภาวะเครียดจากการปรับตัว)",
+      "name_en": "Problem F43.2",
+      "category": "mental_health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "Adjustment Disorder",
+        "ภาวะปรับตัวผิดปกติ",
+        "ปรับตัวผิดปกติ",
+        "เครียดมาก",
+        "ภาวะเครียด",
+        "ความเครียด",
+        "เครียด",
+        "วิตกกังวล",
+        "กังวล",
+        "ปรับตัวไม่ได้",
+        "นอนไม่หลับจากเครียด"
+      ]
+    },
+    "problem_f51_0": {
+      "id": "F51.0",
+      "name": "นอนไม่หลับ",
+      "name_en": "Problem F51.0",
+      "category": "mental_health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "นอนไม่หลับ"
+      ]
+    },
+    "problem_f31": {
+      "id": "F31",
+      "name": "โรคไบโพลาร์",
+      "name_en": "Problem F31",
+      "category": "mental_health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "โรคไบโพลาร์"
+      ]
+    },
+    "problem_f45": {
+      "id": "F45",
+      "name": "โรควิตกกังวลสุขภาพ",
+      "name_en": "Anxiety",
+      "category": "mental_health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "โรควิตกกังวลสุขภาพ"
+      ]
+    },
+    "problem_f50_0": {
+      "id": "F50.0",
+      "name": "Anorexia Nervosa",
+      "name_en": "Problem F50.0",
+      "category": "mental_health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "Anorexia Nervosa"
+      ]
+    },
+    "problem_f42": {
+      "id": "F42",
+      "name": "โรคย้ำคิดย้ำทำ (OCD)",
+      "name_en": "Problem F42",
+      "category": "mental_health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "โรคย้ำคิดย้ำทำ (OCD)"
+      ]
+    },
+    "problem_f03": {
+      "id": "F03",
+      "name": "โรคสมองเสื่อม",
+      "name_en": "Problem F03",
+      "category": "mental_health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "โรคสมองเสื่อม"
+      ]
+    },
+    "problem_f91": {
+      "id": "F91",
+      "name": "Non-Suicidal Self-Injury (NSSI)",
+      "name_en": "Problem F91",
+      "category": "mental_health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "Non-Suicidal Self-Injury (NSSI)"
+      ]
+    },
+    "problem_f41_0": {
+      "id": "F41.0",
+      "name": "โรคแพนิค",
+      "name_en": "Problem F41.0",
+      "category": "mental_health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "โรคแพนิค"
+      ]
+    },
+    "problem_f40_0": {
+      "id": "F40.0",
+      "name": "Agoraphobia",
+      "name_en": "Problem F40.0",
+      "category": "mental_health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "Agoraphobia"
+      ]
+    },
+    "problem_f60_3": {
+      "id": "F60.3",
+      "name": "สงสัย Borderline Personality Disorder",
+      "name_en": "Problem F60.3",
+      "category": "mental_health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "สงสัย Borderline Personality Disorder"
+      ]
+    },
+    "problem_f15_2": {
+      "id": "F15.2",
+      "name": "ติดเมทแอมเฟตามีน",
+      "name_en": "Problem F15.2",
+      "category": "substance_use",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ติดเมทแอมเฟตามีน"
+      ]
+    },
+    "problem_f15_1": {
+      "id": "F15.1",
+      "name": "ใช้ยาบ้า",
+      "name_en": "Problem F15.1",
+      "category": "substance_use",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ใช้ยาบ้า"
+      ]
+    },
+    "problem_f10_2": {
+      "id": "F10.2",
+      "name": "ติดแอลกอฮอล์",
+      "name_en": "Problem F10.2",
+      "category": "substance_use",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ติดแอลกอฮอล์"
+      ]
+    },
+    "problem_f10_1": {
+      "id": "F10.1",
+      "name": "ใช้แอลกอฮอล์มากเกินไป",
+      "name_en": "Problem F10.1",
+      "category": "substance_use",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ใช้แอลกอฮอล์มากเกินไป"
+      ]
+    },
+    "problem_f11_2": {
+      "id": "F11.2",
+      "name": "ติดเฮโรอีน",
+      "name_en": "Problem F11.2",
+      "category": "substance_use",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ติดเฮโรอีน"
+      ]
+    },
+    "problem_f14_2": {
+      "id": "F14.2",
+      "name": "ติดยาเสพติด (ยาบ้า)",
+      "name_en": "Drug Dependence",
+      "category": "substance_use",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ติดยาเสพติด (ยาบ้า)"
+      ]
+    },
+    "problem_f17": {
+      "id": "F17",
+      "name": "ติดบุหรี่",
+      "name_en": "Problem F17",
+      "category": "substance_use",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ติดบุหรี่"
+      ]
+    },
+    "problem_s42": {
+      "id": "S42",
+      "name": "กระดูกแขนหัก",
+      "name_en": "Problem S42",
+      "category": "health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "กระดูกแขนหัก"
+      ]
+    },
+    "problem_z89_2": {
+      "id": "Z89.2",
+      "name": "แขนขาด",
+      "name_en": "Problem Z89.2",
+      "category": "health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "แขนขาด"
+      ]
+    },
+    "problem_t74_1": {
+      "id": "T74.1",
+      "name": "ถูกทำร้ายร่างกาย",
+      "name_en": "Problem T74.1",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ถูกทำร้ายร่างกาย"
+      ]
+    },
+    "problem_t74_2": {
+      "id": "T74.2",
+      "name": "ถูกล่วงละเมิดทางเพศ",
+      "name_en": "Problem T74.2",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ถูกล่วงละเมิดทางเพศ"
+      ]
+    },
+    "problem_t91_3": {
+      "id": "T91.3",
+      "name": "อัมพาต (เก่า)",
+      "name_en": "Problem T91.3",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "อัมพาต (เก่า)"
+      ]
+    },
+    "problem_t14_9": {
+      "id": "T14.9",
+      "name": "บาดเจ็บไม่ระบุ",
+      "name_en": "Problem T14.9",
+      "category": "health",
+      "severity": {
+        "level": 1,
+        "label": "mild"
+      },
+      "indicators": [
+        "บาดเจ็บไม่ระบุ"
+      ]
+    },
+    "problem_t30": {
+      "id": "T30",
+      "name": "แผลไฟไหม้",
+      "name_en": "Problem T30",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "แผลไฟไหม้"
+      ]
+    },
+    "problem_s01_0": {
+      "id": "S01.0",
+      "name": "บาดแผลที่ศีรษะ",
+      "name_en": "Problem S01.0",
+      "category": "health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "บาดแผลที่ศีรษะ"
+      ]
+    },
+    "problem_k40": {
+      "id": "K40",
+      "name": "ไส้เลื่อน",
+      "name_en": "Problem K40",
+      "category": "health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ไส้เลื่อน"
+      ]
+    },
+    "problem_s72_0": {
+      "id": "S72.0",
+      "name": "กระดูกสะโพกหัก",
+      "name_en": "Problem S72.0",
+      "category": "health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "กระดูกสะโพกหัก"
+      ]
+    },
+    "problem_b20": {
+      "id": "B20",
+      "name": "ติดเชื้อ HIV",
+      "name_en": "Problem B20",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ติดเชื้อ HIV"
+      ]
+    },
+    "problem_a15": {
+      "id": "A15",
+      "name": "วัณโรคปอด",
+      "name_en": "Problem A15",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "วัณโรคปอด"
+      ]
+    },
+    "problem_k71": {
+      "id": "K71",
+      "name": "ตับอักเสบจากยา",
+      "name_en": "Problem K71",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ตับอักเสบจากยา"
+      ]
+    },
+    "problem_b18_2": {
+      "id": "B18.2",
+      "name": "ตับอักเสบซี (HCV)",
+      "name_en": "Problem B18.2",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ตับอักเสบซี (HCV)"
+      ]
+    },
+    "problem_l03": {
+      "id": "L03",
+      "name": "แผลติดเชื้อ",
+      "name_en": "Problem L03",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "แผลติดเชื้อ"
+      ]
+    },
+    "problem_i64": {
+      "id": "I64",
+      "name": "โรคหลอดเลือดสมอง",
+      "name_en": "Problem I64",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "โรคหลอดเลือดสมอง"
+      ]
+    },
+    "problem_i10": {
+      "id": "I10",
+      "name": "ความดันโลหิตสูง",
+      "name_en": "Problem I10",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ความดันโลหิตสูง"
+      ]
+    },
+    "problem_e11": {
+      "id": "E11",
+      "name": "โรคเบาหวาน",
+      "name_en": "Problem E11",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "โรคเบาหวาน"
+      ]
+    },
+    "problem_g82_5": {
+      "id": "G82.5",
+      "name": "อัมพาตจากคอลงไป",
+      "name_en": "Problem G82.5",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "อัมพาตจากคอลงไป"
+      ]
+    },
+    "problem_e46": {
+      "id": "E46",
+      "name": "ทุพโภชนาการ",
+      "name_en": "Problem E46",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ทุพโภชนาการ"
+      ]
+    },
+    "problem_t74_0": {
+      "id": "T74.0",
+      "name": "ถูกละเลย/ทอดทิ้ง",
+      "name_en": "Problem T74.0",
+      "category": "family",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ถูกละเลย/ทอดทิ้ง"
+      ]
+    },
+    "problem_l89": {
+      "id": "L89",
+      "name": "แผลกดทับ",
+      "name_en": "Problem L89",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "แผลกดทับ"
+      ]
+    },
+    "problem_l89_3": {
+      "id": "L89.3",
+      "name": "แผลกดทับระดับ 3-4",
+      "name_en": "Problem L89.3",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "แผลกดทับระดับ 3-4"
+      ]
+    },
+    "problem_l89_4": {
+      "id": "L89.4",
+      "name": "แผลกดทับระดับ 4",
+      "name_en": "Problem L89.4",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "แผลกดทับระดับ 4"
+      ]
+    },
+    "problem_i69": {
+      "id": "I69",
+      "name": "โรคหลอดเลือดสมอง (เก่า)",
+      "name_en": "Problem I69",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "โรคหลอดเลือดสมอง (เก่า)"
+      ]
+    },
+    "problem_j44": {
+      "id": "J44",
+      "name": "COPD",
+      "name_en": "Problem J44",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "COPD"
+      ]
+    },
+    "problem_j18": {
+      "id": "J18",
+      "name": "ปอดบวม",
+      "name_en": "Problem J18",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ปอดบวม"
+      ]
+    },
+    "problem_n39_0": {
+      "id": "N39.0",
+      "name": "ติดเชื้อทางเดินปัสสาวะ",
+      "name_en": "Problem N39.0",
+      "category": "health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ติดเชื้อทางเดินปัสสาวะ"
+      ]
+    },
+    "problem_c18_c20": {
+      "id": "C18-C20",
+      "name": "มะเร็งลำไส้",
+      "name_en": "Problem C18-C20",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "มะเร็งลำไส้"
+      ]
+    },
+    "problem_c34": {
+      "id": "C34",
+      "name": "มะเร็งปอด",
+      "name_en": "Problem C34",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "มะเร็งปอด"
+      ]
+    },
+    "problem_e78_5": {
+      "id": "E78.5",
+      "name": "Metabolic Syndrome",
+      "name_en": "Problem E78.5",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "Metabolic Syndrome"
+      ]
+    },
+    "problem_g35": {
+      "id": "G35",
+      "name": "Multiple Sclerosis",
+      "name_en": "Problem G35",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "Multiple Sclerosis"
+      ]
+    },
+    "problem_e78_0": {
+      "id": "E78.0",
+      "name": "ไขมันในเลือดสูง",
+      "name_en": "Problem E78.0",
+      "category": "health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ไขมันในเลือดสูง"
+      ]
+    },
+    "problem_e11_3": {
+      "id": "E11.3",
+      "name": "เบาหวานแทรกซ้อนไต",
+      "name_en": "Problem E11.3",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "เบาหวานแทรกซ้อนไต"
+      ]
+    },
+    "problem_e11_5": {
+      "id": "E11.5",
+      "name": "แผลเบาหวาน",
+      "name_en": "Problem E11.5",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "แผลเบาหวาน"
+      ]
+    },
+    "problem_h54_0": {
+      "id": "H54.0",
+      "name": "ตาบอด",
+      "name_en": "Problem H54.0",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ตาบอด"
+      ]
+    },
+    "problem_l30": {
+      "id": "L30",
+      "name": "แผลที่มือ",
+      "name_en": "Problem L30",
+      "category": "health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "แผลที่มือ"
+      ]
+    },
+    "problem_e05": {
+      "id": "E05",
+      "name": "ไทรอยด์เป็นพิษ",
+      "name_en": "Problem E05",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ไทรอยด์เป็นพิษ"
+      ]
+    },
+    "problem_i25_1": {
+      "id": "I25.1",
+      "name": "โรคหัวใจขาดเลือด",
+      "name_en": "Problem I25.1",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "โรคหัวใจขาดเลือด"
+      ]
+    },
+    "problem_c50": {
+      "id": "C50",
+      "name": "มะเร็งเต้านม",
+      "name_en": "Problem C50",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "มะเร็งเต้านม"
+      ]
+    },
+    "problem_r54": {
+      "id": "R54",
+      "name": "ความชราภาพ",
+      "name_en": "Problem R54",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ความชราภาพ"
+      ]
+    },
+    "problem_g81": {
+      "id": "G81",
+      "name": "อัมพฤกษ์-อัมพาต",
+      "name_en": "Problem G81",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "อัมพฤกษ์-อัมพาต"
+      ]
+    },
+    "problem_h91_9": {
+      "id": "H91.9",
+      "name": "คนหูหนวก",
+      "name_en": "Problem H91.9",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "คนหูหนวก"
+      ]
+    },
+    "problem_f70_f79": {
+      "id": "F70-F79",
+      "name": "ผู้บกพร่องทางสติปัญญา",
+      "name_en": "Problem F70-F79",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ผู้บกพร่องทางสติปัญญา"
+      ]
+    },
+    "problem_f70": {
+      "id": "F70",
+      "name": "พิการทางสติปัญญา (เล็กน้อย/ปานกลาง)",
+      "name_en": "Problem F70",
+      "category": "health",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "พิการทางสติปัญญา (เล็กน้อย/ปานกลาง)"
+      ]
+    },
+    "problem_f72": {
+      "id": "F72",
+      "name": "พิการทางสติปัญญารุนแรง",
+      "name_en": "Problem F72",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "พิการทางสติปัญญารุนแรง"
+      ]
+    },
+    "problem_g40": {
+      "id": "G40",
+      "name": "โรคลมชัก",
+      "name_en": "Problem G40",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "โรคลมชัก"
+      ]
+    },
+    "problem_g30": {
+      "id": "G30",
+      "name": "โรคอัลไซเมอร์",
+      "name_en": "Problem G30",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "โรคอัลไซเมอร์"
+      ]
+    },
+    "problem_g20": {
+      "id": "G20",
+      "name": "โรคพาร์กินสัน",
+      "name_en": "Problem G20",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "โรคพาร์กินสัน"
+      ]
+    },
+    "problem_g80_0": {
+      "id": "G80.0",
+      "name": "Cerebral Palsy",
+      "name_en": "Problem G80.0",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "Cerebral Palsy"
+      ]
+    },
+    "problem_g71_0": {
+      "id": "G71.0",
+      "name": "Muscular Dystrophy",
+      "name_en": "Problem G71.0",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "Muscular Dystrophy"
+      ]
+    },
+    "problem_g12_2": {
+      "id": "G12.2",
+      "name": "โรค ALS",
+      "name_en": "Problem G12.2",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "โรค ALS"
+      ]
+    },
+    "problem_a64": {
+      "id": "A64",
+      "name": "โรคติดต่อทางเพศสัมพันธ์",
+      "name_en": "Sexual Relationship Issue",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "โรคติดต่อทางเพศสัมพันธ์"
+      ]
+    },
+    "problem_f84_0": {
+      "id": "F84.0",
+      "name": "โรคออทิสติก",
+      "name_en": "Problem F84.0",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "โรคออทิสติก"
+      ]
+    },
+    "problem_z61_0": {
+      "id": "Z61.0",
+      "name": "เด็กถูกทอดทิ้ง",
+      "name_en": "Problem Z61.0",
+      "category": "family",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "เด็กถูกทอดทิ้ง"
+      ]
+    },
+    "problem_z65_1": {
+      "id": "Z65.1",
+      "name": "พ้นโทษ",
+      "name_en": "Problem Z65.1",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "พ้นโทษ"
+      ]
+    },
+    "problem_z62_82": {
+      "id": "Z62.82",
+      "name": "Parent-Child Relational Problem",
+      "name_en": "Problem Z62.82",
+      "category": "family",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "Parent-Child Relational Problem"
+      ]
+    },
+    "problem_z60_0": {
+      "id": "Z60.0",
+      "name": "ปัญหาการปรับตัว",
+      "name_en": "Problem Z60.0",
+      "category": "social_support",
+      "severity": {
+        "level": 2,
+        "label": "moderate"
+      },
+      "indicators": [
+        "ปัญหาการปรับตัว"
+      ]
+    },
+    "problem_z63_0": {
+      "id": "Z63.0",
+      "name": "ปัญหาความสัมพันธ์คู่รัก",
+      "name_en": "Problem Z63.0",
+      "category": "family",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ปัญหาความสัมพันธ์คู่รัก"
+      ]
+    },
+    "problem_z64_0": {
+      "id": "Z64.0",
+      "name": "ปัญหาความลับ",
+      "name_en": "Problem Z64.0",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ปัญหาความลับ"
+      ]
+    },
+    "problem_z60_2": {
+      "id": "Z60.2",
+      "name": "อยู่คนเดียว",
+      "name_en": "Problem Z60.2",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "อยู่คนเดียว"
+      ]
+    },
+    "problem_z63_4": {
+      "id": "Z63.4",
+      "name": "การสูญเสีย/ผู้ดูแลเสียชีวิต",
+      "name_en": "Bereavement",
+      "category": "family",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "การสูญเสีย/ผู้ดูแลเสียชีวิต"
+      ]
+    },
+    "problem_z63_5": {
+      "id": "Z63.5",
+      "name": "ถูกทอดทิ้ง/ไร้ญาติ",
+      "name_en": "Problem Z63.5",
+      "category": "family",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ถูกทอดทิ้ง/ไร้ญาติ",
+        "ไม่มีผู้ดูแล",
+        "ถูกทอดทิ้ง",
+        "อยู่ตามลำพัง",
+        "ไร้ญาติขาดมิตร"
+      ]
+    },
+    "problem_z59_0": {
+      "id": "Z59.0",
+      "name": "ไม่มีที่อยู่อาศัย",
+      "name_en": "Problem Z59.0",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ไม่มีที่อยู่อาศัย",
+        "พักในที่สาธารณะ",
+        "อาศัยอยู่ที่สาธารณะ",
+        "อยู่ที่สาธารณะ",
+        "นอนในที่สาธารณะ",
+        "นอนท้ายกระบะ"
+      ]
+    },
+    "problem_z32_2": {
+      "id": "Z32.2",
+      "name": "หญิงตั้งครรภ์ไม่พึงประสงค์",
+      "name_en": "Problem Z32.2",
+      "category": "social_support",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "หญิงตั้งครรภ์ไม่พึงประสงค์"
+      ]
+    },
+    "problem_z32_1": {
+      "id": "Z32.1",
+      "name": "ตั้งครรภ์โดยไม่ได้แต่งงาน",
+      "name_en": "Problem Z32.1",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ตั้งครรภ์โดยไม่ได้แต่งงาน"
+      ]
+    },
+    "problem_z20_1": {
+      "id": "Z20.1",
+      "name": "ครอบครัวสัมผัสเชื้อ TB",
+      "name_en": "Problem Z20.1",
+      "category": "health",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "ครอบครัวสัมผัสเชื้อ TB"
+      ]
+    },
+    "problem_z59_8": {
+      "id": "Z59.8",
+      "name": "แรงงานข้ามชาติ",
+      "name_en": "Problem Z59.8",
+      "category": "social_support",
+      "severity": {
+        "level": 3,
+        "label": "severe"
+      },
+      "indicators": [
+        "แรงงานข้ามชาติ"
+      ]
+    },
+    "problem_f43_0": {
+      "id": "F43.0",
+      "name": "Acute Stress Reaction (ภาวะเครียดเฉียบพลัน)",
+      "name_en": "Problem F43.0",
+      "category": "mental_health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "ช็อก",
+        "สั่น",
+        "เครียดเฉียบพลัน"
+      ]
+    },
+    "problem_c22": {
+      "id": "C22",
+      "name": "มะเร็งตับ",
+      "name_en": "Problem C22",
+      "category": "health",
+      "severity": {
+        "level": 4,
+        "label": "critical"
+      },
+      "indicators": [
+        "มะเร็งตับ",
+        "Hepatocellular carcinoma"
+      ]
+    }
+  }
+}

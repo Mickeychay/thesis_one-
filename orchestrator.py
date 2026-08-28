@@ -16,14 +16,19 @@ from typing import Dict, List, Optional, TYPE_CHECKING
 from pathlib import Path
 
 if TYPE_CHECKING:
-    from H2LDetector import H2LDetector
+    from h2l.detector import H2LDetector
 
 # Setup logging first
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # --- Import Retrievers ---
-from retrieval_engine import HybridRetriever
+# Canonical location is h2l/retriever.py; the pre-refactor top-level module name
+# is kept as a fallback so older checkouts and vendored copies still import.
+try:
+    from h2l.retriever import HybridRetriever
+except ImportError:  # pragma: no cover - legacy layout
+    from retrieval_engine import HybridRetriever
 
 # --- Import H2L Components ---
 try:

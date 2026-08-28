@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-08-28T04:59:06.795811+00:00",
+  "seed": 20260828,
+  "sample_size": 30,
+  "population_size": 101,
+  "cases": [
+    "NEG_MM_POS",
+    "NEG_LM_POS_V2",
+    "NEG_MH_NEG_V2",
+    "SUBSTANCE_003",
+    "NEG_SM_NEG",
+    "NEG_ML_POS_V2",
+    "ADV_004",
+    "TINY_MENTAL_01",
+    "ADV_007",
+    "NCD_008",
+    "NEG_SH_NEG",
+    "NEG_MM_POS_V2",
+    "ADV_019",
+    "ADV_003",
+    "NEG_LM_POS",
+    "ADV_018",
+    "NCD_001",
+    "ADV_014",
+    "MENTAL_009",
+    "NEG_SL_NEG_V2",
+    "NEG_LH_POS_V2",
+    "ELDER_009",
+    "NEG_SH_POS_V2",
+    "NEG_MH_POS",
+    "TINY_HOMELESS_01",
+    "DISABLED_006",
+    "CHILD_004_PAR_01",
+    "NEG_SM_NEG_V2",
+    "NEG_LL_NEG_V2",
+    "BEDRIDDEN_008"
+  ],
+  "verification_rows": 131,
+  "judgements_per_annotator": 131,
+  "annotators": [
+    "A",
+    "B"
+  ],
+  "packets": [
+    "/Users/rischen/Documents/GitHub/thesis_one-/expert_review/packet/annotator_A",
+    "/Users/rischen/Documents/GitHub/thesis_one-/expert_review/packet/annotator_B"
+  ],
+  "provenance_key": "/Users/rischen/Documents/GitHub/thesis_one-/expert_review/packet/_provenance_key.json",
+  "labels_status": "EMPTY — to be completed independently by qualified experts"
+}

@@ -1,0 +1,159 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://sbhf.org/schemas/problem-v1.0.json",
+  "title": "SBHF Problem Taxonomy Schema",
+  "description": "Schema for social and behavioral health problem taxonomy",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "sbhf-problem-v1.0"
+    },
+    "domain": {
+      "type": "string",
+      "const": "social_behavioral_health"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "language": {"type": "string"},
+        "country": {"type": "string"},
+        "last_updated": {"type": "string", "format": "date"},
+        "author": {"type": "string"},
+        "description": {"type": "string"}
+      }
+    },
+    "problems": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-z_]+$": {
+          "type": "object",
+          "required": ["id", "name", "name_en", "category", "severity", "indicators"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Unique problem code (e.g., 0101, F32.0)",
+              "pattern": "^[A-Z0-9\\-\\.]+$"
+            },
+            "name": {
+              "type": "string",
+              "description": "Problem name in primary language",
+              "minLength": 1
+            },
+            "name_en": {
+              "type": "string",
+              "description": "Problem name in English",
+              "minLength": 1
+            },
+            "category": {
+              "type": "string",
+              "description": "Primary problem category",
+              "enum": [
+                "family",
+                "mental_health",
+                "abuse",
+                "neglect",
+                "substance_use",
+                "development",
+                "relationship",
+                "education",
+                "employment",
+                "housing",
+                "health",
+                "legal",
+                "finance",
+                "social_support",
+                "crisis"
+              ]
+            },
+            "subcategory": {
+              "type": "string",
+              "description": "Secondary categorization"
+            },
+            "severity": {
+              "type": "object",
+              "required": ["level", "label"],
+              "properties": {
+                "level": {
+                  "type": "integer",
+                  "description": "Severity level (1=mild, 5=emergency)",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Human-readable severity label",
+                  "enum": ["mild", "moderate", "severe", "critical", "emergency"]
+                }
+              }
+            },
+            "indicators": {
+              "type": "array",
+              "description": "Keywords and phrases that indicate this problem",
+              "items": {"type": "string"},
+              "minItems": 1
+            },
+            "contexts": {
+              "type": "object",
+              "description": "Contextual requirements for detection",
+              "properties": {
+                "typical_actors": {
+                  "type": "array",
+                  "description": "Actors typically involved",
+                  "items": {"type": "string"}
+                },
+                "typical_settings": {
+                  "type": "array",
+                  "description": "Settings where this problem occurs",
+                  "items": {"type": "string"}
+                },
+                "requires_temporal_check": {
+                  "type": "boolean",
+                  "description": "Whether to check for ongoing vs. past events"
+                },
+                "temporal_markers": {
+                  "type": "array",
+                  "description": "Words indicating ongoing/recent events",
+                  "items": {"type": "string"}
+                }
+              }
+            },
+            "related_actors": {
+              "type": "array",
+              "description": "Actors typically involved in this problem",
+              "items": {"type": "string"}
+            },
+            "related_interactions": {
+              "type": "array",
+              "description": "Interactions typically associated with this problem",
+              "items": {"type": "string"}
+            },
+            "exclusions": {
+              "type": "object",
+              "description": "Patterns and conditions that exclude this problem",
+              "properties": {
+                "patterns": {
+                  "type": "array",
+                  "items": {"type": "string"}
+                },
+                "problems": {
+                  "type": "array",
+                  "items": {"type": "string"}
+                }
+              }
+            },
+            "notes": {
+              "type": "string",
+              "description": "Additional notes or guidance"
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": ["$schema", "domain", "version", "problems"]
+}

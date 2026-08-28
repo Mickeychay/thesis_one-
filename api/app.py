@@ -52,12 +52,18 @@ except ImportError:
         logger.warning("⚠️ eval/baselines.py not found - external baseline comparison disabled")
 
 # Statistical analysis
+# Canonical location is eval/statistical_analysis.py; the pre-refactor top-level
+# module name is kept as a fallback for older checkouts.
 try:
-    from statistical_analysis import StatisticalAnalyzer
+    from eval.statistical_analysis import StatisticalAnalyzer
     _HAS_STATS = True
 except ImportError:
-    _HAS_STATS = False
-    logger.warning("⚠️ statistical_analysis.py not found - statistical analysis features disabled")
+    try:
+        from statistical_analysis import StatisticalAnalyzer
+        _HAS_STATS = True
+    except ImportError:
+        _HAS_STATS = False
+        logger.warning("⚠️ eval/statistical_analysis.py not found - statistical analysis features disabled")
 
 # Scipy for statistical tests
 try:

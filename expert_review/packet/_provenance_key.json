@@ -1,0 +1,1053 @@
+{
+  "warning": "Do NOT share with annotators — reveals arm provenance.",
+  "rows": [
+    {
+      "annotation_id": "NEG_MM_POS::01",
+      "case_id": "NEG_MM_POS",
+      "code": "0102",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MM_POS::02",
+      "case_id": "NEG_MM_POS",
+      "code": "Z32.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MM_POS::03",
+      "case_id": "NEG_MM_POS",
+      "code": "0401",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MM_POS::04",
+      "case_id": "NEG_MM_POS",
+      "code": "1601",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MM_POS::05",
+      "case_id": "NEG_MM_POS",
+      "code": "0101",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MM_POS::06",
+      "case_id": "NEG_MM_POS",
+      "code": "F43.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MM_POS::07",
+      "case_id": "NEG_MM_POS",
+      "code": "0201",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NEG_MM_POS::08",
+      "case_id": "NEG_MM_POS",
+      "code": "R54",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS_V2::01",
+      "case_id": "NEG_LM_POS_V2",
+      "code": "0301",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NEG_LM_POS_V2::02",
+      "case_id": "NEG_LM_POS_V2",
+      "code": "0402",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS_V2::03",
+      "case_id": "NEG_LM_POS_V2",
+      "code": "1002",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS_V2::04",
+      "case_id": "NEG_LM_POS_V2",
+      "code": "F43.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS_V2::05",
+      "case_id": "NEG_LM_POS_V2",
+      "code": "0201",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_NEG_V2::01",
+      "case_id": "NEG_MH_NEG_V2",
+      "code": "0201",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_NEG_V2::02",
+      "case_id": "NEG_MH_NEG_V2",
+      "code": "T74",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_NEG_V2::03",
+      "case_id": "NEG_MH_NEG_V2",
+      "code": "0601",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_NEG_V2::04",
+      "case_id": "NEG_MH_NEG_V2",
+      "code": "0206",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_NEG_V2::05",
+      "case_id": "NEG_MH_NEG_V2",
+      "code": "1001",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_NEG_V2::06",
+      "case_id": "NEG_MH_NEG_V2",
+      "code": "T74.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "SUBSTANCE_003::01",
+      "case_id": "SUBSTANCE_003",
+      "code": "F10.1",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "SUBSTANCE_003::02",
+      "case_id": "SUBSTANCE_003",
+      "code": "1602",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "SUBSTANCE_003::03",
+      "case_id": "SUBSTANCE_003",
+      "code": "0101",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "SUBSTANCE_003::04",
+      "case_id": "SUBSTANCE_003",
+      "code": "1601",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_ML_POS_V2::01",
+      "case_id": "NEG_ML_POS_V2",
+      "code": "R54",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_ML_POS_V2::02",
+      "case_id": "NEG_ML_POS_V2",
+      "code": "1405",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NEG_ML_POS_V2::03",
+      "case_id": "NEG_ML_POS_V2",
+      "code": "1201",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_ML_POS_V2::04",
+      "case_id": "NEG_ML_POS_V2",
+      "code": "0801",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_ML_POS_V2::05",
+      "case_id": "NEG_ML_POS_V2",
+      "code": "0804",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_004::01",
+      "case_id": "ADV_004",
+      "code": "0202",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_004::02",
+      "case_id": "ADV_004",
+      "code": "Z61.0",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_004::03",
+      "case_id": "ADV_004",
+      "code": "0206",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_004::04",
+      "case_id": "ADV_004",
+      "code": "1101",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "TINY_MENTAL_01::01",
+      "case_id": "TINY_MENTAL_01",
+      "code": "F20",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "TINY_MENTAL_01::02",
+      "case_id": "TINY_MENTAL_01",
+      "code": "F20-F29",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_007::01",
+      "case_id": "ADV_007",
+      "code": "0804",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NCD_008::01",
+      "case_id": "NCD_008",
+      "code": "1405",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NCD_008::02",
+      "case_id": "NCD_008",
+      "code": "F32",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NCD_008::03",
+      "case_id": "NCD_008",
+      "code": "E78.5",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NCD_008::04",
+      "case_id": "NCD_008",
+      "code": "E11.5",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NCD_008::05",
+      "case_id": "NCD_008",
+      "code": "I25.1",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NCD_008::06",
+      "case_id": "NCD_008",
+      "code": "1705",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NCD_008::07",
+      "case_id": "NCD_008",
+      "code": "R54",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NCD_008::08",
+      "case_id": "NCD_008",
+      "code": "E78.0",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MM_POS_V2::01",
+      "case_id": "NEG_MM_POS_V2",
+      "code": "1602",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MM_POS_V2::02",
+      "case_id": "NEG_MM_POS_V2",
+      "code": "0201",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MM_POS_V2::03",
+      "case_id": "NEG_MM_POS_V2",
+      "code": "0701",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NEG_MM_POS_V2::04",
+      "case_id": "NEG_MM_POS_V2",
+      "code": "1002",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MM_POS_V2::05",
+      "case_id": "NEG_MM_POS_V2",
+      "code": "F43.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_019::01",
+      "case_id": "ADV_019",
+      "code": "1705",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_019::02",
+      "case_id": "ADV_019",
+      "code": "E11",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_019::03",
+      "case_id": "ADV_019",
+      "code": "1002",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_003::01",
+      "case_id": "ADV_003",
+      "code": "1002",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_003::02",
+      "case_id": "ADV_003",
+      "code": "1201",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NEG_LM_POS::01",
+      "case_id": "NEG_LM_POS",
+      "code": "0201",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS::02",
+      "case_id": "NEG_LM_POS",
+      "code": "F43.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS::03",
+      "case_id": "NEG_LM_POS",
+      "code": "T74",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS::04",
+      "case_id": "NEG_LM_POS",
+      "code": "R54",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS::05",
+      "case_id": "NEG_LM_POS",
+      "code": "F51.0",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS::06",
+      "case_id": "NEG_LM_POS",
+      "code": "0301",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NEG_LM_POS::07",
+      "case_id": "NEG_LM_POS",
+      "code": "0101",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS::08",
+      "case_id": "NEG_LM_POS",
+      "code": "1002",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS::09",
+      "case_id": "NEG_LM_POS",
+      "code": "I10",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LM_POS::10",
+      "case_id": "NEG_LM_POS",
+      "code": "0102",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_018::01",
+      "case_id": "ADV_018",
+      "code": "0703",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_018::02",
+      "case_id": "ADV_018",
+      "code": "0702",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_018::03",
+      "case_id": "ADV_018",
+      "code": "Z60.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_018::04",
+      "case_id": "ADV_018",
+      "code": "0701",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NCD_001::01",
+      "case_id": "NCD_001",
+      "code": "1705",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NCD_001::02",
+      "case_id": "NCD_001",
+      "code": "1401",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NCD_001::03",
+      "case_id": "NCD_001",
+      "code": "E11",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NCD_001::04",
+      "case_id": "NCD_001",
+      "code": "Z32.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_014::01",
+      "case_id": "ADV_014",
+      "code": "1301",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ADV_014::02",
+      "case_id": "ADV_014",
+      "code": "0601",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "MENTAL_009::01",
+      "case_id": "MENTAL_009",
+      "code": "F42",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "MENTAL_009::02",
+      "case_id": "MENTAL_009",
+      "code": "L30",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "MENTAL_009::03",
+      "case_id": "MENTAL_009",
+      "code": "Z64.0",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "MENTAL_009::04",
+      "case_id": "MENTAL_009",
+      "code": "Z32.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "MENTAL_009::05",
+      "case_id": "MENTAL_009",
+      "code": "0101",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "MENTAL_009::06",
+      "case_id": "MENTAL_009",
+      "code": "Z60.0",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_SL_NEG_V2::01",
+      "case_id": "NEG_SL_NEG_V2",
+      "code": "1401",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LH_POS_V2::01",
+      "case_id": "NEG_LH_POS_V2",
+      "code": "1102",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NEG_LH_POS_V2::02",
+      "case_id": "NEG_LH_POS_V2",
+      "code": "0402",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LH_POS_V2::03",
+      "case_id": "NEG_LH_POS_V2",
+      "code": "0202",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NEG_LH_POS_V2::04",
+      "case_id": "NEG_LH_POS_V2",
+      "code": "1602",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LH_POS_V2::05",
+      "case_id": "NEG_LH_POS_V2",
+      "code": "1101",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LH_POS_V2::06",
+      "case_id": "NEG_LH_POS_V2",
+      "code": "1406",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LH_POS_V2::07",
+      "case_id": "NEG_LH_POS_V2",
+      "code": "T74",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ELDER_009::01",
+      "case_id": "ELDER_009",
+      "code": "Z32.1",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ELDER_009::02",
+      "case_id": "ELDER_009",
+      "code": "Z60.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ELDER_009::03",
+      "case_id": "ELDER_009",
+      "code": "1405",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "ELDER_009::04",
+      "case_id": "ELDER_009",
+      "code": "0303",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "ELDER_009::05",
+      "case_id": "ELDER_009",
+      "code": "G82.5",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ELDER_009::06",
+      "case_id": "ELDER_009",
+      "code": "G20",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ELDER_009::07",
+      "case_id": "ELDER_009",
+      "code": "F43.0",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "ELDER_009::08",
+      "case_id": "ELDER_009",
+      "code": "Z63",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_SH_POS_V2::01",
+      "case_id": "NEG_SH_POS_V2",
+      "code": "F20-F29",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_SH_POS_V2::02",
+      "case_id": "NEG_SH_POS_V2",
+      "code": "X60-X84",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_POS::01",
+      "case_id": "NEG_MH_POS",
+      "code": "0202",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_POS::02",
+      "case_id": "NEG_MH_POS",
+      "code": "0206",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_POS::03",
+      "case_id": "NEG_MH_POS",
+      "code": "0102",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "NEG_MH_POS::04",
+      "case_id": "NEG_MH_POS",
+      "code": "Z61.0",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_POS::05",
+      "case_id": "NEG_MH_POS",
+      "code": "0201",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_POS::06",
+      "case_id": "NEG_MH_POS",
+      "code": "T74",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_MH_POS::07",
+      "case_id": "NEG_MH_POS",
+      "code": "Z32.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "TINY_HOMELESS_01::01",
+      "case_id": "TINY_HOMELESS_01",
+      "code": "0801",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::01",
+      "case_id": "DISABLED_006",
+      "code": "Z32.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::02",
+      "case_id": "DISABLED_006",
+      "code": "J18",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::03",
+      "case_id": "DISABLED_006",
+      "code": "T91.3",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::04",
+      "case_id": "DISABLED_006",
+      "code": "1001",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::05",
+      "case_id": "DISABLED_006",
+      "code": "G80.0",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::06",
+      "case_id": "DISABLED_006",
+      "code": "0302",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::07",
+      "case_id": "DISABLED_006",
+      "code": "Z61.0",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::08",
+      "case_id": "DISABLED_006",
+      "code": "1003",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::09",
+      "case_id": "DISABLED_006",
+      "code": "0301",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::10",
+      "case_id": "DISABLED_006",
+      "code": "Z60.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "DISABLED_006::11",
+      "case_id": "DISABLED_006",
+      "code": "1405",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "CHILD_004_PAR_01::01",
+      "case_id": "CHILD_004_PAR_01",
+      "code": "1601",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "CHILD_004_PAR_01::02",
+      "case_id": "CHILD_004_PAR_01",
+      "code": "T74.1",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "CHILD_004_PAR_01::03",
+      "case_id": "CHILD_004_PAR_01",
+      "code": "0206",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "CHILD_004_PAR_01::04",
+      "case_id": "CHILD_004_PAR_01",
+      "code": "T74",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "CHILD_004_PAR_01::05",
+      "case_id": "CHILD_004_PAR_01",
+      "code": "0201",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "CHILD_004_PAR_01::06",
+      "case_id": "CHILD_004_PAR_01",
+      "code": "Z61.0",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_SM_NEG_V2::01",
+      "case_id": "NEG_SM_NEG_V2",
+      "code": "0101",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_SM_NEG_V2::02",
+      "case_id": "NEG_SM_NEG_V2",
+      "code": "R54",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_SM_NEG_V2::03",
+      "case_id": "NEG_SM_NEG_V2",
+      "code": "0102",
+      "in_synthetic_gold": false,
+      "in_l1": false,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "NEG_LL_NEG_V2::01",
+      "case_id": "NEG_LL_NEG_V2",
+      "code": "0807",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "BEDRIDDEN_008::01",
+      "case_id": "BEDRIDDEN_008",
+      "code": "Z32.2",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "BEDRIDDEN_008::02",
+      "case_id": "BEDRIDDEN_008",
+      "code": "C50",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "BEDRIDDEN_008::03",
+      "case_id": "BEDRIDDEN_008",
+      "code": "0701",
+      "in_synthetic_gold": true,
+      "in_l1": false,
+      "in_h2l": false
+    },
+    {
+      "annotation_id": "BEDRIDDEN_008::04",
+      "case_id": "BEDRIDDEN_008",
+      "code": "1705",
+      "in_synthetic_gold": false,
+      "in_l1": true,
+      "in_h2l": true
+    },
+    {
+      "annotation_id": "BEDRIDDEN_008::05",
+      "case_id": "BEDRIDDEN_008",
+      "code": "R54",
+      "in_synthetic_gold": true,
+      "in_l1": true,
+      "in_h2l": true
+    }
+  ]
+}

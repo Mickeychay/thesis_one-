@@ -1,16 +1,16 @@
 {
   "path": "data/expanded_ground_truth.json",
-  "total_cases": 225,
+  "total_cases": 226,
   "split_counts": {
     "train": 125,
-    "test": 100
+    "test": 101
   },
   "augmentation_counts": {
     "original": 105,
     "paraphrase": 44,
     "complexity_escalation": 10,
     "complexity_reduction": 10,
-    "adversarial": 20,
+    "adversarial": 21,
     "polarity": 36
   },
   "split_by_augmentation": {
@@ -30,7 +30,7 @@
       "train": 10
     },
     "adversarial": {
-      "test": 20
+      "test": 21
     },
     "polarity": {
       "test": 36

@@ -1,0 +1,534 @@
+{
+  "$schema": "sbhf-actor-v1.0",
+  "domain": "social_behavioral_health",
+  "version": "1.0.0",
+  "metadata": {
+    "language": "th",
+    "country": "TH",
+    "last_updated": "2024-01-15",
+    "description": "Social actor roles taxonomy for behavioral health contexts"
+  },
+  "role_definitions": {
+    "agent": "Person performing the action",
+    "target": "Person receiving the action",
+    "context": "Person mentioned for context only",
+    "caregiver": "Person providing care or support",
+    "authority": "Person with power or authority"
+  },
+  "group_taxonomy": {
+    "family": "Family members and relatives",
+    "peer": "Friends and peers",
+    "professional": "Service providers and professionals",
+    "authority": "People with institutional authority",
+    "community": "Community members",
+    "caregiver": "Caregivers and supporters",
+    "client": "Service recipients and clients",
+    "school": "School-related actors",
+    "work": "Work-related actors",
+    "relative": "Extended family and relatives"
+  },
+  "actors": {
+    "ผรบบรการ_เดก": {
+      "id": "actor_ผรบบรการ_เดก",
+      "role": "ผรบบรการ_เดก",
+      "name": "วัยรุ่น",
+      "name_en": "Adolescent",
+      "variants": [
+        "วัยรุ่น"
+      ],
+      "relationship_group": "child",
+      "typical_roles": [
+        "target"
+      ]
+    },
+    "ผรบบรการ": {
+      "id": "actor_ผรบบรการ",
+      "role": "ผรบบรการ",
+      "name": "ผู้รับบริการ",
+      "name_en": "Client",
+      "variants": [
+        "ผู้รับบริการ",
+        "ผู้รับบริการ"
+      ],
+      "relationship_group": "client",
+      "typical_roles": [
+        "target"
+      ]
+    },
+    "ผปวย": {
+      "id": "actor_ผปวย",
+      "role": "ผปวย",
+      "name": "ผู้ป่วย",
+      "name_en": "Patient",
+      "variants": [
+        "ผู้ป่วย",
+        "ผู้ป่วย"
+      ],
+      "relationship_group": "client",
+      "typical_roles": [
+        "target"
+      ]
+    },
+    "ลก": {
+      "id": "actor_ลก",
+      "role": "ลก",
+      "name": "บุตร",
+      "name_en": "Child",
+      "variants": [
+        "บุตร"
+      ],
+      "relationship_group": "family",
+      "typical_roles": [
+        "target"
+      ]
+    },
+    "บดา": {
+      "id": "actor_บดา",
+      "role": "บดา",
+      "name": "บิดา",
+      "name_en": "Father",
+      "variants": [
+        "บิดา",
+        "บิดา"
+      ],
+      "relationship_group": "family",
+      "typical_roles": [
+        "agent",
+        "target",
+        "context"
+      ],
+      "context": {
+        "power_dynamic": "high",
+        "responsibility_level": "high"
+      }
+    },
+    "มารดา": {
+      "id": "actor_มารดา",
+      "role": "มารดา",
+      "name": "มารดา",
+      "name_en": "Mother",
+      "variants": [
+        "มารดา",
+        "มารดา"
+      ],
+      "relationship_group": "family",
+      "typical_roles": [
+        "agent",
+        "target",
+        "context"
+      ],
+      "context": {
+        "power_dynamic": "high",
+        "responsibility_level": "high"
+      }
+    },
+    "พอ": {
+      "id": "actor_พอ",
+      "role": "พอ",
+      "name": "พ่อ",
+      "name_en": "Father",
+      "variants": [
+        "พ่อ",
+        "พ่อ"
+      ],
+      "relationship_group": "family",
+      "typical_roles": [
+        "agent",
+        "target",
+        "context"
+      ],
+      "context": {
+        "power_dynamic": "high",
+        "responsibility_level": "high"
+      }
+    },
+    "แม": {
+      "id": "actor_แม",
+      "role": "แม",
+      "name": "แม่",
+      "name_en": "Mother",
+      "variants": [
+        "แม่",
+        "แม่"
+      ],
+      "relationship_group": "family",
+      "typical_roles": [
+        "agent",
+        "target",
+        "context"
+      ],
+      "context": {
+        "power_dynamic": "high",
+        "responsibility_level": "high"
+      }
+    },
+    "ผปกครอง": {
+      "id": "actor_ผปกครอง",
+      "role": "ผปกครอง",
+      "name": "ผู้ปกครอง",
+      "name_en": "Parent/Guardian",
+      "variants": [
+        "ผู้ปกครอง",
+        "ผู้ปกครอง"
+      ],
+      "relationship_group": "family",
+      "typical_roles": [
+        "agent",
+        "context"
+      ]
+    },
+    "พอเลยง": {
+      "id": "actor_พอเลยง",
+      "role": "พอเลยง",
+      "name": "พ่อเลี้ยง",
+      "name_en": "Stepfather",
+      "variants": [
+        "พ่อเลี้ยง",
+        "พ่อเลี้ยง"
+      ],
+      "relationship_group": "family",
+      "typical_roles": [
+        "agent",
+        "context"
+      ],
+      "context": {
+        "power_dynamic": "high",
+        "responsibility_level": "high"
+      }
+    },
+    "แมเลยง": {
+      "id": "actor_แมเลยง",
+      "role": "แมเลยง",
+      "name": "แม่เลี้ยง",
+      "name_en": "Stepmother",
+      "variants": [
+        "แม่เลี้ยง",
+        "แม่เลี้ยง"
+      ],
+      "relationship_group": "family",
+      "typical_roles": [
+        "agent",
+        "context"
+      ],
+      "context": {
+        "power_dynamic": "high",
+        "responsibility_level": "high"
+      }
+    },
+    "สาม": {
+      "id": "actor_สาม",
+      "role": "สาม",
+      "name": "สามี",
+      "name_en": "Husband",
+      "variants": [
+        "สามี",
+        "สามี"
+      ],
+      "relationship_group": "partner",
+      "typical_roles": [
+        "agent",
+        "target"
+      ]
+    },
+    "ภรรยา": {
+      "id": "actor_ภรรยา",
+      "role": "ภรรยา",
+      "name": "ภรรยา",
+      "name_en": "Wife",
+      "variants": [
+        "ภรรยา",
+        "ภรรยา"
+      ],
+      "relationship_group": "partner",
+      "typical_roles": [
+        "agent",
+        "target"
+      ]
+    },
+    "แฟน": {
+      "id": "actor_แฟน",
+      "role": "แฟน",
+      "name": "แฟน",
+      "name_en": "Partner/Boyfriend/Girlfriend",
+      "variants": [
+        "แฟน",
+        "แฟน"
+      ],
+      "relationship_group": "partner",
+      "typical_roles": [
+        "agent",
+        "target"
+      ]
+    },
+    "ครก": {
+      "id": "actor_ครก",
+      "role": "ครก",
+      "name": "คู่รัก",
+      "name_en": "Couple/Partner",
+      "variants": [
+        "คู่รัก",
+        "คู่รัก"
+      ],
+      "relationship_group": "partner",
+      "typical_roles": [
+        "agent",
+        "target"
+      ]
+    },
+    "เพอน": {
+      "id": "actor_เพอน",
+      "role": "เพอน",
+      "name": "เพื่อน",
+      "name_en": "Friend",
+      "variants": [
+        "เพื่อน",
+        "เพื่อน"
+      ],
+      "relationship_group": "peer",
+      "typical_roles": [
+        "agent",
+        "target"
+      ]
+    },
+    "เพอนรวมชน": {
+      "id": "actor_เพอนรวมชน",
+      "role": "เพอนรวมชน",
+      "name": "เพื่อนร่วมชั้น",
+      "name_en": "Classmate",
+      "variants": [
+        "เพื่อนร่วมชั้น",
+        "เพื่อนร่วมชั้น"
+      ],
+      "relationship_group": "peer",
+      "typical_roles": [
+        "agent",
+        "target"
+      ]
+    },
+    "คร": {
+      "id": "actor_คร",
+      "role": "คร",
+      "name": "ครู",
+      "name_en": "Teacher",
+      "variants": [
+        "ครู",
+        "ครู"
+      ],
+      "relationship_group": "school",
+      "typical_roles": [
+        "agent",
+        "context"
+      ],
+      "context": {
+        "power_dynamic": "high",
+        "responsibility_level": "high"
+      }
+    },
+    "ครฝก": {
+      "id": "actor_ครฝก",
+      "role": "ครฝก",
+      "name": "ครูฝึก",
+      "name_en": "Instructor/Coach",
+      "variants": [
+        "ครูฝึก",
+        "ครูฝึก"
+      ],
+      "relationship_group": "school",
+      "typical_roles": [
+        "agent",
+        "context"
+      ]
+    },
+    "รนพ": {
+      "id": "actor_รนพ",
+      "role": "รนพ",
+      "name": "รุ่นพี่",
+      "name_en": "Senior",
+      "variants": [
+        "รุ่นพี่",
+        "รุ่นพี่"
+      ],
+      "relationship_group": "school",
+      "typical_roles": [
+        "agent",
+        "target"
+      ]
+    },
+    "ผสงอาย": {
+      "id": "actor_ผสงอาย",
+      "role": "ผสงอาย",
+      "name": "ผู้สูงอายุ",
+      "name_en": "Elderly",
+      "variants": [
+        "ผู้สูงอายุ",
+        "ผู้สูงอายุ"
+      ],
+      "relationship_group": "elder",
+      "typical_roles": [
+        "target"
+      ],
+      "context": {
+        "power_dynamic": "medium",
+        "vulnerability": "high"
+      }
+    },
+    "ผพการ": {
+      "id": "actor_ผพการ",
+      "role": "ผพการ",
+      "name": "ผู้พิการ",
+      "name_en": "Person with Disability",
+      "variants": [
+        "ผู้พิการ",
+        "ผู้พิการ"
+      ],
+      "relationship_group": "disability",
+      "typical_roles": [
+        "target"
+      ],
+      "context": {
+        "power_dynamic": "low",
+        "vulnerability": "high"
+      }
+    },
+    "ผดแล": {
+      "id": "actor_ผดแล",
+      "role": "ผดแล",
+      "name": "ผู้ดูแล",
+      "name_en": "Caregiver",
+      "variants": [
+        "ผู้ดูแล",
+        "ผู้ดูแล"
+      ],
+      "relationship_group": "caregiver",
+      "typical_roles": [
+        "agent",
+        "context"
+      ]
+    },
+    "ญาต": {
+      "id": "actor_ญาต",
+      "role": "ญาต",
+      "name": "ญาติ",
+      "name_en": "Relative",
+      "variants": [
+        "ญาติ",
+        "ญาติ"
+      ],
+      "relationship_group": "relative",
+      "typical_roles": [
+        "agent",
+        "target",
+        "context"
+      ]
+    },
+    "นายจาง": {
+      "id": "actor_นายจาง",
+      "role": "นายจาง",
+      "name": "นายจ้าง",
+      "name_en": "Employer",
+      "variants": [
+        "นายจ้าง",
+        "นายจ้าง"
+      ],
+      "relationship_group": "work",
+      "typical_roles": [
+        "agent"
+      ],
+      "context": {
+        "power_dynamic": "high",
+        "responsibility_level": "medium"
+      }
+    },
+    "หวหนา": {
+      "id": "actor_หวหนา",
+      "role": "หวหนา",
+      "name": "หัวหน้า",
+      "name_en": "Supervisor",
+      "variants": [
+        "หัวหน้า",
+        "หัวหน้า"
+      ],
+      "relationship_group": "work",
+      "typical_roles": [
+        "agent"
+      ],
+      "context": {
+        "power_dynamic": "high",
+        "responsibility_level": "medium"
+      }
+    },
+    "ลกจาง": {
+      "id": "actor_ลกจาง",
+      "role": "ลกจาง",
+      "name": "ลูกจ้าง",
+      "name_en": "Employee",
+      "variants": [
+        "ลูกจ้าง",
+        "ลูกจ้าง"
+      ],
+      "relationship_group": "work",
+      "typical_roles": [
+        "agent",
+        "target"
+      ]
+    },
+    "เพอนรวมงาน": {
+      "id": "actor_เพอนรวมงาน",
+      "role": "เพอนรวมงาน",
+      "name": "เพื่อนร่วมงาน",
+      "name_en": "Colleague",
+      "variants": [
+        "เพื่อนร่วมงาน",
+        "เพื่อนร่วมงาน"
+      ],
+      "relationship_group": "work",
+      "typical_roles": [
+        "agent",
+        "target"
+      ]
+    },
+    "เพอนบาน": {
+      "id": "actor_เพอนบาน",
+      "role": "เพอนบาน",
+      "name": "เพื่อนบ้าน",
+      "name_en": "Neighbor",
+      "variants": [
+        "เพื่อนบ้าน",
+        "เพื่อนบ้าน"
+      ],
+      "relationship_group": "community",
+      "typical_roles": [
+        "agent",
+        "target"
+      ]
+    },
+    "เจาหน": {
+      "id": "actor_เจาหน",
+      "role": "เจาหน",
+      "name": "เจ้าหนี้",
+      "name_en": "Creditor",
+      "variants": [
+        "เจ้าหนี้",
+        "เจ้าหนี้"
+      ],
+      "relationship_group": "finance",
+      "typical_roles": [
+        "agent"
+      ]
+    },
+    "คนแปลกหนา": {
+      "id": "actor_คนแปลกหนา",
+      "role": "คนแปลกหนา",
+      "name": "คนแปลกหน้า",
+      "name_en": "Stranger",
+      "variants": [
+        "คนแปลกหน้า",
+        "คนแปลกหน้า"
+      ],
+      "relationship_group": "community",
+      "typical_roles": [
+        "agent"
+      ]
+    }
+  }
+}

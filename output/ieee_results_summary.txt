@@ -1,0 +1,52 @@
+!!! ผลลัพธ์ในเอกสารนี้ใช้อ้างอิงไม่ได้ - ดู output/INVALID_RESULTS_NOTICE.md !!!
+==============================================================================
+
+================================================================================
+IEEE PUBLICATION-READY RESULTS SUMMARY
+================================================================================
+
+## I. OVERALL PERFORMANCE METRICS
+
+L1 Only Pipeline:
+  - Precision: 0.1633
+  - Recall:    0.3617
+  - F1-Score:  0.2250
+
+L1+L2 Pipeline:
+  - Precision: 0.1680
+  - Recall:    0.3617
+  - F1-Score:  0.2295
+
+Improvements:
+  - Precision: +2.91%
+  - Recall:    +0.00%
+  - F1-Score:  +1.99%
+
+## II. STATISTICAL SIGNIFICANCE
+
+Precision:
+  - Statistic: 0.0000
+  - p-value:   0.000194
+  - Significant: Yes (α=0.05)
+
+Recall:
+  - Statistic: nan
+  - p-value:   nan
+  - Significant: No (α=0.05)
+
+F1:
+  - Statistic: 0.0000
+  - p-value:   0.000195
+  - Significant: Yes (α=0.05)
+
+## III. QUALITATIVE ANALYSIS
+
+Total cases analyzed: 6
+
+Case categories:
+  - perfect: 3 cases
+  - total_failure: 80 cases
+  - high_precision: 0 cases
+  - high_recall: 15 cases
+  - balanced: 0 cases
+  - l2_saved: 4 cases
