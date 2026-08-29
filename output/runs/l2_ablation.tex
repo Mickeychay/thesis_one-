@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Contribution of each L2 pathway, recomputed from a single run per model (test split, $n=101$). Every emitted problem carries the detection level that produced it, so each variant is obtained by suppressing levels rather than by re-running inference.}
+\label{tab:l2-ablation}
+\begin{tabular}{lrrr}
+\toprule
+Variant & micro-F1 & micro-F2 & $\Delta$ F1 \\
+\midrule
+\multicolumn{4}{l}{\textit{Typhoon 8B}} \\
+\quad L1 alone (L2 not consulted) & 0.4655 & 0.4705 & --- \\
+\quad + L2 validation & 0.4817 & 0.4802 & +0.0162 \\
+\quad + L2 validation, rejections honoured & 0.4817 & 0.4802 & +0.0162 \\
+\quad + L2 validation, unadjudicated dropped & 0.4817 & 0.4802 & +0.0162 \\
+\quad + L2 implicit problems (as shipped) & 0.4495 & 0.4842 & -0.0159 \\
+\midrule
+\multicolumn{4}{l}{\textit{Gemma 4B}} \\
+\quad L1 alone (L2 not consulted) & 0.4655 & 0.4705 & --- \\
+\quad + L2 validation & 0.4767 & 0.4623 & +0.0112 \\
+\quad + L2 validation, rejections honoured & 0.4767 & 0.4623 & +0.0112 \\
+\quad + L2 validation, unadjudicated dropped & 0.4641 & 0.4478 & -0.0014 \\
+\quad + L2 implicit problems (as shipped) & 0.4289 & 0.4661 & -0.0366 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-08-29T05:13:26.060337+00:00",
+  "git_revision": "f77a03036c610781dd0804fd8e9ea676f414fc5f",
+  "ground_truth": "/Users/rischen/Documents/GitHub/thesis_one-/data/expanded_ground_truth.json",
+  "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
+  "taxonomy": "/Users/rischen/Documents/GitHub/thesis_one-/data/problem_codes.json",
+  "taxonomy_sha256": "3359d233f3b42eaeeb09d89526ffaf6968cfa107837115d3fca7270c3fc284bd",
+  "detector_sha256": "ee878edbd77933010f1c874cca240ba347e6eaec70f79497a7fad484291fee69",
+  "split": "test",
+  "model": "h2l/typhoon-gemma3-4b-ctx8k:latest",
+  "l2_enabled": true,
+  "l2_implicit_mode": "discovery",
+  "derived_keywords": "strict",
+  "workers": 1,
+  "timeout_seconds": 150.0,
+  "cases_total": 101,
+  "cases_run": 101,
+  "cases_failed": 0,
+  "wall_seconds": 1452.87,
+  "predictions": "output/runs/fix_strict_gemma4b.jsonl"
+}

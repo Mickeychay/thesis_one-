@@ -1,0 +1,104 @@
+{
+  "generated_at": "2026-08-28T18:30:30.693671+00:00",
+  "alpha": 0.05,
+  "correction": "holm-bonferroni",
+  "baseline": "L1 strict + L2 validation",
+  "treatment": "same, unadjudicated dropped",
+  "n_cases": 101,
+  "tests": [
+    {
+      "name": "paired_bootstrap",
+      "metric": "micro_precision",
+      "observed_difference": 0.0,
+      "p_value": 1.0,
+      "effect_size": null,
+      "effect_size_name": "",
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n": 101,
+      "n_informative": 101,
+      "p_adjusted": 1.0,
+      "significant": false,
+      "note": "95% CI includes zero",
+      "detail": {
+        "resamples": 10000,
+        "seed": 20260828
+      }
+    },
+    {
+      "name": "paired_bootstrap",
+      "metric": "micro_recall",
+      "observed_difference": 0.0,
+      "p_value": 1.0,
+      "effect_size": null,
+      "effect_size_name": "",
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n": 101,
+      "n_informative": 101,
+      "p_adjusted": 1.0,
+      "significant": false,
+      "note": "95% CI includes zero",
+      "detail": {
+        "resamples": 10000,
+        "seed": 20260828
+      }
+    },
+    {
+      "name": "paired_bootstrap",
+      "metric": "micro_f1",
+      "observed_difference": 0.0,
+      "p_value": 1.0,
+      "effect_size": null,
+      "effect_size_name": "",
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n": 101,
+      "n_informative": 101,
+      "p_adjusted": 1.0,
+      "significant": false,
+      "note": "95% CI includes zero",
+      "detail": {
+        "resamples": 10000,
+        "seed": 20260828
+      }
+    },
+    {
+      "name": "wilcoxon_signed_rank",
+      "metric": "per_case_f1",
+      "observed_difference": 0.0,
+      "p_value": 1.0,
+      "effect_size": 0.0,
+      "effect_size_name": "rank_biserial",
+      "ci_low": null,
+      "ci_high": null,
+      "n": 101,
+      "n_informative": 0,
+      "p_adjusted": 1.0,
+      "significant": false,
+      "note": "identical in every case — the arms produced the same per-case score, so no test is applicable",
+      "detail": {}
+    },
+    {
+      "name": "mcnemar_exact",
+      "metric": "gold_code_recovery",
+      "observed_difference": 0.0,
+      "p_value": 1.0,
+      "effect_size": null,
+      "effect_size_name": "odds_ratio",
+      "ci_low": null,
+      "ci_high": null,
+      "n": 192,
+      "n_informative": 0,
+      "p_adjusted": 1.0,
+      "significant": false,
+      "note": "no gold code changed status between arms",
+      "detail": {
+        "recovered_by_both": 92,
+        "recovered_by_l1_only": 0,
+        "recovered_by_h2l_only": 0,
+        "recovered_by_neither": 100
+      }
+    }
+  ]
+}

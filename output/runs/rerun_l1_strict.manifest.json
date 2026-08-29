@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-08-28T16:45:10.570382+00:00",
+  "git_revision": "f77a03036c610781dd0804fd8e9ea676f414fc5f",
+  "ground_truth": "/Users/rischen/Documents/GitHub/thesis_one-/data/expanded_ground_truth.json",
+  "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
+  "taxonomy": "/Users/rischen/Documents/GitHub/thesis_one-/data/problem_codes.json",
+  "taxonomy_sha256": "3359d233f3b42eaeeb09d89526ffaf6968cfa107837115d3fca7270c3fc284bd",
+  "detector_sha256": "574260784fac1680f7c9f403d799cb77c6a40700447a0eefeea09b9dd1ad6b81",
+  "split": "test",
+  "model": null,
+  "l2_enabled": false,
+  "l2_implicit_mode": "discovery",
+  "derived_keywords": "strict",
+  "workers": 4,
+  "timeout_seconds": 120.0,
+  "cases_total": 101,
+  "cases_run": 101,
+  "cases_failed": 0,
+  "wall_seconds": 0.31,
+  "predictions": "output/runs/rerun_l1_strict.jsonl"
+}
