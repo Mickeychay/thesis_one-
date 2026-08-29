@@ -7,8 +7,12 @@ explicitly flagged as needing a second opinion was emitted at full confidence
 wearing "L1-NeedsValidation" — the level that means "L2 not consulted yet".
 
 That was the widest precision leak in the tier. Pooled over the four L2 runs on
-the test split, 81 candidates took this path and 4 were gold: precision 0.049,
+the test split, 81 candidates took this path and 6 were gold: precision 0.074,
 against 0.457 for the L1 baseline. Silence from L2 is not endorsement.
+
+(The figure is 6/0.074 under the notation-aware matcher this project scores with.
+An earlier version of this docstring said 4/0.049, which came from exact string
+matching and therefore missed T74 against gold T74.1 and L89 against L89.3.)
 """
 
 import pytest

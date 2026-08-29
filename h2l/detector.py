@@ -3819,8 +3819,12 @@ class L2SemanticDetector:
                 # never consulted" — indistinguishable from the branch above for
                 # non-targeted candidates. It was the widest precision leak in
                 # the tier: pooled over the four L2 runs on the test split, 81
-                # candidates arrived here and only 4 were gold (precision 0.049,
-                # against 0.457 for the L1 baseline).
+                # candidates arrived here and 6 were gold (precision 0.074,
+                # against 0.457 for the L1 baseline), counted with the
+                # notation-aware matcher this project scores with. An earlier
+                # version of this comment said 4/0.049, which came from exact
+                # string matching and so missed T74 against gold T74.1 and L89
+                # against L89.3.
                 #
                 # Silence is not endorsement. L1 had already judged the candidate
                 # too weak to stand alone; the requested second opinion never
