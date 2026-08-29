@@ -223,12 +223,21 @@ ablation ใน `h2l.evaluate` (มี test บังคับไว้ว่า
 python3 -m h2l.report \
     "L1 strict (no LLM)=output/runs/rerun_l1_strict_evaluation.json:l1" \
     "L1 + derived keywords (no LLM)=output/runs/rerun_l1_derived_evaluation.json:l1" \
-    "H2L, L2 = Typhoon 8B=output/runs/fix_strict_typhoon8b_evaluation.json:h2l" \
-    "H2L, L2 = Gemma 4B=output/runs/fix_strict_gemma4b_evaluation.json:h2l"
+    "H2L: L1 strict + Typhoon 8B=output/runs/fix_strict_typhoon8b_evaluation.json:h2l" \
+    "H2L: L1 strict + Gemma 4B=output/runs/fix_strict_gemma4b_evaluation.json:h2l" \
+    "H2L: L1 derived + Typhoon 8B=output/runs/fix_derived_typhoon8b_evaluation.json:h2l" \
+    "H2L: L1 derived + Gemma 4B=output/runs/fix_derived_gemma4b_evaluation.json:h2l"
 ```
 
 ได้ `configuration_comparison.csv` + `.tex` (bold ค่าที่ดีที่สุดต่อ metric
 โดย FP/FN ถือว่าน้อยกว่าดีกว่า)
+
+> ต้องใส่ทั้ง **4 run ของ L2** ไม่ใช่แค่สาย strict เพราะข้อสรุปหลักของ §2
+> ยืนอยู่บนการที่ผลซ้ำได้ทั้ง 2×2 (L1 strict/derived × Typhoon/Gemma)
+> ถ้าใส่ไม่ครบ ตารางจะดูเหมือนผลของ configuration เดียว
+
+> ท้ายตารางจะพิมพ์บรรทัด **L2 reliability** ให้เองถ้ามี run ใดที่ `l2_failures`
+> หรือ `l2_degraded` ไม่เป็นศูนย์ — ใช้ตรวจว่ามี run ไหน fail-open ไปโดยไม่รู้ตัว
 
 > คอลัมน์เวลาเป็น **median** สำหรับ arm ที่ใช้ L2 ไม่ใช่ mean เพราะ latency
 > มี tail ที่มาจากสภาพเครื่อง ไม่ใช่จากระบบที่วัด — รันหนึ่งมี 8 จาก 101 เคส
@@ -240,15 +249,22 @@ python3 -m h2l.report \
 
 ```bash
 python3 -m h2l.tables \
-    --ablation "Typhoon 8B=output/runs/fix_strict_typhoon8b_evaluation.json" \
-    --ablation "Gemma 4B=output/runs/fix_strict_gemma4b_evaluation.json" \
-    --significance "Typhoon 8B: + L2 validation=output/runs/sig_fix_l1_vs_validation.json" \
-    --significance "Typhoon 8B: + L2 full=output/runs/sig_fix_l1_vs_full_l2.json" \
-    --significance "Gemma 4B: + L2 validation=output/runs/sig_fix_gemma_l1_vs_validation.json" \
-    --significance "Gemma 4B: + L2 full=output/runs/sig_fix_gemma_l1_vs_full_l2.json"
+    --ablation "L1 strict + Typhoon 8B=output/runs/fix_strict_typhoon8b_evaluation.json" \
+    --ablation "L1 strict + Gemma 4B=output/runs/fix_strict_gemma4b_evaluation.json" \
+    --ablation "L1 derived + Typhoon 8B=output/runs/fix_derived_typhoon8b_evaluation.json" \
+    --ablation "L1 derived + Gemma 4B=output/runs/fix_derived_gemma4b_evaluation.json" \
+    --significance "L1 strict + Typhoon: + validation=output/runs/sig_fix_l1_vs_validation.json" \
+    --significance "L1 strict + Typhoon: + full L2=output/runs/sig_fix_l1_vs_full_l2.json" \
+    --significance "L1 strict + Gemma: + validation=output/runs/sig_fix_gemma_l1_vs_validation.json" \
+    --significance "L1 strict + Gemma: + full L2=output/runs/sig_fix_gemma_l1_vs_full_l2.json" \
+    --significance "L1 derived + Typhoon: + validation=output/runs/sig_fix_derived_l1_vs_validation.json" \
+    --significance "L1 derived + Typhoon: + full L2=output/runs/sig_fix_derived_l1_vs_full_l2.json" \
+    --significance "L1 derived + Gemma: + validation=output/runs/sig_fix_derived_gemma_l1_vs_validation.json" \
+    --significance "L1 derived + Gemma: + full L2=output/runs/sig_fix_derived_gemma_l1_vs_full_l2.json"
 ```
 
-ได้ `l2_ablation.tex` และ `l2_significance.tex`
+ได้ `l2_ablation.tex` (4 run × 5 variant) และ `l2_significance.tex`
+(8 การเปรียบเทียบ × 3 metric)
 
 ข้อกำหนดที่ test บังคับไว้ (`tests/test_paper_tables.py`)
 
@@ -263,26 +279,50 @@ python3 -m h2l.tables \
 
 ### 5.3 เปรียบเทียบโมเดล L2
 
+รันครบ 2×2 (L1 strict/derived × Typhoon 8B/Gemma 4B) — Gemma ต้องใช้ tag ที่
+ประกาศ `num_ctx` แล้ว (ดู §1) รวมเวลาประมาณ 2 ชั่วโมงที่ `--workers 1`
+
 ```bash
-# Gemma ต้องใช้ tag ที่ประกาศ num_ctx แล้ว (ดู §1)
-for m in "scb10x/llama3.1-typhoon2-8b-instruct:latest" \
-         "h2l/typhoon-gemma3-4b-ctx8k:latest"; do
-    tag=$(echo "$m" | tr '/:' '__')
+for kw in strict exclusive; do
+  for m in "scb10x/llama3.1-typhoon2-8b-instruct:latest" \
+           "h2l/typhoon-gemma3-4b-ctx8k:latest"; do
+    case "$m$kw" in
+      *typhoon2-8b*strict)    out=fix_strict_typhoon8b ;;
+      *ctx8k*strict)          out=fix_strict_gemma4b ;;
+      *typhoon2-8b*exclusive) out=fix_derived_typhoon8b ;;
+      *ctx8k*exclusive)       out=fix_derived_gemma4b ;;
+    esac
     python3 -m h2l.run_detection --split test --workers 1 \
-        --model "$m" --output "output/runs/test_${tag}.jsonl"
-    python3 -m h2l.evaluate "output/runs/test_${tag}.jsonl"
+        --timeout 150 --max-retries 1 \
+        --derived-keywords "$kw" --l2-implicit-mode discovery \
+        --model "$m" --output "output/runs/${out}.jsonl"
+    python3 -m h2l.evaluate "output/runs/${out}.jsonl" \
+        --manifest "output/runs/${out}.manifest.json" \
+        --output "output/runs/${out}_evaluation.json"
+  done
 done
 
+# เทียบขนาดโมเดล — ต้องทำแยกต่อ L1 arm ไม่ใช่รวมกัน
 python3 -m h2l.significance \
     --baseline "H2L Typhoon 8B=output/runs/fix_strict_typhoon8b.jsonl:h2l" \
     --treatment "H2L Gemma 4B=output/runs/fix_strict_gemma4b.jsonl:h2l" \
     --output output/runs/sig_fix_typhoon_vs_gemma.json
+
+python3 -m h2l.significance \
+    --baseline "H2L derived + Typhoon 8B=output/runs/fix_derived_typhoon8b.jsonl:h2l" \
+    --treatment "H2L derived + Gemma 4B=output/runs/fix_derived_gemma4b.jsonl:h2l" \
+    --output output/runs/sig_fix_derived_typhoon_vs_gemma.json
 ```
+
+> **เทียบขนาดโมเดลต้องแยกต่อ L1 arm** ผลบน strict กับ derived ให้ Δ F1
+> **คนละทิศ** (−0.021 เทียบ +0.002) ทั้งคู่ไม่มีนัยสำคัญ ถ้ารายงานแค่ arm เดียว
+> จะดูเหมือนมีทิศทางชัดเจนกว่าความจริง
 
 > **ก่อนเทียบสอง run** ตรวจ `detector_sha256` ใน manifest ให้ตรงกัน ถ้าไม่ตรง
 > ยังเทียบได้เมื่อพิสูจน์ได้สองข้อ: (1) เส้นทางโค้ดที่ต่างกัน**ไม่เคยรันจริง**
 > (นับ event ในล็อก) และ (2) arm ที่ไม่เกี่ยวข้อง เช่น L1 ให้ผล**ตรงกันทุกเคส**
-> ทั้งสองข้อนี้ตรวจแล้วสำหรับคู่ Typhoon/Gemma ปัจจุบัน
+> ตรวจแล้วทั้งสองข้อสำหรับทุกคู่ที่รายงานในรอบนี้ — คู่ derived ต่าง sha กัน
+> (`ee878edb` เทียบ `c1faedd7`) แต่ต่างเฉพาะ comment ยืนยันด้วย AST digest
 
 ---
 
