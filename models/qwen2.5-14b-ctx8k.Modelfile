@@ -1,0 +1,30 @@
+# Qwen2.5 14B with an explicit context window, for probing whether a larger L2
+# model behaves differently from the 4B-8B pair.
+#
+# Build:
+#   ollama create h2l/qwen2.5-14b-ctx8k:latest \
+#       -f models/qwen2.5-14b-ctx8k.Modelfile
+#
+# Why the tag exists: `run_detection.check_context_window` refuses to start when a
+# tag declares no `num_ctx`, because Ollama then picks its own default (4096
+# observed) and a discovery-mode L2 prompt is 3.6-3.9k tokens. The stock
+# qwen2.5:14b declares no parameters at all, so it cannot be used directly.
+#
+# Why 14B at all: §3.8 measured that neither Gemma 4B nor Typhoon 8B ever rejects
+# an L1 candidate, and swapping the prompt directive changed nothing — so the
+# refusal looks like a capability limit rather than a wording problem. The only
+# way to test that is a larger model.
+#
+# CONFOUND, stated up front: this is not a bigger Typhoon. Qwen2.5 is a different
+# family with no Thai specialisation, so a difference here mixes size with
+# language coverage. `qwen2.5:7b` is also on disk if the controlled
+# within-family comparison is wanted later.
+#
+# Memory: weights are 8.37 GiB and this machine has 18 GB total with roughly
+# 7-8 GiB typically free, so this sits at or past the edge. Expect the
+# `check_memory_headroom` warning and treat any latency from it as a property of
+# the machine, not the model (§5.7).
+
+FROM qwen2.5:14b
+
+PARAMETER num_ctx 8192
