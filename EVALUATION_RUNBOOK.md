@@ -340,6 +340,51 @@ python3 -m h2l.significance \
 > ตรวจแล้วทั้งสองข้อสำหรับทุกคู่ที่รายงานในรอบนี้ — คู่ derived ต่าง sha กัน
 > (`ee878edb` เทียบ `c1faedd7`) แต่ต่างเฉพาะ comment ยืนยันด้วย AST digest
 
+### 5.4 🔬 run เชิงวินิจฉัย: สลับลำดับ allowlist
+
+ใช้ตอบคำถามว่า L2 เลือก implicit code **จากเนื้อหาเคส หรือจากตำแหน่งในรายการ**
+(§3.7) โดยคง "ชุดรหัส" ที่ L2 เห็นไว้เหมือนเดิมทุกตัว เปลี่ยนแค่ลำดับ
+
+```bash
+L2_ALLOWLIST_SHUFFLE_SEED=20260829 python3 -u -m h2l.run_detection \
+    --output output/runs/shuffle_strict_gemma4b.jsonl \
+    --model h2l/typhoon-gemma3-4b-ctx8k:latest \
+    --workers 1 --timeout 150 --max-retries 1 \
+    --derived-keywords strict --l2-implicit-mode discovery --split test
+
+python3 -m h2l.evaluate output/runs/shuffle_strict_gemma4b.jsonl \
+    --manifest output/runs/shuffle_strict_gemma4b.manifest.json \
+    --output output/runs/shuffle_strict_gemma4b_evaluation.json
+```
+
+**ตัวเลขที่ต้องดูคือ Jaccard ของชุดรหัส ไม่ใช่ F1**
+
+```bash
+python3 - <<'PY'
+import json
+def sets(f):
+    return {r['case_id']: {str(p['code']) for p in (r.get('h2l_problems') or [])
+            if str(p.get('detection_level','')).startswith('L2')}
+            for r in map(json.loads, (l for l in open(f) if l.strip()))}
+a=sets('output/runs/fix_strict_gemma4b.jsonl')          # ลำดับเดิม
+b=sets('output/runs/shuffle_strict_gemma4b.jsonl')      # สลับลำดับ
+both=[k for k in a if k in b]
+inter=sum(len(a[k]&b[k]) for k in both); union=sum(len(a[k]|b[k]) for k in both)
+print(f"Jaccard={inter/union:.3f}  reproduced={inter}/{sum(len(a[k]) for k in both)}")
+PY
+```
+
+ผลที่วัดได้: **Jaccard 0.015 — เลือกซ้ำเพียง 2 จาก 78** คือ 97.4% เปลี่ยนไป
+เมื่อสลับแค่ลำดับ (ดู §3.7 ใน `RESULTS.md`)
+
+> **run นี้เป็นการวินิจฉัย ไม่ใช่ configuration ที่เสนอ** metric ของมันเทียบกับ
+> ตาราง §1 ไม่ได้ ตรวจได้สองทาง: รันจะพิมพ์คำเตือนตอนเริ่ม และ manifest มี
+> `l2_allowlist_shuffle_seed` ที่ไม่เป็น `null`
+
+> **ห้ามเปิด seed นี้ในรันที่จะรายงานผล** ลำดับ round-robin เดิมให้ implicit
+> precision ดีกว่าสุ่ม ~7 เท่า (0.114 เทียบ 0.017) การสลับลำดับจึงทำให้ผลแย่ลง
+> โดยไม่ได้ให้ข้อมูลใหม่นอกจากการทดลองนี้
+
 ---
 
 ## 6. การตรวจสอบโดยผู้เชี่ยวชาญ (ต้องใช้คนจริง)
