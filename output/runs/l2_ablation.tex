@@ -6,19 +6,26 @@
 \toprule
 Variant & micro-F1 & micro-F2 & $\Delta$ F1 \\
 \midrule
-\multicolumn{4}{l}{\textit{Typhoon 8B}} \\
+\multicolumn{4}{l}{\textit{L1 strict + Typhoon 8B}} \\
 \quad L1 alone (L2 not consulted) & 0.4655 & 0.4705 & --- \\
 \quad + L2 validation & 0.4817 & 0.4802 & +0.0162 \\
 \quad + L2 validation, rejections honoured & 0.4817 & 0.4802 & +0.0162 \\
 \quad + L2 validation, unadjudicated dropped & 0.4817 & 0.4802 & +0.0162 \\
 \quad + L2 implicit problems (as shipped) & 0.4495 & 0.4842 & -0.0159 \\
 \midrule
-\multicolumn{4}{l}{\textit{Gemma 4B}} \\
+\multicolumn{4}{l}{\textit{L1 strict + Gemma 4B}} \\
 \quad L1 alone (L2 not consulted) & 0.4655 & 0.4705 & --- \\
 \quad + L2 validation & 0.4767 & 0.4623 & +0.0112 \\
 \quad + L2 validation, rejections honoured & 0.4767 & 0.4623 & +0.0112 \\
 \quad + L2 validation, unadjudicated dropped & 0.4641 & 0.4478 & -0.0014 \\
 \quad + L2 implicit problems (as shipped) & 0.4289 & 0.4661 & -0.0366 \\
+\midrule
+\multicolumn{4}{l}{\textit{L1 derived + Typhoon 8B}} \\
+\quad L1 alone (L2 not consulted) & 0.4008 & 0.4550 & --- \\
+\quad + L2 validation & 0.4324 & 0.4706 & +0.0316 \\
+\quad + L2 validation, rejections honoured & 0.4354 & 0.4720 & +0.0345 \\
+\quad + L2 validation, unadjudicated dropped & 0.4324 & 0.4706 & +0.0316 \\
+\quad + L2 implicit problems (as shipped) & 0.4024 & 0.4660 & +0.0016 \\
 \bottomrule
 \end{tabular}
 \end{table}

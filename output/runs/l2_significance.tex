@@ -6,25 +6,35 @@
 \toprule
 Metric & $\Delta$ & 95\% CI & $p_{\text{Holm}}$ \\
 \midrule
-\multicolumn{4}{l}{\textit{Typhoon 8B: + L2 validation}} \\
+\multicolumn{4}{l}{\textit{L1 strict + Typhoon: + validation}} \\
 \quad micro-P & +0.0269 & [+0.0058, +0.0528] & 0.0320 $\checkmark$ \\
 \quad micro-R & +0.0052 & [+0.0000, +0.0171] & 1.0000 $\times$ \\
 \quad micro-F1 & +0.0162 & [+0.0038, +0.0322] & 0.0300 $\checkmark$ \\
 \midrule
-\multicolumn{4}{l}{\textit{Typhoon 8B: + L2 full}} \\
+\multicolumn{4}{l}{\textit{L1 strict + Typhoon: + full L2}} \\
 \quad micro-P & -0.0556 & [-0.0907, -0.0182] & 0.0168 $\checkmark$ \\
 \quad micro-R & +0.0365 & [+0.0131, +0.0656] & 0.0090 $\checkmark$ \\
 \quad micro-F1 & -0.0159 & [-0.0421, +0.0146] & 0.5683 $\times$ \\
 \midrule
-\multicolumn{4}{l}{\textit{Gemma 4B: + L2 validation}} \\
+\multicolumn{4}{l}{\textit{L1 strict + Gemma: + validation}} \\
 \quad micro-P & +0.0456 & [+0.0187, +0.0751] & 0.0020 $\checkmark$ \\
 \quad micro-R & -0.0208 & [-0.0508, +0.0053] & 0.7103 $\times$ \\
 \quad micro-F1 & +0.0112 & [-0.0128, +0.0345] & 0.7103 $\times$ \\
 \midrule
-\multicolumn{4}{l}{\textit{Gemma 4B: + L2 full}} \\
+\multicolumn{4}{l}{\textit{L1 strict + Gemma: + full L2}} \\
 \quad micro-P & -0.0788 & [-0.1289, -0.0337] & 0.0050 $\checkmark$ \\
 \quad micro-R & +0.0208 & [-0.0204, +0.0622] & 0.9600 $\times$ \\
 \quad micro-F1 & -0.0366 & [-0.0735, +0.0004] & 0.2184 $\times$ \\
+\midrule
+\multicolumn{4}{l}{\textit{L1 derived + Typhoon: + validation}} \\
+\quad micro-P & +0.0465 & [+0.0282, +0.0677] & 0.0010 $\checkmark$ \\
+\quad micro-R & +0.0000 & [-0.0154, +0.0156] & 1.0000 $\times$ \\
+\quad micro-F1 & +0.0316 & [+0.0169, +0.0477] & 0.0010 $\checkmark$ \\
+\midrule
+\multicolumn{4}{l}{\textit{L1 derived + Typhoon: + full L2}} \\
+\quad micro-P & -0.0066 & [-0.0325, +0.0217] & 1.0000 $\times$ \\
+\quad micro-R & +0.0208 & [+0.0000, +0.0481] & 0.6489 $\times$ \\
+\quad micro-F1 & +0.0016 & [-0.0215, +0.0277] & 1.0000 $\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
