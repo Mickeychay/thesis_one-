@@ -18,8 +18,7 @@ are the ones that keep the experiment honest:
    broad handler around the L2 call where an exception becomes a fail-open
 """
 
-import re
-import subprocess
+import hashlib
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -47,20 +46,39 @@ def prompt_for(choice):
 class TestDefaultIsTheShippedPrompt:
     """Every number in RESULTS.md was measured with the permissive wording."""
 
-    def test_default_matches_the_committed_prompt_byte_for_byte(self):
-        """A refactor that altered the prompt would invalidate every result."""
-        committed = subprocess.run(
-            ["git", "show", "HEAD~1:h2l/detector.py"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-        )
-        if committed.returncode != 0:
-            pytest.skip("git history unavailable")
-        match = re.search(r'SYSTEM_PROMPT = """(.*?)"""', committed.stdout, re.S)
-        if not match:
-            pytest.skip("previous revision has no literal SYSTEM_PROMPT")
-        assert prompt_for(None) == match.group(1)
+    def test_default_matches_the_shipped_prompt_byte_for_byte(self):
+        """A change to the default prompt would invalidate every published number.
+
+        The hash is pinned rather than read from git history. The first version of
+        this test diffed against `HEAD~1`, which worked exactly once: as soon as
+        the directive refactor was committed, no revision in range held a literal
+        `SYSTEM_PROMPT` any more, so the test skipped and silently stopped
+        guarding anything. A self-disabling guard is worse than none, because it
+        still reads green.
+
+        This digest is the prompt every run in output/runs/RESULTS.md was measured
+        with. If it changes, either the prompt moved — in which case the results
+        need remeasuring, not a new hash — or the change was deliberate and the
+        hash should be updated in the same commit that explains why.
+        """
+        digest = hashlib.sha256(prompt_for(None).encode("utf-8")).hexdigest()
+        assert digest == (
+            "44e22f0afebca1b6a7988ba38628f7d26de25df31629d77d144134de67839883"
+        ), "the default L2 prompt changed; published results were measured with the old one"
+
+    def test_the_two_directives_are_actually_different_prompts(self):
+        """Guards against the diagnostic silently becoming a no-op.
+
+        §3.8 is a null result — the balanced directive changed nothing measurable.
+        A null result is only meaningful if the treatment was really applied, so
+        the two renderings must differ.
+        """
+        permissive = hashlib.sha256(prompt_for(None).encode("utf-8")).hexdigest()
+        balanced = hashlib.sha256(prompt_for("balanced").encode("utf-8")).hexdigest()
+        assert permissive != balanced
+        assert balanced == (
+            "44debf1a228b3e1195d32751df09400f0aa469647fd67615b228a40319cfbfce"
+        ), "the balanced directive changed; §3.8's null result no longer applies"
 
     def test_no_config_gives_the_permissive_wording(self):
         assert "Be Permissive" in prompt_for(None)

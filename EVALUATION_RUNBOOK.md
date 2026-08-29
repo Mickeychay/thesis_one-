@@ -385,6 +385,57 @@ PY
 > precision ดีกว่าสุ่ม ~7 เท่า (0.114 เทียบ 0.017) การสลับลำดับจึงทำให้ผลแย่ลง
 > โดยไม่ได้ให้ข้อมูลใหม่นอกจากการทดลองนี้
 
+### 5.5 🔬 run เชิงวินิจฉัย: เปลี่ยนถ้อยคำ directive ข้อ 4
+
+ใช้ตอบคำถามว่าการที่ L2 **ไม่ปฏิเสธ candidate เลย** (§3.2: `L1-L2Disagreed`
+= 0–3 ตัวต่อ run) มาจาก prompt หรือจากขีดความสามารถของโมเดล
+
+```bash
+L2_VALIDATION_DIRECTIVE=balanced python3 -u -m h2l.run_detection \
+    --output output/runs/balanced_strict_gemma4b.jsonl \
+    --model h2l/typhoon-gemma3-4b-ctx8k:latest \
+    --workers 1 --timeout 150 --max-retries 1 \
+    --derived-keywords strict --l2-implicit-mode discovery --split test
+
+python3 -m h2l.evaluate output/runs/balanced_strict_gemma4b.jsonl \
+    --manifest output/runs/balanced_strict_gemma4b.manifest.json \
+    --output output/runs/balanced_strict_gemma4b_evaluation.json
+```
+
+**ตัวเลขที่ต้องดูคือจำนวน `L1-L2Disagreed` ไม่ใช่ F1**
+
+```bash
+python3 - <<'PY'
+import json, collections
+for f in ('fix_strict_gemma4b', 'balanced_strict_gemma4b'):
+    lv = collections.Counter()
+    for r in map(json.loads, (l for l in open(f'output/runs/{f}.jsonl') if l.strip())):
+        for p in r.get('h2l_problems') or []:
+            lv[p.get('detection_level')] += 1
+    print(f"{f:26s} L1-L2Disagreed={lv.get('L1-L2Disagreed', 0):3d} "
+          f"L1-Validated={lv.get('L1-Validated', 0):3d}")
+PY
+```
+
+ผลที่วัดได้: **0 ทั้งสองรัน** — เปลี่ยน prompt แล้วโมเดลยังไม่ปฏิเสธ (§3.8)
+สมมติฐานว่า prompt เป็นสาเหตุจึง **ตกไป**
+
+> **ก่อนเชื่อผลลบ ต้องยืนยันว่า treatment ถึงโมเดลจริง** ตรวจสามอย่าง:
+> ความยาว prompt (2,140 → 2,231), `l2_validation_directive` ใน manifest
+> เป็น `balanced`, และรันพิมพ์คำเตือนตอนเริ่ม ถ้าขาดข้อใดข้อหนึ่ง ผลลบนั้น
+> อาจหมายถึง "ไม่ได้เปลี่ยนอะไรเลย" ไม่ใช่ "เปลี่ยนแล้วไม่มีผล"
+
+```bash
+# ตรวจว่า prompt เปลี่ยนจริงก่อนรันยาว
+L2_VALIDATION_DIRECTIVE=balanced python3 -c "
+import sys; sys.path.insert(0, '.')
+from h2l.config import get_config
+from h2l.detector import L2SemanticDetector as L
+o = L.__new__(L); o.config = get_config()
+p = o.SYSTEM_PROMPT
+print(f'len={len(p)} balanced={\"ตัดสินตามหลักฐานในเคส\" in p} permissive={\"Be Permissive\" in p}')"
+```
+
 ---
 
 ## 6. การตรวจสอบโดยผู้เชี่ยวชาญ (ต้องใช้คนจริง)
