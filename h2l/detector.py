@@ -3402,6 +3402,7 @@ class L2SemanticDetector:
         try:
             selected_model = model or self.model
             max_tokens = getattr(self.config, "LLM_MAX_TOKENS", 2048) if self.config else 2048
+            truncated = False
 
             # Use native Anthropic SDK if available
             if hasattr(self, 'use_native_anthropic') and self.use_native_anthropic:
@@ -3414,6 +3415,7 @@ class L2SemanticDetector:
                     ]
                 )
                 response_content = response.content[0].text
+                truncated = getattr(response, "stop_reason", None) == "max_tokens"
             else:
                 # Use OpenAI SDK (for OpenRouter or local Ollama)
                 messages = [
@@ -3430,6 +3432,7 @@ class L2SemanticDetector:
                 }
                 response = self.client.chat.completions.create(**request_options)
                 response_content = response.choices[0].message.content
+                truncated = self._hit_token_limit(response)
 
             # Debug: log raw response if parsing fails
             data = self._parse_json(response_content)
@@ -3438,23 +3441,54 @@ class L2SemanticDetector:
 
             shape_errors = self._payload_shape_errors(data)
             if shape_errors:
-                logger.warning(
-                    "Malformed L2 response schema (%s); retrying once with corrective instructions",
-                    ", ".join(shape_errors),
-                )
+                # A truncated response is not a schema mistake, and telling the
+                # model to "return valid JSON" cannot fix one: the JSON it wrote
+                # was on track to be valid until the budget ran out mid-object.
+                # Retrying at the same budget therefore fails identically. Both
+                # fail-opens observed in the L1-derived run were this — 2048/2048
+                # tokens, finish_reason='length' — and each burned ~90 s on a
+                # retry that could not succeed, then reported the cause as
+                # "malformed schema".
+                #
+                # So raise the ceiling for the retry instead of repeating it.
+                # One case needed 2173 tokens and parses cleanly at 4096.
+                retry_max_tokens = max_tokens * 2 if truncated else max_tokens
+                if truncated:
+                    logger.warning(
+                        "L2 response hit the %d-token limit (not a schema error); "
+                        "retrying with %d",
+                        max_tokens,
+                        retry_max_tokens,
+                    )
+                else:
+                    logger.warning(
+                        "Malformed L2 response schema (%s); retrying once with corrective instructions",
+                        ", ".join(shape_errors),
+                    )
                 logger.debug(f"L2 raw response: {response_content[:500]}")
 
-                corrective_msg = (
-                    "The previous response was malformed. Return one complete JSON object only. "
-                    "validated_codes and implicit_problems must be arrays of objects; "
-                    "context_analysis must be an object. Do not use prose fragments or omit fields."
-                )
+                if truncated:
+                    # Asking a truncated response to "fix its schema" misdiagnoses
+                    # it to the model as well as to the log. Ask for brevity —
+                    # that is the constraint that was actually violated.
+                    corrective_msg = (
+                        "The previous response was cut off before it finished. "
+                        "Return one complete JSON object and keep it short: give at "
+                        "most one brief sentence per 'reason' and per 'evidence' "
+                        "field, and do not repeat entries."
+                    )
+                else:
+                    corrective_msg = (
+                        "The previous response was malformed. Return one complete JSON object only. "
+                        "validated_codes and implicit_problems must be arrays of objects; "
+                        "context_analysis must be an object. Do not use prose fragments or omit fields."
+                    )
 
                 # Retry with corrective instructions
                 if hasattr(self, 'use_native_anthropic') and self.use_native_anthropic:
                     response = self.client.messages.create(
                         model=selected_model,
-                        max_tokens=max_tokens,
+                        max_tokens=retry_max_tokens,
                         system=self.SYSTEM_PROMPT,
                         messages=[
                             {"role": "user", "content": f"Case: \"{text}\"\n\n{l1_info}"},
@@ -3463,6 +3497,7 @@ class L2SemanticDetector:
                         ]
                     )
                     response_content = response.content[0].text
+                    truncated = getattr(response, "stop_reason", None) == "max_tokens"
                 else:
                     corrective_messages = messages + [
                         {"role": "assistant", "content": response_content or ""},
@@ -3473,26 +3508,33 @@ class L2SemanticDetector:
                         "messages": corrective_messages,
                         "temperature": 0,
                         "seed": 43,
-                        "max_tokens": max_tokens,
+                        "max_tokens": retry_max_tokens,
                         "response_format": {"type": "json_object"},
                     }
                     response = self.client.chat.completions.create(**retry_options)
                     response_content = response.choices[0].message.content
+                    truncated = self._hit_token_limit(response)
 
                 data = self._parse_json(response_content)
                 shape_errors = self._payload_shape_errors(data)
 
             if shape_errors:
-                logger.error(
-                    "L2 response schema remains malformed after retry: %s",
-                    ", ".join(shape_errors),
+                # Name the real cause. Reporting truncation as "malformed schema"
+                # sent an earlier investigation after the prompt when the fix was
+                # a token budget, so the distinction is carried through to the
+                # per-case `l2_degraded` field and the run manifest.
+                reason = (
+                    f"response truncated at {retry_max_tokens} tokens"
+                    if truncated
+                    else f"malformed schema: {', '.join(shape_errors)}"
                 )
+                logger.error("L2 returned no usable verdict after retry: %s", reason)
                 return (
                     self._unadjudicated_fallback(
                         l1_candidates,
                         needs_validation,
                         text,
-                        f"malformed schema: {', '.join(shape_errors)}",
+                        reason,
                     ),
                     [],
                     {},
@@ -3623,8 +3665,38 @@ class L2SemanticDetector:
         return list(getattr(self._degradation_store(), "reasons", []) or [])
 
     @staticmethod
+    def _hit_token_limit(response) -> bool:
+        """Whether generation stopped because it ran out of budget.
+
+        Read defensively. Not every client or test double supplies
+        `finish_reason`, and an `AttributeError` here would be caught by the
+        broad handler around the call and reported as an L2 failure — turning a
+        missing optional field into a fail-open, which is the exact class of bug
+        this module already had two of. A missing field means "cannot tell", and
+        "cannot tell" must degrade to the ordinary schema path, not to an error.
+        """
+        try:
+            choice = response.choices[0]
+        except (AttributeError, IndexError, TypeError):
+            return getattr(response, "stop_reason", None) == "max_tokens"
+        return getattr(choice, "finish_reason", None) == "length"
+
+    @staticmethod
     def _payload_shape_errors(value) -> List[str]:
-        """Return schema errors that require a corrective LLM retry."""
+        """Return schema errors that require a corrective LLM retry.
+
+        Only the two fields that carry verdicts are fatal. `context_analysis` is
+        deliberately not checked: nothing downstream reads it — it is absent from
+        the prediction records, and no scoring, reporting or significance code
+        touches it — and `validate_and_detect` already tolerates a non-dict there
+        by substituting `{}`.
+
+        Treating it as fatal discarded whole responses over a decorative field.
+        Measured on `FAMILY_001`: a retry returned complete, parseable JSON with
+        nine problems and `finish_reason='stop'`, and every one was thrown away
+        because `context_analysis` came back null. The candidates then took the
+        no-verdict demotion as though L2 had never answered.
+        """
         if not isinstance(value, dict) or not value:
             return [f"root={type(value).__name__}"]
 
@@ -3635,9 +3707,6 @@ class L2SemanticDetector:
                 errors.append(f"{field_name}={type(field_value).__name__}")
             elif any(not isinstance(item, dict) for item in field_value):
                 errors.append(f"{field_name}=contains_non_object")
-        context = value.get("context_analysis")
-        if not isinstance(context, dict):
-            errors.append(f"context_analysis={type(context).__name__}")
         return errors
 
     @staticmethod
