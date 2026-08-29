@@ -150,6 +150,27 @@ class Config:
     # How many codes from L1-untouched categories to show in discovery mode.
     L2_IMPLICIT_UNCOVERED_BUDGET = int(os.getenv("L2_IMPLICIT_UNCOVERED_BUDGET", "120"))
 
+    # Diagnostic only: reorder the discovery allowlist without changing which
+    # codes it contains.
+    #
+    # Implicit proposals land at median rank 1 of the ~120 codes offered, with
+    # 79% in the top ten against 8.3% expected under uniform choice
+    # (binomial p = 8e-158). That fits a model reading down the list instead of
+    # reading the case — but it also fits the round-robin draw happening to put
+    # the most plausible codes first, since it takes the head of every category.
+    #
+    # Shuffling separates the two. Membership is identical, so only position
+    # changes: if position drives selection the chosen codes must move; if
+    # content drives it they should not.
+    #
+    # Unset means no shuffling, which is the shipped behaviour. A run with this
+    # set is a diagnostic and its metrics are not comparable to the main results.
+    L2_ALLOWLIST_SHUFFLE_SEED = (
+        int(os.environ["L2_ALLOWLIST_SHUFFLE_SEED"])
+        if os.getenv("L2_ALLOWLIST_SHUFFLE_SEED")
+        else None
+    )
+
     # =========================================================================
     # Retrieval Strategy Configuration
     # =========================================================================

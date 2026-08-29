@@ -150,6 +150,17 @@ def _git_revision() -> str:
         return "unknown"
 
 
+def _shuffle_seed() -> Optional[int]:
+    """The allowlist shuffle seed for this run, or None when not shuffling.
+
+    Read from the app config rather than the environment so it reflects whatever
+    the detector actually used.
+    """
+    from h2l.config import get_config
+
+    return getattr(get_config(), "L2_ALLOWLIST_SHUFFLE_SEED", None)
+
+
 def declared_num_ctx(base_url: str, model: str, timeout: float = 15.0) -> Optional[int]:
     """Read `num_ctx` from a model's Modelfile parameters, or None if unset.
 
@@ -519,6 +530,20 @@ def run(config: RunConfig) -> Dict:
         flush=True,
     )
 
+    # Announce a shuffled allowlist loudly. The manifest records the seed, but
+    # someone watching the run needs to know its metrics are a diagnostic and are
+    # not comparable to the headline configurations.
+    shuffle_seed = _shuffle_seed()
+    if shuffle_seed is not None:
+        print(
+            f"⚠️  DIAGNOSTIC RUN: discovery allowlist reordered "
+            f"(seed {shuffle_seed}).\n"
+            f"    Same codes, different order — tests whether L2 selects by "
+            f"position rather than content.\n"
+            f"    Metrics from this run are NOT comparable to the main results.",
+            flush=True,
+        )
+
     progress = _Progress(total=len(pending))
     write_lock = threading.Lock()
     started = time.perf_counter()
@@ -559,6 +584,10 @@ def run(config: RunConfig) -> Dict:
         "model": model,
         "l2_enabled": config.enable_l2,
         "l2_implicit_mode": config.l2_implicit_mode,
+        # Non-null means the discovery allowlist was reordered for this run: a
+        # diagnostic for the position-selection finding, not a headline result.
+        # Recorded so such a run can never be mistaken for a comparable one.
+        "l2_allowlist_shuffle_seed": _shuffle_seed(),
         "derived_keywords": config.derived_keywords,
         "workers": config.workers,
         "timeout_seconds": config.timeout,

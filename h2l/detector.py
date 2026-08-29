@@ -3396,7 +3396,11 @@ class L2SemanticDetector:
         # model cannot reliably infer an ICD-like id from a Thai description
         # unless the id/name/keyword mapping is present in its context.
         l1_info = self._format_l1_context(
-            l1_candidates, needs_validation, conflicts, taxonomy=taxonomy
+            l1_candidates,
+            needs_validation,
+            conflicts,
+            taxonomy=taxonomy,
+            full_text=text,
         )
         
         try:
@@ -3733,11 +3737,12 @@ class L2SemanticDetector:
         return valid
     
     def _format_l1_context(
-        self, 
+        self,
         candidates: List[DetectedProblem],
         needs_validation: List[str],
         conflicts: Dict[str, List[str]],
         taxonomy: Optional[Dict] = None,
+        full_text: str = "",
     ) -> str:
         """Format L1 results for LLM"""
         lines = ["📊 L1 Detection Results:"]
@@ -3778,13 +3783,55 @@ class L2SemanticDetector:
 
             if uncovered:
                 lines.append("\n— หมวดที่ L1 ยังไม่พบ (ต้องอนุมานจากบริบท) —")
-                for code, info in self._round_robin_codes(
+                drawn = self._round_robin_codes(
                     uncovered, self.implicit_uncovered_budget
-                ):
+                )
+                drawn = self._maybe_shuffle_allowlist(drawn, full_text)
+                for code, info in drawn:
                     name = str(info.get("name", "")).strip()
                     lines.append(f"  {code}: {name}")
 
         return "\n".join(lines)
+
+    def _maybe_shuffle_allowlist(
+        self, drawn: List[Tuple[str, Dict]], full_text: str = ""
+    ) -> List[Tuple[str, Dict]]:
+        """Optionally reorder the allowlist, keeping its membership identical.
+
+        A diagnostic for one specific claim. Implicit proposals land at median
+        rank 1 of the ~120 codes offered, with 79% inside the top ten against
+        8.3% expected under uniform choice (binomial p = 8e-158). That is
+        consistent with the model reading down the list rather than reading the
+        case — but it is also consistent with the round-robin draw happening to
+        put the most plausible codes first, since it takes the head of every
+        category.
+
+        Shuffling separates the two. The *set* of codes offered is untouched, so
+        only position changes: if position is what drives selection the chosen
+        codes must move, and if content drives it they should not.
+
+        Seeded per case (`L2_ALLOWLIST_SHUFFLE_SEED` mixed with the case text) so
+        a run is reproducible and every case gets a different permutation. Off
+        unless the seed is set; a run with it set is a diagnostic, not a result.
+        """
+        # `getattr(self, "config", ...)` rather than `self.config`: instances
+        # built through `__new__` (test doubles, deserialisation) have no config
+        # attribute at all, and a diagnostic switch must never be the thing that
+        # raises inside prompt construction.
+        config = getattr(self, "config", None)
+        seed = getattr(config, "L2_ALLOWLIST_SHUFFLE_SEED", None) if config else None
+        if seed is None or not drawn:
+            return drawn
+
+        import hashlib
+        import random
+
+        digest = hashlib.sha256(
+            f"{seed}|{full_text}".encode("utf-8")
+        ).hexdigest()
+        shuffled = list(drawn)
+        random.Random(int(digest[:16], 16)).shuffle(shuffled)
+        return shuffled
 
     @staticmethod
     def _round_robin_codes(
