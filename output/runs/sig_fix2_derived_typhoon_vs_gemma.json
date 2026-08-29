@@ -1,0 +1,109 @@
+{
+  "generated_at": "2026-08-29T10:16:08.064124+00:00",
+  "alpha": 0.05,
+  "correction": "holm-bonferroni",
+  "baseline": "H2L derived + Typhoon 8B",
+  "treatment": "H2L derived + Gemma 4B",
+  "n_cases": 101,
+  "tests": [
+    {
+      "name": "paired_bootstrap",
+      "metric": "micro_precision",
+      "observed_difference": 0.002492606257233021,
+      "p_value": 0.8837116288371163,
+      "effect_size": null,
+      "effect_size_name": "",
+      "ci_low": -0.028352183217543486,
+      "ci_high": 0.030135427556572628,
+      "n": 101,
+      "n_informative": 101,
+      "p_adjusted": 1.0,
+      "significant": false,
+      "note": "95% CI includes zero",
+      "detail": {
+        "resamples": 10000,
+        "seed": 20260828
+      }
+    },
+    {
+      "name": "paired_bootstrap",
+      "metric": "micro_recall",
+      "observed_difference": 0.02083333333333326,
+      "p_value": 0.298970102989701,
+      "effect_size": null,
+      "effect_size_name": "",
+      "ci_low": -0.011301040061633287,
+      "ci_high": 0.056499840102334505,
+      "n": 101,
+      "n_informative": 101,
+      "p_adjusted": 1.0,
+      "significant": false,
+      "note": "95% CI includes zero",
+      "detail": {
+        "resamples": 10000,
+        "seed": 20260828
+      }
+    },
+    {
+      "name": "paired_bootstrap",
+      "metric": "micro_f1",
+      "observed_difference": 0.007843891185235041,
+      "p_value": 0.5805419458054195,
+      "effect_size": null,
+      "effect_size_name": "",
+      "ci_low": -0.01979068125860431,
+      "ci_high": 0.0345403514629692,
+      "n": 101,
+      "n_informative": 101,
+      "p_adjusted": 1.0,
+      "significant": false,
+      "note": "95% CI includes zero",
+      "detail": {
+        "resamples": 10000,
+        "seed": 20260828
+      }
+    },
+    {
+      "name": "wilcoxon_signed_rank",
+      "metric": "per_case_f1",
+      "observed_difference": 0.0016791562802046214,
+      "p_value": 0.8621187844582054,
+      "effect_size": 0.032716927453769556,
+      "effect_size_name": "rank_biserial",
+      "ci_low": null,
+      "ci_high": null,
+      "n": 101,
+      "n_informative": 37,
+      "p_adjusted": 1.0,
+      "significant": false,
+      "note": "only 37 of 101 cases differ between arms; the effective sample size for this test is the discordant pairs",
+      "detail": {
+        "statistic": 340.0,
+        "improved_cases": 18,
+        "worsened_cases": 19,
+        "unchanged_cases": 64
+      }
+    },
+    {
+      "name": "mcnemar_exact",
+      "metric": "gold_code_recovery",
+      "observed_difference": 4.0,
+      "p_value": 0.34375,
+      "effect_size": 2.3333333333333335,
+      "effect_size_name": "odds_ratio",
+      "ci_low": null,
+      "ci_high": null,
+      "n": 192,
+      "n_informative": 10,
+      "p_adjusted": 1.0,
+      "significant": false,
+      "note": "7 gold code(s) recovered only by the treatment arm vs 3 only by the baseline, out of 192 gold codes",
+      "detail": {
+        "recovered_by_both": 97,
+        "recovered_by_l1_only": 3,
+        "recovered_by_h2l_only": 7,
+        "recovered_by_neither": 85
+      }
+    }
+  ]
+}

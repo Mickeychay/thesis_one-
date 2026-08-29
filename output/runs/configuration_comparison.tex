@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering
-\caption{Detection performance by system configuration on the held-out test split ($n=101$ cases, 192 gold problems). Latency is the median per case; means are inflated by host memory pressure. Best value per metric in bold.}
+\caption{Detection performance by system configuration on the held-out test split ($n=101$ cases, 192 gold problems). Latency is the median per case; two runs were measured under host memory pressure and their timings are not comparable. Best value per metric in bold.}
 \label{tab:config-comparison}
 \begin{tabular}{lrrrrrrrrr}
 \toprule
@@ -10,7 +10,7 @@ L1 strict (no LLM) & \textbf{0.457} & 0.474 & \textbf{0.465} & 0.471 & 0.412 & 9
 L1 + derived keywords (no LLM) & 0.334 & 0.500 & 0.401 & 0.455 & 0.380 & 96 & 191 & 96 & 0.01 \\
 H2L: L1 strict + Typhoon 8B & 0.402 & 0.510 & 0.450 & \textbf{0.484} & \textbf{0.422} & 98 & 146 & 94 & 24.05 \\
 H2L: L1 strict + Gemma 4B & 0.378 & 0.495 & 0.429 & 0.466 & 0.402 & 95 & 156 & 97 & 15.12 \\
-H2L: L1 derived + Typhoon 8B & 0.328 & 0.521 & 0.402 & 0.466 & 0.392 & 100 & 205 & 92 & 23.51 \\
+H2L: L1 derived + Typhoon 8B & 0.319 & 0.521 & 0.396 & 0.463 & 0.391 & 100 & 213 & 92 & 36.99 \\
 H2L: L1 derived + Gemma 4B & 0.322 & \textbf{0.542} & 0.404 & 0.477 & 0.392 & \textbf{104} & 219 & \textbf{88} & 19.08 \\
 \bottomrule
 \end{tabular}
