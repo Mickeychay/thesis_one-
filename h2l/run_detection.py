@@ -657,7 +657,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
-    for noisy in ("h2l.detector", "httpx", "openai"):
+    # httpx and openai log every request, which drowns a 101-case run. The
+    # detector does not: its per-candidate commentary is at INFO, and the handful
+    # of WARNINGs it emits are all diagnostic — a corrective retry, a truncated
+    # response, a field being ignored.
+    #
+    # It used to be silenced to ERROR alongside them, which hid exactly the lines
+    # that explain a degraded case. The L1-derived run's log contains no record
+    # of the two retries it performed, so "2 degraded" arrived with no visible
+    # cause and the reason had to be reconstructed by re-running the cases.
+    logging.getLogger("h2l.detector").setLevel(logging.WARNING)
+    for noisy in ("httpx", "openai"):
         logging.getLogger(noisy).setLevel(logging.ERROR)
 
     # Local inference only: a stray cloud key would silently change the system
