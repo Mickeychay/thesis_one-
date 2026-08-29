@@ -78,22 +78,30 @@ class _Progress:
     total: int
     done: int = 0
     failed: int = 0
+    # Cases where L2 recovered internally rather than raising. Counted apart from
+    # `failed` because the case still yielded a usable paired observation, but
+    # its L2 verdicts are partly or wholly missing — a reliability fact that
+    # `failed` alone reported as zero.
+    degraded: int = 0
     started: float = field(default_factory=time.perf_counter)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
-    def tick(self, ok: bool) -> None:
+    def tick(self, ok: bool, degraded: bool = False) -> None:
         with self._lock:
             self.done += 1
             if not ok:
                 self.failed += 1
-            done, failed = self.done, self.failed
+            if degraded:
+                self.degraded += 1
+            done, failed, soft = self.done, self.failed, self.degraded
         if done % 10 == 0 or done == self.total:
             elapsed = time.perf_counter() - self.started
             rate = done / elapsed if elapsed else 0.0
             remaining = (self.total - done) / rate if rate else 0.0
             print(
                 f"  {done}/{self.total} cases  ({elapsed / 60:.1f} min elapsed, "
-                f"~{remaining / 60:.1f} min left, {failed} failed)",
+                f"~{remaining / 60:.1f} min left, {failed} failed, "
+                f"{soft} degraded)",
                 flush=True,
             )
 
@@ -118,6 +126,183 @@ def _git_revision() -> str:
         ).stdout.strip()
     except (subprocess.SubprocessError, OSError):
         return "unknown"
+
+
+def declared_num_ctx(base_url: str, model: str, timeout: float = 15.0) -> Optional[int]:
+    """Read `num_ctx` from a model's Modelfile parameters, or None if unset.
+
+    Only the Modelfile can fix the context window for a run driven through the
+    OpenAI SDK: Ollama's /v1/chat/completions discards `options.num_ctx` from the
+    request body without erroring. So this reads what the tag itself declares.
+    """
+    import urllib.error
+    import urllib.request
+
+    root = base_url.rstrip("/")
+    for suffix in ("/v1", "/api"):
+        if root.endswith(suffix):
+            root = root[: -len(suffix)]
+    request = urllib.request.Request(
+        f"{root}/api/show",
+        data=json.dumps({"model": model}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.load(response)
+    except (urllib.error.URLError, OSError, json.JSONDecodeError, TimeoutError) as exc:
+        logger.warning("Could not read num_ctx for %s: %s", model, exc)
+        return None
+
+    for line in str(payload.get("parameters") or "").splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[0] == "num_ctx":
+            try:
+                return int(parts[1])
+            except ValueError:
+                return None
+    return None
+
+
+def check_context_window(config: "RunConfig", model: Optional[str]) -> None:
+    """Refuse to start a run whose model would re-process every prompt.
+
+    A discovery-mode L2 prompt is 3.6-3.9k tokens. Against Ollama's 4096 default
+    the prompt plus its generation overflows the window and llama-server
+    re-evaluates prompt chunks it should have been able to reuse: 92 such events
+    across 5 cases with the 4096 tag, against 4 with the 8192 tag.
+
+    Measured cost, same 5 cases on an otherwise idle machine: 20.4 s/case at
+    4096 versus 17.7 s/case at 8192 — a real 1.15x, and no more than that. An
+    earlier version of this docstring claimed ~20x by attributing an aborted
+    run's 231 s/case to this cause; that run was starved of memory, which
+    `check_memory_headroom` covers. Two independent problems, one symptom.
+    """
+    if not config.enable_l2 or not model:
+        return
+
+    from h2l.config import get_config
+
+    app_config = get_config()
+    required = int(getattr(app_config, "LLM_NUM_CTX", 8192))
+    if required <= 0:
+        # Deliberate opt-out, e.g. measuring the degraded path on purpose.
+        print("Context window check skipped (LLM_NUM_CTX=0)", flush=True)
+        return
+
+    base_url = getattr(app_config, "LOCAL_LLM_BASE_URL", "http://localhost:11434/v1")
+    declared = declared_num_ctx(base_url, model)
+
+    if declared is None:
+        raise RuntimeError(
+            f"Model {model!r} declares no num_ctx, so the inference server will "
+            f"use its own default (4096 observed), below the ~3.9k-token prompt "
+            f"plus generation. Measured cost: 20.4 vs 17.7 s/case (1.15x).\n"
+            f"  Ollama's /v1 endpoint ignores options.num_ctx, so this can only "
+            f"be fixed on the model. For the Gemma 4B base tag, the Modelfile is\n"
+            f"  already in the repository:\n"
+            f"    ollama create h2l/typhoon-gemma3-4b-ctx8k:latest \\\n"
+            f"        -f models/typhoon-gemma3-4b-ctx8k.Modelfile\n"
+            f"  For any other model, write the equivalent two lines:\n"
+            f"    FROM {model}\n"
+            f"    PARAMETER num_ctx {required}\n"
+            f"  Then rerun with --model <new-tag>. Override this check with "
+            f"LLM_NUM_CTX=0 if you intend to measure the degraded path."
+        )
+    if declared < required:
+        raise RuntimeError(
+            f"Model {model!r} declares num_ctx={declared}, below the {required} "
+            f"needed for a ~3.9k-token prompt plus generation. Prompt chunks will "
+            f"be re-processed that could have been reused. Rebuild the tag with "
+            f"PARAMETER num_ctx {required}, or set LLM_NUM_CTX to accept this."
+        )
+    print(f"Context window: {model} declares num_ctx={declared} (need {required}) ✓", flush=True)
+
+
+def model_size_bytes(base_url: str, model: str, timeout: float = 15.0) -> Optional[int]:
+    """On-disk size of a model tag, or None if it cannot be read."""
+    import urllib.error
+    import urllib.request
+
+    root = base_url.rstrip("/")
+    for suffix in ("/v1", "/api"):
+        if root.endswith(suffix):
+            root = root[: -len(suffix)]
+    try:
+        with urllib.request.urlopen(f"{root}/api/tags", timeout=timeout) as response:
+            payload = json.load(response)
+    except (urllib.error.URLError, OSError, json.JSONDecodeError, TimeoutError) as exc:
+        logger.warning("Could not read model size for %s: %s", model, exc)
+        return None
+
+    for entry in payload.get("models") or []:
+        if entry.get("name") == model:
+            size = entry.get("size")
+            return int(size) if isinstance(size, (int, float)) else None
+    return None
+
+
+def check_memory_headroom(config: "RunConfig", model: Optional[str]) -> None:
+    """Warn when there is not enough free RAM to hold the model comfortably.
+
+    This is the cause that actually cost a run. An aborted Gemma 4B attempt came
+    out at ~231 s/case; the same tag on the same machine, idle, runs 20.4 s/case.
+    The difference was memory: the scheduler logged
+    `model predicted to exceed available memory, evicting` with
+    `system_free="2.1 GiB"` and `system_limited=true`, and generation throughput
+    collapsed from ~40 tok/s to 4.75 tok/s — a ~12x slowdown that no output
+    metric records.
+
+    A warning rather than a refusal, because free memory is a moving target: it
+    can recover before the first case or degrade after the last check, and a hard
+    stop on a transient reading would be worse than a slow run. The point is that
+    the run's log says which regime it was in, so a latency number can never
+    again be read as a property of the model when it was a property of the
+    machine.
+    """
+    if not config.enable_l2 or not model:
+        return
+
+    try:
+        import psutil
+    except ImportError:
+        logger.info("psutil unavailable; skipping the memory headroom check")
+        return
+
+    from h2l.config import get_config
+
+    base_url = getattr(
+        get_config(), "LOCAL_LLM_BASE_URL", "http://localhost:11434/v1"
+    )
+    size = model_size_bytes(base_url, model)
+    available = psutil.virtual_memory().available
+    gib = float(1 << 30)
+
+    if size is None:
+        print(f"Memory: {available / gib:.1f} GiB free (model size unknown)", flush=True)
+        return
+
+    # Weights plus KV cache, activations and the server process. The multiplier is
+    # deliberately loose: the aborted run needed 3.1 GiB predicted for a 2.4 GiB
+    # tag, and being wrong in the safe direction only costs a warning.
+    needed = size * 1.3
+    if available < needed:
+        print(
+            f"⚠️  Memory: {available / gib:.1f} GiB free, ~{needed / gib:.1f} GiB "
+            f"wanted for {model} ({size / gib:.1f} GiB on disk).\n"
+            f"    Latency measured under this condition is a property of the "
+            f"machine, not the model: a prior run at 2.1 GiB free took "
+            f"231 s/case against 20.4 s/case idle (generation 4.75 vs ~40 tok/s).\n"
+            f"    Close other applications before measuring, or treat the timings "
+            f"from this run as unusable.",
+            flush=True,
+        )
+    else:
+        print(
+            f"Memory: {available / gib:.1f} GiB free, "
+            f"~{needed / gib:.1f} GiB wanted for {model} ✓",
+            flush=True,
+        )
 
 
 def load_cases(path: Path, split: Optional[str], limit: Optional[int] = None) -> List[Dict]:
@@ -186,12 +371,16 @@ def _detect_case(
     l1_seconds = time.perf_counter() - t0
 
     error = None
+    degraded: List[str] = []
+    l2 = getattr(detector, "l2_detector", None)
     t1 = time.perf_counter()
     if not enable_l2:
         # L1-only run: the second arm mirrors the first so the record shape and
         # every downstream consumer stay identical.
         h2l_problems = l1_problems
     else:
+        if l2 is not None:
+            l2.reset_degradation()
         try:
             h2l_problems = detector.detect_problems(text, use_l2=True, l2_model=model)
         except Exception as exc:  # noqa: BLE001 - one bad case must not kill the run
@@ -200,6 +389,19 @@ def _detect_case(
             h2l_problems = l1_problems
             error = f"{type(exc).__name__}: {exc}"
             logger.warning("L2 failed on %s: %s", case_id, error)
+        # A fail-open inside L2 recovers without raising, so it never reaches the
+        # handler above. Left unrecorded it made a run whose log held a malformed
+        # response and two timeouts report `cases_failed: 0` — the metrics were
+        # right, the reliability claim was not.
+        if l2 is not None:
+            degraded = l2.degradation_reasons()
+            if degraded:
+                logger.warning(
+                    "L2 failed open on %s (%d time(s)): %s",
+                    case_id,
+                    len(degraded),
+                    "; ".join(degraded),
+                )
     h2l_seconds = time.perf_counter() - t1
 
     def summarise(problems: Sequence[Dict]) -> List[Dict]:
@@ -233,12 +435,38 @@ def _detect_case(
         "l1_seconds": round(l1_seconds, 4),
         "h2l_seconds": round(h2l_seconds, 4),
         "l2_error": error,
+        # L2 recovered internally instead of raising: the case still produced a
+        # usable record, but its L2 verdicts are partly or wholly absent. Kept
+        # separate from `l2_error` (which means the call raised) so a reader can
+        # tell "no answer" from "no call".
+        "l2_degraded": degraded or None,
     }
 
 
 def run(config: RunConfig) -> Dict:
     cases = load_cases(config.ground_truth, config.split, config.limit)
     config.output.parent.mkdir(parents=True, exist_ok=True)
+
+    # Hash the detector NOW, not when the manifest is written. Python compiles a
+    # module once at import, so editing detector.py during a run cannot change
+    # what the run does — but hashing it at the end records a version that never
+    # executed. That happened: a 24-minute run was stamped with a sha whose code
+    # was written 9 minutes before the run finished. The metrics were unaffected
+    # and the label was still wrong, which is the kind of provenance error that
+    # is invisible afterwards and impossible to correct from the artefact alone.
+    detector_sha = _sha256(ROOT / "h2l" / "detector.py")
+
+    # Recorded because latency is only interpretable alongside it. An aborted run
+    # at 2.1 GiB free measured 231 s/case where an idle machine measures 20.4;
+    # without this field in the artefact, that number reads as a property of the
+    # model. Sampled at the start, when the decision to trust the run is made.
+    memory_available_bytes: Optional[int] = None
+    try:
+        import psutil
+
+        memory_available_bytes = int(psutil.virtual_memory().available)
+    except ImportError:
+        pass
 
     done = _already_done(config.output) if config.resume else set()
     if done:
@@ -253,6 +481,12 @@ def run(config: RunConfig) -> Dict:
             "reachable and that the requested model is pulled."
         )
     model = (config.model or (l2.model if l2 else None)) if config.enable_l2 else None
+
+    # Two preconditions that both surface as "this model is slow" and neither of
+    # which any output metric records. The context window is a hard stop (it is a
+    # static property of the tag); memory is a warning (it moves).
+    check_context_window(config, model)
+    check_memory_headroom(config, model)
 
     print(
         f"Cases: {len(pending)} pending of {len(cases)} "
@@ -285,7 +519,10 @@ def run(config: RunConfig) -> Dict:
                 with write_lock:
                     sink.write(json.dumps(record, ensure_ascii=False) + "\n")
                     sink.flush()
-                progress.tick(ok=record["l2_error"] is None)
+                progress.tick(
+                    ok=record["l2_error"] is None,
+                    degraded=bool(record.get("l2_degraded")),
+                )
 
     elapsed = time.perf_counter() - started
     summary = {
@@ -295,7 +532,7 @@ def run(config: RunConfig) -> Dict:
         "ground_truth_sha256": _sha256(config.ground_truth),
         "taxonomy": str(config.taxonomy),
         "taxonomy_sha256": _sha256(config.taxonomy),
-        "detector_sha256": _sha256(ROOT / "h2l" / "detector.py"),
+        "detector_sha256": detector_sha,
         "split": config.split,
         "model": model,
         "l2_enabled": config.enable_l2,
@@ -306,6 +543,17 @@ def run(config: RunConfig) -> Dict:
         "cases_total": len(cases),
         "cases_run": progress.done,
         "cases_failed": progress.failed,
+        # Cases where L2 failed open: it recovered without raising, so the case
+        # is not "failed", but its verdicts are partly or wholly missing. Kept
+        # distinct because a run reporting `cases_failed: 0` while its log held
+        # a malformed response and two timeouts was making a reliability claim
+        # that was not true.
+        "cases_l2_degraded": progress.degraded,
+        # Free RAM at the start of the run. Latency is not interpretable without
+        # it: the same model tag measured 231 s/case at 2.1 GiB free and
+        # 20.4 s/case idle. A timing without this field cannot be told apart from
+        # a property of the model.
+        "memory_available_bytes": memory_available_bytes,
         "wall_seconds": round(elapsed, 2),
         "predictions": str(config.output),
     }
@@ -316,7 +564,8 @@ def run(config: RunConfig) -> Dict:
 
     print(
         f"\nDone in {elapsed / 60:.1f} min  "
-        f"({progress.done - progress.failed} ok, {progress.failed} L2 failures)\n"
+        f"({progress.done - progress.failed} ok, {progress.failed} L2 failures, "
+        f"{progress.degraded} degraded)\n"
         f"  predictions: {config.output}\n  manifest:    {manifest}",
         flush=True,
     )

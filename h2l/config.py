@@ -117,6 +117,25 @@ class Config:
     LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))
     LLM_MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))
 
+    # Minimum context window an L2 model must declare before a run may start.
+    #
+    # This is a *precondition to check*, not a value that can be sent. Ollama's
+    # OpenAI-compatible /v1/chat/completions endpoint silently discards
+    # `options.num_ctx` from the request body (measured: identical request to
+    # /api/chat yields a runner at 8192, to /v1 yields 4096), so the window can
+    # only be fixed in the model's own Modelfile — `PARAMETER num_ctx`.
+    #
+    # It matters because a discovery-mode L2 prompt measures 3.6-3.9k tokens.
+    # Against the 4096 default, prompt plus generation overflows the window and
+    # llama-server re-processes the entire prompt on every request: 995 such
+    # events in one aborted Gemma 4B run, whose generation also collapsed to
+    # 4.75 tok/s under the accompanying memory pressure. That run read as
+    # 231 s/case; the same prompt against a 8192-token runner takes 6.7 s.
+    #
+    # Sized for a 3.9k prompt plus the 2048-token generation cap, with headroom,
+    # and left a power of two because llama.cpp pads to one regardless.
+    LLM_NUM_CTX = int(os.getenv("LLM_NUM_CTX", "8192"))
+
     # Which taxonomy codes L2 may propose as implicit problems. L2 cannot
     # propose a code it was never shown, so this bounds what the tier can find:
     #   off       - validation only, no implicit detection

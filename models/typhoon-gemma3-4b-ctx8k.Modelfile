@@ -1,0 +1,31 @@
+# Gemma 4B with an explicit context window, for L2 evaluation runs.
+#
+# Build:
+#   ollama create h2l/typhoon-gemma3-4b-ctx8k:latest \
+#       -f models/typhoon-gemma3-4b-ctx8k.Modelfile
+#
+# Why this tag exists at all: Ollama's OpenAI-compatible
+# /v1/chat/completions endpoint silently discards `options.num_ctx` from the
+# request body. An identical request to /api/chat yields a runner at 8192; to
+# /v1 it yields 4096. Since the evaluation harness drives the model through the
+# OpenAI SDK, the context window can only be fixed here, on the model.
+#
+# The base tag h2l/typhoon-gemma3-4b-templatefix-v2 declares only `stop` and
+# `temperature`, so it inherits the server default (4096 observed). A
+# discovery-mode L2 prompt measures 3.6-3.9k tokens, which does not leave room
+# for the 2048-token generation cap. Measured over the same 5 test cases on an
+# idle machine: 20.4 s/case at 4096 against 17.7 s/case at 8192, with 92 versus
+# 4 "forcing full prompt re-processing" events. A real 1.15x, and no more.
+#
+# Kept as a separate tag rather than an edit to the base so earlier runs stay
+# reproducible against the exact tag they named in their manifest.
+#
+# Note for anyone reproducing the latency numbers: the context window is the
+# smaller of the two effects. The larger one is host memory — the same base tag
+# measured 231 s/case when the machine had 2.1 GiB free, because generation
+# throughput fell from ~40 to 4.75 tok/s. Close other applications first, and
+# check `memory_available_bytes` in the run manifest.
+
+FROM h2l/typhoon-gemma3-4b-templatefix-v2:latest
+
+PARAMETER num_ctx 8192

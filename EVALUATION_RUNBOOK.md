@@ -34,6 +34,39 @@ ollama pull h2l/typhoon-gemma3-4b-templatefix-v2
 > environment เสมอ เพื่อกันไม่ให้ cloud key ที่ค้างอยู่เปลี่ยนระบบที่กำลังวัด
 > โดยไม่รู้ตัว
 
+### โมเดลต้องประกาศ `num_ctx` ในตัวเอง
+
+prompt ของ L2 ใน discovery mode ยาว **3.6–3.9k token** ถ้า tag ไม่ประกาศ
+`num_ctx` ไว้ Ollama จะใช้ค่า default ของมันเอง (วัดได้ 4096) ซึ่งไม่พอ
+`run_detection` จะ**ปฏิเสธไม่ให้รันเริ่ม** พร้อมบอกวิธีแก้ (ดู §8.7)
+
+ตั้งค่าเป็นราย request ไม่ได้ เพราะ `/v1/chat/completions` ทิ้ง
+`options.num_ctx` เงียบ ๆ ต้องสร้าง tag ใหม่
+
+```bash
+# ตรวจว่า tag ประกาศ num_ctx ไว้หรือยัง
+ollama show --parameters h2l/typhoon-gemma3-4b-templatefix-v2:latest
+
+# tag ที่ผลรันปัจจุบันใช้ สร้างจาก Modelfile ที่อยู่ในรีโป
+ollama create h2l/typhoon-gemma3-4b-ctx8k:latest \
+    -f models/typhoon-gemma3-4b-ctx8k.Modelfile
+```
+
+`models/typhoon-gemma3-4b-ctx8k.Modelfile` ถูก commit ไว้ในรีโป เพื่อให้ tag ที่
+ผลรันอ้างถึงสร้างซ้ำได้ (ไม่ทับ tag เดิม เพื่อให้ผลเก่าตรวจย้อนได้)
+
+`scb10x/llama3.1-typhoon2-8b-instruct` ประกาศ `num_ctx 8192` มาแล้วในตัว
+จึงใช้ได้เลย ส่วน Gemma 4B ต้องใช้ tag `h2l/typhoon-gemma3-4b-ctx8k:latest`
+
+### หน่วยความจำว่างมีผลต่อตัวเลขเวลา
+
+**ปิดโปรแกรมอื่นก่อนวัดเวลา** โมเดลเดียวกันบนเครื่องเดียวกันวัดได้ 231 วินาที/เคส
+ตอน RAM ว่าง 2.1 GiB และ 20.4 วินาที/เคส ตอนเครื่องว่าง (generation ตกจาก
+~40 เหลือ 4.75 tok/s) `run_detection` จะ**เตือน** ถ้า RAM ว่างน้อยกว่า 1.3 เท่า
+ของขนาดโมเดล และบันทึก `memory_available_bytes` ลง manifest ทุกครั้ง
+
+ถ้าเห็นคำเตือนนี้ ให้ถือว่าตัวเลข s/เคส ของรันนั้นใช้ไม่ได้ (metric อื่นยังใช้ได้)
+
 ### จำนวน worker
 
 **ใช้ `--workers 1`** ข้อมูลที่วัดได้บนเครื่องพัฒนา (Apple Silicon, RAM 18 GB,
@@ -135,48 +168,104 @@ case_id ของทั้งสอง arm ต้องตรงกันทุ�
 | `h2l` | ผลเต็มรูปแบบตามที่ระบบส่งออกจริง |
 | `validation_only` | L1 + L2 validation ตัด implicit problems ออก |
 | `validation_rejections_honoured` | เหมือนบน แต่เคารพคำปฏิเสธของ L2 ด้วย |
+| `validation_unadjudicated_dropped` | เหมือนบน แต่ตัด candidate ที่ส่งไปให้ L2 แล้ว L2 ไม่ตอบ ออกด้วย |
 
-สอง arm หลังคำนวณจาก `detection_level` ของแต่ละ problem ในไฟล์เดิม จึงทดสอบ
+สาม arm หลังคำนวณจาก `detection_level` ของแต่ละ problem ในไฟล์เดิม จึงทดสอบ
 ablation variant ได้โดย**ไม่ต้องเรียก LLM ใหม่** และใช้นิยามชุดเดียวกับตาราง
 ablation ใน `h2l.evaluate` (มี test บังคับไว้ว่าต้องตรงกัน)
+
+### ความหมายของ `detection_level`
+
+ค่านี้บอกว่า candidate หนึ่งผ่านอะไรมา จึงเป็นฐานของทุก ablation arm
+
+| ระดับ | ความหมาย |
+|---|---|
+| `L1` | L1 มั่นใจ ไม่ได้ส่งให้ L2 ตรวจ |
+| `L1-NeedsValidation` | L1 ขอความเห็นที่สอง แต่ยังไม่ได้เรียก L2 |
+| `L1-Validated` | ส่งให้ L2 แล้ว L2 ยืนยัน |
+| `L1-L2Disagreed` | ส่งให้ L2 แล้ว L2 ปฏิเสธ แต่ระบบคงไว้ (override) |
+| `L1-L2Unadjudicated` | ส่งให้ L2 แล้ว **L2 ไม่ตอบเรื่องรหัสนี้** จึงลดความเชื่อมั่นลงครึ่งหนึ่ง |
+| `L2`, `L2-NeedsReview` | L2 เสนอเป็น implicit problem |
+
+`L1-L2Unadjudicated` เป็นสถานะที่แยกออกมาเพราะ "L2 เงียบ" ไม่เท่ากับ "L2 รับรอง"
+ดู §8
 
 > รายงาน `n_informative` ควบคู่กับ p-value เสมอ ค่า p ต่ำที่มาจากคู่ที่ต่างกัน
 > เพียงไม่กี่คู่ เป็นข้ออ้างที่อ่อนกว่าที่ขนาดตัวอย่างบอก
 
 ---
 
-## 5. ตารางเปรียบเทียบ configuration
+## 5. ตารางสำหรับต้นฉบับ (LaTeX พร้อมวาง)
 
-configuration ที่ต้องมีในรายงาน — L1 strict ไม่ต้องใช้ LLM จึงรันเสร็จในไม่กี่วินาที
+ตารางทุกตัวอ่านจาก artefact ที่ run ผลิตไว้ **ไม่คำนวณเลขใหม่** ตัวเลขในต้นฉบับ
+จึงขัดกับ JSON ที่มาไม่ได้ ต้องใช้ `\usepackage{booktabs}` (มีอยู่แล้วใน IEEEtran)
+
+### 5.1 ตารางเปรียบเทียบ configuration
 
 ```bash
-# baseline ที่ไม่ใช้ derived keyword และไม่ใช้ LLM เลย
-python3 -m h2l.run_detection --split test --no-l2 --derived-keywords strict \
-    --output output/runs/test_l1_strict.jsonl
-
-python3 -m h2l.evaluate output/runs/test_l1_strict.jsonl
-python3 -m h2l.evaluate output/runs/test_typhoon8b.jsonl
-
 python3 -m h2l.report \
-    "L1 strict (no derived)=output/runs/test_l1_strict_evaluation.json:l1" \
-    "L1 + derived keywords=output/runs/test_typhoon8b_evaluation.json:l1" \
-    "H2L = L1 + L2 (Typhoon 8B)=output/runs/test_typhoon8b_evaluation.json:h2l"
+    "L1 strict (no LLM)=output/runs/rerun_l1_strict_evaluation.json:l1" \
+    "L1 + derived keywords (no LLM)=output/runs/rerun_l1_derived_evaluation.json:l1" \
+    "H2L, L2 = Typhoon 8B=output/runs/fix_strict_typhoon8b_evaluation.json:h2l" \
+    "H2L, L2 = Gemma 4B=output/runs/fix_strict_gemma4b_evaluation.json:h2l"
 ```
 
-ได้ทั้งตารางบนหน้าจอ, `configuration_comparison.csv` และ
-`configuration_comparison.tex` พร้อมวางลงต้นฉบับ
+ได้ `configuration_comparison.csv` + `.tex` (bold ค่าที่ดีที่สุดต่อ metric
+โดย FP/FN ถือว่าน้อยกว่าดีกว่า)
 
-### เปรียบเทียบโมเดล L2
+> คอลัมน์เวลาเป็น **median** สำหรับ arm ที่ใช้ L2 ไม่ใช่ mean เพราะ latency
+> มี tail ที่มาจากสภาพเครื่อง ไม่ใช่จากระบบที่วัด — รันหนึ่งมี 8 จาก 101 เคส
+> ที่ใช้ 182–288 วินาที ขณะที่อีก 93 เคสเฉลี่ย 24.9 ค่า mean ของรันนั้นคือ
+> 42.88 ซึ่งชวนให้อ่านว่าเป็นผลของขนาดโมเดล (ดู §8.7) ส่วน arm L1 ใช้ mean
+> ได้ตามปกติเพราะไม่มีการเรียกผ่านเครือข่าย
+
+### 5.2 ตาราง ablation และ significance
 
 ```bash
+python3 -m h2l.tables \
+    --ablation "Typhoon 8B=output/runs/fix_strict_typhoon8b_evaluation.json" \
+    --ablation "Gemma 4B=output/runs/fix_strict_gemma4b_evaluation.json" \
+    --significance "Typhoon 8B: + L2 validation=output/runs/sig_fix_l1_vs_validation.json" \
+    --significance "Typhoon 8B: + L2 full=output/runs/sig_fix_l1_vs_full_l2.json" \
+    --significance "Gemma 4B: + L2 validation=output/runs/sig_fix_gemma_l1_vs_validation.json" \
+    --significance "Gemma 4B: + L2 full=output/runs/sig_fix_gemma_l1_vs_full_l2.json"
+```
+
+ได้ `l2_ablation.tex` และ `l2_significance.tex`
+
+ข้อกำหนดที่ test บังคับไว้ (`tests/test_paper_tables.py`)
+
+- ตาราง significance รายงาน **Δ + 95% CI + p ที่ปรับแล้ว** เสมอ ไม่รายงาน p เดี่ยว
+  เพราะ "ไม่ต่างกัน" กับ "ตัวอย่างน้อยเกินกว่าจะบอกได้" ให้ค่า p เหมือนกัน
+  มีแต่ CI ที่แยกสองกรณีนี้ออก
+- ใช้เฉพาะ `paired_bootstrap` ไม่ผสม Wilcoxon เข้ามา เพราะคนละสเกล
+- ทำเครื่องหมายนัยสำคัญด้วยสัญลักษณ์ **ไม่ bold ค่า p** เพื่อไม่ให้ p ที่เล็ก
+  แต่ไม่ผ่าน family-wise correction ถูกอ่านว่าเป็นผลบวก
+- แถว baseline ของ ablation แสดง `---` ไม่ใช่ `+0.0000` เพราะ Δ เทียบกับตัวเอง
+  ไม่ใช่ค่าที่วัดได้
+
+### 5.3 เปรียบเทียบโมเดล L2
+
+```bash
+# Gemma ต้องใช้ tag ที่ประกาศ num_ctx แล้ว (ดู §1)
 for m in "scb10x/llama3.1-typhoon2-8b-instruct:latest" \
-         "h2l/typhoon-gemma3-4b-templatefix-v2:latest"; do
+         "h2l/typhoon-gemma3-4b-ctx8k:latest"; do
     tag=$(echo "$m" | tr '/:' '__')
     python3 -m h2l.run_detection --split test --workers 1 \
         --model "$m" --output "output/runs/test_${tag}.jsonl"
     python3 -m h2l.evaluate "output/runs/test_${tag}.jsonl"
 done
+
+python3 -m h2l.significance \
+    --baseline "H2L Typhoon 8B=output/runs/fix_strict_typhoon8b.jsonl:h2l" \
+    --treatment "H2L Gemma 4B=output/runs/fix_strict_gemma4b.jsonl:h2l" \
+    --output output/runs/sig_fix_typhoon_vs_gemma.json
 ```
+
+> **ก่อนเทียบสอง run** ตรวจ `detector_sha256` ใน manifest ให้ตรงกัน ถ้าไม่ตรง
+> ยังเทียบได้เมื่อพิสูจน์ได้สองข้อ: (1) เส้นทางโค้ดที่ต่างกัน**ไม่เคยรันจริง**
+> (นับ event ในล็อก) และ (2) arm ที่ไม่เกี่ยวข้อง เช่น L1 ให้ผล**ตรงกันทุกเคส**
+> ทั้งสองข้อนี้ตรวจแล้วสำหรับคู่ Typhoon/Gemma ปัจจุบัน
 
 ---
 
@@ -215,9 +304,165 @@ python3 -m ruff check h2l/ expert_review/
 ให้ผลตรงกับ `scripts/compare_l2_models._set_metrics` ซึ่งเป็นตัวที่ผลิต
 baseline เดิม จึงมั่นใจได้ว่าตัวเลขไม่เคลื่อนเงียบ ๆ
 
+test ที่คุมปัญหาใน §8 ไม่ให้กลับมา
+
+| ไฟล์ | คุมอะไร | จำนวน |
+|---|---|---|
+| `tests/test_l2_unadjudicated.py` | §8.1 + §8.3 — "L2 เงียบ" ต้องไม่เท่ากับ "L2 รับรอง" และทั้งสองประตูต้องให้ผลเท่ากัน | 16 |
+| `tests/test_l2_ablation.py` | §8.2 — ทุกค่าใน `IMPLICIT_LEVELS` ต้องถูกตัดออกจาก arm validation | +8 |
+| `tests/test_l2_degradation_accounting.py` | §8.5 — fail-open ต้องถูกนับ และต้องแยกจาก `l2_error` | 14 |
+| `tests/test_context_window_preflight.py` | §8.7 — ต้องปฏิเสธรันที่ context window ไม่พอ | 13 |
+
+> `ruff check h2l/ expert_review/` มี error ค้างอยู่ 123 รายการก่อนหน้านี้แล้ว
+> (ส่วนใหญ่เป็น f-string ที่ไม่มี placeholder และ bare `except`) ให้ดูว่า
+> **จำนวนไม่เพิ่ม** ไม่ใช่ว่าต้องเป็นศูนย์
+
 ---
 
-## 8. ผลชุดเดิมที่ใช้ไม่ได้
+## 8. ปัญหาที่แก้แล้ว (2026-08-29)
+
+แยกเป็นสองกลุ่ม เพราะต้องตรวจต่างวิธีกัน
+
+| กลุ่ม | หัวข้อ | อาการ |
+|---|---|---|
+| **ตัวเลขผิด** | §8.1, §8.2, §8.3 | metric ที่รายงานไม่ตรงกับความจริง |
+| **ตัวเลขตรวจสอบไม่ได้** | §8.5, §8.6 | metric ถูก แต่คำกล่าวเรื่องความน่าเชื่อถือ/provenance ไม่จริง |
+| **เวลาผิด** | §8.7 | metric ถูก แต่ตัวเลข s/เคส เป็นของสภาพเครื่อง ไม่ใช่ของโมเดล |
+
+§8.1 กับ §8.3 เป็นบั๊กเดียวกันที่เข้าทางประตูต่างกัน ทุกตัวอยู่ในเส้นทางที่
+ไม่มี test คุมมาก่อน
+
+### 8.1 "L2 เงียบ" ถูกนับเป็น "L2 รับรอง" (precision leak)
+
+`_process_validation` ต้องแยกสามสถานะของ candidate: ไม่ได้ส่งตรวจ / ส่งแล้ว
+ตอบ / ส่งแล้ว**ไม่ตอบ** สถานะที่สามเคยตกลง branch เดียวกับสถานะแรก จึงถูกส่ง
+ออกด้วย confidence เต็มและติดป้าย `L1-NeedsValidation` ซึ่งหมายถึง "ยังไม่ได้
+เรียก L2" — อ่านไม่ออกว่าต่างกัน
+
+ผลรวมจาก 4 L2 run บน test split: candidate 81 ตัวเดินเส้นทางนี้ ถูกจริง 4 ตัว
+= **precision 0.049** เทียบกับ 0.457 ของ L1 baseline
+
+แก้โดยเพิ่มระดับ `L1-L2Unadjudicated` และคูณ confidence ด้วย
+`UNADJUDICATED_CONFIDENCE_FACTOR = 0.5` แล้วปล่อยให้ final confidence filter
+(0.25) ตัดสิน — ไม่ได้ตัดทิ้งทั้งหมด candidate ที่หลักฐานแน่นพอยังผ่านได้
+
+### 8.2 `validation_only` ปล่อย implicit problem รอด (ตัวเลข ablation ผิด)
+
+L2 ติดป้าย implicit proposal ได้ 2 ค่า คือ `L2` และ `L2-NeedsReview` แต่
+`L2_ABLATION_VARIANTS` ระบุไว้แค่ `L2` ตัว arm ที่ควรแยก "validation ล้วน"
+จึงยังมี implicit ปนอยู่
+
+บน discovery run รายงาน Δ ของ validation เป็น **−0.0226** ทั้งที่ค่าจริงคือ
+**+0.0027** ตอนนี้รวมทั้งสองค่าไว้ใน `IMPLICIT_LEVELS` ที่เดียว และ
+parametrize test ครอบทุกค่าในนั้น
+
+### 8.3 fail-open ปล่อย candidate ผ่านเต็มความเชื่อมั่น
+
+บั๊กเดียวกับ §8.1 แต่การแก้ใน `_process_validation` ไม่ครอบ **2 เส้นทางที่
+return ก่อนไปถึงมัน**
+
+1. L2 ตอบ JSON ผิด schema แม้หลัง retry
+2. L2 โยน exception เช่น **timeout**
+
+ทั้งสองเคย `return l1_candidates, [], {}` คือคืน candidate ทั้งหมดโดยไม่แตะอะไร
+การที่ L2 **ไม่ตอบอะไรเลย** ให้ข้อมูลน้อยกว่าการที่ L2 ตอบแต่ข้ามรหัสหนึ่งไป
+จึงไม่ควรมีค่ามากกว่ากัน
+
+หลักฐาน: run `L1 derived + L2` ที่ล้มเลิก L2 timeout ทั้ง 2 เคส candidate
+**6 ตัว** ผ่านด้วย confidence เต็ม และเป็น false positive **ทั้ง 6 ตัว**
+
+แก้ด้วย `_unadjudicated_fallback` ที่เรียก `_process_validation` ด้วย verdict
+list ว่าง กฎการลด confidence จึงอยู่ที่เดียว มี test บังคับว่าทั้งสองประตู
+ต้องให้ผลเท่ากันพอดี
+
+> ยังคงเดิมโดยเจตนา: `is_ready = False` (ไม่ได้ตั้ง L2 เลย) candidate ยังผ่าน
+> แบบเดิม เพราะเป็นสถานะ "ระบบทำงานโหมด L1" ไม่ใช่ "ถามแล้วไม่ได้คำตอบ"
+
+### 8.5 fail-open ไม่ถูกนับเป็น failure
+
+เส้นทาง fail-open ใน §8.3 **กู้คืนโดยไม่ raise** ซึ่งถูกต้องสำหรับผู้เรียก
+แต่ทำให้ทุกตัวนับรายงานว่าสำเร็จ manifest บันทึก `cases_failed: 0` ในรันที่
+log มี malformed schema 1 ครั้งและ timeout 2 ครั้ง
+
+metric ไม่ผิด แต่ "0 failures จาก 101 การเรียก" เป็น**คำกล่าวเรื่องความน่าเชื่อถือ**
+และคำกล่าวนั้นไม่จริง
+
+แก้โดยแยก `l2_error` (call ระเบิด) ออกจาก `l2_degraded` (call ตอบแต่ไม่มีคำตัดสิน)
+ให้เห็นทุกชั้น: per-case ใน `.jsonl`, `cases_l2_degraded` ใน manifest,
+`l2_degraded` + `l2_degraded_rate` ใน evaluate
+
+> ที่เก็บสถานะต้องเป็น `threading.local()` **ต่อ instance** ไม่ใช่ต่อ class:
+> thread-local เพราะ detector ถูกแชร์ข้าม worker แต่ถ้าเป็น class-level
+> ทุก instance จะเห็นสถานะของกันและกัน
+
+### 8.6 sha ใน manifest คำนวณตอนจบรัน
+
+`run()` เรียก `_sha256(detector.py)` ตอนประกอบ manifest ซึ่งเกิดหลังรันจบ
+การแก้ `detector.py` กลางรันจึงถูกบันทึกเป็น sha ของรันนั้น ทั้งที่ Python
+คอมไพล์โมดูลตอน import — โค้ดที่บันทึกไว้ **ไม่ได้รัน**
+
+เกิดขึ้นจริง: รัน 24 นาที ถูกประทับ sha ของโค้ดที่เขียนก่อนรันจบ 9 นาที
+metric ไม่ผิด แต่ป้าย provenance ผิด และตรวจย้อนจาก artefact เพียงอย่างเดียวไม่ได้
+
+แก้โดยย้ายการคำนวณไปต้น `run()`
+
+### 8.7 ตัวเลขเวลาเป็นของสภาพเครื่อง ไม่ใช่ของโมเดล
+
+รัน Gemma 4B ครั้งแรกได้ **231 วินาที/เคส** คาดเวลารวม 6.5 ชั่วโมงจนต้องยกเลิก
+ผมสรุปสาเหตุผิด **สองรอบ** ก่อนจะได้คำตอบ
+
+| รอบ | ข้อสรุปที่เขียนลงเอกสาร | สิ่งที่หักล้าง |
+|---|---|---|
+| 1 | prompt โต 4,100–4,400 token บน `-c 8192 --context-shift` → "โมเดลเล็กไม่ได้เร็วกว่าเสมอเมื่อ prompt ใหญ่" | ล็อกระบุ `-c 4096` และ prompt วัดได้ 3,642 token |
+| 2 | context window 4096 เป็นสาเหตุ ทำให้ช้า **14 เท่า** | ทดลองแยกตัวแปร: `num_ctx` ให้ผลจริง **1.15 เท่า** |
+| 3 (ถูก) | **memory pressure** — free RAM 2.1 GiB, `system_limited=true`, generation ตกจาก ~40 เหลือ 4.75 tok/s | ตรงกับ 231 → 20.4 วินาที บน tag เดิมเครื่องว่าง |
+
+การทดลองที่ตัดสินได้คือรัน 5 เคสเดียวกันสามเงื่อนไข: tag เดิม/เครื่องว่าง
+(20.4 s), tag ใหม่/เครื่องว่าง (17.7 s), tag เดิม/ขาดหน่วยความจำ (231 s)
+
+แก้สามชั้น: `check_context_window()` ปฏิเสธรันถ้า tag ประกาศ `num_ctx` ต่ำเกิน,
+`check_memory_headroom()` **เตือน** เมื่อ RAM ว่างน้อยกว่า 1.3 เท่าของขนาดโมเดล,
+และบันทึก `memory_available_bytes` ลง manifest
+
+> ตั้งค่า context window เป็นราย request ไม่ได้: `/v1/chat/completions` ของ
+> Ollama **ทิ้ง `options.num_ctx` เงียบ ๆ** (ยิง `/api/chat` ด้วย body เดียวกัน
+> ได้ runner ctx 8192 ยิง `/v1` ได้ 4096) ต้องใส่ `PARAMETER num_ctx` ใน Modelfile
+
+### 8.8 บทเรียนที่ใช้ซ้ำได้
+
+**เรื่องตรรกะของ detector**
+
+- `removals = 0` ของชั้นที่มีหน้าที่กรอง = สัญญาณว่าไม่มีใครเดินเส้นทางนั้น
+  ไม่ใช่โมเดลใจดี
+- สถานะ "ไม่มีคำตอบ" ต้องมีป้ายของตัวเอง ห้ามใช้ป้ายเดียวกับ "ยังไม่ได้ถาม"
+- กฎหนึ่งข้อควรอยู่ที่เดียว ถ้ามีหลายเส้นทาง return ให้ทุกเส้นทางเรียกฟังก์ชัน
+  เดียวกัน แล้วเขียน test บังคับว่าผลต้องตรงกัน
+
+**เรื่อง provenance**
+
+- ก่อนเทียบสอง run ตรวจ `detector_sha256` และ config ใน manifest ให้ตรงกันก่อน
+  ไม่อย่างนั้นจะเอา config diff ไปตีความเป็นผลของโค้ด (เกือบพลาดตรงนี้)
+- ถ้า sha ไม่ตรงกัน อย่าหยุดที่ "เทียบไม่ได้" — ตรวจว่าเส้นทางที่ต่างกัน
+  **เคยรันจริงไหม** (นับ event ในล็อก) และ arm ที่ไม่เกี่ยว (เช่น L1) ให้ผล
+  ตรงกันทุกเคสหรือไม่ ถ้าใช่ทั้งสองข้อ ยังเทียบได้
+- ค่าอะไรที่บรรยาย "รันนี้รันด้วยอะไร" ต้องเก็บ **ตอนเริ่ม** ไม่ใช่ตอนจบ
+
+**เรื่องการวินิจฉัยความช้า**
+
+- อาการ "โมเดลนี้ช้า" มีสาเหตุได้หลายอย่างที่แยกกันโดยสิ้นเชิง และ **ไม่มี
+  metric ใดใน output ที่บอกว่าอยู่ในสภาพไหน** ต้องดูล็อกของ inference server
+- เห็นค่าที่น่าสงสัยในล็อก (`-c 4096`) แล้วอย่าหยุดหา — ต้องทดลองแยกตัวแปร
+  จริงก่อนสรุป ผมข้ามขั้นนี้ไปสองรอบ
+- นับ event ในล็อกต้อง**จำกัดช่วงบรรทัดให้ตรงกับหน้าต่างเวลา**ก่อนเสมอ ผมนับ
+  `forcing full prompt re-processing` ได้ 995 ครั้งแล้วอ้างว่าเป็นของรันเดียว
+  ความจริง 993 ครั้งมาจากรันก่อน ๆ ในหน้าต่างจริงมีแค่ 2
+- รายงาน **median** เมื่อ latency มี outlier และบอกจำนวน outlier ไว้ด้วย
+  ค่า mean 42.88 s/เคส ของรัน Typhoon มาจาก 8 เคสที่ใช้ 182–288 วินาที ขณะที่
+  อีก 93 เคสเฉลี่ย 24.9
+
+---
+
+## 9. ผลชุดเดิมที่ใช้ไม่ได้
 
 `h2l/optimized_pipeline.py` และเอกสารที่อนุมานจากมัน **ใช้อ้างอิงไม่ได้**
 ดู [`output/INVALID_RESULTS_NOTICE.md`](output/INVALID_RESULTS_NOTICE.md)

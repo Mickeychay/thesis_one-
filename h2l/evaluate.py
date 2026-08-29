@@ -73,21 +73,36 @@ def breakdown(per_case: Sequence[Mapping], key: str) -> Dict[str, Dict[str, obje
     return {name: aggregate_metrics(rows) for name, rows in sorted(groups.items())}
 
 
+# Every detection_level L2 can stamp on an implicit proposal. Suppressing the
+# implicit pathway means excluding all of them; naming one and forgetting the
+# other silently turns a "validation only" arm back into a full-L2 arm. That
+# shipped once: "L2-NeedsReview" (the ungrounded-anchor variant of an implicit
+# proposal) was omitted here, which reported the validation delta on the
+# discovery run as -0.0226 when validation alone was +0.0027.
+IMPLICIT_LEVELS = frozenset({"L2", "L2-NeedsReview"})
+
 # L2 performs two separable jobs — validating L1 candidates and proposing
 # implicit problems — and the headline F1 conflates them. Each variant below
 # suppresses one pathway, so their contributions can be read off independently.
-# All four are recomputed from a single run: no extra LLM calls are needed,
+# All of them are recomputed from a single run: no extra LLM calls are needed,
 # because every emitted problem already carries the detection_level that says
 # which pathway produced it.
 L2_ABLATION_VARIANTS: Dict[str, Tuple[str, frozenset]] = {
     "l1_only": ("L1 alone (L2 never consulted)", frozenset()),
     "validation_only": (
         "L1 + L2 validation, rejections overridden (as shipped)",
-        frozenset({"L2"}),
+        IMPLICIT_LEVELS,
     ),
     "validation_rejections_honoured": (
         "L1 + L2 validation, rejections honoured",
-        frozenset({"L2", "L1-L2Disagreed"}),
+        IMPLICIT_LEVELS | {"L1-L2Disagreed"},
+    ),
+    # A candidate L1 queued for adjudication that L2 never answered on. The
+    # detector demotes these rather than dropping them, so this variant reads
+    # off what that residue still contributes.
+    "validation_unadjudicated_dropped": (
+        "L1 + L2 validation, unadjudicated candidates dropped",
+        IMPLICIT_LEVELS | {"L1-L2Unadjudicated", "L1-NeedsValidation"},
     ),
     "full": ("L1 + L2 validation + implicit problems (as shipped)", frozenset()),
 }
@@ -190,6 +205,12 @@ def runtime_stats(records: Sequence[Mapping]) -> Dict[str, object]:
     l1 = sorted(float(r.get("l1_seconds") or 0.0) for r in records)
     h2l = sorted(float(r.get("h2l_seconds") or 0.0) for r in records)
     failures = sum(1 for r in records if r.get("l2_error"))
+    # A fail-open recovers without raising, so it leaves `l2_error` empty and was
+    # invisible here. Reporting only `l2_failures` let a run whose log held a
+    # malformed response and two timeouts print "L2 failures 0" — the metrics
+    # were right, the reliability line was not. Older prediction files predate
+    # the field and simply report zero.
+    degraded = sum(1 for r in records if r.get("l2_degraded"))
 
     def pct(values: Sequence[float], q: float) -> float:
         if not values:
@@ -204,6 +225,8 @@ def runtime_stats(records: Sequence[Mapping]) -> Dict[str, object]:
         "h2l_p95_seconds": pct(h2l, 0.95),
         "l2_failures": failures,
         "l2_failure_rate": failures / len(records) if records else 0.0,
+        "l2_degraded": degraded,
+        "l2_degraded_rate": degraded / len(records) if records else 0.0,
     }
 
 
@@ -280,7 +303,8 @@ def render_report(evaluation: Mapping[str, object]) -> str:
         f"Latency — L1 {rt['l1_mean_seconds'] * 1000:.0f} ms/case, "
         f"H2L {rt['h2l_mean_seconds']:.1f} s/case "
         f"(median {rt['h2l_median_seconds']:.1f}s, p95 {rt['h2l_p95_seconds']:.1f}s), "
-        f"L2 failures {rt['l2_failures']}"
+        f"L2 failures {rt['l2_failures']}, "
+        f"failed open {rt.get('l2_degraded', 0)}"
     )
     return "\n".join(lines)
 

@@ -61,14 +61,31 @@ def collect(specs: Sequence[str]) -> List[Dict[str, object]]:
         evaluation = json.loads(path.read_text(encoding="utf-8"))
         overall = evaluation["arms"][arm]["overall"]
         runtime = evaluation.get("runtime", {})
+        # Median, not mean, for the L2 arm. Per-case latency has a heavy tail
+        # driven by the machine rather than the system under test: one 101-case
+        # run had 8 cases at 182-288 s against 24.9 s for the other 93, because
+        # the host was short of RAM (generation fell from ~40 to 4.75 tok/s).
+        # Its mean read 42.88 s/case, which invited the reader to attribute a
+        # memory artefact to model size. The median for that run is 24.05.
+        # L1 has no such tail — it makes no network call — so its mean is fine.
+        if arm == "h2l":
+            seconds = runtime.get(
+                "h2l_median_seconds", runtime.get("h2l_mean_seconds", 0.0)
+            )
+        else:
+            seconds = runtime.get("l1_mean_seconds", 0.0)
         rows.append(
             {
                 "configuration": label,
                 "model": evaluation["metadata"].get("model") or "—",
                 "cases": overall["cases"],
-                "seconds_per_case": runtime.get(
-                    "h2l_mean_seconds" if arm == "h2l" else "l1_mean_seconds", 0.0
-                ),
+                "seconds_per_case": seconds,
+                # A latency figure is not interpretable without knowing whether
+                # L2 actually answered. `l2_degraded` counts calls that failed
+                # open: they recover silently, so a run with a malformed response
+                # and two timeouts previously reported zero failures.
+                "l2_failures": runtime.get("l2_failures", 0),
+                "l2_degraded": runtime.get("l2_degraded", 0),
                 **{key: overall[key] for key, _, _ in COLUMNS},
             }
         )
@@ -79,7 +96,7 @@ def render_console(rows: Sequence[Dict[str, object]]) -> str:
     width = max(len(str(r["configuration"])) for r in rows) + 2
     header = f"{'configuration':<{width}}" + "".join(
         f"{title:>10}" for _, title, _ in COLUMNS
-    ) + f"{'s/case':>10}"
+    ) + f"{'med s/case':>12}"
     lines = ["=" * len(header), header, "-" * len(header)]
     best_f1 = max(float(r["micro_f1"]) for r in rows)
     for row in rows:
@@ -89,38 +106,79 @@ def render_console(rows: Sequence[Dict[str, object]]) -> str:
         marker = "  *" if float(row["micro_f1"]) == best_f1 else ""
         lines.append(
             f"{row['configuration']:<{width}}{cells}"
-            f"{row['seconds_per_case']:>10.2f}{marker}"
+            f"{row['seconds_per_case']:>12.2f}{marker}"
         )
     lines.append("=" * len(header))
     lines.append("* highest micro-F1")
+    lines.append("s/case is the median for L2 arms (heavy tail; see collect())")
+
+    unreliable = [
+        r for r in rows if int(r.get("l2_failures", 0) or 0)
+        or int(r.get("l2_degraded", 0) or 0)
+    ]
+    if unreliable:
+        lines.append("")
+        lines.append("L2 reliability (raised errors / failed open):")
+        for row in unreliable:
+            lines.append(
+                f"  {row['configuration']}: "
+                f"{row.get('l2_failures', 0)} failed, "
+                f"{row.get('l2_degraded', 0)} degraded"
+            )
     return "\n".join(lines)
 
 
 def render_latex(rows: Sequence[Dict[str, object]], caption: str, label: str) -> str:
+    """IEEE-style table: booktabs rules, siunitx-free, one column per metric.
+
+    The best value per metric is bolded, and the s/case column is labelled as a
+    median so a reader cannot mistake it for a mean — the distinction matters
+    here because the mean is contaminated by host memory pressure (see collect).
+    """
     columns = "l" + "r" * (len(COLUMNS) + 1)
-    head = " & ".join(["Configuration", *[t for _, t, _ in COLUMNS], "s/case"])
+    head = " & ".join(
+        ["Configuration", *[_latex_header(t) for _, t, _ in COLUMNS], r"Med.\ s/case"]
+    )
+
+    # Bold the best value per metric. FP/FN are better when lower; the rest when
+    # higher. Ties bold every tied cell rather than picking one arbitrarily.
+    best: Dict[str, float] = {}
+    for key, _, _ in COLUMNS:
+        values = [float(r[key]) for r in rows]
+        best[key] = min(values) if key in {"fp", "fn"} else max(values)
+
     body = []
     for row in rows:
         cells = [str(row["configuration"]).replace("&", r"\&")]
-        cells += [fmt.format(row[key]) for key, _, fmt in COLUMNS]
+        for key, _, fmt in COLUMNS:
+            text = fmt.format(row[key])
+            if float(row[key]) == best[key]:
+                text = rf"\textbf{{{text}}}"
+            cells.append(text)
         cells.append(f"{row['seconds_per_case']:.2f}")
         body.append(" & ".join(cells) + r" \\")
+
     return "\n".join(
         [
-            r"\begin{table}[t]",
+            r"\begin{table*}[t]",
             r"\centering",
             rf"\caption{{{caption}}}",
             rf"\label{{{label}}}",
             rf"\begin{{tabular}}{{{columns}}}",
-            r"\hline",
+            r"\toprule",
             head + r" \\",
-            r"\hline",
+            r"\midrule",
             *body,
-            r"\hline",
+            r"\bottomrule",
             r"\end{tabular}",
-            r"\end{table}",
+            r"\end{table*}",
         ]
     )
+
+
+def _latex_header(title: str) -> str:
+    """Escape a column title for LaTeX text mode."""
+    return title.replace("_", r"\_").replace("micro-", r"micro-").replace("%", r"\%")
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

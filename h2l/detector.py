@@ -22,10 +22,11 @@ H2L-Detect V3: Generic Context-Aware Detection
 import json
 import logging
 import re
+import threading
 import time
 import os
 from pathlib import Path
-from typing import Any, Iterable, List, Dict, Optional, Tuple, Set
+from typing import Any, Iterable, List, Dict, Optional, Sequence, Tuple, Set
 from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
@@ -1350,7 +1351,13 @@ class DetectedProblem:
     category: str
     severity: int
     confidence: float
-    detection_level: str  # "L1", "L1-NeedsValidation", "L2"
+    # "L1"                  L1 confident, never queued for L2
+    # "L1-NeedsValidation"  L1 queued it for L2, L2 not yet consulted
+    # "L1-Validated"        L2 was asked and endorsed it
+    # "L1-L2Disagreed"      L2 was asked and rejected it (kept by override)
+    # "L1-L2Unadjudicated"  L2 was asked and gave no verdict (confidence reduced)
+    # "L2" / "L2-NeedsReview"  proposed by L2 as an implicit problem
+    detection_level: str
     reasoning: str
     matched_keywords: List[str] = field(default_factory=list)
     matched_spans: List[Dict] = field(default_factory=list)
@@ -3345,6 +3352,7 @@ class L2SemanticDetector:
                     "X-Title": "H2L Problem Detection",
                 }
             self.client = OpenAI(**client_options)
+            self.base_url = base_url
 
             self.is_ready = True
             logger.info(f"✅ [L2-Semantic] Ready with model: {self.model}")
@@ -3356,9 +3364,18 @@ class L2SemanticDetector:
             logger.error(f"❌ Failed to setup L2: {e}")
             self.is_ready = False
     
+    # Class-level default so an instance built without _setup_llm (test doubles)
+    # still answers this without raising.
+    #
+    # Note there is deliberately no per-request context-window option here: the
+    # OpenAI-compatible /v1 endpoint discards `options.num_ctx` silently, so the
+    # window is a property of the model tag and is checked before a run starts
+    # (see run_detection.check_context_window).
+    base_url = ""
+
     def validate_and_detect(
-        self, 
-        text: str, 
+        self,
+        text: str,
         l1_candidates: List[DetectedProblem],
         needs_validation: List[str],
         conflicts: Dict[str, List[str]],
@@ -3470,7 +3487,16 @@ class L2SemanticDetector:
                     "L2 response schema remains malformed after retry: %s",
                     ", ".join(shape_errors),
                 )
-                return l1_candidates, [], {}
+                return (
+                    self._unadjudicated_fallback(
+                        l1_candidates,
+                        needs_validation,
+                        text,
+                        f"malformed schema: {', '.join(shape_errors)}",
+                    ),
+                    [],
+                    {},
+                )
             
             validation_data = self._dict_items(
                 data.get("validated_codes", []), "validated_codes"
@@ -3508,7 +3534,93 @@ class L2SemanticDetector:
             
         except Exception as e:
             logger.error(f"❌ L2 error: {e}")
-            return l1_candidates, [], {}
+            return (
+                self._unadjudicated_fallback(
+                    l1_candidates,
+                    needs_validation,
+                    text,
+                    f"{type(e).__name__}: {e}",
+                ),
+                [],
+                {},
+            )
+
+    def _unadjudicated_fallback(
+        self,
+        l1_candidates: List[DetectedProblem],
+        needs_validation: Optional[Sequence[str]],
+        full_text: str,
+        reason: str,
+    ) -> List[DetectedProblem]:
+        """Apply the no-verdict rule when L2 answered nothing at all.
+
+        Returning `l1_candidates` unchanged here hands every queued candidate a
+        free pass at full confidence — the same leak `_process_validation`
+        closes for a single omitted code, reached through a different door. A
+        timed-out or unparseable response is *less* informative than a partial
+        one, so it cannot be worth more.
+
+        Measured on two cases of an aborted L1-derived run: 6 candidates took
+        this path at full confidence and all 6 were false positives.
+
+        Routed through `_process_validation` with an empty verdict list so the
+        demotion rule lives in exactly one place.
+        """
+        logger.warning(
+            "L2 returned no usable verdict (%s); demoting %d queued candidate(s)",
+            reason,
+            len(set(needs_validation or [])),
+        )
+        self.record_degradation(reason)
+        return self._process_validation(
+            l1_candidates,
+            [],
+            validation_targets=set(needs_validation or []),
+            full_text=full_text,
+        )
+
+    # Both fail-open paths recover instead of raising, which is right for the
+    # caller but left the run's reliability counters lying: a manifest reported
+    # `cases_failed: 0` for a run whose log carried a malformed-schema error and
+    # two timeouts. Metrics were unaffected, but "0 failures out of 101 calls"
+    # is a claim about reliability, and it was not true.
+    #
+    # So a degradation is recorded here for whoever drives the call.
+    #
+    # The store is thread-local because one detector instance is shared across a
+    # run's worker threads, and per-*instance* rather than per-class: a single
+    # class-level `threading.local()` is shared by every detector ever built, so
+    # a fresh instance would inherit a previous one's status. Built lazily under
+    # a lock because instances are also created via `__new__` (test doubles,
+    # deserialisation) and so cannot rely on `__init__` having run.
+    _degradation_init_lock = threading.Lock()
+
+    def _degradation_store(self) -> threading.local:
+        store = self.__dict__.get("_degradation")
+        if store is None:
+            with L2SemanticDetector._degradation_init_lock:
+                store = self.__dict__.get("_degradation")
+                if store is None:
+                    store = threading.local()
+                    self.__dict__["_degradation"] = store
+        return store
+
+    def record_degradation(self, reason: str) -> None:
+        """Note that this call fell back rather than getting a real L2 verdict."""
+        store = self._degradation_store()
+        reasons = getattr(store, "reasons", None)
+        if reasons is None:
+            reasons = []
+            store.reasons = reasons
+        reasons.append(reason)
+
+    def reset_degradation(self) -> None:
+        """Clear the record before a call, so each case reports only its own."""
+        self._degradation_store().reasons = []
+
+    def degradation_reasons(self) -> List[str]:
+        """Why L2 failed open during the calls since the last reset, if it did."""
+        return list(getattr(self._degradation_store(), "reasons", []) or [])
 
     @staticmethod
     def _payload_shape_errors(value) -> List[str]:
@@ -3627,7 +3739,14 @@ class L2SemanticDetector:
     
     # High-severity codes that must never be completely dropped
     CRISIS_SEVERITY_THRESHOLD = 4
-    
+
+    # Applied to a candidate that was queued for L2 adjudication but is absent
+    # from the response. Silence is not endorsement: L1 had already flagged the
+    # candidate as needing a second opinion, and that opinion never arrived.
+    # Demoting rather than dropping routes the decision through the existing
+    # final confidence filter, which keeps the few strongly-evidenced ones.
+    UNADJUDICATED_CONFIDENCE_FACTOR = 0.5
+
     def _process_validation(
         self, 
         l1_candidates: List[DetectedProblem],
@@ -3693,10 +3812,35 @@ class L2SemanticDetector:
                             f"(sev={p.severity}, ctx={p.context_valid}, hard={hard_exclusion}) - {v.get('reason')}"
                         )
             else:
-                # Not in validation list - keep if context_valid
-                if p.context_valid:
-                    validated.append(p)
-        
+                # Queued for adjudication, but absent from the L2 response.
+                #
+                # This path used to keep the candidate at full confidence and at
+                # its original "L1-NeedsValidation" level, which reads as "L2 was
+                # never consulted" — indistinguishable from the branch above for
+                # non-targeted candidates. It was the widest precision leak in
+                # the tier: pooled over the four L2 runs on the test split, 81
+                # candidates arrived here and only 4 were gold (precision 0.049,
+                # against 0.457 for the L1 baseline).
+                #
+                # Silence is not endorsement. L1 had already judged the candidate
+                # too weak to stand alone; the requested second opinion never
+                # came, so the doubt stands. Demote instead of dropping so the
+                # decision goes through the same final confidence filter as every
+                # other candidate, and mark the level so the ablation can tell
+                # this pathway apart from a genuine L2 verdict.
+                if not p.context_valid:
+                    continue
+                p.detection_level = "L1-L2Unadjudicated"
+                p.confidence = p.confidence * self.UNADJUDICATED_CONFIDENCE_FACTOR
+                p.validation_notes = (
+                    "L2 ไม่ได้ให้คำตัดสินสำหรับรหัสนี้ทั้งที่ถูกส่งไปตรวจ "
+                    f"จึงลดความเชื่อมั่นลง: {p.validation_notes or p.reasoning}"
+                )
+                validated.append(p)
+                logger.info(
+                    f"  ⚠️ No L2 verdict, confidence reduced: [{p.code}] {p.name}"
+                )
+
         return validated
 
     @staticmethod
