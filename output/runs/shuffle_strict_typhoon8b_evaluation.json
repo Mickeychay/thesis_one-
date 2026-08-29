@@ -1,0 +1,6502 @@
+{
+  "metadata": {
+    "generated_at": "2026-08-29T13:06:12.250310+00:00",
+    "predictions": "output/runs/shuffle_strict_typhoon8b.jsonl",
+    "split": "test",
+    "model": "scb10x/llama3.1-typhoon2-8b-instruct:latest",
+    "cases": 101,
+    "gold_problems": 192,
+    "run_manifest": {
+      "generated_at": "2026-08-29T13:02:30.823164+00:00",
+      "git_revision": "f0487f185d7963be6029437748b9d24c1f7e6d6c",
+      "ground_truth": "/Users/rischen/Documents/GitHub/thesis_one-/data/expanded_ground_truth.json",
+      "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
+      "taxonomy": "/Users/rischen/Documents/GitHub/thesis_one-/data/problem_codes.json",
+      "taxonomy_sha256": "3359d233f3b42eaeeb09d89526ffaf6968cfa107837115d3fca7270c3fc284bd",
+      "detector_sha256": "15db65a0eb2244516cb0e32633abbfc7b959118d78516bf4ba394b6d19a15a01",
+      "split": "test",
+      "model": "scb10x/llama3.1-typhoon2-8b-instruct:latest",
+      "l2_enabled": true,
+      "l2_implicit_mode": "discovery",
+      "l2_allowlist_shuffle_seed": 20260830,
+      "l2_validation_directive": "permissive",
+      "derived_keywords": "strict",
+      "workers": 1,
+      "timeout_seconds": 300.0,
+      "cases_total": 101,
+      "cases_run": 101,
+      "cases_failed": 0,
+      "cases_l2_degraded": 0,
+      "memory_available_bytes": 8843952128,
+      "memory_floor_bytes": 1958199296,
+      "wall_seconds": 3791.64,
+      "predictions": "output/runs/shuffle_strict_typhoon8b.jsonl"
+    }
+  },
+  "arms": {
+    "l1": {
+      "overall": {
+        "cases": 101,
+        "tp": 91,
+        "fp": 108,
+        "fn": 101,
+        "gold_total": 192,
+        "predicted_total": 199,
+        "micro_precision": 0.457286432160804,
+        "micro_recall": 0.4739583333333333,
+        "micro_f1": 0.46547314578005106,
+        "micro_f2": 0.4705274043433298,
+        "macro_precision": 0.4077793493635077,
+        "macro_recall": 0.4617161716171618,
+        "macro_f1": 0.4123055162659123,
+        "macro_f2": 0.43324786050810227,
+        "mean_jaccard": 0.43373408769448374,
+        "exact_match_rate": 0.26732673267326734
+      },
+      "per_case": [
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_001",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 0,
+          "fp": 3,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1104"
+          ],
+          "spurious": [
+            "0201",
+            "1001",
+            "1101"
+          ],
+          "case_id": "ADV_002",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1201"
+          ],
+          "spurious": [],
+          "case_id": "ADV_003",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1101",
+              "1101"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0206"
+          ],
+          "case_id": "ADV_004",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "f2": 0.5555555555555556,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ]
+          ],
+          "missed": [
+            "1104"
+          ],
+          "spurious": [],
+          "case_id": "ADV_005",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1201",
+              "1201"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_006",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "0804",
+              "0804"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_007",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1201",
+              "1201"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0804"
+          ],
+          "case_id": "ADV_008",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1002",
+              "1002"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_009",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1401",
+              "1401"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_010",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0701"
+          ],
+          "spurious": [],
+          "case_id": "ADV_011",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "f2": 0.7142857142857143,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0702",
+              "0702"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0701",
+            "1602"
+          ],
+          "case_id": "ADV_012",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1401",
+              "1401"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_013",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1301",
+              "1301"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0601"
+          ],
+          "case_id": "ADV_014",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_015",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0801"
+          ],
+          "spurious": [],
+          "case_id": "ADV_016",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1701"
+          ],
+          "case_id": "ADV_017",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0702",
+              "0702"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0701"
+          ],
+          "case_id": "ADV_018",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "f2": 0.7142857142857143,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1002",
+              "1002"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1705",
+            "E11"
+          ],
+          "case_id": "ADV_019",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "f2": 0.7142857142857143,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1201",
+              "1201"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1705",
+            "A15"
+          ],
+          "case_id": "ADV_020",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0206"
+          ],
+          "spurious": [],
+          "case_id": "ADV_TEMPORAL_ACTOR_001",
+          "complexity": "complex",
+          "category": [
+            "02"
+          ]
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.3333333333333333,
+          "recall": 0.5,
+          "f1": 0.4,
+          "f2": 0.45454545454545453,
+          "jaccard": 0.25,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "C22",
+              "C22"
+            ]
+          ],
+          "missed": [
+            "Z63.5"
+          ],
+          "spurious": [
+            "0807",
+            "1705"
+          ],
+          "case_id": "BEDRIDDEN_003",
+          "complexity": "moderate",
+          "category": "เคสติดเตียงไร้ญาติ"
+        },
+        {
+          "tp": 3,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.75,
+          "recall": 0.6,
+          "f1": 0.6666666666666665,
+          "f2": 0.625,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1405",
+              "1405"
+            ],
+            [
+              "G20",
+              "G20"
+            ],
+            [
+              "L89.4",
+              "L89"
+            ]
+          ],
+          "missed": [
+            "0701",
+            "1003"
+          ],
+          "spurious": [
+            "0804"
+          ],
+          "case_id": "BEDRIDDEN_004",
+          "complexity": "complex",
+          "category": "เคสติดเตียงไร้ญาติ"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0701",
+            "R54"
+          ],
+          "spurious": [
+            "1705",
+            "C50"
+          ],
+          "case_id": "BEDRIDDEN_008",
+          "complexity": "moderate",
+          "category": "เคสติดเตียงไร้ญาติ"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666,
+          "f2": 0.6666666666666666,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1601",
+              "1601"
+            ],
+            [
+              "T74.1",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0201"
+          ],
+          "spurious": [
+            "0206"
+          ],
+          "case_id": "CHILD_004",
+          "complexity": "moderate",
+          "category": "เด็กและเยาวชน"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666,
+          "f2": 0.6666666666666666,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1601",
+              "1601"
+            ],
+            [
+              "T74.1",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0201"
+          ],
+          "spurious": [
+            "0206"
+          ],
+          "case_id": "CHILD_004_PAR_01",
+          "complexity": "moderate",
+          "category": "เด็กและเยาวชน"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.6666666666666666,
+          "recall": 0.5,
+          "f1": 0.5714285714285715,
+          "f2": 0.5263157894736842,
+          "jaccard": 0.4,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "L89.3",
+              "L89"
+            ]
+          ],
+          "missed": [
+            "1405",
+            "T91.3"
+          ],
+          "spurious": [
+            "1205"
+          ],
+          "case_id": "DISABLED_004",
+          "complexity": "moderate",
+          "category": "คนพิการ"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "f2": 0.5555555555555556,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "L89.3",
+              "L89"
+            ]
+          ],
+          "missed": [
+            "1405",
+            "T91.3"
+          ],
+          "spurious": [],
+          "case_id": "DISABLED_004_PAR_01",
+          "complexity": "moderate",
+          "category": "คนพิการ"
+        },
+        {
+          "tp": 4,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.8,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0301",
+              "0301"
+            ],
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "G80.0",
+              "G80.0"
+            ],
+            [
+              "J18",
+              "J18"
+            ]
+          ],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [],
+          "case_id": "DISABLED_006",
+          "complexity": "moderate",
+          "category": "คนพิการ"
+        },
+        {
+          "tp": 4,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.8,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0301",
+              "0301"
+            ],
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "G80.0",
+              "G80.0"
+            ],
+            [
+              "J18",
+              "J18"
+            ]
+          ],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [],
+          "case_id": "DISABLED_006_PAR_01",
+          "complexity": "moderate",
+          "category": "คนพิการ"
+        },
+        {
+          "tp": 0,
+          "fp": 3,
+          "fn": 4,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "0701",
+            "1405",
+            "I69"
+          ],
+          "spurious": [
+            "F43.2",
+            "I64",
+            "L89"
+          ],
+          "case_id": "ELDER_002",
+          "complexity": "moderate",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 1,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.25,
+          "recall": 0.3333333333333333,
+          "f1": 0.28571428571428575,
+          "f2": 0.3125,
+          "jaccard": 0.16666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "G20",
+              "G20"
+            ]
+          ],
+          "missed": [
+            "0303",
+            "1405"
+          ],
+          "spurious": [
+            "F43.0",
+            "Z60.2",
+            "Z63"
+          ],
+          "case_id": "ELDER_009",
+          "complexity": "moderate",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 2,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.4,
+          "recall": 0.5,
+          "f1": 0.4444444444444445,
+          "f2": 0.47619047619047616,
+          "jaccard": 0.2857142857142857,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "T74.1",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0501",
+            "F10.2"
+          ],
+          "spurious": [
+            "0206",
+            "1201",
+            "1601"
+          ],
+          "case_id": "FAMILY_001",
+          "complexity": "moderate",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 2,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.4,
+          "recall": 0.5,
+          "f1": 0.4444444444444445,
+          "f2": 0.47619047619047616,
+          "jaccard": 0.2857142857142857,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "T74.1",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0501",
+            "F10.2"
+          ],
+          "spurious": [
+            "0206",
+            "1201",
+            "1601"
+          ],
+          "case_id": "FAMILY_001_PAR_01",
+          "complexity": "moderate",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "f2": 0.9090909090909091,
+          "jaccard": 0.6666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1002",
+              "1002"
+            ],
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1001"
+          ],
+          "case_id": "FINANCE_001",
+          "complexity": "simple",
+          "category": "เคสปัญหาด้านการเงิน"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "f2": 0.9090909090909091,
+          "jaccard": 0.6666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1002",
+              "1002"
+            ],
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1001"
+          ],
+          "case_id": "FINANCE_001_PAR_01",
+          "complexity": "simple",
+          "category": "เคสปัญหาด้านการเงิน"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "B20",
+              "B20"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "HIV_TB_003",
+          "complexity": "simple",
+          "category": "ผู้ป่วยเอดส์และวัณโรค"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.6666666666666666,
+          "recall": 0.5,
+          "f1": 0.5714285714285715,
+          "f2": 0.5263157894736842,
+          "jaccard": 0.4,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "S01.0",
+              "S01.0"
+            ]
+          ],
+          "missed": [
+            "1405",
+            "Z59.8"
+          ],
+          "spurious": [
+            "1306"
+          ],
+          "case_id": "HOMELESS_003",
+          "complexity": "simple",
+          "category": "คนเร่ร่อน/ไร้ที่อยู่"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 3,
+          "precision": 0.6666666666666666,
+          "recall": 0.4,
+          "f1": 0.5,
+          "f2": 0.43478260869565216,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "S01.0",
+              "S01.0"
+            ]
+          ],
+          "missed": [
+            "1405",
+            "F32",
+            "Z59.8"
+          ],
+          "spurious": [
+            "1306"
+          ],
+          "case_id": "HOMELESS_003_ESC_01",
+          "complexity": "complex",
+          "category": "คนเร่ร่อน/ไร้ที่อยู่"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0501",
+            "T74.1"
+          ],
+          "spurious": [
+            "1601"
+          ],
+          "case_id": "IMPLICIT_0372C0",
+          "complexity": "implicit_reasoning",
+          "category": "สตรีและครอบครัว"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1001",
+            "1102"
+          ],
+          "spurious": [],
+          "case_id": "IMPLICIT_051F27",
+          "complexity": "implicit_reasoning",
+          "category": "เด็กและเยาวชน"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0701",
+            "1001"
+          ],
+          "spurious": [],
+          "case_id": "IMPLICIT_3D4917",
+          "complexity": "implicit_reasoning",
+          "category": "ผู้สูงอายุ/ผู้พิการ"
+        },
+        {
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1001",
+            "1405"
+          ],
+          "spurious": [
+            "1401",
+            "1705",
+            "C22"
+          ],
+          "case_id": "IMPLICIT_C6497F",
+          "complexity": "implicit_reasoning",
+          "category": "ผู้ป่วยเรื้อรัง"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0802",
+            "Z59.0"
+          ],
+          "spurious": [],
+          "case_id": "IMPLICIT_C852D6",
+          "complexity": "implicit_reasoning",
+          "category": "ผู้สูงอายุ/ผู้พิการ"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "I10"
+          ],
+          "spurious": [
+            "0301"
+          ],
+          "case_id": "LOVE_004",
+          "complexity": "simple",
+          "category": "เคสปัญหาด้านความรัก"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.3333333333333333,
+          "f1": 0.5,
+          "f2": 0.3846153846153846,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "F50.0",
+              "F50.0"
+            ]
+          ],
+          "missed": [
+            "E46",
+            "Z63.0"
+          ],
+          "spurious": [],
+          "case_id": "MENTAL_006",
+          "complexity": "complex",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 5,
+          "fn": 4,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1102",
+            "F32",
+            "F91",
+            "Z60.0"
+          ],
+          "spurious": [
+            "0902",
+            "1101",
+            "1105",
+            "F43.0",
+            "F43.2"
+          ],
+          "case_id": "MENTAL_008",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 5,
+          "fn": 4,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1102",
+            "F32",
+            "F91",
+            "Z60.0"
+          ],
+          "spurious": [
+            "0902",
+            "1101",
+            "1105",
+            "F43.0",
+            "F43.2"
+          ],
+          "case_id": "MENTAL_008_PAR_01",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "F42",
+            "L30"
+          ],
+          "spurious": [],
+          "case_id": "MENTAL_009",
+          "complexity": "complex",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1401",
+            "E11"
+          ],
+          "spurious": [
+            "1705"
+          ],
+          "case_id": "NCD_001",
+          "complexity": "simple",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1401",
+            "E11"
+          ],
+          "spurious": [
+            "1705"
+          ],
+          "case_id": "NCD_001_PAR_01",
+          "complexity": "simple",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 4,
+          "precision": 0.3333333333333333,
+          "recall": 0.2,
+          "f1": 0.25,
+          "f2": 0.21739130434782608,
+          "jaccard": 0.14285714285714285,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "I64",
+              "I64"
+            ]
+          ],
+          "missed": [
+            "0701",
+            "1405",
+            "E11",
+            "I10"
+          ],
+          "spurious": [
+            "1402",
+            "1705"
+          ],
+          "case_id": "NCD_004",
+          "complexity": "complex",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 3,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1405",
+            "E78.5",
+            "F32"
+          ],
+          "spurious": [
+            "1705",
+            "E78.0"
+          ],
+          "case_id": "NCD_008",
+          "complexity": "complex",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_LH_NEG",
+          "complexity": "complex",
+          "category": "เคสประสบปัญหาถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1104"
+          ],
+          "case_id": "NEG_LH_NEG_V2",
+          "complexity": "complex",
+          "category": "รุนแรง/วัยรุ่น"
+        },
+        {
+          "tp": 3,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571428571428571,
+          "f2": 0.9375,
+          "jaccard": 0.75,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0102",
+              "0102"
+            ],
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "T74",
+              "T74"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1601"
+          ],
+          "case_id": "NEG_LH_POS",
+          "complexity": "complex",
+          "category": "เคสประสบปัญหาถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 1,
+          "fp": 4,
+          "fn": 2,
+          "precision": 0.2,
+          "recall": 0.3333333333333333,
+          "f1": 0.25,
+          "f2": 0.29411764705882354,
+          "jaccard": 0.14285714285714285,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "T74",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0202",
+            "1102"
+          ],
+          "spurious": [
+            "0402",
+            "1101",
+            "1406",
+            "1602"
+          ],
+          "case_id": "NEG_LH_POS_V2",
+          "complexity": "complex",
+          "category": "รุนแรง/วัยรุ่น"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [
+            "1401",
+            "1501"
+          ],
+          "case_id": "NEG_LL_NEG",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0807"
+          ],
+          "spurious": [],
+          "case_id": "NEG_LL_NEG_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 5,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0302",
+            "1405"
+          ],
+          "spurious": [
+            "0207",
+            "0303",
+            "1401",
+            "Z60.2",
+            "Z63"
+          ],
+          "case_id": "NEG_LL_POS",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0302",
+            "0801"
+          ],
+          "spurious": [
+            "0807"
+          ],
+          "case_id": "NEG_LL_POS_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_LM_NEG",
+          "complexity": "complex",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [
+            "0402"
+          ],
+          "case_id": "NEG_LM_NEG_V2",
+          "complexity": "complex",
+          "category": "ครอบครัว/หนี้สิน"
+        },
+        {
+          "tp": 2,
+          "fp": 5,
+          "fn": 1,
+          "precision": 0.2857142857142857,
+          "recall": 0.6666666666666666,
+          "f1": 0.4,
+          "f2": 0.5263157894736842,
+          "jaccard": 0.25,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0201",
+              "0201"
+            ],
+            [
+              "1002",
+              "1002"
+            ]
+          ],
+          "missed": [
+            "0301"
+          ],
+          "spurious": [
+            "0101",
+            "F43.2",
+            "F51.0",
+            "I10",
+            "T74"
+          ],
+          "case_id": "NEG_LM_POS",
+          "complexity": "complex",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 2,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "f1": 0.5714285714285715,
+          "f2": 0.625,
+          "jaccard": 0.4,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0201",
+              "0201"
+            ],
+            [
+              "1002",
+              "1002"
+            ]
+          ],
+          "missed": [
+            "0301"
+          ],
+          "spurious": [
+            "0402",
+            "F43.2"
+          ],
+          "case_id": "NEG_LM_POS_V2",
+          "complexity": "complex",
+          "category": "ครอบครัว/หนี้สิน"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_MH_NEG",
+          "complexity": "complex",
+          "category": "เคสประสบปัญหาถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 1,
+          "fp": 4,
+          "fn": 0,
+          "precision": 0.2,
+          "recall": 1.0,
+          "f1": 0.33333333333333337,
+          "f2": 0.5555555555555556,
+          "jaccard": 0.2,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0206",
+            "0601",
+            "T74",
+            "T74.2"
+          ],
+          "case_id": "NEG_MH_NEG_V2",
+          "complexity": "complex",
+          "category": "เด็กและสตรี"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.6666666666666666,
+          "f1": 0.8,
+          "f2": 0.7142857142857142,
+          "jaccard": 0.6666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0206",
+              "0206"
+            ],
+            [
+              "T74",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0102"
+          ],
+          "spurious": [],
+          "case_id": "NEG_MH_POS",
+          "complexity": "complex",
+          "category": "เคสประสบปัญหาถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0401",
+            "Z61"
+          ],
+          "spurious": [
+            "0201",
+            "0206",
+            "0601"
+          ],
+          "case_id": "NEG_MH_POS_V2",
+          "complexity": "complex",
+          "category": "เด็กและสตรี"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0901"
+          ],
+          "case_id": "NEG_ML_NEG",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0807"
+          ],
+          "spurious": [],
+          "case_id": "NEG_ML_NEG_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "0805",
+              "0805"
+            ],
+            [
+              "0901",
+              "0901"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_ML_POS",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5,
+          "f2": 0.5,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1201",
+              "1201"
+            ]
+          ],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [
+            "0804"
+          ],
+          "case_id": "NEG_ML_POS_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1101",
+              "1101"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_MM_NEG",
+          "complexity": "moderate",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_MM_NEG_V2",
+          "complexity": "moderate",
+          "category": "ปัญหาครอบครัว"
+        },
+        {
+          "tp": 1,
+          "fp": 4,
+          "fn": 1,
+          "precision": 0.2,
+          "recall": 0.5,
+          "f1": 0.28571428571428575,
+          "f2": 0.3846153846153846,
+          "jaccard": 0.16666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0101",
+              "0101"
+            ]
+          ],
+          "missed": [
+            "0201"
+          ],
+          "spurious": [
+            "0102",
+            "0401",
+            "1601",
+            "F43.2"
+          ],
+          "case_id": "NEG_MM_POS",
+          "complexity": "moderate",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 1,
+          "fp": 3,
+          "fn": 1,
+          "precision": 0.25,
+          "recall": 0.5,
+          "f1": 0.3333333333333333,
+          "f2": 0.4166666666666667,
+          "jaccard": 0.2,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1002",
+              "1002"
+            ]
+          ],
+          "missed": [
+            "0701"
+          ],
+          "spurious": [
+            "0201",
+            "1602",
+            "F43.2"
+          ],
+          "case_id": "NEG_MM_POS_V2",
+          "complexity": "moderate",
+          "category": "ปัญหาครอบครัว"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_SH_NEG",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_SH_NEG_V2",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "f2": 0.5555555555555556,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "X60-X84",
+              "X60-X84"
+            ]
+          ],
+          "missed": [
+            "F32"
+          ],
+          "spurious": [],
+          "case_id": "NEG_SH_POS",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "X60-X84",
+              "X60-X84"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_SH_POS_V2",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_SL_NEG",
+          "complexity": "simple",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [
+            "1401"
+          ],
+          "case_id": "NEG_SL_NEG_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [
+            "1401",
+            "1503"
+          ],
+          "case_id": "NEG_SL_POS",
+          "complexity": "simple",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [
+            "1401"
+          ],
+          "case_id": "NEG_SL_POS_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_SM_NEG",
+          "complexity": "simple",
+          "category": "เคสปัญหาด้านการเงิน"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [
+            "0101"
+          ],
+          "case_id": "NEG_SM_NEG_V2",
+          "complexity": "simple",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_SM_POS",
+          "complexity": "simple",
+          "category": "เคสปัญหาด้านการเงิน"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "0201"
+          ],
+          "spurious": [
+            "0102",
+            "1601"
+          ],
+          "case_id": "NEG_SM_POS_V2",
+          "complexity": "simple",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1204",
+            "F31"
+          ],
+          "spurious": [],
+          "case_id": "REHAB_002",
+          "complexity": "simple",
+          "category": "เคสขอทุนฝึกอาชีพและฟื้นฟูสมรรถภาพ"
+        },
+        {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "0102",
+              "0102"
+            ],
+            [
+              "T74",
+              "T74"
+            ],
+            [
+              "T74.1",
+              "T74.1"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "SHORT_ABUSE_01",
+          "complexity": "simple",
+          "category": "ผู้ถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1102",
+              "1102"
+            ],
+            [
+              "F70-F79",
+              "F70-F79"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "SHORT_CHILD_01",
+          "complexity": "simple",
+          "category": "เด็กและเยาวชน"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "f2": 0.9090909090909091,
+          "jaccard": 0.6666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "E11.5",
+              "E11.5"
+            ],
+            [
+              "I64",
+              "I64"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1705"
+          ],
+          "case_id": "SHORT_ELDER_01",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "0801",
+              "0801"
+            ],
+            [
+              "1601",
+              "1601"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "SHORT_HOMELESS_01",
+          "complexity": "simple",
+          "category": "คนไร้บ้าน"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "F20",
+              "F20"
+            ],
+            [
+              "F20-F29",
+              "F20-F29"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "SHORT_MENTAL_01",
+          "complexity": "simple",
+          "category": "สุขภาพจิต"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "F10.1"
+          ],
+          "spurious": [
+            "1601"
+          ],
+          "case_id": "SUBSTANCE_003",
+          "complexity": "simple",
+          "category": "ผู้ประสบปัญหายาเสพติด"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "F10.1"
+          ],
+          "spurious": [
+            "1601"
+          ],
+          "case_id": "SUBSTANCE_003_PAR_01",
+          "complexity": "simple",
+          "category": "ผู้ประสบปัญหายาเสพติด"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "T74",
+              "T74"
+            ],
+            [
+              "T74.1",
+              "T74.1"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "TINY_ABUSE_01",
+          "complexity": "simple",
+          "category": "ผู้ถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "0801",
+              "0801"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "TINY_HOMELESS_01",
+          "complexity": "simple",
+          "category": "คนไร้บ้าน"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "F20",
+              "F20"
+            ],
+            [
+              "F20-F29",
+              "F20-F29"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "TINY_MENTAL_01",
+          "complexity": "simple",
+          "category": "สุขภาพจิต"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1004",
+            "T14.9"
+          ],
+          "spurious": [
+            "T74"
+          ],
+          "case_id": "VIOLENCE_004",
+          "complexity": "simple",
+          "category": "เคสประสบปัญหาถูกกระทำความรุนแรง"
+        }
+      ],
+      "by_complexity": {
+        "complex": {
+          "cases": 19,
+          "tp": 19,
+          "fp": 27,
+          "fn": 26,
+          "gold_total": 45,
+          "predicted_total": 46,
+          "micro_precision": 0.41304347826086957,
+          "micro_recall": 0.4222222222222222,
+          "micro_f1": 0.4175824175824176,
+          "micro_f2": 0.42035398230088494,
+          "macro_precision": 0.3255639097744361,
+          "macro_recall": 0.36140350877192984,
+          "macro_f1": 0.30501253132832074,
+          "macro_f2": 0.32357354407189337,
+          "mean_jaccard": 0.37994987468671687,
+          "exact_match_rate": 0.15789473684210525
+        },
+        "implicit_reasoning": {
+          "cases": 5,
+          "tp": 0,
+          "fp": 4,
+          "fn": 10,
+          "gold_total": 10,
+          "predicted_total": 4,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "moderate": {
+          "cases": 42,
+          "tp": 43,
+          "fp": 50,
+          "fn": 37,
+          "gold_total": 80,
+          "predicted_total": 93,
+          "micro_precision": 0.46236559139784944,
+          "micro_recall": 0.5375,
+          "micro_f1": 0.4971098265895954,
+          "micro_f2": 0.5205811138014528,
+          "macro_precision": 0.5079365079365078,
+          "macro_recall": 0.5896825396825397,
+          "macro_f1": 0.516893424036281,
+          "macro_f2": 0.5481717791398242,
+          "mean_jaccard": 0.5084467120181406,
+          "exact_match_rate": 0.2857142857142857
+        },
+        "simple": {
+          "cases": 35,
+          "tp": 29,
+          "fp": 27,
+          "fn": 28,
+          "gold_total": 57,
+          "predicted_total": 56,
+          "micro_precision": 0.5178571428571429,
+          "micro_recall": 0.5087719298245614,
+          "micro_f1": 0.5132743362831859,
+          "micro_f2": 0.5105633802816902,
+          "macro_precision": 0.3904761904761905,
+          "macro_recall": 0.42857142857142855,
+          "macro_f1": 0.40394557823129257,
+          "macro_f2": 0.4167691957165641,
+          "mean_jaccard": 0.4352380952380952,
+          "exact_match_rate": 0.34285714285714286
+        }
+      },
+      "by_category": {
+        "['02']": {
+          "cases": 1,
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "gold_total": 1,
+          "predicted_total": 0,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "adversarial_l2_test": {
+          "cases": 20,
+          "tp": 16,
+          "fp": 14,
+          "fn": 5,
+          "gold_total": 21,
+          "predicted_total": 30,
+          "micro_precision": 0.5333333333333333,
+          "micro_recall": 0.7619047619047619,
+          "micro_f1": 0.6274509803921569,
+          "micro_f2": 0.7017543859649122,
+          "macro_precision": 0.575,
+          "macro_recall": 0.775,
+          "macro_f1": 0.6249999999999999,
+          "macro_f2": 0.6932539682539682,
+          "mean_jaccard": 0.55,
+          "exact_match_rate": 0.35
+        },
+        "คนพิการ": {
+          "cases": 4,
+          "tp": 12,
+          "fp": 1,
+          "fn": 6,
+          "gold_total": 18,
+          "predicted_total": 13,
+          "micro_precision": 0.9230769230769231,
+          "micro_recall": 0.6666666666666666,
+          "micro_f1": 0.7741935483870968,
+          "micro_f2": 0.7058823529411764,
+          "macro_precision": 0.9166666666666666,
+          "macro_recall": 0.65,
+          "macro_f1": 0.753968253968254,
+          "macro_f2": 0.6871345029239767,
+          "mean_jaccard": 0.625,
+          "exact_match_rate": 0.0
+        },
+        "คนเร่ร่อน/ไร้ที่อยู่": {
+          "cases": 2,
+          "tp": 4,
+          "fp": 2,
+          "fn": 5,
+          "gold_total": 9,
+          "predicted_total": 6,
+          "micro_precision": 0.6666666666666666,
+          "micro_recall": 0.4444444444444444,
+          "micro_f1": 0.5333333333333333,
+          "micro_f2": 0.47619047619047616,
+          "macro_precision": 0.6666666666666666,
+          "macro_recall": 0.45,
+          "macro_f1": 0.5357142857142858,
+          "macro_f2": 0.4805491990846682,
+          "mean_jaccard": 0.3666666666666667,
+          "exact_match_rate": 0.0
+        },
+        "คนไร้บ้าน": {
+          "cases": 2,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "gold_total": 3,
+          "predicted_total": 3,
+          "micro_precision": 1.0,
+          "micro_recall": 1.0,
+          "micro_f1": 1.0,
+          "micro_f2": 1.0,
+          "macro_precision": 1.0,
+          "macro_recall": 1.0,
+          "macro_f1": 1.0,
+          "macro_f2": 1.0,
+          "mean_jaccard": 1.0,
+          "exact_match_rate": 1.0
+        },
+        "ครอบครัว/หนี้สิน": {
+          "cases": 2,
+          "tp": 2,
+          "fp": 3,
+          "fn": 2,
+          "gold_total": 4,
+          "predicted_total": 5,
+          "micro_precision": 0.4,
+          "micro_recall": 0.5,
+          "micro_f1": 0.4444444444444445,
+          "micro_f2": 0.47619047619047616,
+          "macro_precision": 0.25,
+          "macro_recall": 0.3333333333333333,
+          "macro_f1": 0.28571428571428575,
+          "macro_f2": 0.3125,
+          "mean_jaccard": 0.2,
+          "exact_match_rate": 0.0
+        },
+        "ปัญหาครอบครัว": {
+          "cases": 2,
+          "tp": 1,
+          "fp": 3,
+          "fn": 1,
+          "gold_total": 2,
+          "predicted_total": 4,
+          "micro_precision": 0.25,
+          "micro_recall": 0.5,
+          "micro_f1": 0.3333333333333333,
+          "micro_f2": 0.4166666666666667,
+          "macro_precision": 0.125,
+          "macro_recall": 0.25,
+          "macro_f1": 0.16666666666666666,
+          "macro_f2": 0.20833333333333334,
+          "mean_jaccard": 0.6,
+          "exact_match_rate": 0.5
+        },
+        "ผู้ถูกกระทำความรุนแรง": {
+          "cases": 2,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "gold_total": 5,
+          "predicted_total": 5,
+          "micro_precision": 1.0,
+          "micro_recall": 1.0,
+          "micro_f1": 1.0,
+          "micro_f2": 1.0,
+          "macro_precision": 1.0,
+          "macro_recall": 1.0,
+          "macro_f1": 1.0,
+          "macro_f2": 1.0,
+          "mean_jaccard": 1.0,
+          "exact_match_rate": 1.0
+        },
+        "ผู้ประสบปัญหายาเสพติด": {
+          "cases": 2,
+          "tp": 0,
+          "fp": 2,
+          "fn": 4,
+          "gold_total": 4,
+          "predicted_total": 2,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช": {
+          "cases": 8,
+          "tp": 3,
+          "fp": 10,
+          "fn": 14,
+          "gold_total": 17,
+          "predicted_total": 13,
+          "micro_precision": 0.23076923076923078,
+          "micro_recall": 0.17647058823529413,
+          "micro_f1": 0.20000000000000004,
+          "micro_f2": 0.1851851851851852,
+          "macro_precision": 0.375,
+          "macro_recall": 0.22916666666666666,
+          "macro_f1": 0.2708333333333333,
+          "macro_f2": 0.24252136752136752,
+          "mean_jaccard": 0.47916666666666663,
+          "exact_match_rate": 0.375
+        },
+        "ผู้ป่วยเรื้อรัง": {
+          "cases": 1,
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "gold_total": 2,
+          "predicted_total": 3,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "ผู้ป่วยเอดส์และวัณโรค": {
+          "cases": 1,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "gold_total": 1,
+          "predicted_total": 1,
+          "micro_precision": 1.0,
+          "micro_recall": 1.0,
+          "micro_f1": 1.0,
+          "micro_f2": 1.0,
+          "macro_precision": 1.0,
+          "macro_recall": 1.0,
+          "macro_f1": 1.0,
+          "macro_f2": 1.0,
+          "mean_jaccard": 1.0,
+          "exact_match_rate": 1.0
+        },
+        "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)": {
+          "cases": 6,
+          "tp": 1,
+          "fp": 8,
+          "fn": 12,
+          "gold_total": 13,
+          "predicted_total": 9,
+          "micro_precision": 0.1111111111111111,
+          "micro_recall": 0.07692307692307693,
+          "micro_f1": 0.09090909090909093,
+          "micro_f2": 0.0819672131147541,
+          "macro_precision": 0.05555555555555555,
+          "macro_recall": 0.03333333333333333,
+          "macro_f1": 0.041666666666666664,
+          "macro_f2": 0.036231884057971016,
+          "mean_jaccard": 0.19047619047619047,
+          "exact_match_rate": 0.16666666666666666
+        },
+        "ผู้สูงอายุ": {
+          "cases": 13,
+          "tp": 7,
+          "fp": 19,
+          "fn": 15,
+          "gold_total": 22,
+          "predicted_total": 26,
+          "micro_precision": 0.2692307692307692,
+          "micro_recall": 0.3181818181818182,
+          "micro_f1": 0.2916666666666667,
+          "micro_f2": 0.30701754385964913,
+          "macro_precision": 0.22435897435897434,
+          "macro_recall": 0.2948717948717948,
+          "macro_f1": 0.2501831501831502,
+          "macro_f2": 0.273455710955711,
+          "mean_jaccard": 0.20512820512820512,
+          "exact_match_rate": 0.07692307692307693
+        },
+        "ผู้สูงอายุ/ผู้พิการ": {
+          "cases": 2,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "gold_total": 4,
+          "predicted_total": 0,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "รุนแรง/วัยรุ่น": {
+          "cases": 2,
+          "tp": 2,
+          "fp": 5,
+          "fn": 2,
+          "gold_total": 4,
+          "predicted_total": 7,
+          "micro_precision": 0.2857142857142857,
+          "micro_recall": 0.5,
+          "micro_f1": 0.36363636363636365,
+          "micro_f2": 0.4347826086956521,
+          "macro_precision": 0.35,
+          "macro_recall": 0.6666666666666666,
+          "macro_f1": 0.4583333333333333,
+          "macro_f2": 0.5637254901960784,
+          "mean_jaccard": 0.3214285714285714,
+          "exact_match_rate": 0.0
+        },
+        "สตรีและครอบครัว": {
+          "cases": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "gold_total": 2,
+          "predicted_total": 1,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "สุขภาพจิต": {
+          "cases": 2,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "gold_total": 4,
+          "predicted_total": 4,
+          "micro_precision": 1.0,
+          "micro_recall": 1.0,
+          "micro_f1": 1.0,
+          "micro_f2": 1.0,
+          "macro_precision": 1.0,
+          "macro_recall": 1.0,
+          "macro_f1": 1.0,
+          "macro_f2": 1.0,
+          "mean_jaccard": 1.0,
+          "exact_match_rate": 1.0
+        },
+        "เคสขอทุนฝึกอาชีพและฟื้นฟูสมรรถภาพ": {
+          "cases": 1,
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "gold_total": 2,
+          "predicted_total": 0,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "เคสติดเตียงไร้ญาติ": {
+          "cases": 3,
+          "tp": 4,
+          "fp": 5,
+          "fn": 5,
+          "gold_total": 9,
+          "predicted_total": 9,
+          "micro_precision": 0.4444444444444444,
+          "micro_recall": 0.4444444444444444,
+          "micro_f1": 0.4444444444444444,
+          "micro_f2": 0.4444444444444444,
+          "macro_precision": 0.3611111111111111,
+          "macro_recall": 0.3666666666666667,
+          "macro_f1": 0.35555555555555546,
+          "macro_f2": 0.35984848484848486,
+          "mean_jaccard": 0.25,
+          "exact_match_rate": 0.0
+        },
+        "เคสประสบปัญหาถูกกระทำความรุนแรง": {
+          "cases": 5,
+          "tp": 5,
+          "fp": 2,
+          "fn": 3,
+          "gold_total": 8,
+          "predicted_total": 7,
+          "micro_precision": 0.7142857142857143,
+          "micro_recall": 0.625,
+          "micro_f1": 0.6666666666666666,
+          "micro_f2": 0.6410256410256411,
+          "macro_precision": 0.35,
+          "macro_recall": 0.3333333333333333,
+          "macro_f1": 0.3314285714285714,
+          "macro_f2": 0.33035714285714285,
+          "mean_jaccard": 0.6833333333333333,
+          "exact_match_rate": 0.4
+        },
+        "เคสปัญหาครอบครัว": {
+          "cases": 8,
+          "tp": 8,
+          "fp": 18,
+          "fn": 8,
+          "gold_total": 16,
+          "predicted_total": 26,
+          "micro_precision": 0.3076923076923077,
+          "micro_recall": 0.5,
+          "micro_f1": 0.380952380952381,
+          "micro_f2": 0.4444444444444445,
+          "macro_precision": 0.28571428571428575,
+          "macro_recall": 0.3958333333333333,
+          "macro_f1": 0.3218253968253968,
+          "macro_f2": 0.35791401580875265,
+          "mean_jaccard": 0.3735119047619047,
+          "exact_match_rate": 0.25
+        },
+        "เคสปัญหาด้านการเงิน": {
+          "cases": 4,
+          "tp": 6,
+          "fp": 2,
+          "fn": 0,
+          "gold_total": 6,
+          "predicted_total": 8,
+          "micro_precision": 0.75,
+          "micro_recall": 1.0,
+          "micro_f1": 0.8571428571428571,
+          "micro_f2": 0.9375,
+          "macro_precision": 0.5833333333333333,
+          "macro_recall": 0.75,
+          "macro_f1": 0.65,
+          "macro_f2": 0.7045454545454546,
+          "mean_jaccard": 0.8333333333333333,
+          "exact_match_rate": 0.5
+        },
+        "เคสปัญหาด้านความรัก": {
+          "cases": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "gold_total": 2,
+          "predicted_total": 1,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "เด็กและสตรี": {
+          "cases": 2,
+          "tp": 1,
+          "fp": 7,
+          "fn": 2,
+          "gold_total": 3,
+          "predicted_total": 8,
+          "micro_precision": 0.125,
+          "micro_recall": 0.3333333333333333,
+          "micro_f1": 0.18181818181818182,
+          "micro_f2": 0.25,
+          "macro_precision": 0.1,
+          "macro_recall": 0.5,
+          "macro_f1": 0.16666666666666669,
+          "macro_f2": 0.2777777777777778,
+          "mean_jaccard": 0.1,
+          "exact_match_rate": 0.0
+        },
+        "เด็กและเยาวชน": {
+          "cases": 4,
+          "tp": 6,
+          "fp": 2,
+          "fn": 4,
+          "gold_total": 10,
+          "predicted_total": 8,
+          "micro_precision": 0.75,
+          "micro_recall": 0.6,
+          "micro_f1": 0.6666666666666665,
+          "micro_f2": 0.625,
+          "macro_precision": 0.5833333333333333,
+          "macro_recall": 0.5833333333333333,
+          "macro_f1": 0.5833333333333333,
+          "macro_f2": 0.5833333333333333,
+          "mean_jaccard": 0.5,
+          "exact_match_rate": 0.25
+        }
+      }
+    },
+    "h2l": {
+      "overall": {
+        "cases": 101,
+        "tp": 95,
+        "fp": 136,
+        "fn": 97,
+        "gold_total": 192,
+        "predicted_total": 231,
+        "micro_precision": 0.41125541125541126,
+        "micro_recall": 0.4947916666666667,
+        "micro_f1": 0.4491725768321513,
+        "micro_f2": 0.47547547547547553,
+        "macro_precision": 0.39339933993399334,
+        "macro_recall": 0.48481848184818477,
+        "macro_f1": 0.4099652822425099,
+        "macro_f2": 0.44360412315344394,
+        "mean_jaccard": 0.3852978154958352,
+        "exact_match_rate": 0.2079207920792079
+      },
+      "per_case": [
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "X60-X84"
+          ],
+          "case_id": "ADV_001",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 0,
+          "fp": 3,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1104"
+          ],
+          "spurious": [
+            "0201",
+            "1001",
+            "1101"
+          ],
+          "case_id": "ADV_002",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1201"
+          ],
+          "spurious": [
+            "0703"
+          ],
+          "case_id": "ADV_003",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1101",
+              "1101"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0206"
+          ],
+          "case_id": "ADV_004",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "f2": 0.5555555555555556,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ]
+          ],
+          "missed": [
+            "1104"
+          ],
+          "spurious": [],
+          "case_id": "ADV_005",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1201",
+              "1201"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_006",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0804",
+              "0804"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1202"
+          ],
+          "case_id": "ADV_007",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "f2": 0.7142857142857143,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1201",
+              "1201"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0402",
+            "0804"
+          ],
+          "case_id": "ADV_008",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1002",
+              "1002"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_009",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1401",
+              "1401"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0905"
+          ],
+          "case_id": "ADV_010",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0701"
+          ],
+          "spurious": [],
+          "case_id": "ADV_011",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.25,
+          "recall": 1.0,
+          "f1": 0.4,
+          "f2": 0.625,
+          "jaccard": 0.25,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0702",
+              "0702"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0203",
+            "0701",
+            "1602"
+          ],
+          "case_id": "ADV_012",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1401",
+              "1401"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_013",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "f2": 0.7142857142857143,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1301",
+              "1301"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0601",
+            "1105"
+          ],
+          "case_id": "ADV_014",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_015",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "0801",
+              "0801"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "ADV_016",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "f2": 0.7142857142857143,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0201",
+            "1701"
+          ],
+          "case_id": "ADV_017",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0702",
+              "0702"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0701"
+          ],
+          "case_id": "ADV_018",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "f2": 0.7142857142857143,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1002",
+              "1002"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1705",
+            "E11"
+          ],
+          "case_id": "ADV_019",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "f2": 0.7142857142857143,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1201",
+              "1201"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1705",
+            "A15"
+          ],
+          "case_id": "ADV_020",
+          "complexity": "moderate",
+          "category": "adversarial_l2_test"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0206"
+          ],
+          "spurious": [],
+          "case_id": "ADV_TEMPORAL_ACTOR_001",
+          "complexity": "complex",
+          "category": [
+            "02"
+          ]
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.3333333333333333,
+          "recall": 0.5,
+          "f1": 0.4,
+          "f2": 0.45454545454545453,
+          "jaccard": 0.25,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "C22",
+              "C22"
+            ]
+          ],
+          "missed": [
+            "Z63.5"
+          ],
+          "spurious": [
+            "0807",
+            "1705"
+          ],
+          "case_id": "BEDRIDDEN_003",
+          "complexity": "moderate",
+          "category": "เคสติดเตียงไร้ญาติ"
+        },
+        {
+          "tp": 3,
+          "fp": 2,
+          "fn": 2,
+          "precision": 0.6,
+          "recall": 0.6,
+          "f1": 0.6,
+          "f2": 0.6,
+          "jaccard": 0.42857142857142855,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1405",
+              "1405"
+            ],
+            [
+              "G20",
+              "G20"
+            ],
+            [
+              "L89.4",
+              "L89"
+            ]
+          ],
+          "missed": [
+            "0701",
+            "1003"
+          ],
+          "spurious": [
+            "0804",
+            "1605"
+          ],
+          "case_id": "BEDRIDDEN_004",
+          "complexity": "complex",
+          "category": "เคสติดเตียงไร้ญาติ"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0701",
+            "R54"
+          ],
+          "spurious": [
+            "1705",
+            "C50"
+          ],
+          "case_id": "BEDRIDDEN_008",
+          "complexity": "moderate",
+          "category": "เคสติดเตียงไร้ญาติ"
+        },
+        {
+          "tp": 2,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "f1": 0.5714285714285715,
+          "f2": 0.625,
+          "jaccard": 0.4,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1601",
+              "1601"
+            ],
+            [
+              "T74.1",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0201"
+          ],
+          "spurious": [
+            "0206",
+            "0207"
+          ],
+          "case_id": "CHILD_004",
+          "complexity": "moderate",
+          "category": "เด็กและเยาวชน"
+        },
+        {
+          "tp": 3,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.6,
+          "recall": 1.0,
+          "f1": 0.7499999999999999,
+          "f2": 0.8823529411764706,
+          "jaccard": 0.6,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0201",
+              "0201"
+            ],
+            [
+              "1601",
+              "1601"
+            ],
+            [
+              "T74.1",
+              "T74"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0206",
+            "0208"
+          ],
+          "case_id": "CHILD_004_PAR_01",
+          "complexity": "moderate",
+          "category": "เด็กและเยาวชน"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.6666666666666666,
+          "recall": 0.5,
+          "f1": 0.5714285714285715,
+          "f2": 0.5263157894736842,
+          "jaccard": 0.4,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "L89.3",
+              "L89"
+            ]
+          ],
+          "missed": [
+            "1405",
+            "T91.3"
+          ],
+          "spurious": [
+            "1205"
+          ],
+          "case_id": "DISABLED_004",
+          "complexity": "moderate",
+          "category": "คนพิการ"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "f2": 0.5555555555555556,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "L89.3",
+              "L89"
+            ]
+          ],
+          "missed": [
+            "1405",
+            "T91.3"
+          ],
+          "spurious": [],
+          "case_id": "DISABLED_004_PAR_01",
+          "complexity": "moderate",
+          "category": "คนพิการ"
+        },
+        {
+          "tp": 4,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.8,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0301",
+              "0301"
+            ],
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "G80.0",
+              "G80.0"
+            ],
+            [
+              "J18",
+              "J18"
+            ]
+          ],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [],
+          "case_id": "DISABLED_006",
+          "complexity": "moderate",
+          "category": "คนพิการ"
+        },
+        {
+          "tp": 4,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.8,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0301",
+              "0301"
+            ],
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "G80.0",
+              "G80.0"
+            ],
+            [
+              "J18",
+              "J18"
+            ]
+          ],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [],
+          "case_id": "DISABLED_006_PAR_01",
+          "complexity": "moderate",
+          "category": "คนพิการ"
+        },
+        {
+          "tp": 0,
+          "fp": 5,
+          "fn": 4,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "0701",
+            "1405",
+            "I69"
+          ],
+          "spurious": [
+            "0301",
+            "F43.2",
+            "I64",
+            "L89",
+            "Z63.4"
+          ],
+          "case_id": "ELDER_002",
+          "complexity": "moderate",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 1,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.25,
+          "recall": 0.3333333333333333,
+          "f1": 0.28571428571428575,
+          "f2": 0.3125,
+          "jaccard": 0.16666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "G20",
+              "G20"
+            ]
+          ],
+          "missed": [
+            "0303",
+            "1405"
+          ],
+          "spurious": [
+            "F43.0",
+            "Z60.2",
+            "Z63"
+          ],
+          "case_id": "ELDER_009",
+          "complexity": "moderate",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 2,
+          "fp": 4,
+          "fn": 2,
+          "precision": 0.3333333333333333,
+          "recall": 0.5,
+          "f1": 0.4,
+          "f2": 0.45454545454545453,
+          "jaccard": 0.25,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "T74.1",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0501",
+            "F10.2"
+          ],
+          "spurious": [
+            "0206",
+            "0901",
+            "1201",
+            "1601"
+          ],
+          "case_id": "FAMILY_001",
+          "complexity": "moderate",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 2,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.4,
+          "recall": 0.5,
+          "f1": 0.4444444444444445,
+          "f2": 0.47619047619047616,
+          "jaccard": 0.2857142857142857,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "T74.1",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0501",
+            "F10.2"
+          ],
+          "spurious": [
+            "0206",
+            "1201",
+            "1601"
+          ],
+          "case_id": "FAMILY_001_PAR_01",
+          "complexity": "moderate",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "f2": 0.9090909090909091,
+          "jaccard": 0.6666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1002",
+              "1002"
+            ],
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1001"
+          ],
+          "case_id": "FINANCE_001",
+          "complexity": "simple",
+          "category": "เคสปัญหาด้านการเงิน"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "f2": 0.9090909090909091,
+          "jaccard": 0.6666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1002",
+              "1002"
+            ],
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1001"
+          ],
+          "case_id": "FINANCE_001_PAR_01",
+          "complexity": "simple",
+          "category": "เคสปัญหาด้านการเงิน"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "B20",
+              "B20"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "HIV_TB_003",
+          "complexity": "simple",
+          "category": "ผู้ป่วยเอดส์และวัณโรค"
+        },
+        {
+          "tp": 2,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.4,
+          "recall": 0.5,
+          "f1": 0.4444444444444445,
+          "f2": 0.47619047619047616,
+          "jaccard": 0.2857142857142857,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "S01.0",
+              "S01.0"
+            ]
+          ],
+          "missed": [
+            "1405",
+            "Z59.8"
+          ],
+          "spurious": [
+            "0101",
+            "1306",
+            "1401"
+          ],
+          "case_id": "HOMELESS_003",
+          "complexity": "simple",
+          "category": "คนเร่ร่อน/ไร้ที่อยู่"
+        },
+        {
+          "tp": 2,
+          "fp": 3,
+          "fn": 3,
+          "precision": 0.4,
+          "recall": 0.4,
+          "f1": 0.4000000000000001,
+          "f2": 0.4,
+          "jaccard": 0.25,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "S01.0",
+              "S01.0"
+            ]
+          ],
+          "missed": [
+            "1405",
+            "F32",
+            "Z59.8"
+          ],
+          "spurious": [
+            "0104",
+            "1306",
+            "1401"
+          ],
+          "case_id": "HOMELESS_003_ESC_01",
+          "complexity": "complex",
+          "category": "คนเร่ร่อน/ไร้ที่อยู่"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0501",
+            "T74.1"
+          ],
+          "spurious": [
+            "1601"
+          ],
+          "case_id": "IMPLICIT_0372C0",
+          "complexity": "implicit_reasoning",
+          "category": "สตรีและครอบครัว"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1001",
+            "1102"
+          ],
+          "spurious": [],
+          "case_id": "IMPLICIT_051F27",
+          "complexity": "implicit_reasoning",
+          "category": "เด็กและเยาวชน"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0701",
+            "1001"
+          ],
+          "spurious": [],
+          "case_id": "IMPLICIT_3D4917",
+          "complexity": "implicit_reasoning",
+          "category": "ผู้สูงอายุ/ผู้พิการ"
+        },
+        {
+          "tp": 0,
+          "fp": 4,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1001",
+            "1405"
+          ],
+          "spurious": [
+            "1005",
+            "1401",
+            "1705",
+            "C22"
+          ],
+          "case_id": "IMPLICIT_C6497F",
+          "complexity": "implicit_reasoning",
+          "category": "ผู้ป่วยเรื้อรัง"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0802",
+            "Z59.0"
+          ],
+          "spurious": [],
+          "case_id": "IMPLICIT_C852D6",
+          "complexity": "implicit_reasoning",
+          "category": "ผู้สูงอายุ/ผู้พิการ"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "I10"
+          ],
+          "spurious": [
+            "0301"
+          ],
+          "case_id": "LOVE_004",
+          "complexity": "simple",
+          "category": "เคสปัญหาด้านความรัก"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.3333333333333333,
+          "f1": 0.5,
+          "f2": 0.3846153846153846,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "F50.0",
+              "F50.0"
+            ]
+          ],
+          "missed": [
+            "E46",
+            "Z63.0"
+          ],
+          "spurious": [],
+          "case_id": "MENTAL_006",
+          "complexity": "complex",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 5,
+          "fn": 4,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1102",
+            "F32",
+            "F91",
+            "Z60.0"
+          ],
+          "spurious": [
+            "0902",
+            "1101",
+            "1105",
+            "F43.0",
+            "F43.2"
+          ],
+          "case_id": "MENTAL_008",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 5,
+          "fn": 4,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1102",
+            "F32",
+            "F91",
+            "Z60.0"
+          ],
+          "spurious": [
+            "0902",
+            "1101",
+            "1105",
+            "F43.0",
+            "F43.2"
+          ],
+          "case_id": "MENTAL_008_PAR_01",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 3,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "F42",
+            "L30"
+          ],
+          "spurious": [
+            "1203"
+          ],
+          "case_id": "MENTAL_009",
+          "complexity": "complex",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1401",
+            "E11"
+          ],
+          "spurious": [
+            "1705"
+          ],
+          "case_id": "NCD_001",
+          "complexity": "simple",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5,
+          "f2": 0.5,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "E11",
+              "E11"
+            ]
+          ],
+          "missed": [
+            "1401"
+          ],
+          "spurious": [
+            "1705"
+          ],
+          "case_id": "NCD_001_PAR_01",
+          "complexity": "simple",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 4,
+          "precision": 1.0,
+          "recall": 0.2,
+          "f1": 0.33333333333333337,
+          "f2": 0.23809523809523808,
+          "jaccard": 0.2,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "I64",
+              "I64"
+            ]
+          ],
+          "missed": [
+            "0701",
+            "1405",
+            "E11",
+            "I10"
+          ],
+          "spurious": [],
+          "case_id": "NCD_004",
+          "complexity": "complex",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 3,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1405",
+            "E78.5",
+            "F32"
+          ],
+          "spurious": [
+            "1705",
+            "E78.0"
+          ],
+          "case_id": "NCD_008",
+          "complexity": "complex",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [
+            "1603"
+          ],
+          "case_id": "NEG_LH_NEG",
+          "complexity": "complex",
+          "category": "เคสประสบปัญหาถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "f2": 0.7142857142857143,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1104",
+            "1604"
+          ],
+          "case_id": "NEG_LH_NEG_V2",
+          "complexity": "complex",
+          "category": "รุนแรง/วัยรุ่น"
+        },
+        {
+          "tp": 3,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571428571428571,
+          "f2": 0.9375,
+          "jaccard": 0.75,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0102",
+              "0102"
+            ],
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "T74",
+              "T74"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1601"
+          ],
+          "case_id": "NEG_LH_POS",
+          "complexity": "complex",
+          "category": "เคสประสบปัญหาถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 1,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.25,
+          "recall": 0.3333333333333333,
+          "f1": 0.28571428571428575,
+          "f2": 0.3125,
+          "jaccard": 0.16666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "T74",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0202",
+            "1102"
+          ],
+          "spurious": [
+            "1101",
+            "1406",
+            "1602"
+          ],
+          "case_id": "NEG_LH_POS_V2",
+          "complexity": "complex",
+          "category": "รุนแรง/วัยรุ่น"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [
+            "1401",
+            "1501"
+          ],
+          "case_id": "NEG_LL_NEG",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0807"
+          ],
+          "spurious": [],
+          "case_id": "NEG_LL_NEG_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 8,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0302",
+            "1405"
+          ],
+          "spurious": [
+            "0207",
+            "0303",
+            "0403",
+            "1004",
+            "1204",
+            "1401",
+            "Z60.2",
+            "Z63"
+          ],
+          "case_id": "NEG_LL_POS",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0302",
+            "0801"
+          ],
+          "spurious": [
+            "0807"
+          ],
+          "case_id": "NEG_LL_POS_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_LM_NEG",
+          "complexity": "complex",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [
+            "0601",
+            "1002"
+          ],
+          "case_id": "NEG_LM_NEG_V2",
+          "complexity": "complex",
+          "category": "ครอบครัว/หนี้สิน"
+        },
+        {
+          "tp": 2,
+          "fp": 6,
+          "fn": 1,
+          "precision": 0.25,
+          "recall": 0.6666666666666666,
+          "f1": 0.36363636363636365,
+          "f2": 0.5,
+          "jaccard": 0.2222222222222222,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0201",
+              "0201"
+            ],
+            [
+              "1002",
+              "1002"
+            ]
+          ],
+          "missed": [
+            "0301"
+          ],
+          "spurious": [
+            "0305",
+            "0603",
+            "1201",
+            "F43.2",
+            "F51.0",
+            "I10"
+          ],
+          "case_id": "NEG_LM_POS",
+          "complexity": "complex",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 2,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "f1": 0.5714285714285715,
+          "f2": 0.625,
+          "jaccard": 0.4,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0201",
+              "0201"
+            ],
+            [
+              "1002",
+              "1002"
+            ]
+          ],
+          "missed": [
+            "0301"
+          ],
+          "spurious": [
+            "0402",
+            "F43.2"
+          ],
+          "case_id": "NEG_LM_POS_V2",
+          "complexity": "complex",
+          "category": "ครอบครัว/หนี้สิน"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_MH_NEG",
+          "complexity": "complex",
+          "category": "เคสประสบปัญหาถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0206"
+          ],
+          "case_id": "NEG_MH_NEG_V2",
+          "complexity": "complex",
+          "category": "เด็กและสตรี"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666,
+          "f2": 0.6666666666666666,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0206",
+              "0206"
+            ],
+            [
+              "T74",
+              "T74"
+            ]
+          ],
+          "missed": [
+            "0102"
+          ],
+          "spurious": [
+            "0209"
+          ],
+          "case_id": "NEG_MH_POS",
+          "complexity": "complex",
+          "category": "เคสประสบปัญหาถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0401",
+            "Z61"
+          ],
+          "spurious": [
+            "0201",
+            "0206",
+            "0601"
+          ],
+          "case_id": "NEG_MH_POS_V2",
+          "complexity": "complex",
+          "category": "เด็กและสตรี"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "f2": 0.8333333333333334,
+          "jaccard": 0.5,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "0901"
+          ],
+          "case_id": "NEG_ML_NEG",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0807"
+          ],
+          "spurious": [],
+          "case_id": "NEG_ML_NEG_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "0805",
+              "0805"
+            ],
+            [
+              "0901",
+              "0901"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_ML_POS",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5,
+          "f2": 0.5,
+          "jaccard": 0.3333333333333333,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1201",
+              "1201"
+            ]
+          ],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [
+            "0804"
+          ],
+          "case_id": "NEG_ML_POS_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1101",
+              "1101"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_MM_NEG",
+          "complexity": "moderate",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_MM_NEG_V2",
+          "complexity": "moderate",
+          "category": "ปัญหาครอบครัว"
+        },
+        {
+          "tp": 1,
+          "fp": 5,
+          "fn": 1,
+          "precision": 0.16666666666666666,
+          "recall": 0.5,
+          "f1": 0.25,
+          "f2": 0.35714285714285715,
+          "jaccard": 0.14285714285714285,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "0101",
+              "0101"
+            ]
+          ],
+          "missed": [
+            "0201"
+          ],
+          "spurious": [
+            "0102",
+            "0401",
+            "1601",
+            "F43.2",
+            "Z63"
+          ],
+          "case_id": "NEG_MM_POS",
+          "complexity": "moderate",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 1,
+          "fp": 3,
+          "fn": 1,
+          "precision": 0.25,
+          "recall": 0.5,
+          "f1": 0.3333333333333333,
+          "f2": 0.4166666666666667,
+          "jaccard": 0.2,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1002",
+              "1002"
+            ]
+          ],
+          "missed": [
+            "0701"
+          ],
+          "spurious": [
+            "0201",
+            "1602",
+            "F43.2"
+          ],
+          "case_id": "NEG_MM_POS_V2",
+          "complexity": "moderate",
+          "category": "ปัญหาครอบครัว"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [
+            "F32-F33"
+          ],
+          "case_id": "NEG_SH_NEG",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [
+            "Z63"
+          ],
+          "case_id": "NEG_SH_NEG_V2",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "F32",
+              "F32-F33"
+            ],
+            [
+              "X60-X84",
+              "X60-X84"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_SH_POS",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "X60-X84",
+              "X60-X84"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_SH_POS_V2",
+          "complexity": "moderate",
+          "category": "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_SL_NEG",
+          "complexity": "simple",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [
+            "1401"
+          ],
+          "case_id": "NEG_SL_NEG_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [
+            "1401",
+            "1503"
+          ],
+          "case_id": "NEG_SL_POS",
+          "complexity": "simple",
+          "category": "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1405"
+          ],
+          "spurious": [
+            "1401"
+          ],
+          "case_id": "NEG_SL_POS_V2",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [
+            "0201",
+            "0403"
+          ],
+          "case_id": "NEG_SM_NEG",
+          "complexity": "simple",
+          "category": "เคสปัญหาด้านการเงิน"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [],
+          "spurious": [
+            "0101"
+          ],
+          "case_id": "NEG_SM_NEG_V2",
+          "complexity": "simple",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "1001",
+              "1001"
+            ],
+            [
+              "1003",
+              "1003"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "NEG_SM_POS",
+          "complexity": "simple",
+          "category": "เคสปัญหาด้านการเงิน"
+        },
+        {
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "0201"
+          ],
+          "spurious": [
+            "0102",
+            "0404",
+            "1601"
+          ],
+          "case_id": "NEG_SM_POS_V2",
+          "complexity": "simple",
+          "category": "เคสปัญหาครอบครัว"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1204",
+            "F31"
+          ],
+          "spurious": [],
+          "case_id": "REHAB_002",
+          "complexity": "simple",
+          "category": "เคสขอทุนฝึกอาชีพและฟื้นฟูสมรรถภาพ"
+        },
+        {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "0102",
+              "0102"
+            ],
+            [
+              "T74",
+              "T74"
+            ],
+            [
+              "T74.1",
+              "T74.1"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "SHORT_ABUSE_01",
+          "complexity": "simple",
+          "category": "ผู้ถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "f2": 0.9090909090909091,
+          "jaccard": 0.6666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "1102",
+              "1102"
+            ],
+            [
+              "F70-F79",
+              "F70-F79"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1103"
+          ],
+          "case_id": "SHORT_CHILD_01",
+          "complexity": "simple",
+          "category": "เด็กและเยาวชน"
+        },
+        {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "f2": 0.9090909090909091,
+          "jaccard": 0.6666666666666666,
+          "exact_match": 0.0,
+          "matched": [
+            [
+              "E11.5",
+              "E11.5"
+            ],
+            [
+              "I64",
+              "I64"
+            ]
+          ],
+          "missed": [],
+          "spurious": [
+            "1705"
+          ],
+          "case_id": "SHORT_ELDER_01",
+          "complexity": "simple",
+          "category": "ผู้สูงอายุ"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "0801",
+              "0801"
+            ],
+            [
+              "1601",
+              "1601"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "SHORT_HOMELESS_01",
+          "complexity": "simple",
+          "category": "คนไร้บ้าน"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "F20",
+              "F20"
+            ],
+            [
+              "F20-F29",
+              "F20-F29"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "SHORT_MENTAL_01",
+          "complexity": "simple",
+          "category": "สุขภาพจิต"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "F10.1"
+          ],
+          "spurious": [
+            "1601"
+          ],
+          "case_id": "SUBSTANCE_003",
+          "complexity": "simple",
+          "category": "ผู้ประสบปัญหายาเสพติด"
+        },
+        {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "0101",
+            "F10.1"
+          ],
+          "spurious": [],
+          "case_id": "SUBSTANCE_003_PAR_01",
+          "complexity": "simple",
+          "category": "ผู้ประสบปัญหายาเสพติด"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "T74",
+              "T74"
+            ],
+            [
+              "T74.1",
+              "T74.1"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "TINY_ABUSE_01",
+          "complexity": "simple",
+          "category": "ผู้ถูกกระทำความรุนแรง"
+        },
+        {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "0801",
+              "0801"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "TINY_HOMELESS_01",
+          "complexity": "simple",
+          "category": "คนไร้บ้าน"
+        },
+        {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "f2": 1.0,
+          "jaccard": 1.0,
+          "exact_match": 1.0,
+          "matched": [
+            [
+              "F20",
+              "F20"
+            ],
+            [
+              "F20-F29",
+              "F20-F29"
+            ]
+          ],
+          "missed": [],
+          "spurious": [],
+          "case_id": "TINY_MENTAL_01",
+          "complexity": "simple",
+          "category": "สุขภาพจิต"
+        },
+        {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "f2": 0.0,
+          "jaccard": 0.0,
+          "exact_match": 0.0,
+          "matched": [],
+          "missed": [
+            "1004",
+            "T14.9"
+          ],
+          "spurious": [
+            "T74"
+          ],
+          "case_id": "VIOLENCE_004",
+          "complexity": "simple",
+          "category": "เคสประสบปัญหาถูกกระทำความรุนแรง"
+        }
+      ],
+      "by_complexity": {
+        "complex": {
+          "cases": 19,
+          "tp": 19,
+          "fp": 30,
+          "fn": 26,
+          "gold_total": 45,
+          "predicted_total": 49,
+          "micro_precision": 0.3877551020408163,
+          "micro_recall": 0.4222222222222222,
+          "micro_f1": 0.40425531914893614,
+          "micro_f2": 0.41484716157205237,
+          "macro_precision": 0.32894736842105265,
+          "macro_recall": 0.36140350877192984,
+          "macro_f1": 0.3023467760309866,
+          "macro_f2": 0.3269471756313862,
+          "mean_jaccard": 0.3202172096908939,
+          "exact_match_rate": 0.10526315789473684
+        },
+        "implicit_reasoning": {
+          "cases": 5,
+          "tp": 0,
+          "fp": 5,
+          "fn": 10,
+          "gold_total": 10,
+          "predicted_total": 5,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "moderate": {
+          "cases": 42,
+          "tp": 46,
+          "fp": 66,
+          "fn": 34,
+          "gold_total": 80,
+          "predicted_total": 112,
+          "micro_precision": 0.4107142857142857,
+          "micro_recall": 0.575,
+          "micro_f1": 0.47916666666666663,
+          "micro_f2": 0.5324074074074073,
+          "macro_precision": 0.47420634920634924,
+          "macro_recall": 0.6333333333333334,
+          "macro_f1": 0.5083522297808011,
+          "macro_f2": 0.5630031584670018,
+          "mean_jaccard": 0.44552154195011345,
+          "exact_match_rate": 0.21428571428571427
+        },
+        "simple": {
+          "cases": 35,
+          "tp": 30,
+          "fp": 35,
+          "fn": 27,
+          "gold_total": 57,
+          "predicted_total": 65,
+          "micro_precision": 0.46153846153846156,
+          "micro_recall": 0.5263157894736842,
+          "micro_f1": 0.4918032786885246,
+          "micro_f2": 0.5119453924914676,
+          "macro_precision": 0.3876190476190476,
+          "macro_recall": 0.44285714285714284,
+          "macro_f1": 0.4088888888888889,
+          "macro_f2": 0.4270253555967841,
+          "mean_jaccard": 0.40340136054421766,
+          "exact_match_rate": 0.2857142857142857
+        }
+      },
+      "by_category": {
+        "['02']": {
+          "cases": 1,
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "gold_total": 1,
+          "predicted_total": 0,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "adversarial_l2_test": {
+          "cases": 20,
+          "tp": 17,
+          "fp": 22,
+          "fn": 4,
+          "gold_total": 21,
+          "predicted_total": 39,
+          "micro_precision": 0.4358974358974359,
+          "micro_recall": 0.8095238095238095,
+          "micro_f1": 0.5666666666666667,
+          "micro_f2": 0.6910569105691058,
+          "macro_precision": 0.5208333333333335,
+          "macro_recall": 0.825,
+          "macro_f1": 0.595,
+          "macro_f2": 0.6959325396825395,
+          "mean_jaccard": 0.49583333333333346,
+          "exact_match_rate": 0.25
+        },
+        "คนพิการ": {
+          "cases": 4,
+          "tp": 12,
+          "fp": 1,
+          "fn": 6,
+          "gold_total": 18,
+          "predicted_total": 13,
+          "micro_precision": 0.9230769230769231,
+          "micro_recall": 0.6666666666666666,
+          "micro_f1": 0.7741935483870968,
+          "micro_f2": 0.7058823529411764,
+          "macro_precision": 0.9166666666666666,
+          "macro_recall": 0.65,
+          "macro_f1": 0.753968253968254,
+          "macro_f2": 0.6871345029239767,
+          "mean_jaccard": 0.625,
+          "exact_match_rate": 0.0
+        },
+        "คนเร่ร่อน/ไร้ที่อยู่": {
+          "cases": 2,
+          "tp": 4,
+          "fp": 6,
+          "fn": 5,
+          "gold_total": 9,
+          "predicted_total": 10,
+          "micro_precision": 0.4,
+          "micro_recall": 0.4444444444444444,
+          "micro_f1": 0.4210526315789474,
+          "micro_f2": 0.43478260869565216,
+          "macro_precision": 0.4,
+          "macro_recall": 0.45,
+          "macro_f1": 0.4222222222222223,
+          "macro_f2": 0.4380952380952381,
+          "mean_jaccard": 0.26785714285714285,
+          "exact_match_rate": 0.0
+        },
+        "คนไร้บ้าน": {
+          "cases": 2,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "gold_total": 3,
+          "predicted_total": 3,
+          "micro_precision": 1.0,
+          "micro_recall": 1.0,
+          "micro_f1": 1.0,
+          "micro_f2": 1.0,
+          "macro_precision": 1.0,
+          "macro_recall": 1.0,
+          "macro_f1": 1.0,
+          "macro_f2": 1.0,
+          "mean_jaccard": 1.0,
+          "exact_match_rate": 1.0
+        },
+        "ครอบครัว/หนี้สิน": {
+          "cases": 2,
+          "tp": 2,
+          "fp": 4,
+          "fn": 2,
+          "gold_total": 4,
+          "predicted_total": 6,
+          "micro_precision": 0.3333333333333333,
+          "micro_recall": 0.5,
+          "micro_f1": 0.4,
+          "micro_f2": 0.45454545454545453,
+          "macro_precision": 0.25,
+          "macro_recall": 0.3333333333333333,
+          "macro_f1": 0.28571428571428575,
+          "macro_f2": 0.3125,
+          "mean_jaccard": 0.2,
+          "exact_match_rate": 0.0
+        },
+        "ปัญหาครอบครัว": {
+          "cases": 2,
+          "tp": 1,
+          "fp": 3,
+          "fn": 1,
+          "gold_total": 2,
+          "predicted_total": 4,
+          "micro_precision": 0.25,
+          "micro_recall": 0.5,
+          "micro_f1": 0.3333333333333333,
+          "micro_f2": 0.4166666666666667,
+          "macro_precision": 0.125,
+          "macro_recall": 0.25,
+          "macro_f1": 0.16666666666666666,
+          "macro_f2": 0.20833333333333334,
+          "mean_jaccard": 0.6,
+          "exact_match_rate": 0.5
+        },
+        "ผู้ถูกกระทำความรุนแรง": {
+          "cases": 2,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "gold_total": 5,
+          "predicted_total": 5,
+          "micro_precision": 1.0,
+          "micro_recall": 1.0,
+          "micro_f1": 1.0,
+          "micro_f2": 1.0,
+          "macro_precision": 1.0,
+          "macro_recall": 1.0,
+          "macro_f1": 1.0,
+          "macro_f2": 1.0,
+          "mean_jaccard": 1.0,
+          "exact_match_rate": 1.0
+        },
+        "ผู้ประสบปัญหายาเสพติด": {
+          "cases": 2,
+          "tp": 0,
+          "fp": 1,
+          "fn": 4,
+          "gold_total": 4,
+          "predicted_total": 1,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช": {
+          "cases": 8,
+          "tp": 4,
+          "fp": 13,
+          "fn": 13,
+          "gold_total": 17,
+          "predicted_total": 17,
+          "micro_precision": 0.23529411764705882,
+          "micro_recall": 0.23529411764705882,
+          "micro_f1": 0.23529411764705882,
+          "micro_f2": 0.23529411764705885,
+          "macro_precision": 0.375,
+          "macro_recall": 0.29166666666666663,
+          "macro_f1": 0.3125,
+          "macro_f2": 0.2980769230769231,
+          "mean_jaccard": 0.29166666666666663,
+          "exact_match_rate": 0.25
+        },
+        "ผู้ป่วยเรื้อรัง": {
+          "cases": 1,
+          "tp": 0,
+          "fp": 4,
+          "fn": 2,
+          "gold_total": 2,
+          "predicted_total": 4,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "ผู้ป่วยเอดส์และวัณโรค": {
+          "cases": 1,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "gold_total": 1,
+          "predicted_total": 1,
+          "micro_precision": 1.0,
+          "micro_recall": 1.0,
+          "micro_f1": 1.0,
+          "micro_f2": 1.0,
+          "macro_precision": 1.0,
+          "macro_recall": 1.0,
+          "macro_f1": 1.0,
+          "macro_f2": 1.0,
+          "mean_jaccard": 1.0,
+          "exact_match_rate": 1.0
+        },
+        "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)": {
+          "cases": 6,
+          "tp": 2,
+          "fp": 6,
+          "fn": 11,
+          "gold_total": 13,
+          "predicted_total": 8,
+          "micro_precision": 0.25,
+          "micro_recall": 0.15384615384615385,
+          "micro_f1": 0.1904761904761905,
+          "micro_f2": 0.16666666666666669,
+          "macro_precision": 0.25,
+          "macro_recall": 0.11666666666666665,
+          "macro_f1": 0.1388888888888889,
+          "macro_f2": 0.12301587301587302,
+          "mean_jaccard": 0.25555555555555554,
+          "exact_match_rate": 0.16666666666666666
+        },
+        "ผู้สูงอายุ": {
+          "cases": 13,
+          "tp": 7,
+          "fp": 24,
+          "fn": 15,
+          "gold_total": 22,
+          "predicted_total": 31,
+          "micro_precision": 0.22580645161290322,
+          "micro_recall": 0.3181818181818182,
+          "micro_f1": 0.2641509433962264,
+          "micro_f2": 0.2941176470588235,
+          "macro_precision": 0.22435897435897434,
+          "macro_recall": 0.2948717948717948,
+          "macro_f1": 0.2501831501831502,
+          "macro_f2": 0.273455710955711,
+          "mean_jaccard": 0.20512820512820512,
+          "exact_match_rate": 0.07692307692307693
+        },
+        "ผู้สูงอายุ/ผู้พิการ": {
+          "cases": 2,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "gold_total": 4,
+          "predicted_total": 0,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "รุนแรง/วัยรุ่น": {
+          "cases": 2,
+          "tp": 2,
+          "fp": 5,
+          "fn": 2,
+          "gold_total": 4,
+          "predicted_total": 7,
+          "micro_precision": 0.2857142857142857,
+          "micro_recall": 0.5,
+          "micro_f1": 0.36363636363636365,
+          "micro_f2": 0.4347826086956521,
+          "macro_precision": 0.29166666666666663,
+          "macro_recall": 0.6666666666666666,
+          "macro_f1": 0.3928571428571429,
+          "macro_f2": 0.5133928571428572,
+          "mean_jaccard": 0.25,
+          "exact_match_rate": 0.0
+        },
+        "สตรีและครอบครัว": {
+          "cases": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "gold_total": 2,
+          "predicted_total": 1,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "สุขภาพจิต": {
+          "cases": 2,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "gold_total": 4,
+          "predicted_total": 4,
+          "micro_precision": 1.0,
+          "micro_recall": 1.0,
+          "micro_f1": 1.0,
+          "micro_f2": 1.0,
+          "macro_precision": 1.0,
+          "macro_recall": 1.0,
+          "macro_f1": 1.0,
+          "macro_f2": 1.0,
+          "mean_jaccard": 1.0,
+          "exact_match_rate": 1.0
+        },
+        "เคสขอทุนฝึกอาชีพและฟื้นฟูสมรรถภาพ": {
+          "cases": 1,
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "gold_total": 2,
+          "predicted_total": 0,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "เคสติดเตียงไร้ญาติ": {
+          "cases": 3,
+          "tp": 4,
+          "fp": 6,
+          "fn": 5,
+          "gold_total": 9,
+          "predicted_total": 10,
+          "micro_precision": 0.4,
+          "micro_recall": 0.4444444444444444,
+          "micro_f1": 0.4210526315789474,
+          "micro_f2": 0.43478260869565216,
+          "macro_precision": 0.3111111111111111,
+          "macro_recall": 0.3666666666666667,
+          "macro_f1": 0.3333333333333333,
+          "macro_f2": 0.3515151515151515,
+          "mean_jaccard": 0.2261904761904762,
+          "exact_match_rate": 0.0
+        },
+        "เคสประสบปัญหาถูกกระทำความรุนแรง": {
+          "cases": 5,
+          "tp": 5,
+          "fp": 4,
+          "fn": 3,
+          "gold_total": 8,
+          "predicted_total": 9,
+          "micro_precision": 0.5555555555555556,
+          "micro_recall": 0.625,
+          "micro_f1": 0.5882352941176471,
+          "micro_f2": 0.6097560975609756,
+          "macro_precision": 0.2833333333333333,
+          "macro_recall": 0.3333333333333333,
+          "macro_f1": 0.30476190476190473,
+          "macro_f2": 0.3208333333333333,
+          "mean_jaccard": 0.45,
+          "exact_match_rate": 0.2
+        },
+        "เคสปัญหาครอบครัว": {
+          "cases": 8,
+          "tp": 8,
+          "fp": 22,
+          "fn": 8,
+          "gold_total": 16,
+          "predicted_total": 30,
+          "micro_precision": 0.26666666666666666,
+          "micro_recall": 0.5,
+          "micro_f1": 0.3478260869565218,
+          "micro_f2": 0.425531914893617,
+          "macro_precision": 0.26875,
+          "macro_recall": 0.3958333333333333,
+          "macro_f1": 0.30726010101010104,
+          "macro_f2": 0.34848484848484845,
+          "mean_jaccard": 0.36259920634920634,
+          "exact_match_rate": 0.25
+        },
+        "เคสปัญหาด้านการเงิน": {
+          "cases": 4,
+          "tp": 6,
+          "fp": 4,
+          "fn": 0,
+          "gold_total": 6,
+          "predicted_total": 10,
+          "micro_precision": 0.6,
+          "micro_recall": 1.0,
+          "micro_f1": 0.7499999999999999,
+          "micro_f2": 0.8823529411764706,
+          "macro_precision": 0.5833333333333333,
+          "macro_recall": 0.75,
+          "macro_f1": 0.65,
+          "macro_f2": 0.7045454545454546,
+          "mean_jaccard": 0.5833333333333333,
+          "exact_match_rate": 0.25
+        },
+        "เคสปัญหาด้านความรัก": {
+          "cases": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "gold_total": 2,
+          "predicted_total": 1,
+          "micro_precision": 0.0,
+          "micro_recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f2": 0.0,
+          "macro_precision": 0.0,
+          "macro_recall": 0.0,
+          "macro_f1": 0.0,
+          "macro_f2": 0.0,
+          "mean_jaccard": 0.0,
+          "exact_match_rate": 0.0
+        },
+        "เด็กและสตรี": {
+          "cases": 2,
+          "tp": 1,
+          "fp": 4,
+          "fn": 2,
+          "gold_total": 3,
+          "predicted_total": 5,
+          "micro_precision": 0.2,
+          "micro_recall": 0.3333333333333333,
+          "micro_f1": 0.25,
+          "micro_f2": 0.29411764705882354,
+          "macro_precision": 0.25,
+          "macro_recall": 0.5,
+          "macro_f1": 0.3333333333333333,
+          "macro_f2": 0.4166666666666667,
+          "mean_jaccard": 0.25,
+          "exact_match_rate": 0.0
+        },
+        "เด็กและเยาวชน": {
+          "cases": 4,
+          "tp": 7,
+          "fp": 5,
+          "fn": 3,
+          "gold_total": 10,
+          "predicted_total": 12,
+          "micro_precision": 0.5833333333333334,
+          "micro_recall": 0.7,
+          "micro_f1": 0.6363636363636365,
+          "micro_f2": 0.6730769230769232,
+          "macro_precision": 0.44166666666666665,
+          "macro_recall": 0.6666666666666666,
+          "macro_f1": 0.5303571428571429,
+          "macro_f2": 0.6041109625668449,
+          "mean_jaccard": 0.41666666666666663,
+          "exact_match_rate": 0.0
+        }
+      }
+    }
+  },
+  "l2_audit": {
+    "cases_touched": 36,
+    "additions_total": 42,
+    "additions_correct": 4,
+    "additions_spurious": 38,
+    "removals_total": 10,
+    "removals_correct": 10,
+    "removals_harmful": 0,
+    "edit_precision": 0.2692307692307692,
+    "examples": [
+      {
+        "case_id": "ADV_001",
+        "gold": [
+          "1003"
+        ],
+        "added": [
+          "X60-X84"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "ADV_003",
+        "gold": [
+          "1201"
+        ],
+        "added": [
+          "0703"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "ADV_007",
+        "gold": [
+          "0804"
+        ],
+        "added": [
+          "1202"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "ADV_008",
+        "gold": [
+          "1201"
+        ],
+        "added": [
+          "0402"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "ADV_010",
+        "gold": [
+          "1401"
+        ],
+        "added": [
+          "0905"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "ADV_012",
+        "gold": [
+          "0702"
+        ],
+        "added": [
+          "0203"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "ADV_014",
+        "gold": [
+          "1301"
+        ],
+        "added": [
+          "1105"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "ADV_016",
+        "gold": [
+          "0801"
+        ],
+        "added": [
+          "0801"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "ADV_017",
+        "gold": [
+          "1003"
+        ],
+        "added": [
+          "0201"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "BEDRIDDEN_004",
+        "gold": [
+          "G20",
+          "L89.4",
+          "0701",
+          "1003",
+          "1405"
+        ],
+        "added": [
+          "1605"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "CHILD_004",
+        "gold": [
+          "T74.1",
+          "0201",
+          "1601"
+        ],
+        "added": [
+          "0207"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "CHILD_004_PAR_01",
+        "gold": [
+          "T74.1",
+          "0201",
+          "1601"
+        ],
+        "added": [
+          "0201",
+          "0208"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "ELDER_002",
+        "gold": [
+          "I69",
+          "0701",
+          "0101",
+          "1405"
+        ],
+        "added": [
+          "0301",
+          "Z63.4"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "FAMILY_001",
+        "gold": [
+          "T74.1",
+          "0501",
+          "F10.2",
+          "1001"
+        ],
+        "added": [
+          "0901"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "HOMELESS_003",
+        "gold": [
+          "S01.0",
+          "Z59.8",
+          "1001",
+          "1405"
+        ],
+        "added": [
+          "0101",
+          "1401"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "HOMELESS_003_ESC_01",
+        "gold": [
+          "S01.0",
+          "Z59.8",
+          "1001",
+          "1405",
+          "F32"
+        ],
+        "added": [
+          "0104",
+          "1401"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "IMPLICIT_C6497F",
+        "gold": [
+          "1405",
+          "1001"
+        ],
+        "added": [
+          "1005"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "MENTAL_009",
+        "gold": [
+          "F42",
+          "L30",
+          "0101"
+        ],
+        "added": [
+          "1203"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "NCD_001_PAR_01",
+        "gold": [
+          "E11",
+          "1401"
+        ],
+        "added": [
+          "E11"
+        ],
+        "removed": []
+      },
+      {
+        "case_id": "NCD_004",
+        "gold": [
+          "I64",
+          "E11",
+          "I10",
+          "0701",
+          "1405"
+        ],
+        "added": [],
+        "removed": [
+          "1402",
+          "1705"
+        ]
+      }
+    ]
+  },
+  "l2_ablation": {
+    "l1_only": {
+      "label": "L1 alone (L2 never consulted)",
+      "cases": 101,
+      "tp": 91,
+      "fp": 108,
+      "fn": 101,
+      "gold_total": 192,
+      "predicted_total": 199,
+      "micro_precision": 0.457286432160804,
+      "micro_recall": 0.4739583333333333,
+      "micro_f1": 0.46547314578005106,
+      "micro_f2": 0.4705274043433298,
+      "macro_precision": 0.4077793493635077,
+      "macro_recall": 0.4617161716171618,
+      "macro_f1": 0.4123055162659123,
+      "macro_f2": 0.43324786050810227,
+      "mean_jaccard": 0.43373408769448374,
+      "exact_match_rate": 0.26732673267326734,
+      "delta_micro_f1_vs_l1": 0.0
+    },
+    "validation_only": {
+      "label": "L1 + L2 validation, rejections overridden (as shipped)",
+      "cases": 101,
+      "tp": 92,
+      "fp": 99,
+      "fn": 100,
+      "gold_total": 192,
+      "predicted_total": 191,
+      "micro_precision": 0.4816753926701571,
+      "micro_recall": 0.4791666666666667,
+      "micro_f1": 0.4804177545691906,
+      "micro_f2": 0.47966631908237745,
+      "macro_precision": 0.4288778877887789,
+      "macro_recall": 0.47161716171617163,
+      "macro_f1": 0.4276756247053276,
+      "macro_f2": 0.4468991829745413,
+      "mean_jaccard": 0.44823196605374815,
+      "exact_match_rate": 0.27722772277227725,
+      "delta_micro_f1_vs_l1": 0.014944608789139557
+    },
+    "validation_rejections_honoured": {
+      "label": "L1 + L2 validation, rejections honoured",
+      "cases": 101,
+      "tp": 92,
+      "fp": 98,
+      "fn": 100,
+      "gold_total": 192,
+      "predicted_total": 190,
+      "micro_precision": 0.4842105263157895,
+      "micro_recall": 0.4791666666666667,
+      "micro_f1": 0.4816753926701571,
+      "micro_f2": 0.48016701461377875,
+      "macro_precision": 0.43382838283828384,
+      "macro_recall": 0.47161716171617163,
+      "macro_f1": 0.43097595473833095,
+      "macro_f2": 0.4485493479910429,
+      "mean_jaccard": 0.4531824611032531,
+      "exact_match_rate": 0.2871287128712871,
+      "delta_micro_f1_vs_l1": 0.01620224689010602
+    },
+    "validation_unadjudicated_dropped": {
+      "label": "L1 + L2 validation, unadjudicated candidates dropped",
+      "cases": 101,
+      "tp": 91,
+      "fp": 99,
+      "fn": 101,
+      "gold_total": 192,
+      "predicted_total": 190,
+      "micro_precision": 0.4789473684210526,
+      "micro_recall": 0.4739583333333333,
+      "micro_f1": 0.4764397905759162,
+      "micro_f2": 0.4749478079331942,
+      "macro_precision": 0.4272277227722772,
+      "macro_recall": 0.4683168316831683,
+      "macro_f1": 0.42503536067892506,
+      "macro_f2": 0.4438345908010382,
+      "mean_jaccard": 0.4457567185289957,
+      "exact_match_rate": 0.27722772277227725,
+      "delta_micro_f1_vs_l1": 0.010966644795865121
+    },
+    "full": {
+      "label": "L1 + L2 validation + implicit problems (as shipped)",
+      "cases": 101,
+      "tp": 95,
+      "fp": 136,
+      "fn": 97,
+      "gold_total": 192,
+      "predicted_total": 231,
+      "micro_precision": 0.41125541125541126,
+      "micro_recall": 0.4947916666666667,
+      "micro_f1": 0.4491725768321513,
+      "micro_f2": 0.47547547547547553,
+      "macro_precision": 0.39339933993399334,
+      "macro_recall": 0.48481848184818477,
+      "macro_f1": 0.4099652822425099,
+      "macro_f2": 0.44360412315344394,
+      "mean_jaccard": 0.3852978154958352,
+      "exact_match_rate": 0.2079207920792079,
+      "delta_micro_f1_vs_l1": -0.016300568947899774
+    }
+  },
+  "runtime": {
+    "l1_mean_seconds": 0.02136336633663367,
+    "h2l_mean_seconds": 37.518640594059406,
+    "h2l_median_seconds": 35.6748,
+    "h2l_p95_seconds": 61.7482,
+    "l2_failures": 0,
+    "l2_failure_rate": 0.0,
+    "l2_degraded": 0,
+    "l2_degraded_rate": 0.0
+  }
+}
