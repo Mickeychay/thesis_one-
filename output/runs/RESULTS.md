@@ -1000,6 +1000,7 @@ sha ของ `detector.py` ต่อ run อ่านจาก `detector_sha256
 | `configuration_comparison.{csv,tex}` | ตารางหลัก §1 (6 configuration) |
 | `l2_ablation.tex` | ablation ทั้ง 4 run (§2) |
 | `l2_significance.tex` | นัยสำคัญ 8 การเปรียบเทียบ พร้อม Δ + CI + p (§4) |
+| `difficulty_breakdown.tex` | **micro-F1 แยกตามความยาก (§3.6)** — ตารางเดียวที่เห็นความล้มเหลวของ `implicit_reasoning` |
 
 สร้างใหม่ด้วย `python3 -m h2l.report` และ `python3 -m h2l.tables`
 (คำสั่งเต็มอยู่ใน `EVALUATION_RUNBOOK.md` §5)

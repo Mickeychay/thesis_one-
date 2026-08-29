@@ -260,11 +260,20 @@ python3 -m h2l.tables \
     --significance "L1 derived + Typhoon: + validation=output/runs/sig_fix_derived_l1_vs_validation.json" \
     --significance "L1 derived + Typhoon: + full L2=output/runs/sig_fix_derived_l1_vs_full_l2.json" \
     --significance "L1 derived + Gemma: + validation=output/runs/sig_fix_derived_gemma_l1_vs_validation.json" \
-    --significance "L1 derived + Gemma: + full L2=output/runs/sig_fix_derived_gemma_l1_vs_full_l2.json"
+    --significance "L1 derived + Gemma: + full L2=output/runs/sig_fix_derived_gemma_l1_vs_full_l2.json" \
+    --breakdown "strict+Typhoon 8B=output/runs/fix_strict_typhoon8b_evaluation.json" \
+    --breakdown "strict+Gemma 4B=output/runs/fix_strict_gemma4b_evaluation.json" \
+    --breakdown "derived+Typhoon 8B=output/runs/fix_derived_typhoon8b_evaluation.json" \
+    --breakdown "derived+Gemma 4B=output/runs/fix_derived_gemma4b_evaluation.json"
 ```
 
-ได้ `l2_ablation.tex` (4 run × 5 variant) และ `l2_significance.tex`
-(8 การเปรียบเทียบ × 3 metric)
+ได้ `l2_ablation.tex` (4 run × 5 variant), `l2_significance.tex`
+(8 การเปรียบเทียบ × 3 metric) และ `difficulty_breakdown.tex` (4 ระดับความยาก)
+
+> **`--breakdown` สำคัญกว่าที่ดู** เป็นตารางเดียวที่เห็นว่าเคสกลุ่ม
+> `implicit_reasoning` ได้ **0.0000 ทุก configuration** (§3.6) ตัวเลข micro-F1
+> รวมกลบไว้เพราะเป็นแค่ 5 จาก 101 เคส — console output จะพิมพ์คำเตือนให้ด้วย
+> ถ้าเจอกลุ่มที่เป็นศูนย์ทุกคอลัมน์ **ให้รันคำสั่งนี้ทุกครั้งที่เพิ่ม run ใหม่**
 
 ข้อกำหนดที่ test บังคับไว้ (`tests/test_paper_tables.py`)
 
@@ -276,6 +285,13 @@ python3 -m h2l.tables \
   แต่ไม่ผ่าน family-wise correction ถูกอ่านว่าเป็นผลบวก
 - แถว baseline ของ ablation แสดง `---` ไม่ใช่ `+0.0000` เพราะ Δ เทียบกับตัวเอง
   ไม่ใช่ค่าที่วัดได้
+- ตาราง breakdown เรียงแถวตาม **ระดับความยาก** ไม่ใช่ตามตัวอักษร (จุดสำคัญคือ
+  การลดลงตามลำดับ ซึ่ง "complex" เรียงก่อน "simple" ถ้าเรียงตามตัวอักษร)
+- คอลัมน์ L1 ในตาราง breakdown เก็บครั้งเดียว ไม่ซ้ำต่อ run เพราะ L1 ไม่เรียก LLM
+- กลุ่มที่เป็น **ศูนย์ทุกคอลัมน์** ต้องถูก bold — ช่องว่างเชิงความสามารถ
+  อ่านไม่เหมือนคะแนนต่ำ
+- ชื่อกลุ่มต้อง escape underscore (`implicit_reasoning`) ไม่อย่างนั้น LaTeX
+  compile ไม่ผ่าน — มี test คุมข้อนี้เฉพาะ
 
 ### 5.3 เปรียบเทียบโมเดล L2
 
