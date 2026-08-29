@@ -83,8 +83,29 @@ class _Progress:
     # its L2 verdicts are partly or wholly missing — a reliability fact that
     # `failed` alone reported as zero.
     degraded: int = 0
+    # Lowest free-RAM reading seen while the run was in progress.
+    #
+    # The startup check is a single snapshot, and a long run can fall far below
+    # it: one 101-case run began at 6.7 GiB free and reached 1.8 GiB partway
+    # through, with per-case latency going from ~26 s to ~68 s and back. A
+    # manifest carrying only the startup value would vouch for conditions that
+    # had stopped holding, which is the same class of error as hashing the
+    # detector after the run instead of before it.
+    #
+    # None when psutil is unavailable.
+    memory_floor_bytes: Optional[int] = None
     started: float = field(default_factory=time.perf_counter)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def _sample_memory_locked(self) -> None:
+        """Record free RAM if it is the lowest seen. Caller holds the lock."""
+        try:
+            import psutil
+        except ImportError:
+            return
+        available = int(psutil.virtual_memory().available)
+        if self.memory_floor_bytes is None or available < self.memory_floor_bytes:
+            self.memory_floor_bytes = available
 
     def tick(self, ok: bool, degraded: bool = False) -> None:
         with self._lock:
@@ -93,6 +114,7 @@ class _Progress:
                 self.failed += 1
             if degraded:
                 self.degraded += 1
+            self._sample_memory_locked()
             done, failed, soft = self.done, self.failed, self.degraded
         if done % 10 == 0 or done == self.total:
             elapsed = time.perf_counter() - self.started
@@ -554,6 +576,12 @@ def run(config: RunConfig) -> Dict:
         # 20.4 s/case idle. A timing without this field cannot be told apart from
         # a property of the model.
         "memory_available_bytes": memory_available_bytes,
+        # ...and the lowest reading seen while the run was in progress, because
+        # the value above is a single snapshot that a long run can outlive. One
+        # 101-case run started at 6.7 GiB and reached 1.8 GiB partway through,
+        # its per-case latency moving ~26 s -> ~68 s -> ~25 s. Reporting only the
+        # startup figure would vouch for conditions that had stopped holding.
+        "memory_floor_bytes": progress.memory_floor_bytes,
         "wall_seconds": round(elapsed, 2),
         "predictions": str(config.output),
     }
@@ -569,6 +597,22 @@ def run(config: RunConfig) -> Dict:
         f"  predictions: {config.output}\n  manifest:    {manifest}",
         flush=True,
     )
+
+    # Say so at the end, not only at the start: the run may have begun with room
+    # to spare and lost it. Whoever reads the timings needs to know that before
+    # quoting them, and the completion summary is what gets read.
+    floor = progress.memory_floor_bytes
+    if floor is not None and memory_available_bytes is not None:
+        gib = float(1 << 30)
+        if floor < memory_available_bytes * 0.5:
+            print(
+                f"  ⚠️  free RAM fell from {memory_available_bytes / gib:.1f} GiB "
+                f"at start to {floor / gib:.1f} GiB during the run.\n"
+                f"      Metrics are unaffected, but per-case timings from this run "
+                f"describe the machine as much as the model.",
+                flush=True,
+            )
+
     return summary
 
 

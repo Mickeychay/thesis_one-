@@ -125,6 +125,78 @@ class TestProgressCountsThemApart:
         assert (progress.failed, progress.degraded) == (1, 1)
 
 
+class TestMemoryFloorIsTracked:
+    """The startup memory check is one snapshot, and a long run outlives it.
+
+    Observed on a 101-case run: 6.7 GiB free at startup, 1.8 GiB partway
+    through, per-case latency moving ~26 s to ~68 s and back. A manifest holding
+    only the startup figure vouches for conditions that stopped holding — the
+    same class of error as hashing the detector after the run instead of before.
+    """
+
+    @pytest.fixture
+    def fake_memory(self, monkeypatch):
+        """Drive `psutil.virtual_memory().available` from a scripted sequence."""
+        import psutil
+
+        def set_readings(values):
+            remaining = list(values)
+
+            class FakeVM:
+                def __init__(self, available):
+                    self.available = available
+
+            def virtual_memory():
+                return FakeVM(remaining.pop(0) if remaining else values[-1])
+
+            monkeypatch.setattr(psutil, "virtual_memory", virtual_memory)
+
+        return set_readings
+
+    def test_no_reading_before_the_first_case(self):
+        """Startup is recorded separately; this field describes the run itself."""
+        assert _Progress(total=3).memory_floor_bytes is None
+
+    def test_the_lowest_reading_is_kept(self, fake_memory):
+        fake_memory([8 << 30, 2 << 30, 6 << 30])
+        progress = _Progress(total=3)
+        for _ in range(3):
+            progress.tick(ok=True)
+        assert progress.memory_floor_bytes == 2 << 30
+
+    def test_a_later_recovery_does_not_erase_the_dip(self, fake_memory):
+        """The dip is the fact worth reporting, not the final state."""
+        fake_memory([7 << 30, 1 << 30, 7 << 30, 7 << 30])
+        progress = _Progress(total=4)
+        for _ in range(4):
+            progress.tick(ok=True)
+        assert progress.memory_floor_bytes == 1 << 30
+
+    def test_a_steady_run_reports_its_steady_value(self, fake_memory):
+        fake_memory([5 << 30])
+        progress = _Progress(total=2)
+        progress.tick(ok=True)
+        progress.tick(ok=True)
+        assert progress.memory_floor_bytes == 5 << 30
+
+    def test_missing_psutil_is_not_an_error(self, monkeypatch):
+        """Memory tracking is diagnostic; its absence must not end a run."""
+        import builtins
+
+        real_import = builtins.__import__
+
+        def no_psutil(name, *args, **kwargs):
+            if name == "psutil":
+                raise ImportError("no psutil")
+            return real_import(name, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "__import__", no_psutil)
+        progress = _Progress(total=1)
+        progress.tick(ok=True)
+        assert progress.memory_floor_bytes is None
+        assert progress.done == 1
+
+
 class TestEvaluationReportsThem:
     def test_degraded_cases_are_counted(self):
         records = [
