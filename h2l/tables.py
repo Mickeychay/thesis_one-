@@ -47,6 +47,21 @@ ABLATION_LABELS: Dict[str, str] = {
     "full": "+ L2 implicit problems (as shipped)",
 }
 
+# Difficulty tiers in increasing order, which is also the order they degrade in.
+# Listed explicitly rather than sorted alphabetically because the point of the
+# table is the monotone decline, and "complex" sorts before "simple".
+#
+# `implicit_reasoning` is last and matters most: it scores exactly 0.0000 on
+# every run and arm measured so far, which the corpus-level micro-F1 hides
+# because the tier is 5 of 101 cases. A breakdown table is the only place that
+# failure is visible, so it is worth generating even at n=5.
+COMPLEXITY_ORDER: Tuple[str, ...] = (
+    "simple",
+    "moderate",
+    "complex",
+    "implicit_reasoning",
+)
+
 
 def parse_spec(spec: str) -> Tuple[str, Path]:
     """Parse ``label=path/to/file.json``, splitting at the last ``=``."""
@@ -138,6 +153,120 @@ def render_ablation_latex(
             r"\end{table}",
         ]
     )
+
+
+def collect_breakdown(specs: Sequence[str]) -> Dict[str, object]:
+    """Per-difficulty micro-F1 for the L1 baseline and each L2 configuration.
+
+    The L1 arm is identical across runs of the same L1 configuration — it makes
+    no LLM call — so it is collected once from the first spec and reported as a
+    single baseline column rather than repeated per run.
+    """
+    runs: List[Dict[str, object]] = []
+    baseline: Dict[str, Dict[str, float]] = {}
+    for spec in specs:
+        label, path = parse_spec(spec)
+        evaluation = json.loads(path.read_text(encoding="utf-8"))
+        arms = evaluation.get("arms") or {}
+        h2l = (arms.get("h2l") or {}).get("by_complexity")
+        if not h2l:
+            raise ValueError(f"{path} has no by_complexity breakdown")
+        if not baseline:
+            for tier, values in ((arms.get("l1") or {}).get("by_complexity") or {}).items():
+                baseline[tier] = {
+                    "cases": int(values["cases"]),
+                    "micro_f1": float(values["micro_f1"]),
+                }
+        runs.append(
+            {
+                "label": label,
+                "tiers": {
+                    tier: float(values["micro_f1"]) for tier, values in h2l.items()
+                },
+            }
+        )
+    return {"baseline": baseline, "runs": runs}
+
+
+def render_breakdown_latex(
+    data: Dict[str, object], caption: str, label: str
+) -> str:
+    """One row per difficulty tier, one column per configuration.
+
+    Rows follow `COMPLEXITY_ORDER` so the decline reads top to bottom, and any
+    tier scoring 0.0000 everywhere is marked — that is the finding the
+    corpus-level numbers conceal.
+    """
+    baseline: Dict[str, Dict[str, float]] = data["baseline"]  # type: ignore[assignment]
+    runs: List[Dict[str, object]] = data["runs"]  # type: ignore[assignment]
+
+    tiers = [t for t in COMPLEXITY_ORDER if t in baseline]
+    tiers += [t for t in sorted(baseline) if t not in COMPLEXITY_ORDER]
+
+    columns = "lr" + "r" * (len(runs) + 1)
+    head = " & ".join(
+        ["Difficulty", "$n$", "L1 only", *[_tex(str(r["label"])) for r in runs]]
+    )
+
+    body: List[str] = []
+    for tier in tiers:
+        cells = [_tex(tier.replace("_", " ")), str(baseline[tier]["cases"])]
+        values = [baseline[tier]["micro_f1"]]
+        values += [float(r["tiers"].get(tier, 0.0)) for r in runs]  # type: ignore[union-attr]
+        # A tier that is zero everywhere is a capability gap, not a weak score.
+        all_zero = all(v == 0.0 for v in values)
+        for value in values:
+            text = f"{value:.4f}"
+            cells.append(rf"\textbf{{{text}}}" if all_zero else text)
+        row = " & ".join(cells) + r" \\"
+        body.append(row)
+
+    return "\n".join(
+        [
+            r"\begin{table}[t]",
+            r"\centering",
+            rf"\caption{{{caption}}}",
+            rf"\label{{{label}}}",
+            rf"\begin{{tabular}}{{{columns}}}",
+            r"\toprule",
+            head + r" \\",
+            r"\midrule",
+            *body,
+            r"\bottomrule",
+            r"\end{tabular}",
+            r"\end{table}",
+        ]
+    )
+
+
+def render_breakdown_console(data: Dict[str, object]) -> str:
+    baseline: Dict[str, Dict[str, float]] = data["baseline"]  # type: ignore[assignment]
+    runs: List[Dict[str, object]] = data["runs"]  # type: ignore[assignment]
+    tiers = [t for t in COMPLEXITY_ORDER if t in baseline]
+    tiers += [t for t in sorted(baseline) if t not in COMPLEXITY_ORDER]
+
+    width = max(len(t) for t in tiers) + 2
+    header = f"{'difficulty':<{width}}{'n':>4}{'L1':>9}" + "".join(
+        f"{str(r['label'])[:14]:>15}" for r in runs
+    )
+    lines = [header, "-" * len(header)]
+    zero_tiers: List[str] = []
+    for tier in tiers:
+        values = [baseline[tier]["micro_f1"]]
+        values += [float(r["tiers"].get(tier, 0.0)) for r in runs]  # type: ignore[union-attr]
+        if all(v == 0.0 for v in values):
+            zero_tiers.append(tier)
+        cells = f"{baseline[tier]['cases']:>4}{values[0]:>9.4f}" + "".join(
+            f"{v:>15.4f}" for v in values[1:]
+        )
+        lines.append(f"{tier:<{width}}{cells}")
+    for tier in zero_tiers:
+        lines.append(
+            f"\n  ⚠️  '{tier}' scores 0.0000 in every arm "
+            f"(n={baseline[tier]['cases']}) — a capability gap the corpus-level "
+            f"metrics hide"
+        )
+    return "\n".join(lines)
 
 
 def collect_significance(specs: Sequence[str]) -> List[Dict[str, object]]:
@@ -270,6 +399,13 @@ DEFAULT_SIGNIFICANCE_CAPTION = (
     "$\\checkmark$ marks $p_{\\text{Holm}}<0.05$."
 )
 
+DEFAULT_BREAKDOWN_CAPTION = (
+    "micro-F1 by case difficulty (test split, $n=101$). The "
+    "\\texttt{implicit\\_reasoning} tier scores zero for every configuration, a "
+    "failure the corpus-level metrics conceal because it is 5 of 101 cases. "
+    "Rows in bold are zero throughout."
+)
+
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -287,17 +423,29 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         metavar="LABEL=SIGNIFICANCE.json",
         help="a significance JSON produced by h2l.significance",
     )
+    parser.add_argument(
+        "--breakdown",
+        action="append",
+        default=[],
+        metavar="LABEL=EVALUATION.json",
+        help="a run's evaluation JSON, contributing its by_complexity breakdown",
+    )
     parser.add_argument("--out-dir", type=Path, default=ROOT / "output" / "runs")
     parser.add_argument("--ablation-basename", default="l2_ablation")
     parser.add_argument("--significance-basename", default="l2_significance")
+    parser.add_argument("--breakdown-basename", default="difficulty_breakdown")
     parser.add_argument("--ablation-caption", default=DEFAULT_ABLATION_CAPTION)
     parser.add_argument("--significance-caption", default=DEFAULT_SIGNIFICANCE_CAPTION)
+    parser.add_argument("--breakdown-caption", default=DEFAULT_BREAKDOWN_CAPTION)
     parser.add_argument("--ablation-label", default="tab:l2-ablation")
     parser.add_argument("--significance-label", default="tab:l2-significance")
+    parser.add_argument("--breakdown-label", default="tab:difficulty-breakdown")
     args = parser.parse_args(argv)
 
-    if not args.ablation and not args.significance:
-        parser.error("pass at least one --ablation or --significance spec")
+    if not args.ablation and not args.significance and not args.breakdown:
+        parser.error(
+            "pass at least one --ablation, --significance or --breakdown spec"
+        )
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     written: List[Path] = []
@@ -321,6 +469,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         path.write_text(
             render_significance_latex(
                 rows, args.significance_caption, args.significance_label
+            ),
+            encoding="utf-8",
+        )
+        written.append(path)
+
+    if args.breakdown:
+        data = collect_breakdown(args.breakdown)
+        print(render_breakdown_console(data))
+        print()
+        path = args.out_dir / f"{args.breakdown_basename}.tex"
+        path.write_text(
+            render_breakdown_latex(
+                data, args.breakdown_caption, args.breakdown_label
             ),
             encoding="utf-8",
         )

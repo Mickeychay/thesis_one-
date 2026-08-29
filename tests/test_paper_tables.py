@@ -29,9 +29,11 @@ from h2l.report import collect as collect_config  # noqa: E402
 from h2l.report import render_latex as render_config_latex  # noqa: E402
 from h2l.tables import (  # noqa: E402
     collect_ablation,
+    collect_breakdown,
     collect_significance,
     parse_spec,
     render_ablation_latex,
+    render_breakdown_latex,
     render_significance_latex,
 )
 
@@ -51,7 +53,16 @@ def write_evaluation(tmp_path, name="run_evaluation.json", **overrides):
                     "tp": 91,
                     "fp": 108,
                     "fn": 101,
-                }
+                },
+                # Tier sizes and the zero on implicit_reasoning are the real ones:
+                # that tier scores 0.0000 on every run measured, which the
+                # corpus-level micro-F1 hides because it is 5 of 101 cases.
+                "by_complexity": {
+                    "simple": {"cases": 35, "micro_f1": 0.5133},
+                    "moderate": {"cases": 42, "micro_f1": 0.4971},
+                    "complex": {"cases": 19, "micro_f1": 0.4176},
+                    "implicit_reasoning": {"cases": 5, "micro_f1": 0.0},
+                },
             },
             "h2l": {
                 "overall": {
@@ -64,7 +75,13 @@ def write_evaluation(tmp_path, name="run_evaluation.json", **overrides):
                     "tp": 98,
                     "fp": 146,
                     "fn": 94,
-                }
+                },
+                "by_complexity": {
+                    "simple": {"cases": 35, "micro_f1": 0.4885},
+                    "moderate": {"cases": 42, "micro_f1": 0.4821},
+                    "complex": {"cases": 19, "micro_f1": 0.3958},
+                    "implicit_reasoning": {"cases": 5, "micro_f1": 0.0},
+                },
             },
         },
         "runtime": {
@@ -309,6 +326,82 @@ class TestSignificanceTable:
         rows = collect_significance([f"+ validation={path}"])
         latex = render_significance_latex(rows, "caption", "tab:x")
         assert r"\textbf{0.0320}" not in latex
+
+
+class TestDifficultyBreakdownTable:
+    """The only table where the implicit_reasoning failure is visible.
+
+    That tier scores micro-F1 0.0000 on every run and arm measured, but it is 5
+    of 101 cases, so the corpus-level numbers absorb it without a trace. These
+    tests pin the properties that keep it visible.
+    """
+
+    def test_baseline_is_collected_once_not_per_run(self, tmp_path):
+        """L1 makes no LLM call, so repeating it per run would imply four arms."""
+        a = write_evaluation(tmp_path, "a_evaluation.json")
+        b = write_evaluation(tmp_path, "b_evaluation.json")
+        data = collect_breakdown([f"run A={a}", f"run B={b}"])
+        assert set(data["baseline"]) == {
+            "simple",
+            "moderate",
+            "complex",
+            "implicit_reasoning",
+        }
+        assert len(data["runs"]) == 2
+
+    def test_tier_sizes_come_from_the_artefact(self, tmp_path):
+        path = write_evaluation(tmp_path)
+        data = collect_breakdown([f"run={path}"])
+        assert data["baseline"]["implicit_reasoning"]["cases"] == 5
+        assert data["baseline"]["simple"]["cases"] == 35
+
+    def test_rows_follow_difficulty_order_not_alphabetical(self, tmp_path):
+        """The decline is the point; "complex" sorts before "simple"."""
+        path = write_evaluation(tmp_path)
+        latex = render_breakdown_latex(
+            collect_breakdown([f"run={path}"]), "caption", "tab:x"
+        )
+        body = [ln for ln in latex.splitlines() if " & " in ln and "Difficulty" not in ln]
+        order = [ln.split(" & ")[0].strip() for ln in body]
+        assert order == ["simple", "moderate", "complex", "implicit reasoning"]
+
+    def test_an_all_zero_tier_is_marked(self, tmp_path):
+        """A tier that is zero everywhere is a capability gap, not a low score."""
+        path = write_evaluation(tmp_path)
+        latex = render_breakdown_latex(
+            collect_breakdown([f"run={path}"]), "caption", "tab:x"
+        )
+        zero_row = [ln for ln in latex.splitlines() if "implicit reasoning" in ln][0]
+        assert r"\textbf{0.0000}" in zero_row
+
+    def test_a_nonzero_tier_is_not_marked(self, tmp_path):
+        path = write_evaluation(tmp_path)
+        latex = render_breakdown_latex(
+            collect_breakdown([f"run={path}"]), "caption", "tab:x"
+        )
+        simple_row = [
+            ln for ln in latex.splitlines() if ln.startswith("simple &")
+        ][0]
+        assert r"\textbf" not in simple_row
+
+    def test_underscores_in_a_tier_name_do_not_break_latex(self, tmp_path):
+        """`implicit_reasoning` would fail to compile with a bare underscore."""
+        path = write_evaluation(tmp_path)
+        latex = render_breakdown_latex(
+            collect_breakdown([f"run={path}"]), "caption", "tab:x"
+        )
+        body = "\n".join(
+            ln for ln in latex.splitlines() if ln.endswith(r"\\") and "&" in ln
+        )
+        assert "implicit_reasoning" not in body
+
+    def test_a_run_without_the_breakdown_is_rejected(self, tmp_path):
+        path = write_evaluation(
+            tmp_path,
+            arms={"h2l": {"overall": {"cases": 101, "micro_f1": 0.45}}},
+        )
+        with pytest.raises(ValueError, match="no by_complexity"):
+            collect_breakdown([f"run={path}"])
 
 
 class TestSpecParsing:
