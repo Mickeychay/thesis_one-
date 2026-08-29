@@ -3160,9 +3160,39 @@ class L2SemanticDetector:
     3. แก้ conflict ระหว่าง codes
     """
     
+    # Directive 4 of the validation policy, isolated so it can be swapped.
+    #
+    # This is the shipped wording. §3.2 measured that L2 issues 0-3 explicit
+    # rejections per run against hundreds of candidates, and this directive is
+    # the obvious suspect: it tells the model to answer is_valid=true whenever it
+    # is unsure. That makes the validation layer's measured benefit come almost
+    # entirely from silence plus the confidence demotion (§5.1) rather than from
+    # L2 ever disagreeing.
+    PERMISSIVE_VALIDATION_DIRECTIVE = """4. **Be Permissive, Not Restrictive**
+   - เมื่อไม่แน่ใจ: ให้ is_valid=true และระบุ reasoning ว่า "ควรทบทวน"
+   - เป้าหมาย: Catch real problems > Filter uncertain ones
+   - **ตัวอย่าง WRONG**: "เด็กไม่ได้กล่าวถึงการใช้สุราของตนเอง" → is_valid=false ❌
+   - **ตัวอย่าง CORRECT**: "บิดาติดสุรา" → is_valid=true ✓ (ปัญหาครอบครัวที่กระทบเด็ก)"""
+
+    # The diagnostic alternative: decide on evidence instead of defaulting to
+    # true. Rules 1-3 are deliberately left untouched — family problems still
+    # count, "history" still is not "resolved", explicit negation still rejects —
+    # so this changes only the tie-break when the model is unsure. Anything wider
+    # would confound the experiment with a different validation policy.
+    BALANCED_VALIDATION_DIRECTIVE = """4. **ตัดสินตามหลักฐานในเคส**
+   - ถ้าไม่มีข้อความใดในเคสรองรับรหัสนั้น: ให้ is_valid=false และระบุว่าขาดหลักฐานอะไร
+   - ถ้ามีข้อความรองรับ: ให้ is_valid=true
+   - เมื่อไม่แน่ใจ อย่าเอียงไปทาง true โดยอัตโนมัติ — ตัดสินจากหลักฐานที่เห็น
+     แล้วบอกความไม่แน่ใจไว้ในช่อง reason
+   - **ตัวอย่าง**: "บิดาติดสุรา" → is_valid=true ✓ (ปัญหาครอบครัวที่กระทบเด็ก)
+   - **ตัวอย่าง**: รหัสที่ไม่มีข้อความใดในเคสรองรับเลย → is_valid=false"""
+
     # Thai-first prompt: small local models follow short, explicit Thai rules
     # more reliably than an English policy followed by a Thai output request.
-    SYSTEM_PROMPT = """คุณเป็นนักสังคมสงเคราะห์ผู้เชี่ยวชาญการคัดกรองปัญหาสังคมจากข้อความภาษาไทย
+    #
+    # Held as a template because the JSON schema below contains literal braces,
+    # so str.format is unusable; the directive is substituted by name.
+    _SYSTEM_PROMPT_TEMPLATE = """คุณเป็นนักสังคมสงเคราะห์ผู้เชี่ยวชาญการคัดกรองปัญหาสังคมจากข้อความภาษาไทย
 ตอบเป็น JSON object เท่านั้น ห้ามตอบเป็น markdown และใช้ภาษาไทยในช่องข้อความทั้งหมด
 
 งานของคุณ:
@@ -3183,11 +3213,7 @@ class L2SemanticDetector:
 3. **Negation ที่ชัดเจน**
    - ถ้าปฏิเสธชัดเจน: "ไม่เคย", "ไม่ได้", "ปฏิเสธ" → is_valid=false
 
-4. **Be Permissive, Not Restrictive**
-   - เมื่อไม่แน่ใจ: ให้ is_valid=true และระบุ reasoning ว่า "ควรทบทวน"
-   - เป้าหมาย: Catch real problems > Filter uncertain ones
-   - **ตัวอย่าง WRONG**: "เด็กไม่ได้กล่าวถึงการใช้สุราของตนเอง" → is_valid=false ❌
-   - **ตัวอย่าง CORRECT**: "บิดาติดสุรา" → is_valid=true ✓ (ปัญหาครอบครัวที่กระทบเด็ก)
+__VALIDATION_DIRECTIVE__
 
 5. **Implicit Problems: อนุมานจากบริบท**
    - implicit คือปัญหาที่ต้องอนุมานจากบริบท ไม่จำเป็นต้องมี keyword ตรงตัว
@@ -3220,6 +3246,33 @@ class L2SemanticDetector:
 }
 
 สำคัญ: วิเคราะห์เฉพาะข้อความที่ผู้ใช้ส่งมา ห้ามคัดลอก output จากตัวอย่างอื่น"""
+
+    @property
+    def SYSTEM_PROMPT(self) -> str:
+        """The validation policy, with directive 4 chosen by configuration.
+
+        Permissive is the shipped wording and stays the default: every result in
+        `output/runs/RESULTS.md` was measured with it. Setting
+        `L2_VALIDATION_DIRECTIVE=balanced` swaps in the evidence-based variant,
+        which exists to test whether the near-zero rejection rate in §3.2 (0-3
+        explicit rejections per run) is caused by this instruction or is a
+        property of the models.
+
+        A property rather than a class constant so the switch is read per call —
+        `getattr` because instances built via `__new__` (test doubles) have no
+        config, and prompt construction sits inside the broad handler around the
+        L2 request, where an AttributeError would surface as a fail-open.
+        """
+        config = getattr(self, "config", None)
+        choice = getattr(config, "L2_VALIDATION_DIRECTIVE", None) or "permissive"
+        directive = (
+            self.BALANCED_VALIDATION_DIRECTIVE
+            if str(choice).lower() == "balanced"
+            else self.PERMISSIVE_VALIDATION_DIRECTIVE
+        )
+        return self._SYSTEM_PROMPT_TEMPLATE.replace(
+            "__VALIDATION_DIRECTIVE__", directive
+        )
 
     # L2 can only propose a code it was shown, so the allowlist decides which
     # problems are reachable at all:

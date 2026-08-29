@@ -161,6 +161,13 @@ def _shuffle_seed() -> Optional[int]:
     return getattr(get_config(), "L2_ALLOWLIST_SHUFFLE_SEED", None)
 
 
+def _validation_directive() -> str:
+    """Which wording of validation directive 4 the L2 prompt carries."""
+    from h2l.config import get_config
+
+    return getattr(get_config(), "L2_VALIDATION_DIRECTIVE", "permissive")
+
+
 def declared_num_ctx(base_url: str, model: str, timeout: float = 15.0) -> Optional[int]:
     """Read `num_ctx` from a model's Modelfile parameters, or None if unset.
 
@@ -544,6 +551,17 @@ def run(config: RunConfig) -> Dict:
             flush=True,
         )
 
+    directive = _validation_directive()
+    if str(directive).lower() != "permissive":
+        print(
+            f"⚠️  DIAGNOSTIC RUN: validation directive = {directive!r} "
+            f"(shipped wording is 'permissive').\n"
+            f"    The L2 prompt differs from the one every published number was "
+            f"measured with.\n"
+            f"    Metrics from this run are NOT comparable to the main results.",
+            flush=True,
+        )
+
     progress = _Progress(total=len(pending))
     write_lock = threading.Lock()
     started = time.perf_counter()
@@ -588,6 +606,10 @@ def run(config: RunConfig) -> Dict:
         # diagnostic for the position-selection finding, not a headline result.
         # Recorded so such a run can never be mistaken for a comparable one.
         "l2_allowlist_shuffle_seed": _shuffle_seed(),
+        # Which wording of validation directive 4 the prompt carried. Anything
+        # other than "permissive" means the prompt differed from the one every
+        # published number was measured with, so the run is a diagnostic.
+        "l2_validation_directive": _validation_directive(),
         "derived_keywords": config.derived_keywords,
         "workers": config.workers,
         "timeout_seconds": config.timeout,

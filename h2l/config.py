@@ -150,6 +150,22 @@ class Config:
     # How many codes from L1-untouched categories to show in discovery mode.
     L2_IMPLICIT_UNCOVERED_BUDGET = int(os.getenv("L2_IMPLICIT_UNCOVERED_BUDGET", "120"))
 
+    # Which wording of validation directive 4 the L2 prompt carries.
+    #
+    #   permissive - shipped wording: "when unsure, answer is_valid=true"
+    #   balanced   - decide on evidence; do not default to true when unsure
+    #
+    # `permissive` is the default and every number in output/runs/RESULTS.md was
+    # measured with it. The alternative exists to test one specific question:
+    # §3.2 found L2 issues only 0-3 explicit rejections per run against hundreds
+    # of candidates, which makes the validation layer's measured gain come from
+    # silence plus the confidence demotion (§5.1) rather than from L2 ever
+    # disagreeing. If that is caused by this instruction, `balanced` should raise
+    # the rejection count; if it is a property of 4B-8B models, it should not.
+    #
+    # Rules 1-3 are identical in both, so only the unsure tie-break changes.
+    L2_VALIDATION_DIRECTIVE = os.getenv("L2_VALIDATION_DIRECTIVE", "permissive")
+
     # Diagnostic only: reorder the discovery allowlist without changing which
     # codes it contains.
     #
