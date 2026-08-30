@@ -654,6 +654,106 @@ metric ไม่ผิด แต่ป้าย provenance ผิด และ�
   ค่า mean 42.88 s/เคส ของรัน Typhoon มาจาก 8 เคสที่ใช้ 182–288 วินาที ขณะที่
   อีก 93 เคสเฉลี่ย 24.9
 
+### 8.8 การตัดทอน response ของ L2 ถูกวินิจฉัยผิดเป็น schema error
+
+**อาการ**: L1-derived run มี fail-open 2 เคส (`FAMILY_001`, `NEG_ML_NEG_V2`) 
+บันทึกเป็น "malformed schema: root=NoneType" แต่ตรวจสอบแล้วพบว่า JSON 
+ไม่ผิดรูปแบบ — มันถูกตัดทอนตรงกลาง เพราะ generation ชน token limit
+
+**สาเหตุ**: สามจุดพร้อมกัน
+
+1. **Retry ไม่ได้เพิ่มงบประมาณ** — response ที่ตัดทอนที่ 2048 tokens 
+   ถูก retry ที่ 2048 tokens เดิม ซึ่งไม่มีทางสำเร็จ
+2. **Corrective instruction ผิด** — บอก model ว่า schema ผิด ทั้งที่ควรบอกว่า
+   "คำตอบถูกตัดทอน กรุณาตอบสั้นลง"
+3. **Degradation reason บันทึกผิด** — บันทึกว่า "malformed schema" ซึ่งส่ง
+   การสืบสวนไปหา prompt ทั้งที่ปัญหาอยู่ที่ token budget
+
+#### กรณีศึกษา: FAMILY_001
+
+เคสนี้มีบริบทซับซ้อน (ครอบครัวที่มีปัญหาหลายมิติ: ความรุนแรง, สารเสพติด, 
+การเงิน, การศึกษา) L2 พยายามตอบครบทุกปัญหา:
+
+```
+Call 1: max_tokens=2048, finish_reason='length', generated=2048
+  → JSON ตัดทอนตรงกลาง ระบบเรียก retry
+Call 2: max_tokens=2048, finish_reason='length', generated=2048  (ก่อนแก้)
+  → ยังตัดทอน ระบบบันทึก "malformed schema" และ fail open
+```
+
+**หลังแก้**:
+
+```
+Call 1: max_tokens=2048, finish_reason='length', generated=2048
+  → ตรวจจับการตัดทอน retry ที่ 4096
+Call 2: max_tokens=4096, finish_reason='stop', generated=2252
+  → JSON สมบูรณ์ 9 problems จาก L2, รวม 17 problems ทั้งหมด
+```
+
+**ผลกระทบ**: ก่อนแก้ FAMILY_001 ได้แค่ 9 problems (L1 อย่างเดียว) หลังแก้ได้ 
+17 problems พร้อม L2 verdicts ทั้งหมด และไม่นับเป็น degraded case
+
+#### กรณีศึกษา: NEG_ML_NEG_V2
+
+เคส negative (ไม่มีปัญหาจริง) แต่ model พยายามอธิบายว่าทำไมทุกรหัสใน 
+allowlist ไม่ตรงกับบริบท จนเกิน 4096 tokens:
+
+```
+Call 1: max_tokens=2048, finish_reason='length', generated=2048
+  → retry ที่ 4096
+Call 2: max_tokens=4096, finish_reason='length', generated=4096
+  → ยังตัดทอน แต่ตอนนี้รายงานสาเหตุถูกต้องว่า "response truncated at 4096 tokens"
+```
+
+เคสนี้ยังคง fail แต่เหตุผลชัดเจน (model ยาวเกินไป ไม่ใช่ prompt ผิด)
+
+#### การแก้ไข
+
+1. **เพิ่ม `_hit_token_limit(response)`** — อ่าน `finish_reason` แบบ defensive 
+   (ป้องกัน AttributeError จากเปลี่ยนเป็น fail-open)
+   
+2. **Retry logic ใหม่**:
+   ```python
+   if truncated:
+       max_tokens *= 2  # เพิ่มเป็น 2 เท่า
+       corrective = "คำตอบก่อนหน้าถูกตัดทอน กรุณาตอบสั้นและกระชับ"
+   else:
+       # schema error — ใช้ budget เดิม
+       corrective = "รูปแบบผิด กรุณาตอบตาม schema"
+   ```
+
+3. **ผ่อนปรน `context_analysis` validation** — ฟิลด์นี้ไม่มีโค้ดไหนอ่าน แต่ถูก
+   ตั้งเป็น fatal error ทำให้ FAMILY_001 ที่ตอบครบถูกทิ้งเพียงเพราะ 
+   `context_analysis: null`
+
+#### ผลลัพธ์
+
+| Metric | ก่อนแก้ | หลังแก้ | เปลี่ยนแปลง |
+|--------|---------|---------|-------------|
+| Precision | 0.302 | 0.294 | -0.008 |
+| Recall | 0.479 | 0.479 | 0.000 |
+| F1 | 0.370 | 0.364 | -0.006 |
+| Degraded cases | 2/101 | 1/101 | -1 |
+
+**หมายเหตุ**: Precision ลดเล็กน้อยเพราะ FAMILY_001 ได้ implicit problems 
+เพิ่ม (8 รหัส) ที่บางรหัสไม่ตรงกับ gold standard แต่นี่คือพฤติกรรมที่ถูกต้อง
+ของ L2 — ตัวเลขก่อนหน้านี้ต่ำเกินไปเพราะ fail-open ปิดกั้น L2 ไม่ให้ทำงาน
+
+#### ทดสอบ
+
+22 tests ใหม่ครอบคลุม:
+- การ retry ที่ budget เพิ่มเป็น 2 เท่าเมื่อตัดทอน
+- corrective instruction ที่ถูกต้องตามสาเหตุ
+- การไม่นับ recovered retry เป็น degradation
+- การอ่าน `finish_reason` แบบ defensive
+- การผ่อนปรน `context_analysis` โดยไม่ผ่อนปรนฟิลด์ verdict
+
+รันทดสอบ:
+```bash
+pytest tests/test_l2_truncation.py -v
+# 22 passed
+```
+
 ---
 
 ## 9. ผลชุดเดิมที่ใช้ไม่ได้
