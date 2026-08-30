@@ -1,0 +1,22 @@
+# Qwen2.5 7B with an explicit context window — the within-family control for the
+# 14B probe.
+#
+# Build:
+#   ollama create h2l/qwen2.5-7b-ctx8k:latest \
+#       -f models/qwen2.5-7b-ctx8k.Modelfile
+#
+# Why this exists: the only >8B model on this machine is Qwen2.5 14B, which
+# changes model family *and* Thai language coverage at the same time as size. A
+# difference against Typhoon 8B could be attributed to either. Running Qwen2.5 7B
+# alongside holds the family fixed, so the 7B-to-14B step isolates size:
+#
+#   Typhoon 8B  vs  Qwen 7B   -> family/language effect at similar size
+#   Qwen 7B     vs  Qwen 14B  -> size effect within one family
+#
+# As with the other tags, `num_ctx` must be declared here: the stock qwen2.5:7b
+# declares no parameters, so `check_context_window` refuses it, and Ollama's /v1
+# endpoint silently discards a per-request `options.num_ctx`.
+
+FROM qwen2.5:7b
+
+PARAMETER num_ctx 8192
