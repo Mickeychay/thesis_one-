@@ -1,0 +1,119 @@
+{
+  "train_split": {
+    "name": "Train Split",
+    "count": 125,
+    "complexities": {
+      "moderate": 48,
+      "complex": 40,
+      "simple": 37
+    },
+    "polarities": {
+      "base_affirmative": 125
+    },
+    "top_categories": [
+      [
+        "คนพิการ",
+        21
+      ],
+      [
+        "ผู้สูงอายุ",
+        19
+      ],
+      [
+        "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช",
+        13
+      ],
+      [
+        "เด็กและเยาวชน",
+        11
+      ],
+      [
+        "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)",
+        9
+      ]
+    ],
+    "unique_problem_codes": 104,
+    "avg_problems_per_case": 3.07,
+    "avg_char_length": 240.9
+  },
+  "test_split": {
+    "name": "Test Split",
+    "count": 101,
+    "complexities": {
+      "moderate": 42,
+      "simple": 35,
+      "complex": 19,
+      "implicit_reasoning": 5
+    },
+    "polarities": {
+      "base_affirmative": 43,
+      "none": 18,
+      "self": 15,
+      "third_person": 4,
+      "unknown": 21
+    },
+    "top_categories": [
+      [
+        "adversarial_l2_test",
+        20
+      ],
+      [
+        "ผู้สูงอายุ",
+        13
+      ],
+      [
+        "ผู้ประสบปัญหาสุขภาพจิตและจิตเวช",
+        8
+      ],
+      [
+        "เคสปัญหาครอบครัว",
+        8
+      ],
+      [
+        "ผู้ป่วยโรคเรื้อรังไม่ติดต่อ (NCD)",
+        6
+      ]
+    ],
+    "unique_problem_codes": 69,
+    "avg_problems_per_case": 1.89,
+    "avg_char_length": 168.7
+  },
+  "performance_comparison": {
+    "train_raw": {
+      "split": "Train",
+      "macro_p": 0.2399,
+      "macro_r": 0.4436,
+      "macro_f1": 0.2781,
+      "tp": 150,
+      "fp": 1033,
+      "fn": 237
+    },
+    "train_context_gated": {
+      "split": "Train",
+      "macro_p": 0.2916,
+      "macro_r": 0.4091,
+      "macro_f1": 0.3058,
+      "tp": 135,
+      "fp": 650,
+      "fn": 252
+    },
+    "test_raw": {
+      "split": "Test",
+      "macro_p": 0.1969,
+      "macro_r": 0.6241,
+      "macro_f1": 0.2548,
+      "tp": 102,
+      "fp": 728,
+      "fn": 93
+    },
+    "test_context_gated": {
+      "split": "Test",
+      "macro_p": 0.3581,
+      "macro_r": 0.5729,
+      "macro_f1": 0.3867,
+      "tp": 94,
+      "fp": 440,
+      "fn": 101
+    }
+  }
+}

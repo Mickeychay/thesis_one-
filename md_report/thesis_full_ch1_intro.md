@@ -40,7 +40,7 @@
 1. **ขอบเขตข้อมูล:** ใช้ taxonomy ของปัญหาสังคมจำนวน 34 กลุ่ม 202 รหัสย่อย และใช้ชุดข้อมูล `expanded_ground_truth.json` จำนวน 197 เคส โดยเก็บในไฟล์เดียวและแยก train 129 เคส กับ test 68 เคสด้วย family-level leakage-safe split
 2. **ขอบเขตการประเมิน retrieval:** การประเมินประสิทธิภาพการค้นคืนเอกสารจะพิจารณาจากผลลัพธ์ในระดับ top-k = 15
 3. **ขอบเขต sentence polarity:** ประเมินบน test set 68 เคส ซึ่งประกอบด้วยเคสยืนยันปัญหา 50 เคส และเคสปฏิเสธ 18 เคส โดยวัดผลแยกจาก retrieval metrics
-4. **ขอบเขตเทคโนโลยี:** L1 ใช้ keyword and context rules, L2 ใช้ Qwen2.5 7B ผ่าน Ollama, retrieval ใช้ BM25, embedding model, HyDE และ hybrid retrieval พร้อม reranking
+4. **ขอบเขตเทคโนโลยี:** L1 ใช้ keyword and context rules, L2 ใช้ Typhoon 2 8B และ Gemma 3 4B ผ่าน Ollama, retrieval ใช้ BM25, embedding model, HyDE และ hybrid retrieval พร้อม reranking
 5. **ขอบเขตภาษา:** งานวิจัยนี้มุ่งเน้นภาษาไทย และรองรับลักษณะภาษาที่เกี่ยวข้องกับปัญหาสังคม เช่น passive pattern, active pattern, self-harm expression, bullying/social action terms และประโยคปฏิเสธ
 6. **ขอบเขต explainability:** มุ่งเน้นการอธิบายผลผ่าน traces, evidence maps และ score breakdowns ไม่ได้อ้างว่าแก้ปัญหา explainability ของ LLM ได้ทั้งหมดในทุกบริบท
 

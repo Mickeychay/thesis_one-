@@ -346,17 +346,18 @@ def is_temporal_resolved_context(keyword: str, text: str, start: int) -> bool:
     Returns:
         True ถ้าเป็นบริบทอดีตที่แก้ไขแล้ว (ควรกรอง)
     """
-    # ดู context รอบ keyword (100 ตัวอักษรก่อนหน้า + 150 ตัวอักษรหลัง)
-    window_start = max(0, start - 100)
+    # ดู context ก่อน keyword และหลัง keyword อย่างชัดเจน เพื่อป้องกัน temporal bleeding
+    window_start = max(0, start - 60)
     end = start + len(keyword)
-    window_end = min(len(text), end + 150)
-    context = text[window_start:window_end]
-
-    # Check if has past marker
-    has_past = any(marker in context for marker in _TEMPORAL_PAST_MARKERS)
-
-    # Check if has resolved marker (especially after keyword)
+    window_end = min(len(text), end + 80)
+    
+    preceding = text[window_start:end]
     after_keyword = text[end:window_end]
+
+    # Check if has past marker strictly preceding or attaching to the keyword
+    has_past = any(marker in preceding for marker in _TEMPORAL_PAST_MARKERS)
+
+    # Check if has resolved marker following the keyword
     has_resolved = any(marker in after_keyword for marker in _TEMPORAL_RESOLVED_MARKERS)
 
     return has_past and has_resolved
@@ -967,82 +968,245 @@ def classify_review_status_dict(item: Dict, *, filtered: bool = False, baseline:
 # CONTEXT RULES - Data-Driven, ไม่ Hardcode เฉพาะปัญหาใดปัญหาหนึ่ง
 # =============================================================================
 
-# กำหนด Context Actors ตาม Category Prefix
-# ระบบจะดูว่า code ขึ้นต้นด้วยอะไร แล้วเช็คว่ามี context words หรือไม่
-CATEGORY_CONTEXT_RULES = {
-    # หมวด 01: ปัญหาคู่สมรส - ต้องมีการกล่าวถึงคู่สมรส
+# =============================================================================
+# CATEGORY SEMANTIC PROFILES (สถาปัตยกรรมมิติความหมายระดับหมวดหมู่)
+# กำหนด Semantic Facets, Relational Scope, Required Context, และ Fallback Subsumption
+# ครอบคลุมทั้ง 17 หมวดหมู่ปัญหา และกลุ่มรหัสวินิจฉัย ICD-10
+# =============================================================================
+CATEGORY_SEMANTIC_PROFILES = {
+    # หมวด 01: ปัญหาคู่สมรสและการครองเรือน
     "01": {
         "category_name": "ปัญหาคู่สมรสและการครองเรือน",
-        "required_actors": ["สามี", "ภรรยา", "คู่สมรส", "แฟน", "สามีภรรยา", "คู่รัก", "แต่งงาน", "สามีตัวเอง", "ภรรยาตัวเอง"],
-        "exclude_if_self": True,  # ถ้าเป็นการกระทำต่อตัวเอง ไม่ควร match
+        "relational_scope": "spouse",
+        "required_actors": ["สามี", "ภรรยา", "คู่สมรส", "แฟน", "สามีภรรยา", "คู่รัก", "แต่งงาน", "สามีตัวเอง", "ภรรยาตัวเอง", "ผัว", "เมีย", "คู่ชีวิต"],
+        "conflicting_actors": ["ลูก", "บุตร", "เด็ก", "หลาน"],
+        "exclude_if_self": True,
+        "generic_fallback_codes": ["0107"],
     },
     
-    # หมวด 02: ปัญหาพ่อแม่-ลูก - ต้องมีการกล่าวถึงครอบครัวสายตรง
+    # หมวด 02: ปัญหาระหว่างบิดา มารดา บุตร
     "02": {
         "category_name": "ปัญหาระหว่างบิดา มารดา บุตร",
-        "required_actors": ["พ่อ", "แม่", "บิดา", "มารดา", "ลูก", "บุตร", "ลูกชาย", "ลูกสาว", "พ่อเลี้ยง", "แม่เลี้ยง","ผู้ปกครอง"],
+        "relational_scope": "parent_child",
+        "required_actors": ["พ่อ", "แม่", "บิดา", "มารดา", "ลูก", "บุตร", "ลูกชาย", "ลูกสาว", "พ่อเลี้ยง", "แม่เลี้ยง", "ผู้ปกครอง", "เด็ก", "หลาน"],
         "exclude_if_self": True,
+        "generic_fallback_codes": ["0209"],
     },
     
-    # หมวด 03: ความแตกแยกในครอบครัว
+    # หมวด 03: ปัญหาความแตกแยกในครอบครัว
     "03": {
         "category_name": "ปัญหาความแตกแยกในครอบครัว",
+        "relational_scope": "family_structural",
         "required_actors": [
             "ครอบครัว", "บ้านแตก", "หย่า", "แยกกัน", "ทิ้ง",
-            "สามี", "ภรรยา", "คู่สมรส", "ผัว", "เมีย",  # สำหรับ 0303 (การเสียชีวิตของคู่สมรส)
+            "สามี", "ภรรยา", "คู่สมรส", "ผัว", "เมีย", "พ่อ", "แม่", "ลูก", "หย่าร้าง"
         ],
         "exclude_if_self": False,
+        "generic_fallback_codes": ["0305"],
     },
     
-    # หมวด 04: เครือญาติ
+    # หมวด 04: ปัญหาความสัมพันธ์ระหว่างเครือญาติ
     "04": {
         "category_name": "ปัญหาความสัมพันธ์ระหว่างเครือญาติ",
-        "required_actors": ["ญาติ", "ปู่", "ย่า", "ตา", "ยาย", "ลุง", "ป้า", "น้า", "อา", "พี่", "น้อง", "หลาน"],
+        "relational_scope": "extended_kin",
+        "required_actors": ["ญาติ", "ปู่", "ย่า", "ตา", "ยาย", "ลุง", "ป้า", "น้า", "อา", "พี่", "น้อง", "หลาน", "เครือญาติ"],
         "exclude_if_self": False,
+        "generic_fallback_codes": ["0403"],
+    },
+    
+    # หมวด 05: ปัญหาความรัก
+    "05": {
+        "category_name": "ปัญหาความรัก",
+        "relational_scope": "romantic_partner",
+        "required_actors": ["แฟน", "คนรัก", "คู่รัก", "คนคุย", "กิ๊ก", "คนรักเก่า", "ชีวิตคู่"],
+        "requires_problem_evidence": True,
+        "problem_indicators": [
+            "อกหัก", "เลิก", "นอกใจ", "คบซ้อน", "ทะเลาะ", "ผิดหวัง", "ตัดสัมพันธ์",
+            "บอกเลิก", "ไม่เข้าใจกัน", "ทิ้ง", "กลัว", "วิตกกังวล", "ระแวง", "ถูกหลอก"
+        ],
+        "neutral_indicators": ["มีแฟน", "คบกัน", "แฟน"],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["0507"],
+    },
+
+    # หมวด 06: ปัญหาทางเพศ
+    "06": {
+        "category_name": "ปัญหาทางเพศ",
+        "relational_scope": "sexual_issues",
+        "required_actors": [],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["0605"],
+    },
+    
+    # หมวด 07: ปัญหาภาระในการดูแลผู้เจ็บป่วย/ผู้พิการ/ผู้สูงอายุ
+    "07": {
+        "category_name": "ปัญหาภาระในการดูแลผู้เจ็บป่วย/ผู้พิการ/ผู้สูงอายุ",
+        "relational_scope": "caregiver_burden",
+        "required_actors": ["ผู้ป่วย", "ผู้พิการ", "ผู้สูงอายุ", "ดูแล", "พยาบาล", "เฝ้าไข้", "ติดเตียง", "ช่วยเหลือตัวเองไม่ได้", "คนแก่"],
+        "requires_problem_evidence": True,
+        "problem_indicators": ["ภาระ", "เหนื่อย", "ไม่ไหว", "ไม่มีคนช่วย", "ไม่มีเวลา", "พักผ่อนไม่พอ", "ลำบาก", "เครียด", "ล้า", "รับภาระ"],
+        "neutral_indicators": ["ดูแล", "ช่วยดูแล", "เป็นผู้ดูแล", "คอยดูแล"],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["0703"],
+    },
+
+    # หมวด 08: ปัญหาที่อยู่อาศัย/สภาพแวดล้อม
+    "08": {
+        "category_name": "ปัญหาที่อยู่อาศัย/สภาพแวดล้อม",
+        "relational_scope": "housing_environment",
+        "required_actors": [],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["0803"],
+    },
+
+    # หมวด 09: ปัญหาที่เกิดจากบุคคลอื่นนอกครอบครัว
+    "09": {
+        "category_name": "ปัญหาที่เกิดจากบุคคลอื่นนอกครอบครัว",
+        "relational_scope": "external_community",
+        "required_actors": ["เพื่อนบ้าน", "เพื่อนร่วมงาน", "เพื่อน", "เจ้าหนี้", "นายจ้าง", "คนอื่น", "คนนอก", "ผู้พักร่วม", "เจ้าของบ้านเช่า", "ชุมชน"],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["0903"],
+    },
+    
+    # หมวด 10: ปัญหาการเงิน
+    "10": {
+        "category_name": "ปัญหาการเงิน",
+        "relational_scope": "financial_distress",
+        "requires_problem_evidence": True,
+        "problem_indicators": [
+            "หนี้", "หนี้สิน", "ไม่มีเงิน", "เงินไม่พอ", "รายได้ไม่พอ", "ค้างชำระ", "ค่าเช่า",
+            "กู้ยืม", "ดอกเบี้ย", "ขาดแคลน", "ยากจน", "ขัดสน", "ไม่พอจ่าย", "หมุนเงิน"
+        ],
+        "neutral_indicators": ["เงิน", "การเงิน", "จ่ายเงิน", "ได้รับเงิน"],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["1005"],
+    },
+    
+    # หมวด 11: ปัญหาการศึกษา
+    "11": {
+        "category_name": "ปัญหาการศึกษา",
+        "relational_scope": "education_issues",
+        "requires_problem_evidence": True,
+        "problem_indicators": [
+            "เรียนไม่จบ", "ออกจากโรงเรียน", "ไม่ได้เรียน", "ขาดเรียน", "โดดเรียน", "ไม่มีค่าเทอม",
+            "มีปัญหาการเรียน", "เกเร", "ไม่สนใจเรียน", "สอบตก", "ไม่อยากไปโรงเรียน", "ไม่อยากเรียน", "เบื่อเรียน"
+        ],
+        "neutral_indicators": ["เรียน", "การศึกษา", "กำลังเรียน", "จบชั้น"],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["1106"],
+    },
+    
+    # หมวด 12: ปัญหาการประกอบอาชีพ
+    "12": {
+        "category_name": "ปัญหาการประกอบอาชีพ",
+        "relational_scope": "occupational_issues",
+        "requires_problem_evidence": True,
+        "problem_indicators": [
+            "ว่างงาน", "ตกงาน", "ไม่มีงาน", "ทำงานไม่ได้", "งานไม่มั่นคง", "ถูกเลิกจ้าง",
+            "ถูกไล่ออก", "เปลี่ยนงานบ่อย", "หางานไม่ได้", "ไม่มีอาชีพ", "ถูกกดขี่", "เอาเปรียบ", "ไม่จ่ายค่าแรง"
+        ],
+        "neutral_indicators": ["อาชีพ", "ทำงาน", "รับจ้าง", "ขายของ", "เดิมทำงาน", "ประกอบอาชีพ"],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["1205"],
+    },
+
+    # หมวด 13: ปัญหาทางกฎหมาย
+    "13": {
+        "category_name": "ปัญหาทางกฎหมาย",
+        "relational_scope": "legal_dispute",
+        "requires_problem_evidence": True,
+        "problem_indicators": [
+            "คดี", "ฟ้อง", "ศาล", "จับ", "จำคุก", "คุมประพฤติ", "ผิดกฎหมาย", "ต่างด้าว",
+            "ไร้สัญชาติ", "ไม่มีเอกสาร", "ประกันสังคม", "ถูกฟ้อง", "ถูกจับ", "ละเมิดสิทธิ"
+        ],
+        "neutral_indicators": ["กฎหมาย", "ประเทศ", "สัญชาติ"],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["1307"],
+    },
+
+    # หมวด 14: ปัญหาที่เป็นอุปสรรคต่อการดูแลสุขภาพ
+    "14": {
+        "category_name": "ปัญหาที่เป็นอุปสรรคต่อการดูแลสุขภาพ",
+        "relational_scope": "healthcare_barrier",
+        "requires_problem_evidence": True,
+        "problem_indicators": [
+            "ไม่มีสิทธิ", "ไม่มีเงินรักษา", "ไม่ยอมรักษา", "ขาดยา", "เดินทางลำบาก",
+            "ไม่มีคนพาไป", "ปฏิเสธการรักษา", "สิทธิบัตรทอง", "ถูกปฏิเสธสิทธิ"
+        ],
+        "neutral_indicators": ["รักษา", "โรงพยาบาล", "สุขภาพ"],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["1408"],
+    },
+
+    # หมวด 15: ปัญหาความเชื่อ วัฒนธรรม และการเมือง
+    "15": {
+        "category_name": "ปัญหาความเชื่อ วัฒนธรรม และการเมือง",
+        "relational_scope": "cultural_conflict",
+        "requires_problem_evidence": True,
+        "problem_indicators": ["ขัดแย้ง", "ถูกรังเกียจ", "ไม่ยอมรับ", "เลือกปฏิบัติ", "ความเชื่อ", "ไสยศาสตร์", "กีดกัน"],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["1505"],
+    },
+
+    # หมวด 16: ปัญหาสารเสพติด
+    "16": {
+        "category_name": "ปัญหาสารเสพติด",
+        "relational_scope": "substance_use",
+        "check_temporal_context": True,
+        "required_actors": [],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["1603"],
+    },
+
+    # หมวด 17: ปัญหาปรากฏการณ์ทางสังคม/จิตสังคมอื่นๆ
+    "17": {
+        "category_name": "ปัญหาปรากฏการณ์ทางสังคม/จิตสังคมอื่นๆ",
+        "relational_scope": "social_phenomena",
+        "required_actors": [],
+        "exclude_if_self": False,
+        "generic_fallback_codes": ["1709"],
     },
     
     # หมวด F: โรคทางจิตเวช (ICD-10)
     "F": {
         "category_name": "โรคทางจิตเวช (ICD-10)",
+        "relational_scope": "psychiatric_mental_health",
+        "check_temporal_context": True,
         "required_actors": [],
         "exclude_if_other_actor": True,
+        "generic_fallback_codes": ["F99"],
+    },
+
+    # หมวด T: กลุ่มอาการจากการถูกกระทำ (ICD-10)
+    "T": {
+        "category_name": "กลุ่มอาการจากการถูกทารุณกรรม (ICD-10)",
+        "relational_scope": "maltreatment_syndrome",
+        "requires_passive": True,
+        "check_temporal_context": True,
+        "generic_fallback_codes": ["T74"],
+    },
+
+    # หมวด X: การทำร้ายตนเอง (ICD-10)
+    "X": {
+        "category_name": "การทำร้ายตนเอง (ICD-10)",
+        "relational_scope": "self_harm",
+        "requires_self_reference": True,
+        "check_temporal_context": True,
+        "generic_fallback_codes": [],
     },
 
     # หมวด Z: ปัญหาอื่นๆ (ICD-10)
     "Z": {
         "category_name": "ปัญหาอื่นๆ (ICD-10)",
+        "relational_scope": "general_social_economic",
         "required_actors": [],
         "exclude_if_other_actor": True,
-    },
-    
-    # หมวด 07: ภาระดูแลผู้ป่วย/ผู้สูงอายุ
-    "07": {
-        "category_name": "ปัญหาภาระในการดูแลผู้เจ็บป่วย/ผู้พิการ/ผู้สูงอายุ",
-        "required_actors": ["ผู้ป่วย", "ผู้พิการ", "ผู้สูงอายุ", "ดูแล", "พยาบาล", "เฝ้าไข้"],
-        "exclude_if_self": False,
-    },
-    
-    # หมวด 10: การเงิน - ไม่ต้องการ context พิเศษ
-    "10": {
-        "category_name": "ปัญหาการเงิน",
-        "required_actors": [],  # ไม่บังคับ
-        "exclude_if_self": False,
-    },
-    
-    # หมวด 11: การศึกษา
-    "11": {
-        "category_name": "ปัญหาการศึกษา",
-        "required_actors": [],  # ไม่บังคับ - "ไม่ไปเรียน" ก็ match ได้
-        "exclude_if_self": False,
-    },
-    
-    # หมวด 12: การประกอบอาชีพ
-    "12": {
-        "category_name": "ปัญหาการประกอบอาชีพ",
-        "required_actors": [],
-        "exclude_if_self": False,
+        "generic_fallback_codes": ["Z59", "Z63", "Z65.9"],
     },
 }
+
+# Alias for backwards compatibility
+CATEGORY_CONTEXT_RULES = CATEGORY_SEMANTIC_PROFILES
 
 # Validation rule keys the context validator understands.
 # Any key a taxonomy entry declares under "context_validation" must appear here,
@@ -1054,7 +1218,10 @@ RULE_KEYS = frozenset({
     "requires_self_reference",
     "requires_passive",
     "requires_spouse_relationship",
+    "requires_spouse_communication_context",
     "requires_parent_child_relationship",
+    "requires_parenting_context",
+    "requires_disinterest_behavior_context",
     "requires_romantic_context",
     "requires_distress_context",
     "requires_external_harm_context",
@@ -1068,6 +1235,8 @@ RULE_KEYS = frozenset({
     "requires_labor_rights_context",
     "requires_legal_issue_context",
     "requires_migration_context",
+    "requires_problem_evidence",
+    "relational_scope",
     # Lexicons / thresholds consumed by the branches above
     "self_indicators",
     "passive_indicators",
@@ -1076,6 +1245,11 @@ RULE_KEYS = frozenset({
     "child_victims",
     "partner_terms",
     "external_terms",
+    "communication_indicators",
+    "parenting_indicators",
+    "disinterest_indicators",
+    "external_stressor_indicators",
+    "generic_keywords",
     "violence_indicators",
     "distress_indicators",
     "impact_indicators",
@@ -1092,9 +1266,11 @@ RULE_KEYS = frozenset({
     "severity_indicators",
     "stressor_indicators",
     "required_actors",
+    "conflicting_actors",
     "exclude_if_self",
     "exclude_if_other_actor",
     "minimum_signal_count",
+    "generic_fallback_codes",
     # Cross-code arbitration
     "conflicting_codes",
     "prefer_specific_codes",
@@ -1103,6 +1279,19 @@ RULE_KEYS = frozenset({
 # Context Rules สำหรับ Code เฉพาะที่ต้องการความระวังเป็นพิเศษ
 # ใช้สำหรับ codes ที่มี keywords คล้ายกันแต่หมายความต่างกัน
 SPECIFIC_CODE_RULES = {
+    # 0101: ปัญหาการสื่อสาร/ความสัมพันธ์ในคู่สมรส
+    "0101": {
+        "requires_spouse_communication_context": True,
+        "spouse_actors": ["สามี", "ภรรยา", "คู่สมรส", "แฟน", "ผัว", "เมีย", "คู่รัก"],
+        "parent_actors": ["พ่อ", "แม่", "บิดา", "มารดา", "ผู้ปกครอง", "พ่อเลี้ยง", "แม่เลี้ยง"],
+        "child_victims": ["ลูก", "บุตร", "เด็ก", "หลาน"],
+        "communication_indicators": [
+            "สื่อสาร", "พูดคุย", "ไม่พูดกัน", "พูดไม่เข้าใจ", "ทะเลาะ", "ด่า", "ว่า",
+            "พูดรุนแรง", "หยาบคาย", "ประชด", "ตำหนิ", "ไม่รับฟัง", "ไม่ยอมฟัง", "เถียง", "ไม่เข้าใจกัน"
+        ],
+        "conflicting_codes": ["0202", "0206"],
+    },
+
     # 0102: ความรุนแรงระหว่างคู่สมรส
     "0102": {
         "requires_spouse_relationship": True,
@@ -1110,6 +1299,17 @@ SPECIFIC_CODE_RULES = {
         "spouse_actors": ["สามี", "ภรรยา", "คู่สมรส", "แฟน", "ผัว", "เมีย", "คู่รัก"],
         "violence_indicators": ["ทำร้าย", "ทุบตี", "ตี", "เตะ", "ทารุณ", "รุนแรง", "ทำร้ายร่างกาย"],
         "conflicting_codes": ["0206", "X60-X84"],  # ห้ามปะปนกับทารุณกรรมต่อบุตรหรือทำร้ายตัวเอง
+    },
+
+    # 0202: ปัญหาการอบรมเลี้ยงดูบุตร
+    "0202": {
+        "requires_parenting_context": True,
+        "parent_actors": ["พ่อ", "แม่", "บิดา", "มารดา", "ผู้ปกครอง", "พ่อเลี้ยง", "แม่เลี้ยง"],
+        "child_victims": ["ลูก", "บุตร", "เด็ก", "หลาน"],
+        "parenting_indicators": [
+            "ไม่สนใจ", "สนใจน้อย", "ไม่มีเวลา", "ไม่มีเวลาให้", "เลี้ยงดู", "ปล่อยปละละเลย",
+            "ทอดทิ้ง", "ไม่ดูแล", "ตามใจ", "ขัดแย้งการเลี้ยงดู", "ปกป้องเกิน", "ให้ความสนใจน้อย"
+        ],
     },
 
     # 0206: การกระทำทารุณกรรมต่อบุตร
@@ -1245,6 +1445,21 @@ SPECIFIC_CODE_RULES = {
         "neutral_indicators": [
             "อาชีพ", "ทำงาน", "รับจ้าง", "ขาย", "เปิดร้าน", "เดิมทำงาน",
         ],
+    },
+
+    "1101": {
+        "requires_disinterest_behavior_context": True,
+        "disinterest_indicators": [
+            "ไม่สนใจเรียน", "ไม่อยากเรียน", "เบื่อเรียน", "โดดเรียน", "หนีเรียน",
+            "ไม่ยอมไปโรงเรียน", "ไม่อยากไปโรงเรียน", "ปฏิเสธการเรียน", "ติดเกม", "หนีเที่ยว",
+            "ไม่ทำการบ้าน", "ไม่ส่งงาน", "เกเร", "ไม่ตั้งใจเรียน"
+        ],
+        "external_stressor_indicators": [
+            "ถูกทำร้าย", "ตีเด็ก", "ทำร้ายร่างกาย", "ทารุณ", "ถูกตี", "ตีลูก", "ทำร้ายเด็ก",
+            "ไม่มีเงิน", "ขาดค่าเทอม", "ไม่มีค่าเทอม", "ยากจน", "เจ็บป่วย",
+            "ป่วย", "ไม่มีคนดูแล", "ดูแลผู้ป่วย", "รับภาระ", "หาเงินไม่ทัน", "ค่าใช้จ่าย"
+        ],
+        "generic_keywords": ["ขาดเรียน", "ไม่ได้เข้าเรียน", "ไม่ได้เรียน", "ออกจากโรงเรียน", "ขาดเรียนบ่อย"],
     },
 
     "1106": {
@@ -1882,6 +2097,15 @@ class L1ContextAwareDetector:
                 if not spouse_result[0]:
                     return spouse_result
 
+            if rule.get("requires_spouse_communication_context", False):
+                return self._check_spouse_communication_context(code_name, text_lower, matched_keywords, rule, matched_spans=matched_spans)
+
+            if rule.get("requires_parenting_context", False):
+                return self._check_parenting_context(code_name, text_lower, matched_keywords, rule, matched_spans=matched_spans)
+
+            if rule.get("requires_disinterest_behavior_context", False):
+                return self._check_disinterest_behavior_context(code_name, text_lower, matched_keywords, rule, matched_spans=matched_spans)
+
             if rule.get("requires_distress_context", False):
                 return self._check_distress_context(code_name, text_lower, matched_keywords, rule, matched_spans=matched_spans)
 
@@ -1948,17 +2172,17 @@ class L1ContextAwareDetector:
         # 2. Check category-level rules if specific rules didn't return early
         prefix = self._get_category_prefix(code)
         if prefix in CATEGORY_CONTEXT_RULES:
-            rule = CATEGORY_CONTEXT_RULES[prefix]
-            required_actors = rule.get("required_actors", [])
+            cat_profile = CATEGORY_CONTEXT_RULES[prefix]
+            required_actors = cat_profile.get("required_actors", [])
             local_contexts = self._evidence_segments(text_lower, matched_keywords, matched_spans=matched_spans)
             local_contexts.extend(self._keyword_windows(text_lower, matched_keywords, radius=48, matched_spans=matched_spans))
             
             # Check exclusions first
-            if rule.get("exclude_if_self", False):
+            if cat_profile.get("exclude_if_self", False):
                 if any(self._is_self_action(context) for context in local_contexts):
-                    return False, 0.1, f"บริบทระบุว่าเป็นการกระทำต่อตนเอง จึงไม่เข้าเกณฑ์ของกลุ่ม {rule['category_name']}"
+                    return False, 0.1, f"บริบทระบุว่าเป็นการกระทำต่อตนเอง จึงไม่เข้าเกณฑ์ของกลุ่ม {cat_profile['category_name']}"
             
-            if rule.get("exclude_if_other_actor", False) and matched_spans:
+            if cat_profile.get("exclude_if_other_actor", False) and matched_spans:
                 for span in matched_spans:
                     end = int(span["end"])
                     window_after = text_lower[end:end+60]
@@ -1976,7 +2200,13 @@ class L1ContextAwareDetector:
                     actors_str = ", ".join(f"'{a}'" for a in found_actors[:2])
                     base_valid, base_conf, base_reason = True, 1.0, f"พบบริบทบุคคลที่เกี่ยวข้องใกล้กับหลักฐานคำสำคัญ ({actors_str}) สนับสนุนการวิเคราะห์รหัส {code_name}"
                 else:
-                    return False, 0.4, f"พบคำสำคัญ {kw_evidence} แต่ขาดบริบทบุคคลที่เกี่ยวข้องในช่วงข้อความเดียวกันตามมาตรฐานของ {rule['category_name']}"
+                    return False, 0.4, f"พบคำสำคัญ {kw_evidence} แต่ขาดบริบทบุคคลที่เกี่ยวข้องในช่วงข้อความเดียวกันตามมาตรฐานของ {cat_profile['category_name']}"
+
+            # Check problem evidence vs neutral mentions for the category
+            if cat_profile.get("requires_problem_evidence", False) and not rule_evaluated:
+                prob_res = self._evaluate_domain_problem_nature(code_name, text_lower, matched_keywords, cat_profile, self.code_rules.get(code, {}), matched_spans=matched_spans)
+                if not prob_res[0]:
+                    return prob_res
 
         # If base check declared it invalid, exit immediately
         if not base_valid:
@@ -1995,7 +2225,10 @@ class L1ContextAwareDetector:
             g_neg = polarity_res.get("gate_neg", 1.0)
             g_sub = polarity_res.get("gate_sub", 1.0)
             
-            if g_neg < 0.8 or g_sub < 1.0:
+            # In family and child abuse narratives, reports often come from third-party informants (e.g., ยาย, ป้า, ครู).
+            # Do not penalize if there is no negation (g_neg >= 0.8) and it is an interpersonal/family/substance category.
+            is_family_or_interpersonal = code.startswith(("01", "02", "04", "05", "06", "07", "16", "T74"))
+            if g_neg < 0.8 or (g_sub < 0.7 and not is_family_or_interpersonal):
                 conf_mult = min(0.4, round(g_neg * g_sub, 2))
                 return True, conf_mult * soft_penalty, f"พบคำสำคัญ {kw_evidence} แต่ G_polarity ตรวจพบประโยคปฏิเสธหรือเป็นของบุคคลอื่น (G_neg={g_neg}, G_sub={g_sub}) โปรดตรวจสอบ (Needs Validation)"
         except Exception as err:
@@ -2012,11 +2245,21 @@ class L1ContextAwareDetector:
             )
             
             for span in matched_spans:
-                start = max(0, int(span["start"]) - 120)
-                end = min(len(text_lower), int(span["end"]) + 120)
-                window = text_lower[start:end]
+                span_start = int(span.get("start", -1))
+                if span_start < 0:
+                    continue
+                # Local clause boundary: do not look back across conjunctions from previous clauses
+                preceding_text = text_lower[:span_start]
+                clause_start = 0
+                for conj in ("แต่", "และยัง", "และ", "ในขณะที่", "ขณะที่", "ส่วน", "\n", ";", ","):
+                    idx = preceding_text.rfind(conj)
+                    if idx != -1:
+                        clause_start = max(clause_start, idx + len(conj))
                 
-                found_temp_matches = temporal_pattern.findall(window)
+                kw_len = len(str(span.get("keyword", "")))
+                local_window = text_lower[clause_start:min(len(text_lower), span_start + kw_len + 40)]
+                
+                found_temp_matches = temporal_pattern.findall(local_window)
                 found_temp = [m[0] or m[3] for m in found_temp_matches if m[0] or m[3]]
                 
                 if found_temp:
@@ -2448,6 +2691,38 @@ class L1ContextAwareDetector:
 
         return False, 0.3, f"ยังไม่พบบริบทด้านการเข้าเมืองหรือสถานะเอกสารที่เพียงพอสำหรับ {code_name}"
 
+    def _evaluate_domain_problem_nature(
+        self,
+        code_name: str,
+        text_lower: str,
+        matched_keywords: List[str],
+        profile: Dict,
+        rule: Dict,
+        *,
+        matched_spans: Optional[List[Dict[str, int | str]]] = None,
+    ) -> Tuple[bool, float, str]:
+        """Validate candidate against domain problem indicators vs neutral mentions."""
+        windows = self._keyword_windows(text_lower, matched_keywords, radius=40, matched_spans=matched_spans)
+        problem_indicators = rule.get("problem_indicators", profile.get("problem_indicators", []))
+        neutral_indicators = rule.get("neutral_indicators", profile.get("neutral_indicators", []))
+
+        if not problem_indicators and not neutral_indicators:
+            return True, 1.0, f"ตรวจพบบริบทสอดคล้องกับ {code_name}"
+
+        has_problem = any(ind in w for w in windows for ind in problem_indicators) or any(ind in text_lower for ind in problem_indicators)
+        has_neutral = any(ind in w for w in windows for ind in neutral_indicators)
+
+        # Check if only neutral keywords matched without any problem indicator
+        matched_only_neutral = all(kw in neutral_indicators for kw in matched_keywords)
+
+        if has_problem:
+            return True, 1.0, f"ตรวจพบบริบทปัญหาที่ชัดเจนตรงตามเกณฑ์ของ {code_name}"
+
+        if matched_only_neutral or has_neutral:
+            return False, 0.25, f"พบเพียงการกล่าวถึงคำทั่วไป ({', '.join(matched_keywords[:2])}) โดยไม่มีหลักฐานบ่งชี้ภาวะปัญหาหรือข้อพิพาทโดยตรงสำหรับ {code_name}"
+
+        return True, 0.75, f"พบบริบททั่วไปที่เกี่ยวข้องกับ {code_name}"
+
     def _check_distress_context(
         self,
         code_name: str,
@@ -2507,6 +2782,105 @@ class L1ContextAwareDetector:
             return True, 0.85, f"พบความเครียดพร้อมบริบทสนับสนุน ({evidence_text}) จึงควรติดตามเป็น {code_name}"
 
         return False, 0.35, f"พบคำว่าเครียด แต่ยังไม่พบผลกระทบต่อชีวิตประจำวันหรือเหตุเครียดชัดเจนพอสำหรับ {code_name}"
+
+    def _check_spouse_communication_context(
+        self,
+        code_name: str,
+        text_lower: str,
+        matched_keywords: List[str],
+        rule: Dict,
+        *,
+        matched_spans: Optional[List[Dict[str, int | str]]] = None,
+    ) -> Tuple[bool, float, str]:
+        windows = self._keyword_windows(text_lower, matched_keywords, radius=40, matched_spans=matched_spans)
+        spouse_actors = rule.get("spouse_actors", ["สามี", "ภรรยา", "คู่สมรส", "แฟน", "ผัว", "เมีย", "คู่รัก"])
+        parent_actors = rule.get("parent_actors", ["พ่อ", "แม่", "บิดา", "มารดา", "ผู้ปกครอง", "พ่อเลี้ยง", "แม่เลี้ยง"])
+        child_victims = rule.get("child_victims", ["ลูก", "บุตร", "เด็ก", "หลาน"])
+        communication_indicators = rule.get("communication_indicators", [])
+        external_actors = ["เจ้าหนี้", "เพื่อนบ้าน", "เพื่อนร่วมงาน", "นายจ้าง", "ลูกค้า", "คนอื่น"]
+
+        spouse_in_window = [s for s in spouse_actors if any(s in w for w in windows)]
+        parent_in_window = [p for p in parent_actors if any(p in w for w in windows)]
+        child_in_window = [c for c in child_victims if any(c in w for w in windows)]
+        comm_found = [c for c in communication_indicators if any(c in w for w in windows)]
+        external_in_window = [e for e in external_actors if any(e in w for w in windows)]
+
+        # If conflict is with external party (e.g. เจ้าหนี้), reject 0101
+        if external_in_window and not spouse_in_window:
+            ext_text = ", ".join(external_in_window[:2])
+            return False, 0.25, f"พบการสื่อสาร/ข้อพิพาทกับบุคคลภายนอก ({ext_text}) ไม่ใช่ปัญหาความสัมพันธ์คู่สมรสสำหรับ {code_name}"
+
+        # Specific guard: "พ่อไม่สนใจ" or "แม่ไม่สนใจ" in parent-child context without spouse
+        if (parent_in_window or child_in_window) and not spouse_in_window:
+            actors_text = ", ".join((parent_in_window + child_in_window)[:2])
+            return False, 0.25, f"พบบริบทความสัมพันธ์พ่อแม่-ลูก ({actors_text}) ซึ่งสะท้อนประเด็นการอบรมเลี้ยงดู/การละเลยบุตร ไม่ใช่ปัญหาการสื่อสารระหว่างคู่สมรสสำหรับ {code_name}"
+
+        if spouse_in_window and (comm_found or any(kw in text_lower for kw in matched_keywords)):
+            spouse_text = ", ".join(spouse_in_window[:2])
+            return True, 1.0, f"พบบริบทการสื่อสาร/ความสัมพันธ์ระหว่างคู่สมรส ({spouse_text}) ชัดเจน สอดคล้องกับ {code_name}"
+
+        if spouse_in_window:
+            return True, 0.85, f"พบบริพบคู่สมรสที่ตรงกับเกณฑ์ของ {code_name}"
+
+        return False, 0.25, f"ไม่พบบริบทคู่สมรสในประโยคที่เกิดปัญหาการสื่อสารหรือการขัดแย้ง สำหรับ {code_name}"
+
+    def _check_disinterest_behavior_context(
+        self,
+        code_name: str,
+        text_lower: str,
+        matched_keywords: List[str],
+        rule: Dict,
+        *,
+        matched_spans: Optional[List[Dict[str, int | str]]] = None,
+    ) -> Tuple[bool, float, str]:
+        disinterest_indicators = rule.get("disinterest_indicators", [])
+        external_stressor_indicators = rule.get("external_stressor_indicators", [])
+        generic_keywords = rule.get("generic_keywords", ["ขาดเรียน", "ไม่ได้เข้าเรียน", "ไม่ได้เรียน", "ออกจากโรงเรียน", "ขาดเรียนบ่อย"])
+
+        has_explicit_disinterest = any(ind in text_lower for ind in disinterest_indicators)
+        has_external_stressor = any(ind in text_lower for ind in external_stressor_indicators)
+        is_only_generic_absenteeism = all(kw in generic_keywords for kw in matched_keywords)
+
+        if has_explicit_disinterest:
+            dis_found = [ind for ind in disinterest_indicators if ind in text_lower]
+            return True, 1.0, f"พบหลักฐานเชิงประจักษ์ด้านพฤติกรรม/ทัศนคติไม่สนใจเรียน ({', '.join(dis_found[:2])}) สอดคล้องกับนิยามของ {code_name}"
+
+        # If only generic absenteeism ("ขาดเรียนบ่อย") occurs and external stressors exist
+        if is_only_generic_absenteeism and has_external_stressor:
+            ext_found = [ind for ind in external_stressor_indicators if ind in text_lower]
+            ext_str = ", ".join(ext_found[:2])
+            return False, 0.25, f"พบการขาดเรียนร่วมกับปัจจัยกดดันภายนอก ({ext_str}) ยังไม่มีหลักฐานว่าเด็กปฏิเสธการเรียนด้วยตนเอง จึงไม่สรุปเป็น {code_name} (แนะนำประเมินความเสี่ยงด้านการศึกษา/การถูกกระทำ)"
+
+        if is_only_generic_absenteeism:
+            return True, 0.65, f"พบการขาดเรียนหรือไม่ได้เข้าเรียน แต่ยังขาดหลักฐานทัศนคติไม่สนใจเรียนโดยตรงสำหรับ {code_name}"
+
+        return True, 0.8, f"พบคำสำคัญสอดคล้องกับ {code_name}"
+
+    def _check_parenting_context(
+        self,
+        code_name: str,
+        text_lower: str,
+        matched_keywords: List[str],
+        rule: Dict,
+        *,
+        matched_spans: Optional[List[Dict[str, int | str]]] = None,
+    ) -> Tuple[bool, float, str]:
+        windows = self._keyword_windows(text_lower, matched_keywords, radius=40, matched_spans=matched_spans)
+        parent_actors = rule.get("parent_actors", ["พ่อ", "แม่", "บิดา", "มารดา", "ผู้ปกครอง", "พ่อเลี้ยง", "แม่เลี้ยง"])
+        child_victims = rule.get("child_victims", ["ลูก", "บุตร", "เด็ก", "หลาน"])
+        parenting_indicators = rule.get("parenting_indicators", [])
+
+        parent_found = [p for p in parent_actors if any(p in w for w in windows) or p in text_lower]
+        child_found = [c for c in child_victims if any(c in w for w in windows) or c in text_lower]
+        problem_found = [pi for pi in parenting_indicators if any(pi in w for w in windows) or pi in text_lower]
+
+        if (parent_found or child_found) and problem_found:
+            return True, 0.9, f"พบบริบทปัญหาการอบรมเลี้ยงดูบุตรหรือการละเลยจากผู้ปกครอง ({', '.join(problem_found[:2])}) สอดคล้องกับ {code_name}"
+
+        if parent_found or child_found:
+            return True, 0.75, f"พบบริบทความสัมพันธ์พ่อแม่-ลูกที่เกี่ยวข้องกับ {code_name}"
+
+        return False, 0.3, f"ไม่พบบริบทปัญหาการอบรมเลี้ยงดูบุตรที่ชัดเจนสำหรับ {code_name}"
 
     def _check_temporal_context(
         self,
@@ -2737,22 +3111,38 @@ class L1ContextAwareDetector:
         # Get detected codes
         detected_codes = {p["code"] for p in problems}
 
-        # Rule 1: 0102 vs 0206 conflict - BUT check if it's multi-actor scenario first
+        # Rule 1: 0102 vs 0206 conflict - verify presence of actual spouse vs parent-child violence
         if "0102" in detected_codes and "0206" in detected_codes:
-            # Check for multi-actor indicators (e.g., "และ", "ก็", "ตามด้วย")
-            multi_actor_indicators = ["และ", "ก็", "ตามด้วย", "พร้อมกับ", "รวมทั้ง", "นอกจากนี้"]
-            is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
+            spouse_violence_indicators = ["ทำร้ายภรรยา", "ทำร้ายสามี", "ตีภรรยา", "ตีสามี", "ผัวตี", "เมียตี", "แฟนทำร้าย", "คู่สมรสทำร้าย", "ทุบตีภรรยา", "ทุบตีสามี"]
+            has_explicit_spouse_violence = any(sv in text for sv in spouse_violence_indicators) or (
+                actors["has_spouse"] and any(
+                    any(s in text[max(0, text.find(v)-40):text.find(v)+len(v)+40] for s in SPOUSE_ACTORS)
+                    for v in VIOLENCE_KEYWORDS if v in text
+                )
+            )
 
-            if is_multi_actor:
-                # Keep both - it's likely describing multiple problems
+            parent_child_violence_indicators = ["ตีเด็ก", "ตีลูก", "ทำร้ายเด็ก", "ทำร้ายลูก", "ทุบตีลูก", "ทำร้ายบุตร", "ตีหลาน"]
+            has_explicit_parent_child_violence = any(pv in text for pv in parent_child_violence_indicators) or (
+                (actors["has_parent"] or actors["has_child"]) and any(
+                    any(p in text[max(0, text.find(v)-40):text.find(v)+len(v)+40] or c in text[max(0, text.find(v)-40):text.find(v)+len(v)+40]
+                        for p in PARENT_CHILD_ACTORS["parent"] for c in PARENT_CHILD_ACTORS["child"])
+                    for v in VIOLENCE_KEYWORDS if v in text
+                )
+            )
+
+            if has_explicit_spouse_violence and has_explicit_parent_child_violence:
+                # Both exist (multi-actor scenario)
                 pass
+            elif has_explicit_parent_child_violence and not has_explicit_spouse_violence:
+                # Only parent-child violence exists
+                problems = [p for p in problems if p["code"] != "0102"]
+            elif has_explicit_spouse_violence and not has_explicit_parent_child_violence:
+                # Only spouse violence exists
+                problems = [p for p in problems if p["code"] != "0206"]
             elif actors["relationship_type"] == "parent_child":
-                # Single actor: Keep 0206, remove 0102
                 problems = [p for p in problems if p["code"] != "0102"]
             elif actors["relationship_type"] == "spouse":
-                # Single actor: Keep 0102, remove 0206
                 problems = [p for p in problems if p["code"] != "0206"]
-            # If mixed or unclear, keep both and let L2 decide
 
         # Rule 2: X60-X84 vs 0102/0206/T74 conflict
         if "X60-X84" in detected_codes:
@@ -2763,25 +3153,20 @@ class L1ContextAwareDetector:
                 # Both self-harm and abuse can co-exist
                 pass
 
-        # Rule 3: 0102 should not exist without spouse indicators (unless multi-actor)
+        # Rule 3: 0102 should not exist without spouse indicators
         if "0102" in detected_codes and not actors["has_spouse"]:
             if actors["has_parent"] or actors["has_child"]:
-                # Check if multi-actor
-                multi_actor_indicators = ["และ", "ก็", "ตามด้วย"]
-                is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
-                if not is_multi_actor:
-                    # Likely misclassified, remove 0102
-                    problems = [p for p in problems if p["code"] != "0102"]
+                problems = [p for p in problems if p["code"] != "0102"]
 
-        # Rule 4: 0206 should not exist without parent-child indicators (unless multi-actor)
+        # Rule 4: 0206 should not exist without parent-child indicators
         if "0206" in detected_codes and not (actors["has_parent"] or actors["has_child"]):
             if actors["has_spouse"]:
-                # Check if multi-actor
-                multi_actor_indicators = ["และ", "ก็", "ตามด้วย"]
-                is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
-                if not is_multi_actor:
-                    # Likely misclassified, remove 0206
-                    problems = [p for p in problems if p["code"] != "0206"]
+                problems = [p for p in problems if p["code"] != "0206"]
+
+        # Rule 5: 0101 (Spouse communication) should not exist in purely parent-child context without spouse
+        if "0101" in detected_codes and not actors["has_spouse"]:
+            if actors["has_parent"] or actors["has_child"]:
+                problems = [p for p in problems if p["code"] != "0101"]
 
         return problems
 
@@ -2878,7 +3263,22 @@ class L1ContextAwareDetector:
         present_codes = {problem.code for problem in results}
         for problem in results:
             rule = self.code_rules.get(problem.code, {})
-            preferred = rule.get("prefer_specific_codes", [])
+            preferred = list(rule.get("prefer_specific_codes", []))
+
+            # Automatically check Category Semantic Profile fallback codes
+            prefix = self._get_category_prefix(problem.code)
+            profile = CATEGORY_SEMANTIC_PROFILES.get(prefix, {})
+            fallback_codes = profile.get("generic_fallback_codes", [])
+
+            if problem.code in fallback_codes:
+                same_cat_specific = [
+                    p.code for p in results
+                    if p.code != problem.code and self._get_category_prefix(p.code) == prefix and p.code not in fallback_codes
+                ]
+                for sc in same_cat_specific:
+                    if sc not in preferred:
+                        preferred.append(sc)
+
             overlapping = [code for code in preferred if code in present_codes]
             if not overlapping:
                 continue
@@ -4364,6 +4764,7 @@ class H2LDetectorV3:
         text: str,
         use_l2: bool = True,
         l2_model: Optional[str] = None,
+        baseline_mode: Optional[bool] = None,
     ) -> Dict:
         """
         Detection with full metadata
@@ -4391,12 +4792,13 @@ class H2LDetectorV3:
         l1_ms = round((time.perf_counter() - l1_started) * 1000, 2)
 
         # =====================================================================
-        # BASELINE MODE (use_l2=False): Return raw L1 results WITHOUT filtering
+        # BASELINE MODE (baseline_mode=True): Return raw L1 results WITHOUT filtering
         # This ensures baselines show their inherent detection capability only.
         # No L2 validation, no confidence threshold, no context pre-filtering.
         # Reasoning is simplified to keyword-match-only (no context analysis).
         # =====================================================================
-        if not use_l2:
+        is_baseline = (baseline_mode is True) or (baseline_mode is None and not use_l2)
+        if is_baseline:
             # Include L1 pre-filtered items back into results for baseline
             l1_filtered = l1_metadata.get("l1_filtered_out", [])
             # Baseline remains a lexical preview and keeps weak/contextually
@@ -4469,7 +4871,7 @@ class H2LDetectorV3:
         l2_attempted = False
         l2_ready = bool(self.l2_detector and self.l2_detector.is_ready)
 
-        if l2_ready:
+        if use_l2 and l2_ready:
             needs_validation = l1_metadata.get("needs_l2_validation", [])
             conflicts = l1_metadata.get("conflicts", {})
 
@@ -4523,6 +4925,15 @@ class H2LDetectorV3:
             if p.code in self.l1_detector.taxonomy:
                 p.name = self.l1_detector.taxonomy[p.code].get("name", p.name)
                 p.category = self.l1_detector.taxonomy[p.code].get("category", p.category)
+
+        # Convert to dicts for conflict resolution
+        all_dicts = [self._to_dict(p) for p in all_results]
+        resolved_dicts = self._resolve_conflicting_codes(all_dicts, text)
+        resolved_codes = {d["code"] for d in resolved_dicts}
+        for d in all_dicts:
+            if d["code"] not in resolved_codes:
+                filtered_out.append(d)
+        all_results = [self._from_dict(d) for d in resolved_dicts]
                 
         all_results.sort(key=lambda x: (x.severity, x.confidence), reverse=True)
 
@@ -4670,61 +5081,8 @@ class H2LDetectorV3:
 
     def _resolve_conflicting_codes(self, problems: List[Dict], text: str) -> List[Dict]:
         """Resolve conflicting codes based on actor relationships."""
-        if not problems:
-            return problems
-
-        # Extract actors once
-        actors = self._extract_actors_from_text(text)
-
-        # Get detected codes
-        detected_codes = {p["code"] for p in problems}
-
-        # Rule 1: 0102 vs 0206 conflict - BUT check if it's multi-actor scenario first
-        if "0102" in detected_codes and "0206" in detected_codes:
-            # Check for multi-actor indicators (e.g., "และ", "ก็", "ตามด้วย")
-            multi_actor_indicators = ["และ", "ก็", "ตามด้วย", "พร้อมกับ", "รวมทั้ง", "นอกจากนี้"]
-            is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
-
-            if is_multi_actor:
-                # Keep both - it's likely describing multiple problems
-                pass
-            elif actors["relationship_type"] == "parent_child":
-                # Single actor: Keep 0206, remove 0102
-                problems = [p for p in problems if p["code"] != "0102"]
-            elif actors["relationship_type"] == "spouse":
-                # Single actor: Keep 0102, remove 0206
-                problems = [p for p in problems if p["code"] != "0206"]
-            # If mixed or unclear, keep both and let L2 decide
-
-        # Rule 2: X60-X84 vs 0102/0206/T74 conflict
-        if "X60-X84" in detected_codes:
-            if actors["relationship_type"] in ["parent_child", "spouse"] and not actors["has_self"]:
-                # Remove X60-X84 if violence is clearly from others
-                problems = [p for p in problems if p["code"] != "X60-X84"]
-            elif actors["has_self"] and any(code in detected_codes for code in ["0102", "0206", "T74"]):
-                # Both self-harm and abuse can co-exist
-                pass
-
-        # Rule 3: 0102 should not exist without spouse indicators (unless multi-actor)
-        if "0102" in detected_codes and not actors["has_spouse"]:
-            if actors["has_parent"] or actors["has_child"]:
-                # Check if multi-actor
-                multi_actor_indicators = ["และ", "ก็", "ตามด้วย"]
-                is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
-                if not is_multi_actor:
-                    # Likely misclassified, remove 0102
-                    problems = [p for p in problems if p["code"] != "0102"]
-
-        # Rule 4: 0206 should not exist without parent-child indicators (unless multi-actor)
-        if "0206" in detected_codes and not (actors["has_parent"] or actors["has_child"]):
-            if actors["has_spouse"]:
-                # Check if multi-actor
-                multi_actor_indicators = ["และ", "ก็", "ตามด้วย"]
-                is_multi_actor = any(indicator in text for indicator in multi_actor_indicators)
-                if not is_multi_actor:
-                    # Likely misclassified, remove 0206
-                    problems = [p for p in problems if p["code"] != "0206"]
-
+        if hasattr(self, "l1_detector") and self.l1_detector is not None:
+            return self.l1_detector._resolve_conflicting_codes(problems, text)
         return problems
 
     def get_taxonomy(self) -> Dict:

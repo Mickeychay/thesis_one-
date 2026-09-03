@@ -1521,6 +1521,290 @@ function EvidenceSection({ activeFindingCode, displayResult, onClearFinding }) {
   );
 }
 
+function SocialWorkCarePlanSection({ carePlan }) {
+  const [copiedHis, setCopiedHis] = useState(false);
+  const [activePlanTab, setActivePlanTab] = useState('intervention'); // 'intervention' | 'mdt' | 'legal' | 'his'
+
+  if (!carePlan) return null;
+
+  const shortTerm = carePlan.short_term_plan || {};
+  const longTerm = carePlan.long_term_plan || {};
+  const mdtPlan = carePlan.mdt_referral_plan || {};
+  const toolsMatrix = carePlan.standardized_tools_matrix || {};
+  const discharge = carePlan.discharge_planning || {};
+  const legal = carePlan.legal_and_policy_frameworks || [];
+  const hisJson = carePlan.his_json_export || {};
+  const diagnosis = carePlan.social_diagnosis_and_risk || {};
+
+  const handleCopyHis = () => {
+    navigator.clipboard.writeText(JSON.stringify(hisJson, null, 2));
+    setCopiedHis(true);
+    setTimeout(() => setCopiedHis(false), 2500);
+  };
+
+  return (
+    <section className="rounded-lg bg-surface-container-low p-5 sm:p-6" id="care-plan-section">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-xs font-semibold text-teal-700 dark:text-teal-300">Social Work Care Plan & MDT Protocol</div>
+          <h2 className="mt-1 font-headline text-xl font-bold text-on-surface">แผนการช่วยเหลือทางสังคมสงเคราะห์และสหวิชาชีพ</h2>
+          <p className="mt-1 text-sm text-on-surface-variant">การวินิจฉัยทางสังคม การวางแผนแทรกแซงระยะสั้น-ระยะยาว และการผสานงานสหวิชาชีพ (Clinical Case Management)</p>
+        </div>
+        <StatusBadge label={diagnosis.risk_level || 'ประเมินแล้ว'} tone={diagnosis.risk_code === 'CRITICAL' ? 'error' : diagnosis.risk_code === 'MODERATE' ? 'warning' : 'live'} />
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1 dark:bg-slate-800 sm:grid-cols-4" role="tablist">
+        <button
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${activePlanTab === 'intervention' ? 'bg-white text-teal-800 shadow-sm dark:bg-slate-700 dark:text-teal-200' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+          onClick={() => setActivePlanTab('intervention')}
+          type="button"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-[19px]">event_note</span>
+          แผนช่วยเหลือ 0-1 ปี
+        </button>
+        <button
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${activePlanTab === 'mdt' ? 'bg-white text-teal-800 shadow-sm dark:bg-slate-700 dark:text-teal-200' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+          onClick={() => setActivePlanTab('mdt')}
+          type="button"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-[19px]">group</span>
+          เครื่องมือ & สหวิชาชีพ
+        </button>
+        <button
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${activePlanTab === 'legal' ? 'bg-white text-teal-800 shadow-sm dark:bg-slate-700 dark:text-teal-200' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+          onClick={() => setActivePlanTab('legal')}
+          type="button"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-[19px]">gavel</span>
+          ข้อกฎหมาย & ระเบียบ
+        </button>
+        <button
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${activePlanTab === 'his' ? 'bg-white text-teal-800 shadow-sm dark:bg-slate-700 dark:text-teal-200' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+          onClick={() => setActivePlanTab('his')}
+          type="button"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-[19px]">database</span>
+          HIS JSON Export
+        </button>
+      </div>
+
+      <div className="mt-5">
+        {/* Tab 1: Intervention Plan (Short-term & Long-term) */}
+        {activePlanTab === 'intervention' && (
+          <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              {/* Short-term */}
+              <div className="rounded-lg border border-teal-200 bg-teal-50/50 p-4 dark:border-teal-900 dark:bg-teal-950/30">
+                <div className="flex items-center gap-2 font-bold text-teal-950 dark:text-teal-100">
+                  <span aria-hidden="true" className="material-symbols-outlined text-teal-700 dark:text-teal-300">alarm</span>
+                  <span>แผนการช่วยเหลือระยะสั้น (0 - 3 เดือน)</span>
+                </div>
+                <div className="mt-2 text-xs font-semibold text-teal-800 dark:text-teal-200">{shortTerm.timeframe}</div>
+                
+                <div className="mt-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-teal-900 dark:text-teal-200">วัตถุประสงค์เฉพาะหน้า:</div>
+                  <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                    {(shortTerm.objectives || []).map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-teal-900 dark:text-teal-200">การดำเนินการทันที (Action Items):</div>
+                  <ul className="mt-1 space-y-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                    {(shortTerm.action_items || []).map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-1.5">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-teal-700 dark:text-teal-300">check_circle</span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-3 border-t border-teal-200 pt-3 dark:border-teal-900">
+                  <div className="text-xs font-bold text-teal-900 dark:text-teal-200">ภาคีเครือข่ายส่งต่อทันที:</div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {(shortTerm.referral_networks || []).map((ref, idx) => (
+                      <span key={idx} className="rounded-md bg-white px-2 py-1 text-xs font-medium text-teal-900 shadow-sm dark:bg-slate-900 dark:text-teal-200">
+                        {ref}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Long-term */}
+              <div className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-900 dark:bg-indigo-950/30">
+                <div className="flex items-center gap-2 font-bold text-indigo-950 dark:text-indigo-100">
+                  <span aria-hidden="true" className="material-symbols-outlined text-indigo-700 dark:text-indigo-300">psychology</span>
+                  <span>แผนการช่วยเหลือระยะยาว (6 เดือน - 1 ปีขึ้นไป)</span>
+                </div>
+                <div className="mt-2 text-xs font-semibold text-indigo-800 dark:text-indigo-200">{longTerm.timeframe}</div>
+
+                <div className="mt-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-indigo-900 dark:text-indigo-200">วัตถุประสงค์ระยะยาว:</div>
+                  <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                    {(longTerm.objectives || []).map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-indigo-900 dark:text-indigo-200">กิจกรรมพัฒนา & เสริมพลัง (Empowerment):</div>
+                  <ul className="mt-1 space-y-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                    {(longTerm.empowerment_actions || []).map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-1.5">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-indigo-700 dark:text-indigo-300">verified</span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-3 border-t border-indigo-200 pt-3 dark:border-indigo-900">
+                  <div className="text-xs font-bold text-indigo-900 dark:text-indigo-200">เกณฑ์การยุติเคส (Discharge Criteria):</div>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                    {(longTerm.discharge_criteria || []).map((crit, idx) => (
+                      <li key={idx}>{crit}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 2: Standardized Tools & MDT */}
+        {activePlanTab === 'mdt' && (
+          <div className="space-y-4">
+            <div className="rounded-lg bg-white p-4 shadow-sm dark:bg-slate-900">
+              <h3 className="text-sm font-bold text-on-surface">การประเมินด้วยเครื่องมือมาตรฐาน (Standardized Assessment Matrix)</h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-md border border-slate-200 p-3 dark:border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-xs text-on-surface">{toolsMatrix.functional_status_adl?.tool || 'Barthel ADL Index'}</span>
+                    <StatusBadge label={toolsMatrix.functional_status_adl?.status || 'ประเมิน'} tone="live" />
+                  </div>
+                  <p className="mt-1 text-xs text-on-surface-variant">{toolsMatrix.functional_status_adl?.category}</p>
+                </div>
+
+                <div className="rounded-md border border-slate-200 p-3 dark:border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-xs text-on-surface">{toolsMatrix.caregiver_burden?.tool || 'Caregiver Strain Index (CSI)'}</span>
+                    <StatusBadge label={toolsMatrix.caregiver_burden?.status || 'ประเมิน'} tone="warning" />
+                  </div>
+                  <p className="mt-1 text-xs text-on-surface-variant">{toolsMatrix.caregiver_burden?.strain_level}</p>
+                </div>
+
+                <div className="rounded-md border border-slate-200 p-3 dark:border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-xs text-on-surface">{toolsMatrix.psychosocial_screening?.tool || '2Q / 9Q / 8Q / ST-5'}</span>
+                    <StatusBadge label={toolsMatrix.psychosocial_screening?.status || 'คัดกรอง'} tone="live" />
+                  </div>
+                  <p className="mt-1 text-xs text-on-surface-variant">ความเสี่ยงฆ่าตัวตาย (8Q): {toolsMatrix.psychosocial_screening?.suicide_risk || 'None'}</p>
+                </div>
+
+                <div className="rounded-md border border-slate-200 p-3 dark:border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-xs text-on-surface">{toolsMatrix.family_network?.tool || 'Genogram & Eco-Map'}</span>
+                    <StatusBadge label="พร้อมใช้งาน" tone="live" />
+                  </div>
+                  <p className="mt-1 text-xs text-on-surface-variant">{toolsMatrix.family_network?.description}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-lg bg-white p-4 shadow-sm dark:bg-slate-900">
+              <h3 className="text-sm font-bold text-on-surface">การบูรณาการทีมสหวิชาชีพ (Multidisciplinary Team Integration)</h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="rounded-md bg-slate-50 p-3 dark:bg-slate-800">
+                  <div className="flex items-center gap-1.5 font-bold text-xs text-teal-800 dark:text-teal-300">
+                    <span aria-hidden="true" className="material-symbols-outlined text-[17px]">stethoscope</span>
+                    แพทย์ & พยาบาล (Physicians/Nurses)
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">{mdtPlan.physician_nursing}</p>
+                </div>
+
+                <div className="rounded-md bg-slate-50 p-3 dark:bg-slate-800">
+                  <div className="flex items-center gap-1.5 font-bold text-xs text-indigo-800 dark:text-indigo-300">
+                    <span aria-hidden="true" className="material-symbols-outlined text-[17px]">accessibility_new</span>
+                    กายภาพ & กิจกรรมบำบัด (PT/OT)
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">{mdtPlan.rehabilitation_pt_ot}</p>
+                </div>
+
+                <div className="rounded-md bg-slate-50 p-3 dark:bg-slate-800">
+                  <div className="flex items-center gap-1.5 font-bold text-xs text-amber-800 dark:text-amber-300">
+                    <span aria-hidden="true" className="material-symbols-outlined text-[17px]">psychology_alt</span>
+                    จิตแพทย์ & นักจิตวิทยา
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">{mdtPlan.mental_health}</p>
+                </div>
+
+                <div className="rounded-md bg-slate-50 p-3 dark:bg-slate-800">
+                  <div className="flex items-center gap-1.5 font-bold text-xs text-rose-800 dark:text-rose-300">
+                    <span aria-hidden="true" className="material-symbols-outlined text-[17px]">medication</span>
+                    เภสัชกร & นักโภชนาการ
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">{mdtPlan.pharmacist_dietitian}</p>
+                </div>
+
+                <div className="rounded-md bg-slate-50 p-3 dark:bg-slate-800 sm:col-span-2 lg:col-span-2">
+                  <div className="flex items-center gap-1.5 font-bold text-xs text-emerald-800 dark:text-emerald-300">
+                    <span aria-hidden="true" className="material-symbols-outlined text-[17px]">share_location</span>
+                    เครือข่ายชุมชน & พมจ. (Community Network)
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">{mdtPlan.community_network}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 3: Legal & Policy Frameworks */}
+        {activePlanTab === 'legal' && (
+          <div className="rounded-lg bg-white p-4 shadow-sm dark:bg-slate-900">
+            <h3 className="text-sm font-bold text-on-surface">กรอบกฎหมาย สิทธิประโยชน์ และระเบียบที่เกี่ยวข้องกับเคสนี้</h3>
+            <div className="mt-3 space-y-2">
+              {legal.map((item, idx) => (
+                <div key={idx} className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/70">
+                  <span aria-hidden="true" className="material-symbols-outlined text-teal-700 dark:text-teal-300">gavel</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">{item}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Tab 4: HIS JSON Export */}
+        {activePlanTab === 'his' && (
+          <div className="rounded-lg bg-slate-900 p-4 text-white">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-teal-300">Hospital Information System (HIS / EHR) JSON Schema</h3>
+                <p className="mt-0.5 text-xs text-slate-400">โครงสร้างข้อมูลมาตรฐานสำหรับส่งต่อเข้าสู่ระบบเวชระเบียนโรงพยาบาล</p>
+              </div>
+              <button
+                className="flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-500"
+                onClick={handleCopyHis}
+                type="button"
+              >
+                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">{copiedHis ? 'check' : 'content_copy'}</span>
+                {copiedHis ? 'คัดลอกสำเร็จแล้ว!' : 'คัดลอก JSON'}
+              </button>
+            </div>
+            <pre className="mt-3 max-h-72 overflow-x-auto rounded-md bg-slate-950 p-3 font-mono text-xs text-emerald-400">
+              {JSON.stringify(hisJson, null, 2)}
+            </pre>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function AnalysisTab({ displayResult, findingReviewStates, onFindingReviewChange, reviewDisabled }) {
   const problems = displayResult.problems || [];
   const metrics = displayResult.metrics || {};
@@ -1691,6 +1975,8 @@ function AnalysisTab({ displayResult, findingReviewStates, onFindingReviewChange
           </section>
         </aside>
       </div>
+
+      <SocialWorkCarePlanSection carePlan={displayResult.care_plan} />
 
       <EvidenceSection activeFindingCode={activeFindingCode} displayResult={displayResult} onClearFinding={() => setFocusedFindingCode('')} />
 

@@ -1,0 +1,47 @@
+{
+  "L1 Baseline (Fast Mode)": {
+    "micro_precision": 0.0,
+    "micro_recall": 0.0,
+    "micro_f1": 0.0,
+    "macro_precision": 0.0,
+    "macro_recall": 0.0,
+    "macro_f1": 0.0,
+    "exact_match_accuracy": 0.0,
+    "total_tp": 0,
+    "total_fp": 40,
+    "total_fn": 15,
+    "total_time_seconds": 0.1,
+    "avg_latency_ms": 19.5,
+    "l2_trigger_rate": 1.0
+  },
+  "L1 + L2 (h2l/typhoon2-8b-instruct:latest)": {
+    "micro_precision": 0.0,
+    "micro_recall": 0.0,
+    "micro_f1": 0.0,
+    "macro_precision": 0.0,
+    "macro_recall": 0.0,
+    "macro_f1": 0.0,
+    "exact_match_accuracy": 0.0,
+    "total_tp": 0,
+    "total_fp": 20,
+    "total_fn": 15,
+    "total_time_seconds": 144.64,
+    "avg_latency_ms": 28927.08,
+    "l2_trigger_rate": 1.0
+  },
+  "L1 + L2 (h2l/typhoon2.1-gemma3-4b:latest)": {
+    "micro_precision": 0.0,
+    "micro_recall": 0.0,
+    "micro_f1": 0.0,
+    "macro_precision": 0.0,
+    "macro_recall": 0.0,
+    "macro_f1": 0.0,
+    "exact_match_accuracy": 0.0,
+    "total_tp": 0,
+    "total_fp": 18,
+    "total_fn": 15,
+    "total_time_seconds": 83.69,
+    "avg_latency_ms": 16737.25,
+    "l2_trigger_rate": 1.0
+  }
+}

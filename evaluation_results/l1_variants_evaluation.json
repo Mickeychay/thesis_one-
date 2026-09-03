@@ -1,0 +1,30 @@
+{
+  "baseline": {
+    "mode": "L1 Raw Lexical Baseline",
+    "cases": 101,
+    "macro_precision": 0.1969,
+    "macro_recall": 0.6241,
+    "macro_f1": 0.2548,
+    "micro_precision": 0.1229,
+    "micro_recall": 0.5231,
+    "micro_f1": 0.199,
+    "total_tp": 102,
+    "total_fp": 728,
+    "total_fn": 93,
+    "latency_ms_per_case": 2.6
+  },
+  "context_gated": {
+    "mode": "L1 Context-Gated Engine (Deterministic)",
+    "cases": 101,
+    "macro_precision": 0.3581,
+    "macro_recall": 0.5729,
+    "macro_f1": 0.3867,
+    "micro_precision": 0.176,
+    "micro_recall": 0.4821,
+    "micro_f1": 0.2579,
+    "total_tp": 94,
+    "total_fp": 440,
+    "total_fn": 101,
+    "latency_ms_per_case": 1.92
+  }
+}

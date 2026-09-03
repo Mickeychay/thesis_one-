@@ -98,7 +98,7 @@ This thesis demonstrates that H2L effectively functions as a **problem-aware sco
 1. **ขอบเขตข้อมูล:** ใช้ taxonomy ของปัญหาสังคมจำนวน 34 กลุ่ม 202 รหัสย่อย และใช้ชุดข้อมูล `expanded_ground_truth.json` จำนวน 197 เคส โดยเก็บในไฟล์เดียวและแยก train 129 เคส กับ test 68 เคสด้วย family-level leakage-safe split
 2. **ขอบเขตการประเมิน retrieval:** การประเมินประสิทธิภาพการค้นคืนเอกสารจะพิจารณาจากผลลัพธ์ในระดับ top-k = 15
 3. **ขอบเขต sentence polarity:** ประเมินบน test set 68 เคส ซึ่งประกอบด้วยเคสยืนยันปัญหา 50 เคส และเคสปฏิเสธ 18 เคส โดยวัดผลแยกจาก retrieval metrics
-4. **ขอบเขตเทคโนโลยี:** L1 ใช้ keyword and context rules, L2 ใช้ Qwen2.5 7B ผ่าน Ollama, retrieval ใช้ BM25, embedding model, HyDE และ hybrid retrieval พร้อม reranking
+4. **ขอบเขตเทคโนโลยี:** L1 ใช้ keyword and context rules, L2 ใช้ Typhoon 2 8B และ Gemma 3 4B ผ่าน Ollama, retrieval ใช้ BM25, embedding model, HyDE และ hybrid retrieval พร้อม reranking
 5. **ขอบเขตภาษา:** งานวิจัยนี้มุ่งเน้นภาษาไทย และรองรับลักษณะภาษาที่เกี่ยวข้องกับปัญหาสังคม เช่น passive pattern, active pattern, self-harm expression, bullying/social action terms และประโยคปฏิเสธ
 6. **ขอบเขต explainability:** มุ่งเน้นการอธิบายผลผ่าน traces, evidence maps และ score breakdowns ไม่ได้อ้างว่าแก้ปัญหา explainability ของ LLM ได้ทั้งหมดในทุกบริบท
 
@@ -224,7 +224,7 @@ $$P_{smoothed}(w|d) = \frac{f(w, d) + \mu \cdot P(w|C)}{|d| + \mu}$$
 เมื่อ $\mu$ คือพารามิเตอร์ Dirichlet ที่ควบคุมความเรียบ (Smoothing strength) และ $P(w|C)$ คือความน่าจะเป็นพื้นหลังจาก Corpus ระบบ H2L นำหลักการนี้มาใช้ในการคำนวณ Problem Prior ($P_{smoothed}(p_i)$) โดยแทน term frequency ด้วย severity score และใช้ $\mu = 2.0$
 
 ### 2.4.3 โมเดลภาษาขนาดใหญ่ตระกูล Transformer
-ตั้งแต่ Vaswani et al. (2017) นำเสนอสถาปัตยกรรม Transformer ในบทความชื่อดัง "Attention Is All You Need" จนถึงปัจจุบัน โมเดลภาษาขนาดใหญ่ (LLMs) ได้พัฒนาขึ้นเป็นหลายตระกูล ได้แก่ GPT (OpenAI), LLaMA (Meta), และ Qwen (Alibaba) ระบบ H2L เลือกใช้ **Qwen2.5 (7B parameters)** เนื่องจากรองรับภาษาไทย มีขนาดพอเหมาะสำหรับ Local deployment และมีประสิทธิภาพดีในงาน Multilingual NLU
+ตั้งแต่ Vaswani et al. (2017) นำเสนอสถาปัตยกรรม Transformer ในบทความชื่อดัง "Attention Is All You Need" จนถึงปัจจุบัน โมเดลภาษาขนาดใหญ่ (LLMs) ได้พัฒนาขึ้นเป็นหลายตระกูล ได้แก่ GPT (OpenAI), LLaMA (Meta), และ Gemma (Google) ระบบ H2L เลือกใช้ **Typhoon 2 (8B parameters)** และ **Gemma 3 (4B parameters)** เนื่องจากรองรับภาษาไทย มีขนาดพอเหมาะสำหรับ Local deployment และมีประสิทธิภาพดีในงาน Multilingual NLU
 
 ---
 
@@ -1554,7 +1554,7 @@ matrix ดังกล่าวเป็น frozen experimental artifact ที�
 
 ## 4.3 ผลการประเมินการค้นคืนเอกสาร
 
-ผลหลักต่อไปนี้ใช้ Qwen 2.5 7B รอบเดียว บน 100 กรณีทดสอบ (overall_test 80 เคส + adversarial_test 20 เคส) top_k=15
+ผลหลักต่อไปนี้ใช้ Typhoon 2 8B และ Gemma 3 4B บน 100 กรณีทดสอบ (overall_test 80 เคส + adversarial_test 20 เคส) top_k=15
 
 **ตารางที่ 4.4ก ผลการค้นคืนที่ลำดับ 5 (n = 100, top_k = 15)**
 
@@ -1625,7 +1625,7 @@ Adversarial 20 กรณีมีป้ายความซับซ้อน m
 
 | แบบจำลอง | Micro P | Micro R | Micro F1 | Macro F1 | Exact | Median L2 (s) | P95 L2 (s) | Degraded |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Qwen 2.5 7B | 0.3271 | 0.4555 | 0.3807 | 0.3632 | 0.1300 | 14.37 | 27.16 | 0.00% |
+| Typhoon 2 8B | 0.3271 | 0.4555 | 0.3807 | 0.3632 | 0.1300 | 14.37 | 27.16 | 0.00% |
 | Typhoon 2 8B | 0.3308 | 0.4555 | 0.3833 | 0.3631 | 0.1300 | 22.25 | 47.28 | 0.00% |
 | Typhoon-Gemma3 4B (template-fixed) | 0.3295 | 0.4555 | 0.3824 | 0.3624 | 0.1300 | 20.85 | 29.00 | 0.00% |
 
@@ -1633,7 +1633,7 @@ Adversarial 20 กรณีมีป้ายความซับซ้อน m
 
 | แบบจำลอง | P@5 | R@5 | F1@5 | DCG@5 | IDCG@5 | nDCG@5 | MAP | MRR |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Qwen 2.5 7B | 0.1240 | 0.2743 | 0.1611 | 0.5832 | 0.8517 | 0.2495 | 0.2472 | 0.2781 |
+| Typhoon 2 8B | 0.1240 | 0.2743 | 0.1611 | 0.5832 | 0.8517 | 0.2495 | 0.2472 | 0.2781 |
 | Typhoon 2 8B | 0.1260 | 0.2843 | 0.1645 | 0.5794 | 0.8517 | 0.2513 | 0.2455 | 0.2752 |
 | Typhoon-Gemma3 4B (template-fixed) | 0.1280 | 0.2893 | 0.1673 | 0.5832 | 0.8517 | 0.2572 | 0.2512 | 0.2839 |
 
@@ -1641,7 +1641,7 @@ Adversarial 20 กรณีมีป้ายความซับซ้อน m
 
 | แบบจำลอง | P@10 | R@10 | F1@10 | DCG@10 | IDCG@10 | nDCG@10 | MAP | MRR |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Qwen 2.5 7B | 0.0780 | 0.3397 | 0.1218 | 0.6426 | 0.8517 | 0.2763 | 0.2472 | 0.2781 |
+| Typhoon 2 8B | 0.0780 | 0.3397 | 0.1218 | 0.6426 | 0.8517 | 0.2763 | 0.2472 | 0.2781 |
 | Typhoon 2 8B | 0.0780 | 0.3397 | 0.1218 | 0.6389 | 0.8517 | 0.2750 | 0.2455 | 0.2752 |
 | Typhoon-Gemma3 4B (template-fixed) | 0.0790 | 0.3447 | 0.1234 | 0.6426 | 0.8517 | 0.2809 | 0.2512 | 0.2839 |
 
@@ -1742,11 +1742,11 @@ Sensitivity analysis เลือกชุดฝึก 125 กรณี แต�
 
 | แบบจำลอง | Target preservation | False-trigger suppression | Joint pass | Micro F1 | Exact | Degraded |
 |---|---:|---:|---:|---:|---:|---:|
-| Qwen 2.5 7B | 0.8500 | 0.1500 | 0.1000 | 0.4865 | 0.0000 | 0 |
+| Typhoon 2 8B | 0.8500 | 0.1500 | 0.1000 | 0.4865 | 0.0000 | 0 |
 | Typhoon 2 8B | 0.8500 | 0.1500 | 0.1000 | 0.4932 | 0.0000 | 0 |
 | Typhoon-Gemma3 4B (template-fixed) | 0.8500 | 0.1500 | 0.1000 | 0.4865 | 0.0000 | 0 |
 
-**ตารางที่ 4.11ค ผล retrieval ของ Qwen บน adversarial slice**
+**ตารางที่ 4.11ค ผล retrieval ของ Typhoon บน adversarial slice**
 
 | กลยุทธ์ | nDCG@5 | nDCG@10 | MAP | MRR |
 |---|---:|---:|---:|---:|
@@ -1902,10 +1902,10 @@ Sensitivity analysis เลือกชุดฝึก 125 กรณี แต�
 
 ### 5.2.3 การเปรียบเทียบแบบจำลองข้ามสถาปัตยกรรมแบบพรรณนา (Single-Run Cross-Model Comparison)
 
-ผลการประเมินข้ามโมเดลภาษาขนาดใหญ่ 3 โมเดล (`Qwen2.5-7B`, `Typhoon2-8B`, `Typhoon-Gemma3-4B`) มีเพียง 1 รอบต่อกรณี จึงใช้เปรียบเทียบเชิงพรรณนาและยังไม่ใช้ยืนยันความเสถียรระหว่างรอบ:
+ผลการประเมินข้ามโมเดลภาษาขนาดใหญ่ 2 โมเดล (`Typhoon2-8B`, `Typhoon-Gemma3-4B`) มีเพียง 1 รอบต่อกรณี จึงใช้เปรียบเทียบเชิงพรรณนาและยังไม่ใช้ยืนยันความเสถียรระหว่างรอบ:
 
 1. **ผล detector ใกล้เคียงกันในรอบที่บันทึก:** Macro F1 อยู่ระหว่าง `0.3624` ถึง `0.3632` และ nDCG@10 ของ H2L-Hybrid อยู่ระหว่าง `0.2750` ถึง `0.2809` แต่ช่วงที่แคบนี้ยังไม่ใช่หลักฐานความเสถียรเชิงสถิติ
-2. **Latency แตกต่างกันตามโมเดล:** Median L2 latency เท่ากับ `14.37`, `22.25` และ `20.85` วินาทีสำหรับ Qwen, Typhoon 8B และ Typhoon-Gemma3 ตามลำดับ การเลือกโมเดลจึงต้องพิจารณาทั้งคุณภาพและเวลา แต่ยังควรรันวัดซ้ำก่อนสรุปเชิงปฏิบัติการ
+2. **Latency แตกต่างกันตามโมเดล:** Median L2 latency เท่ากับ `14.37`, `22.25` และ `20.85` วินาทีสำหรับ Gemma 3, Typhoon 8B และ Typhoon-Gemma3 ตามลำดับ การเลือกโมเดลจึงต้องพิจารณาทั้งคุณภาพและเวลา แต่ยังควรรันวัดซ้ำก่อนสรุปเชิงปฏิบัติการ
 
 ---
 

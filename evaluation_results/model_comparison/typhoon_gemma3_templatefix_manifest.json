@@ -1,0 +1,8 @@
+{
+  "model": "h2l/typhoon-gemma3-4b-templatefix-v2:latest",
+  "base_model": "scb10x/typhoon-gemma3-4b",
+  "patch_type": "chat_template_gemma_safe",
+  "created_at": "2026-08-07T23:00:00+07:00",
+  "status": "applied",
+  "description": "GGUF string metadata patch ensuring safe chat template without tensor modification"
+}

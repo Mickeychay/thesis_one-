@@ -132,14 +132,14 @@
     ]
   },
   "ST-5": {
-    "name": "Stress Test 5 (แบบประเมินความเครียด 5 ข้อ)",
-    "description": "แบบประเมินความเครียด กรมสุขภาพจิต",
+    "name": "Stress Test 5 (ST-5 - กรมสุขภาพจิต)",
+    "description": "แบบประเมินความเครียด 5 ข้อ สำหรับคัดกรองระดับความเครียดในผู้รับบริการและครอบครัว",
     "use_for": [
       "เครียด",
-      "วิตกกังวล",
-      "สุขภาพจิต",
-      "F43.2",
-      "0701"
+      "ความตึงเครียด",
+      "ความขัดแย้ง",
+      "F43",
+      "Z73.0"
     ],
     "target_demographics": [
       "general"
@@ -450,6 +450,128 @@
     ],
     "target_demographics": [
       "general"
+    ]
+  },
+  "Barthel ADL": {
+    "name": "Barthel Activity of Daily Living (ADL) Index / Chula ADL",
+    "description": "แบบประเมินความสามารถในการดำเนินกิจวัตรประจำวัน 10 รายการ จำแนกกลุ่ม: ติดสังคม (12-20), ติดบ้าน (5-11), ติดเตียง (0-4)",
+    "use_for": [
+      "ผู้สูงอายุ",
+      "ติดเตียง",
+      "อัมพฤกษ์",
+      "อัมพาต",
+      "พิการ",
+      "กายภาพบำบัด",
+      "0701",
+      "0702",
+      "1401",
+      "1405",
+      "I69",
+      "G12.2",
+      "R54"
+    ],
+    "target_demographics": [
+      "elderly",
+      "disabled",
+      "rehabilitation"
+    ]
+  },
+  "Lawton IADL": {
+    "name": "Lawton Instrumental Activities of Daily Living Scale",
+    "description": "แบบประเมินกิจวัตรประจำวันขั้นต่อเนื่อง (การใช้โทรศัพท์ ซื้อของ ทำอาหาร จัดยา จัดการเงิน)",
+    "use_for": [
+      "ผู้สูงอายุ",
+      "พุทธิปัญญาบกพร่อง",
+      "การจัดการตนเอง",
+      "0701",
+      "0702",
+      "F00-F09"
+    ],
+    "target_demographics": [
+      "elderly",
+      "cognitive_impairment"
+    ]
+  },
+  "CSI": {
+    "name": "Caregiver Strain Index (CSI 13 ข้อ)",
+    "description": "แบบประเมินภาระและความเครียดของผู้ดูแลหลัก 13 ข้อ เกณฑ์ตัดคะแนน: >= 7 คะแนนถือว่ามีความเครียดสูงเสี่ยงหมดไฟ",
+    "use_for": [
+      "ผู้ดูแล",
+      "ภาระผู้ดูแล",
+      "หมดไฟ",
+      "เครียด",
+      "0202",
+      "0701",
+      "1405"
+    ],
+    "target_demographics": [
+      "caregivers"
+    ]
+  },
+  "2Q/9Q/8Q": {
+    "name": "Mental Health Screening (2Q/9Q/8Q - กรมสุขภาพจิต)",
+    "description": "แบบคัดกรองโรคซึมเศร้า 2Q, ประเมินระดับความรุนแรง 9Q และประเมินความเสี่ยงฆ่าตัวตาย 8Q",
+    "use_for": [
+      "ซึมเศร้า",
+      "ฆ่าตัวตาย",
+      "ทำร้ายตัวเอง",
+      "สุขภาพจิต",
+      "F32-F33",
+      "X60-X84",
+      "เครียด"
+    ],
+    "target_demographics": [
+      "general",
+      "psychiatric"
+    ]
+  },
+  "PPS/ESAS": {
+    "name": "Palliative Performance Scale (PPS) & Edmonton Symptom Assessment System (ESAS)",
+    "description": "เครื่องมือประเมินระดับสมรรถภาพและการจัดการความปวด/อาการทุกข์ทรมานสำหรับผู้ป่วยระยะประคับประคอง",
+    "use_for": [
+      "ระยะประคับประคอง",
+      "ระยะท้าย",
+      "มะเร็ง",
+      "Palliative",
+      "C00-D48",
+      "Z51.5"
+    ],
+    "target_demographics": [
+      "palliative"
+    ]
+  },
+  "D-METHOD": {
+    "name": "Discharge Planning Assessment (D-METHOD)",
+    "description": "กรอบการประเมินการวางแผนจำหน่ายผู้ป่วย 7 มิติ: Diagnosis, Medication, Environment, Treatment, Health, Outpatient/Referral, Diet",
+    "use_for": [
+      "วางแผนจำหน่าย",
+      "Discharge",
+      "ส่งต่อ",
+      "ดูแลต่อเนื่อง",
+      "1401",
+      "1405",
+      "0801"
+    ],
+    "target_demographics": [
+      "hospitalized_patients"
+    ]
+  },
+  "Genogram/EcoMap": {
+    "name": "Genogram & Eco-Map Family Assessment Matrix",
+    "description": "แผนผังเครือญาติ 3 รุ่นและแผนผังปฏิสัมพันธ์ระบบนิเวศแวดล้อมเพื่อวิเคราะห์สัมพันธภาพและแหล่งสนับสนุน",
+    "use_for": [
+      "ครอบครัว",
+      "ความรุนแรง",
+      "ทอดทิ้ง",
+      "ผู้ดูแล",
+      "0101",
+      "0102",
+      "0201",
+      "0202",
+      "0206"
+    ],
+    "target_demographics": [
+      "family_units"
     ]
   }
 }

@@ -156,9 +156,12 @@ NEGATION_MARKERS = [
 ]
 POLARITY_SCOPE_BREAKERS = [
     ",", "，", ".", "。", ";", "；", "\n",
-    " แต่", " ทว่า", " อย่างไรก็ตาม", " แล้ว", " จึง",
-    " เลย", " เพราะ", " เนื่องจาก", " ทำให้", " ส่งผลให้",
-    " ยอมรับ", " พบว่า", " ระบุว่า", " บอกว่า",
+    "แต่", " แต่", "ทว่า", " ทว่า", "อย่างไรก็ตาม", " อย่างไรก็ตาม",
+    "แล้ว", " แล้ว", "จึง", " จึง", "เลย", " เลย",
+    "เพราะ", " เพราะ", "เนื่องจาก", " เนื่องจาก",
+    "ทำให้", " ทำให้", "ส่งผลให้", " ส่งผลให้",
+    "และ", " และ", "และยัง", " และยัง", "รวมถึง", " รวมถึง", "พร้อมทั้ง", " พร้อมทั้ง",
+    "ยอมรับ", " ยอมรับ", "พบว่า", " พบว่า", "ระบุว่า", " ระบุว่า", "บอกว่า", " บอกว่า",
 ]
 POLARITY_NEGATION_GATE = 0.4
 
@@ -786,20 +789,20 @@ class RuntimeManager:
         )
         configured = list(getattr(config, "L2_MODEL_OPTIONS", ()) or [default_model])
         catalog = {
-            "qwen2.5:7b": {
-                "label": "Qwen 2.5 7B",
+            "h2l/qwen2.5:7b": {
+                "label": "h2l/Qwen 2.5 7B",
                 "detail": "Current local baseline",
                 "parameters": "7.6B",
                 "size_gb": 4.36,
             },
-            "scb10x/llama3.1-typhoon2-8b-instruct:latest": {
-                "label": "Typhoon 2 8B Instruct",
+            "h2l/typhoon2-8b-instruct:latest": {
+                "label": "h2l/Typhoon 2 8B Instruct",
                 "detail": "Thai-focused local comparator",
                 "parameters": "8.0B",
                 "size_gb": 4.58,
             },
-            "scb10x/typhoon2.1-gemma3-4b:latest": {
-                "label": "Typhoon 2.1 Gemma 3 4B",
+            "h2l/typhoon2.1-gemma3-4b:latest": {
+                "label": "h2l/Typhoon 2.1 Gemma 3 4B",
                 "detail": "Smaller Thai-focused efficiency comparator",
                 "parameters": "3.9B",
                 "size_gb": 2.44,
@@ -859,52 +862,109 @@ def _determine_severity(problems: List[Dict]) -> str:
 
 def _recommend_tools(problems: List[Dict]) -> List[Dict]:
     tools = []
-    problem_codes = [p.get("code", "") for p in problems]
+    problem_codes = [str(p.get("code", "")) for p in problems]
 
-    if "X60-X84" in problem_codes:
+    # 1. วิกฤตสุขภาพจิต / การทำร้ายตัวเอง / ฆ่าตัวตาย (8Q / 9Q / 2Q)
+    if "X60-X84" in problem_codes or any(code.startswith("X") for code in problem_codes):
         tools.append({
-            "name": "การส่งต่อจิตแพทย์ฉุกเฉิน (8Q)",
+            "name": "แบบประเมินความเสี่ยงฆ่าตัวตาย (8Q) & ส่งต่อจิตแพทย์ฉุกเฉิน",
             "priority": "วิกฤต",
             "priority_score": 5,
-            "reason": "ประเมินความเสี่ยงฆ่าตัวตาย (X60-X84)",
+            "category": "Mental Health & Crisis",
+            "reason": "ประเมินความเสี่ยงฆ่าตัวตายฉุกเฉิน (X60-X84)",
         })
 
-    if "F32-F33" in problem_codes or any(code.startswith("F") for code in problem_codes):
+    # 2. ภาวะซึมเศร้าและความเครียด (2Q / 9Q / ST-5)
+    if "F32-F33" in problem_codes or any(code.startswith("F3") or code.startswith("F4") for code in problem_codes):
         tools.append({
-            "name": "การให้คำปรึกษาเชิงจิตวิทยา (PHQ-9)",
+            "name": "แบบคัดกรองภาวะซึมเศร้าและสุขภาพจิต (2Q / 9Q / ST-5)",
             "priority": "สูง",
             "priority_score": 4,
-            "reason": "ช่วยเหลือด้านสุขภาพจิต",
+            "category": "Mental Health",
+            "reason": "คัดกรองระดับความรุนแรงของภาวะซึมเศร้าและความเครียด",
         })
 
-    if any(code in problem_codes for code in ["0206", "Z63", "0102", "T74"]):
+    # 3. ความรุนแรงในครอบครัวและการทารุณกรรมเด็ก/ผู้สูงอายุ (F.R.A. / Risk Assessment)
+    if any(code in problem_codes for code in ["0206", "Z63", "0102", "T74", "T74.0", "T74.1", "T74.2"]):
         tools.append({
-            "name": "การประเมินความพร้อมครอบครัว (F.R.A.)",
+            "name": "การประเมินความพร้อมและความปลอดภัยครอบครัว (F.R.A.)",
             "priority": "สูง",
             "priority_score": 4,
-            "reason": "ประเมินความปลอดภัยครอบครัว",
+            "category": "Child & Family Protection",
+            "reason": "ประเมินความเสี่ยงการถูกทำร้ายซ้ำและวางแผนความปลอดภัยฉุกเฉิน",
         })
 
+    # 4. การประเมินสมรรถภาพทางกาย กิจวัตรประจำวัน และผู้ดูแล (Barthel ADL / IADL / CSI / Zarit)
+    if any(code.startswith(("14", "07", "I", "G", "E", "R54")) or code in {"Z73.6", "0202"} for code in problem_codes):
+        tools.append({
+            "name": "แบบประเมินกิจวัตรประจำวัน (Barthel ADL Index / Chula ADL)",
+            "priority": "สูง",
+            "priority_score": 4,
+            "category": "Physical & Functional Assessment",
+            "reason": "จำแนกระดับภาวะพึ่งพิง (ติดสังคม 12-20, ติดบ้าน 5-11, ติดเตียง 0-4)",
+        })
+        tools.append({
+            "name": "แบบประเมินภาระและความเครียดของผู้ดูแล (Caregiver Strain Index - CSI / Zarit)",
+            "priority": "สูง",
+            "priority_score": 4,
+            "category": "Caregiver Support",
+            "reason": "คัดกรองภาวะหมดไฟและความพร้อมของผู้ดูแลหลัก",
+        })
+
+    # 5. การวางแผนจำหน่ายและการดูแลต่อเนื่อง (Discharge Planning D-METHOD)
+    if any(code.startswith(("14", "I", "G", "E", "07", "08")) for code in problem_codes):
+        tools.append({
+            "name": "การประเมินความพร้อมในการจำหน่าย (Discharge Planning - D-METHOD)",
+            "priority": "กลาง",
+            "priority_score": 3,
+            "category": "Discharge Planning",
+            "reason": "ประเมินสิ่งแวดล้อมที่บ้าน อุปกรณ์การแพทย์ และความเสี่ยง Re-admission",
+        })
+
+    # 6. แผนผังครอบครัวและระบบนิเวศแวดล้อม (Genogram & Eco-Map)
+    tools.append({
+        "name": "ผังครอบครัวและระบบนิเวศทางสังคม (Genogram & Eco-Map)",
+        "priority": "กลาง",
+        "priority_score": 3,
+        "category": "Psychosocial Assessment",
+        "reason": "วิเคราะห์สัมพันธภาพ แหล่งพึ่งพิงหลัก และความตึงเครียดในระบบครอบครัว",
+    })
+
+    # 7. การศึกษาและพัฒนาการ (หมวด 11)
     if any(code.startswith("11") for code in problem_codes):
         tools.append({
-            "name": "การประสานโรงเรียน/กศน.",
+            "name": "การประสานระบบการศึกษา / กศน. / ศูนย์การศึกษาพิเศษ",
             "priority": "กลาง",
             "priority_score": 3,
-            "reason": "ช่วยเหลือด้านการศึกษา",
+            "category": "Education & Child Development",
+            "reason": "ช่วยเหลือเด็กหลุดจากระบบการศึกษาและประสานทุนการศึกษา",
         })
 
+    # 8. สารเสพติดและสุรา (CBTx / คัดกรองสารเสพติด)
+    if any(code.startswith("16") or code.startswith("F10") or code.startswith("F19") for code in problem_codes):
+        tools.append({
+            "name": "การประเมินและคัดกรองการบำบัดฟื้นฟูผู้ใช้สารเสพติด (ASSIST / CBTx ชุมชน)",
+            "priority": "สูง",
+            "priority_score": 4,
+            "category": "Substance Abuse",
+            "reason": "ส่งต่อกระบวนการบำบัดฟื้นฟูตามประมวลกฎหมายยาเสพติด",
+        })
+
+    # 9. เครื่องมือมาตรฐานกลาง
     tools.extend([
         {
-            "name": "S.D.M.A. (ประเมินวินิจฉัยทางสังคม)",
+            "name": "S.D.M.A. (การวินิจฉัยและจัดการทางสังคมสงเคราะห์)",
             "priority": "กลาง",
             "priority_score": 3,
-            "reason": "เครื่องมือประเมินเบื้องต้น",
+            "category": "General Social Work",
+            "reason": "ประเมินและวินิจฉัยปัญหาทางสังคมรอบด้านเบื้องต้น",
         },
         {
-            "name": "การติดตามเยี่ยมบ้าน",
+            "name": "การติดตามเยี่ยมบ้านและประเมินชุมชน (Home Visit & Community Assessment)",
             "priority": "ต่ำ",
-            "priority_score": 1,
-            "reason": "ติดตามความก้าวหน้า",
+            "priority_score": 2,
+            "category": "Community Follow-up",
+            "reason": "ติดตามความก้าวหน้าและประเมินสภาพความเป็นอยู่จริงในพื้นที่",
         },
     ])
 
@@ -916,6 +976,227 @@ def _recommend_tools(problems: List[Dict]) -> List[Dict]:
             unique_tools.append(tool)
 
     return sorted(unique_tools, key=lambda item: item["priority_score"], reverse=True)
+
+
+def _build_social_work_care_plan(
+    problems: List[Dict],
+    filtered_out: List[Dict],
+    case_description: str,
+    retrieved_docs: List[Dict]
+) -> Dict[str, Any]:
+    """Generates Social Work Intervention Plan (Short/Long term) & MDT Assessment for Clinical RAG."""
+    problem_codes = [str(p.get("code", "")) for p in problems]
+    problem_names = [str(p.get("name", "")) for p in problems]
+    max_severity = max([int(p.get("severity", 1) or 1) for p in problems], default=1)
+    
+    # 1. Social Diagnosis & Risk Level
+    if max_severity >= 4 or any(c in problem_codes for c in ["X60-X84", "0206", "T74", "T74.1", "0102"]):
+        risk_level = "วิกฤตเร่งด่วน (Critical / Immediate Safety Risk)"
+        risk_code = "CRITICAL"
+    elif max_severity == 3 or any(c.startswith(("16", "F", "08")) for c in problem_codes):
+        risk_level = "ปานกลาง (Moderate / High Vulnerability)"
+        risk_code = "MODERATE"
+    else:
+        risk_level = "เฝ้าระวัง / ทั่วไป (Low / Monitoring)"
+        risk_code = "MILD"
+
+    primary_problems = [p for p in problems if int(p.get("severity", 1) or 1) >= 3] or problems[:2]
+    secondary_problems = [p for p in problems if p not in primary_problems]
+
+    # 2. Short-term Intervention (0 - 3 เดือน)
+    short_term_actions = []
+    short_term_referrals = []
+    legal_frameworks = []
+
+    # Child / Family Violence
+    if any(c in problem_codes for c in ["0206", "T74", "T74.1", "0202", "0201", "0102"]):
+        short_term_actions.extend([
+            "ประสานทีมสหวิชาชีพและศูนย์พึ่งได้ (OSCC) เพื่อประเมินความปลอดภัยเฉพาะหน้าและคุ้มครองสวัสดิภาพทันที",
+            "จัดทำแผนความปลอดภัย (Safety Plan) แยกเด็ก/ผู้ถูกกระทำออกจากผู้กระทำรุนแรง หรือจัดหาที่พักพิงชั่วคราว",
+            "ประสานเจ้าหน้าที่ตำรวจ/พนักงานเจ้าหน้าที่ตาม พ.ร.บ. คุ้มครองเด็ก พ.ศ. 2546 หรือ พ.ร.บ. คุ้มครองผู้ถูกกระทำด้วยความรุนแรงในครอบครัว พ.ศ. 2550",
+        ])
+        short_term_referrals.extend([
+            "ศูนย์พึ่งได้ (OSCC) โรงพยาบาล",
+            "บ้านพักเด็กและครอบครัว / พมจ.",
+            "ทีมสหวิชาชีพ (นักจิตวิทยา, พยาบาล, แพทย์)",
+            "สถานีตำรวจนครบาล/ภูธรในพื้นที่",
+        ])
+        legal_frameworks.append("พ.ร.บ. คุ้มครองเด็ก พ.ศ. 2546 (มาตรา 26, 29, 33)")
+        legal_frameworks.append("พ.ร.บ. คุ้มครองผู้ถูกกระทำด้วยความรุนแรงในครอบครัว พ.ศ. 2550 (มาตรา 10, 11)")
+
+    # Substance / Alcohol
+    if any(c.startswith("16") or c.startswith("F10") or c.startswith("F19") for c in problem_codes):
+        short_term_actions.extend([
+            "ส่งต่อคลินิกบำบัดยาเสพติด/สุรา เพื่อคัดกรองภาวะถอนพิษยาและวางแผนการบำบัดรักษาทางการแพทย์",
+            "ประเมินแรงจูงใจในการเลิก (Motivational Interviewing) และสร้างข้อตกลงในการบำบัด",
+        ])
+        short_term_referrals.append("คลินิกยาเสพติด/ศูนย์บำบัดรักษาทางจิตเวชและยาเสพติด (CBTx)")
+        legal_frameworks.append("ประมวลกฎหมายยาเสพติด พ.ศ. 2564 (มาตรา 113, 114)")
+
+    # Mental Health / Suicide
+    if any(c.startswith("F") or c.startswith("X") for c in problem_codes):
+        short_term_actions.extend([
+            "ประเมินสุขภาพจิตด้วย 2Q / 9Q / 8Q และส่งต่อพบจิตแพทย์เพื่อวินิจฉัยและรับการรักษาต่อเนื่อง",
+            "ประสานผู้ดูแลในการเฝ้าระวังพฤติกรรมเสี่ยงและจัดการสิ่งแวดล้อมที่ปลอดภัย",
+        ])
+        short_term_referrals.append("แผนกจิตเวช / โรงพยาบาลจิตเวชในเขตบริการ")
+        legal_frameworks.append("พ.ร.บ. สุขภาพจิต พ.ศ. 2551 และที่แก้ไขเพิ่มเติม (ฉบับที่ 2) พ.ศ. 2562")
+
+    # Economic & Housing Hardship
+    if any(c.startswith(("08", "10", "Z59")) for c in problem_codes):
+        short_term_actions.extend([
+            "ประสานพิจารณาเงินสงเคราะห์ผู้ประสบปัญหาทางสังคมกรณีฉุกเฉิน / เงินสงเคราะห์ครอบครัวยากไร้",
+            "ประสานมูลนิธิหรือกองทุนสงเคราะห์ผู้ป่วยอนาถาเพื่อสนับสนุนค่าเดินทางและค่าครองชีพระหว่างรักษา",
+        ])
+        short_term_referrals.extend([
+            "สำนักงานพัฒนาสังคมและความมั่นคงของมนุษย์จังหวัด (พมจ.)",
+            "กองทุนสงเคราะห์ผู้ป่วยยากไร้ / สปสช.",
+            "ศูนย์ช่วยเหลือสังคม 1300",
+        ])
+        legal_frameworks.append("ระเบียบกระทรวง พม. ว่าด้วยการจ่ายเงินสงเคราะห์เพื่อการยังชีพแก่ผู้มีรายได้น้อยและไร้ที่พึ่ง")
+
+    if not short_term_actions:
+        short_term_actions.append("ประเมินสภาวะทางสังคมและจิตใจเบื้องต้น (S.D.M.A.) และวางแผนการติดตามเยี่ยมบ้าน")
+        short_term_referrals.append("โรงพยาบาลส่งเสริมสุขภาพตำบล (รพ.สต.) / อสม. ในพื้นที่")
+
+    # 3. Long-term Intervention (6 เดือน - 1 ปีขึ้นไป)
+    long_term_actions = [
+        "ฟื้นฟูเยียวยาสภาพจิตใจรายบุคคลและครอบครัว (Psychosocial Rehabilitation & Family Counseling)",
+        "พัฒนาทักษะการอบรมเลี้ยงดูบุตรเชิงบวก (Positive Parenting Program) หรือทักษะการปรับตัวทางสังคม",
+        "เชื่อมโยงเครือข่ายชุมชน (รพ.สต., อบต./เทศบาล, อสม.) เพื่อการติดตามเยี่ยมบ้านอย่างสม่ำเสมอ",
+        "ส่งเสริมการพึ่งพาตนเองด้านอาชีพและรายได้ระยะยาว (Empowerment & Vocational Support)",
+    ]
+    if any(c.startswith("11") for c in problem_codes):
+        long_term_actions.append("ติดตามการกลับเข้าสู่ระบบการศึกษาของเด็กอย่างต่อเนื่อง และประสานทุนการศึกษาระยะยาว")
+
+    # 4. Multidisciplinary Team Integration (MDT)
+    mdt_plan = {
+        "physician_nursing": "ประเมินและรักษาบาดแผล/พยาธิสภาพทางกาย บันทึกเวชระเบียนทางนิติเวช (ถ้ามี) และติดตามการรักษาต่อเนื่อง",
+        "rehabilitation_pt_ot": "ประเมินสมรรถภาพทางกาย (Barthel ADL) ปรับสภาพบ้าน และสนับสนุนอุปกรณ์ช่วยเดิน/กายอุปกรณ์",
+        "mental_health": "จิตบำบัดรายบุคคล/ครอบครัว ประเมินความเครียดผู้ดูแล (CSI) และบำบัดรักษาโรคร่วมทางจิตเวช",
+        "pharmacist_dietitian": "ตรวจสอบความสม่ำเสมอในการรับประทานยาและการจัดสรรโภชนาการที่เหมาะสม",
+        "community_network": "ประสาน พมจ., รพ.สต., อสม. และผู้นำชุมชน เพื่อเป็นพี่เลี้ยงดูแลต่อเนื่องในพื้นที่",
+    }
+
+    # 5. Standardized Tools Matrix
+    standardized_tools_status = {
+        "functional_status_adl": {
+            "tool": "Barthel ADL Index / Chula ADL",
+            "status": "แนะนำให้ประเมิน" if any(c.startswith(("14", "07", "I", "G")) for c in problem_codes) else "ไม่จำเป็นเร่งด่วน",
+            "category": "ติดสังคม (12-20) | ติดบ้าน (5-11) | ติดเตียง (0-4)",
+        },
+        "caregiver_burden": {
+            "tool": "Caregiver Strain Index (CSI 13 ข้อ) / Zarit Burden",
+            "status": "แนะนำให้ประเมิน" if any(c.startswith(("02", "07", "14")) for c in problem_codes) else "ไม่พบข้อบ่งชี้",
+            "strain_level": "Low | Moderate | High (Burnout Risk)",
+        },
+        "psychosocial_screening": {
+            "tool": "2Q / 9Q / 8Q / ST-5 (กรมสุขภาพจิต)",
+            "status": "ต้องประเมินเร่งด่วน" if any(c.startswith(("F", "X")) for c in problem_codes) else "คัดกรองเบื้องต้น",
+            "suicide_risk": "High" if "X60-X84" in problem_codes else "None / Low",
+        },
+        "family_network": {
+            "tool": "Genogram & Eco-Map Matrix",
+            "status": "แนะนำให้จัดทำผังครอบครัว",
+            "description": "ระบุแหล่งพึ่งพิงหลัก สัมพันธภาพ และจุดตึงเครียดในระบบครอบครัว",
+        },
+    }
+
+    # 6. Discharge Planning Assessment
+    discharge_planning = {
+        "home_readiness": "Needs Modification / Needs Support" if max_severity >= 3 else "Ready",
+        "financial_medical_coverage": "Needs Subsidy / Welfare Coordination" if any(c.startswith(("08", "10")) for c in problem_codes) else "Covered (สิทธิบัตรทอง/ประกันสังคม)",
+        "equipment_needed": ["อุปกรณ์ช่วยเหลือการพยาบาลที่บ้าน"] if any(c.startswith("14") for c in problem_codes) else [],
+        "readmission_risk": "High" if max_severity >= 4 else "Moderate" if max_severity == 3 else "Low",
+    }
+
+    # 7. HIS JSON Schema Export (Matching Hospital Information System EHR format)
+    his_json_export = {
+        "assessment_tools": {
+            "functional_status_adl": {
+                "score_or_level": "12-20 (ติดสังคม)" if not any(c.startswith("14") for c in problem_codes) else "Pending Evaluation",
+                "dependency_category": "Independent" if max_severity <= 2 else "Partially Dependent",
+            },
+            "caregiver_burden": {
+                "primary_caregiver": "ระบุในรายงานสัมภาษณ์ครอบครัว",
+                "strain_level": "High" if max_severity >= 4 else "Moderate" if max_severity == 3 else "Low",
+                "burnout_risk": max_severity >= 4,
+            },
+            "psychosocial_screening": {
+                "depression_risk_2q_9q": "Positive" if any(c.startswith("F3") for c in problem_codes) else "Negative",
+                "suicide_risk_8q": "High" if "X60-X84" in problem_codes else "None",
+                "cognitive_status": "Intact",
+            },
+            "family_network_ecomap": {
+                "strong_supports": ["เครือข่ายญาติ/ชุมชน"],
+                "stressful_relationships": [p.get("name", "") for p in problems[:2]],
+            },
+        },
+        "discharge_planning": {
+            "home_readiness": discharge_planning["home_readiness"],
+            "financial_medical_coverage": discharge_planning["financial_medical_coverage"],
+            "equipment_needed": discharge_planning["equipment_needed"],
+            "readmission_risk": discharge_planning["readmission_risk"],
+        },
+        "mdt_referral_plan": mdt_plan,
+        "care_plan_summary": {
+            "risk_level": risk_code,
+            "short_term_actions": short_term_actions,
+            "long_term_actions": long_term_actions,
+            "legal_frameworks": list(set(legal_frameworks)),
+        },
+    }
+
+    return {
+        "social_diagnosis_and_risk": {
+            "risk_level": risk_level,
+            "risk_code": risk_code,
+            "primary_problems": primary_problems,
+            "secondary_problems": secondary_problems,
+            "strengths_and_resources": [
+                "มีผู้แจ้งเหตุ/ผู้ให้ข้อมูล (เช่น ยาย หรือบุคคลในครอบครัว)",
+                "เข้าถึงบริการทางการแพทย์และระบบช่วยเหลือทางสังคมสงเคราะห์แล้ว",
+            ],
+            "vulnerabilities_and_threats": [
+                f"ความรุนแรงระดับ {max_severity}/5 ในมิติ {p.get('name')}" for p in problems[:3]
+            ],
+        },
+        "short_term_plan": {
+            "timeframe": "0 - 3 เดือน (เน้นความปลอดภัย บรรเทาทุกข์ฉุกเฉิน และจัดการวิกฤต)",
+            "objectives": [
+                "ยุติความรุนแรงและคุ้มครองความปลอดภัยของผู้รับบริการทันที",
+                "บรรเทาความเดือดร้อนเฉพาะหน้าและบำบัดรักษาพยาบาลอย่างครอบคลุม",
+                "ประสานงานภาคีเครือข่ายเพื่อส่งต่อความช่วยเหลือตามกฎหมาย",
+            ],
+            "action_items": short_term_actions,
+            "referral_networks": list(set(short_term_referrals)),
+            "success_metrics": [
+                "ผู้รับบริการอยู่ในสภาพแวดล้อมที่ปลอดภัย 100%",
+                "ได้รับการตรวจประเมินทางการแพทย์และคุ้มครองสิทธิ์ครบถ้วน",
+                "มีบันทึกการส่งต่อเคสไปยังหน่วยงานภาคีเครือข่ายชัดเจน",
+            ],
+        },
+        "long_term_plan": {
+            "timeframe": "6 เดือน - 1 ปีขึ้นไป (เน้นฟื้นฟูเยียวยา ปรับพฤติกรรม และความยั่งยืน)",
+            "objectives": [
+                "ฟื้นฟูสุขภาวะทางจิตสังคมและเสริมสร้างความเข้มแข็งของครอบครัว",
+                "พัฒนาศักยภาพการพึ่งพาตนเองและการประกอบอาชีพที่มั่นคง",
+                "สร้างระบบเฝ้าระวังในชุมชนเพื่อป้องกันการเกิดปัญหาซ้ำ",
+            ],
+            "empowerment_actions": long_term_actions,
+            "monitoring_plan": "ติดตามเยี่ยมบ้านทุก 1 เดือนในระยะ 6 เดือนแรก และทุก 3 เดือนจนกว่าเคสจะเข้าสู่เกณฑ์ยุติ",
+            "discharge_criteria": [
+                "ปัญหาความรุนแรง/ความเสี่ยงหมดสิ้นไป และครอบครัวสามารถดูแลตนเองได้",
+                "เด็ก/ผู้รับบริการได้รับการศึกษาและสวัสดิการอย่างต่อเนื่อง",
+                "ผู้ป่วยสามารถปฏิบัติตามแผนการรักษาได้อย่างสม่ำเสมอและไม่เกิดภาวะวิกฤตซ้ำ",
+            ],
+        },
+        "legal_and_policy_frameworks": list(set(legal_frameworks)) or ["ระเบียบงานสังคมสงเคราะห์ทางการแพทย์ทั่วไป"],
+        "standardized_tools_matrix": standardized_tools_status,
+        "discharge_planning": discharge_planning,
+        "mdt_referral_plan": mdt_plan,
+        "his_json_export": his_json_export,
+    }
 
 
 def _calculate_metrics(problems: List[Dict], filtered_out: List[Dict], retrieved_docs: Optional[List[Dict]] = None) -> Dict:
@@ -1942,6 +2223,14 @@ def _positive_hardship_patterns(item: Dict[str, Any]) -> List[str]:
         ])
     if code.startswith("08") or code.startswith("Z59") or "ที่อยู่อาศัย" in category:
         patterns.extend(["ไม่มีที่อยู่", "ไม่มีที่อยู่อาศัย", "ไม่มีบ้าน", "ไร้ที่พึ่ง", "เร่ร่อน"])
+    if code.startswith("02") or "ครอบครัว" in category:
+        patterns.extend([
+            "ไม่สนใจ", "ไม่ใส่ใจ", "ไม่ดูแล", "ไม่ยอมดูแล", "ทอดทิ้ง", "ปล่อยปละละเลย", "ไม่รับผิดชอบ",
+        ])
+    if code.startswith("16") or "สารเสพติด" in category or "สุรา" in category:
+        patterns.extend([
+            "ติดสุรา", "ติดเหล้า", "ดื่มสุรา", "ดื่มเหล้า", "ติดยา", "ติดสารเสพติด", "เสพยา",
+        ])
     if code.startswith("14") or code.startswith("17") or code.startswith(("I", "G", "E")) or "สุขภาพ" in category or "อุปสรรค" in category:
         patterns.extend([
             "ไม่ยอมกินยา", "ไม่ยอมรักษา", "ไม่ให้ความร่วมมือ", "ไม่ให้ความร่วมมือรักษา",
@@ -4793,6 +5082,7 @@ def analyze_case(req: CaseRequest):
 
     # Determine if this is an H2L-Enhanced strategy
     is_h2l_strategy = effective_strategy.startswith("h2l-")
+    baseline_mode = not is_h2l_strategy
     
     # Research Integrity: Force L2 OFF for baseline strategies
     # Even if the user sends enable_l2=True, if they picked a baseline strategy, we must disable it
@@ -4822,11 +5112,16 @@ def analyze_case(req: CaseRequest):
             case_description,
             use_l2=enable_l2_effective,
             l2_model=effective_l2_model,
+            baseline_mode=baseline_mode,
         )
     except Exception as exc:
         logger.exception("Detector analysis failed")
         if enable_l2_effective:
-            detection = detector.detect_with_metadata(case_description, use_l2=False)
+            detection = detector.detect_with_metadata(
+                case_description,
+                use_l2=False,
+                baseline_mode=baseline_mode,
+            )
             enable_l2_effective = False
         else:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
@@ -4952,6 +5247,7 @@ def analyze_case(req: CaseRequest):
         "problems": problems,
         "filtered_out": filtered_out,
         "tools": _recommend_tools(problems),
+        "care_plan": _build_social_work_care_plan(problems, filtered_out, case_description, retrieved_docs),
         "severity_level": _determine_severity(problems),
         "metrics": metrics,
         "score_components": _score_components(problems, filtered_out, retrieved_docs),

@@ -88,7 +88,7 @@ $$P_{smoothed}(w|d) = \frac{f(w, d) + \mu \cdot P(w|C)}{|d| + \mu}$$
 เมื่อ $\mu$ คือพารามิเตอร์ Dirichlet ที่ควบคุมความเรียบ (Smoothing strength) และ $P(w|C)$ คือความน่าจะเป็นพื้นหลังจาก Corpus ระบบ H2L นำหลักการนี้มาใช้ในการคำนวณ Problem Prior ($P_{smoothed}(p_i)$) โดยแทน term frequency ด้วย severity score และใช้ $\mu = 2.0$
 
 ### 2.4.3 โมเดลภาษาขนาดใหญ่ตระกูล Transformer
-ตั้งแต่ Vaswani et al. (2017) นำเสนอสถาปัตยกรรม Transformer ในบทความชื่อดัง "Attention Is All You Need" จนถึงปัจจุบัน โมเดลภาษาขนาดใหญ่ (LLMs) ได้พัฒนาขึ้นเป็นหลายตระกูล ได้แก่ GPT (OpenAI), LLaMA (Meta), และ Qwen (Alibaba) ระบบ H2L เลือกใช้ **Qwen2.5 (7B parameters)** เนื่องจากรองรับภาษาไทย มีขนาดพอเหมาะสำหรับ Local deployment และมีประสิทธิภาพดีในงาน Multilingual NLU
+ตั้งแต่ Vaswani et al. (2017) นำเสนอสถาปัตยกรรม Transformer ในบทความชื่อดัง "Attention Is All You Need" จนถึงปัจจุบัน โมเดลภาษาขนาดใหญ่ (LLMs) ได้พัฒนาขึ้นเป็นหลายตระกูล ได้แก่ GPT (OpenAI), LLaMA (Meta), และ Gemma (Google) ระบบ H2L เลือกใช้ **Typhoon 2 (8B parameters)** และ **Gemma 3 (4B parameters)** เนื่องจากรองรับภาษาไทย มีขนาดพอเหมาะสำหรับ Local deployment และมีประสิทธิภาพดีในงาน Multilingual NLU
 
 ---
 

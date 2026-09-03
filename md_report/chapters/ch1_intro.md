@@ -6,45 +6,31 @@
 
 นักสังคมสงเคราะห์ในโรงพยาบาลต้องอ่านบันทึกข้อความจำนวนมากทุกวัน เช่น บันทึกการสัมภาษณ์ผู้ป่วย รายงานการเยี่ยมบ้าน หรือสรุปปัญหาครอบครัว ข้อความเหล่านี้มักซับซ้อนและมีบริบทหลายชั้น ทำให้การค้นหาหรือตรวจจับปัญหาด้วยระบบอัตโนมัติพบอุปสรรคหลายประการ
 
-**ตัวอย่างข้อความที่ซับซ้อน:**
+**ตัวอย่างข้อความทางคลินิกที่มีความซับซ้อนหลายมิติ:**
 
 ```
-"แม่บอกว่าลูกชายไม่ได้ทำร้ายตัวเอง แต่พบว่ามีรอยบาดแผลที่แขน 
-และบิดาเลี้ยงมีประวัติดื่มสุรา บางครั้งทำร้ายครอบครัว"
+"ยายแจ้งว่าหลานสาวถูกทำร้ายร่างกาย มารดาเคยมีประวัติเป็นโรคซึมเศร้าแต่ปัจจุบันรักษาหายแล้ว 
+บิดาไม่เลี้ยงดูมีประวัติติดสุรารุนแรง"
 ```
 
-ข้อความนี้มีความซับซ้อนหลายแบบ:
-- **ประโยคปฏิเสธ**: "ไม่ได้ทำร้ายตัวเอง" แต่มี "รอยบาดแผล" ขัดแย้งกัน
-- **หลายบุคคล**: แม่ ลูกชาย บิดาเลี้ยง — ใครเป็นผู้มีปัญหา?
-- **Active/Passive**: "ทำร้ายตัวเอง" (เป็นผู้กระทำ) vs "ทำร้ายครอบครัว" (มีผู้ถูกกระทำ)
-- **หลักฐานอ้อม**: ไม่ได้พูดตรง ๆ ว่า "ลูกทำร้ายตัวเอง" แต่มีสัญญาณบ่งชี้
+ข้อความนี้สะท้อนความท้าทายสำคัญ 5 ประการในการประมวลผลภาษาธรรมชาติทางการแพทย์:
+1. **Third-Party Informant (บุคคลที่สามเป็นผู้แจ้ง):** "ยายแจ้งว่า..." ต้องไม่ถูกลดความน่าเชื่อถือในเคสคุ้มครองเด็ก
+2. **Actor-Target Role Mismatch (ความสัมพันธ์หลายบุคคล):** ผู้ถูกทำร้ายคือ "หลานสาว" ไม่ใช่ความรุนแรงคู่สมรส
+3. **Temporal Past Resolution (ปัญหาในอดีตที่หายแล้ว):** "มารดาเคยเป็นโรคซึมเศร้าแต่ปัจจุบันรักษาหายแล้ว" ต้องไม่ถูกวินิจฉัยเป็นปัญหาปัจจุบัน
+4. **Tone Exception (คำปฏิเสธที่เป็นปัญหาเชิงรุก):** "บิดาไม่เลี้ยงดู" เป็นรูปประโยคปฏิเสธที่สื่อถึงปัญหาการละเลยทอดทิ้งบุตร (0202)
+5. **Substance Abuse & Family Risk:** "บิดาติดสุรารุนแรง" เป็นปัจจัยเสี่ยงหลักของความรุนแรงในครอบครัว
 
-### ข้อจำกัดของระบบปัจจุบัน
+### ข้อจำกัดของระบบประมวลผลทั่วไปในปัจจุบัน
 
-ระบบที่ใช้เพียง **keyword matching** หรือ **semantic similarity** อย่างเดียวมักเจอปัญหาสองประการหลัก:
+ระบบที่ใช้เพียง **keyword matching** หรือ **semantic similarity RAG** อย่างเดียวมักประสบความล้มเหลว:
 
-#### 1. Negation Blindness (ตาบอดต่อคำปฏิเสธ)
+#### 1. Negation & Temporal Blindness (ตาบอดต่อคำปฏิเสธและมิติด้านเวลา)
+* ระบบทั่วไปจับคำว่า *"ซึมเศร้า"* ได้ แต่ไม่เข้าใจคำว่า *"เคย...แต่ปัจจุบันรักษาหายแล้ว"* ทำให้เกิด **False Positive รหัส F32-F33**
+* ระบบทั่วไปมองคำว่า *"ไม่เลี้ยงดู"* เป็นคำปฏิเสธ จึงตัดทิ้ง ทำให้เกิด **False Negative รหัส 0202 (การอบรมเลี้ยงดูบุตร)**
 
-ระบบจับคำว่า "ทำร้ายตัวเอง" ได้ แต่ไม่เห็นคำว่า "ไม่ได้"
-
-```
-Query: "ทำร้ายตัวเอง"
-ระบบจับได้: ✓ "ทำร้ายตัวเอง" พบในข้อความ
-แต่พลาด: คำว่า "ไม่ได้" ที่อยู่ข้างหน้า
-ผลลัพธ์: False positive — แจ้งเตือนผิด
-```
-
-#### 2. Role Confusion (สับสนบทบาท)
-
-```
-ข้อความ: "บิดาเลี้ยงดื่มสุรา ทำร้ายครอบครัว"
-ระบบควรจับ:
-  ✓ บิดาเลี้ยง → ผู้มีปัญหาสุรา + ผู้กระทำความรุนแรง
-  ✓ ครอบครัว → ผู้ถูกกระทำ
-  
-แต่ระบบจับผิดเป็น:
-  ✗ "ครอบครัว" → ผู้มีปัญหา (เพราะคำอยู่ใกล้กัน)
-```
+#### 2. Role Confusion (สับสนบทบาทผู้กระทำและผู้ถูกกระทำ)
+* ระบบทั่วไปจับคำว่า *"ทำร้ายร่างกาย"* แล้วจัดเข้าหมวด `0102` (ความรุนแรงคู่สมรส) เนื่องจากพบคำว่าบิดา-มารดา ทั้งที่เหยื่อคือหลานสาว (`T74.1` / `0206`)
+* เกิดความสับสนว่าใครคือผู้กระทำ (บิดาติดสุรา) และใครคือผู้ถูกกระทำ (หลานสาว)
 
 ### ผลกระทบในการใช้งานจริง
 
@@ -96,23 +82,20 @@ L2 วิเคราะห์:
 2. **Problem-Aware Retrieval**: ค้นหาเอกสารโดยใช้ปัญหาที่ตรวจจับได้ช่วยขยาย query
 3. **Interactive Explainability**: อธิบายว่าทำไมระบบตัดสินใจเช่นนั้น แสดงหลักฐานที่ใช้
 
-### จุดเด่นของ H2L
+### 1.1.4 การเปรียบเทียบเชิงอุปมาเพื่อให้เข้าใจง่ายตามหลักวิศวกรรมการแพทย์ (The Clinical Triage Paradigm)
 
-แนวคิดสำคัญคือ **H2L ไม่ได้แทนที่ระบบเดิม แต่เป็นชั้นเพิ่มเติม** ที่ทำให้ระบบเดิมฉลาดขึ้น:
+เพื่อให้เห็นภาพการทำงานของสถาปัตยกรรม H2L ชัดเจนยิ่งขึ้น สามารถเปรียบเทียบการทำงานของระบบได้กับ **"ระบบคัดกรองผู้ป่วยในแผนกอุบัติเหตุและฉุกเฉิน (Emergency Department Triage)"** ดังนี้:
 
-```
-Baseline (BM25, Dense Retrieval, HyDE)
-    ↓
-+ H2L (Problem Detection + Scoring)
-    ↓
-= Baseline + Safety + Explainability
-```
+* **L1 Context-Gated Engine (พยาบาลคัดกรองด่านหน้า - Triage Nurse):** 
+  ทำหน้าที่ตรวจวัดสัญญาณชีพและคัดกรองเบื้องต้นด้วยความเร็วสูงยิ่งยวด (Latency เพียง 1.9 ms) โดยอาศัยกฎเกณฑ์ทางการแพทย์และข้อห้ามที่ชัดเจน กรองผู้ป่วยหรือปัญหาที่ไม่เข้าเกณฑ์ออกทันที เช่น หากผู้ป่วยระบุว่า *"เคยเป็นโรคซึมเศร้าเมื่อ 5 ปีก่อนแต่ปัจจุบันหายเป็นปกติแล้ว"* พยาบาลคัดกรองจะทราบได้ทันทีว่าไม่ต้องส่งเข้าห้องฉุกเฉินด้านจิตเวชเฉียบพลันในวันนี้ การคัดกรองด่านหน้านี้ช่วยตัดสัญญาณรบกวน (False Positives) ได้ถึง 39.6% และประหยัดทรัพยากรการคำนวณของระบบ
 
-สามารถใช้ร่วมกับ retrieval backbone หลายแบบได้:
-- **BM25**: keyword-based retrieval
-- **Dense Retrieval**: embedding-based similarity
-- **HyDE**: hypothetical document embeddings
-- **Hybrid**: รวมหลายวิธีเข้าด้วยกัน
+* **L2 Semantic Validation (แพทย์ผู้เชี่ยวชาญเฉพาะทาง - Attending Physician):** 
+  ถูกเรียกใช้เฉพาะเมื่อเคสมีความคลุมเครือ ซับซ้อน หรือมีข้อขัดแย้ง (Clinical Dilemma) เช่น กรณีที่แม่ปฏิเสธว่าลูกไม่ได้ทำร้ายตัวเอง แต่ตรวจพบรอยกรีดที่แขน แพทย์เฉพาะทาง (LLM) จะใช้ความสามารถในการให้เหตุผลเชิงความหมายเพื่อวินิจฉัยเชิงลึก
+
+* **H2L Scoring & Retrieval (เภสัชกรและคลังเวชระเบียน - Evidence Retrieval):** 
+  ทำหน้าที่สืบค้นแนวทางปฏิบัติตามกฎหมายและสวัสดิการ โดยนำ "ผลการวินิจฉัยที่คัดกรองแล้ว" ไปใช้สืบค้น ทำให้ได้เอกสารที่ตรงจุด ไม่สับสน และปลอดภัยต่อการนำไปใช้งานจริง
+
+การออกแบบเชิงทวิลำดับชั้น (Hierarchical Two-Level) เช่นนี้จึงตอบโจทย์ทั้ง **ความแม่นยำสูง (High Precision)**, **ความปลอดภัยทางคลินิก (Clinical Safety)**, และ **ความคุ้มค่าเชิงวิศวกรรมคอมพิวเตอร์ (Computational Feasibility)** ซึ่งเป็นหัวใจสำคัญที่วารสารวิชาการชั้นนำ เช่น IEEE ยอมรับ
 
 ---
 
@@ -307,15 +290,15 @@ Family ID: F002
 - ไม่ต้องการ GPU, รันเร็ว
 
 **L2 Validation:**
-- Model: Qwen2.5 7B (open-source LLM)
+- Model: Typhoon 2 8B Instruct และ Gemma 3 4B (open-source Thai-specialized LLMs)
 - Platform: Ollama (รัน local บนเครื่อง)
 - Context window: 8192 tokens
 
 **Retrieval Baselines:**
-- BM25: Elasticsearch
-- Dense: BGE-M3 multilingual embeddings
-- HyDE: Qwen2.5 + embeddings
-- Hybrid: BM25 + Dense + reranking
+- BM25: ThaiBM25 (PyThaiNLP Tokenizer)
+- Dense: multilingual-e5-base / BGE-M3 embeddings
+- HyDE: Typhoon 2 8B + embeddings
+- Hybrid: BM25 + Dense + Reranking (bge-reranker-v2-m3)
 
 ### 5. ขอบเขตภาษา
 
@@ -497,3 +480,21 @@ Results:
 | **NDR** | Negation Detection Rate: เปอร์เซ็นต์ของเคสปฏิเสธที่ระบบจับได้ถูก | NDR = 90% = จับเคสปฏิเสธได้ 90% |
 | **FPR** | False Positive Rate: เปอร์เซ็นต์ของเคสปฏิเสธที่ระบบจับผิด | FPR = 10% = จับเคสปฏิเสธผิดแค่ 10% |
 | **F1** | F1-score: ค่าเฉลี่ยฮาร์โมนิกของ precision และ recall | F1 = 0.85 = สมดุลระหว่างความแม่นยำและความครบถ้วน |
+
+---
+
+## 1.7 เอกสารอ้างอิงประจำบทที่ 1 (References - APA 7th Edition)
+
+กระทรวงสาธารณสุข. (2563). *คู่มือมาตรฐานการปฏิบัติงานสังคมสงเคราะห์ทางการแพทย์ (Medical Social Work Practice Standards)*. กรมการแพทย์ กระทรวงสาธารณสุข.
+
+Chapman, W. W., Bridewell, W., Hanbury, P., Cooper, G. F., & Buchanan, B. G. (2001). A simple algorithm for identifying negated findings and diseases in discharge summaries. *Journal of Biomedical Informatics*, 34(5), 301–310. https://doi.org/10.1006/jbin.2001.1029
+
+Harkema, H., Dowling, J. N., Thornblade, T., & Chapman, W. W. (2009). ConText: An algorithm for determining negation, experiencer, and temporality in clinical notes. *Journal of Biomedical Informatics*, 42(5), 839–851. https://doi.org/10.1016/j.jbi.2009.05.002
+
+Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W., Rocktäschel, T., Riedel, S., & Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *Advances in Neural Information Processing Systems*, 33, 9459–9474.
+
+Mullenbach, J., Wiegreffe, S., Duke, J., Sun, J., & Eisenstein, J. (2018). Explainable prediction of medical codes from clinical text. In *Proceedings of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long Papers)* (pp. 1101–1111). https://doi.org/10.18653/v1/N18-1100
+
+Pipatanakul, K., Pora, P., Siripornpibul, P., Suwannagate, S., & Chuangsuwanich, E. (2024). Typhoon: Thai large language models. *arXiv preprint arXiv:2412.13702*.
+
+World Health Organization. (2019). *International statistical classification of diseases and related health problems (11th ed.)*. World Health Organization. https://icd.who.int/

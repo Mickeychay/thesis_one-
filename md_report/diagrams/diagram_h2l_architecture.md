@@ -1,56 +1,82 @@
-# แผนภาพ Mermaid: ภาพรวมสถาปัตยกรรมระบบ H2L
+# แผนภาพ Mermaid: ภาพรวมสถาปัตยกรรมระบบ H2L ฉบับสมบูรณ์
 
-**ภาพที่ 3.2 ภาพรวมสถาปัตยกรรมระบบ H2L (Two-Level Hierarchical RAG with Polarity Gates)**
+**ภาพที่ 3.2 ภาพรวมสถาปัตยกรรมระบบ H2L (Three-Tier Hierarchical RAG with 7-Gate Context Engine & Clinical Care Plan Synthesis)**
 
 ```mermaid
 flowchart TB
-    IN["1) ข้อความกรณีศึกษาแบบไร้โครงสร้าง<br/>Unstructured Case Text"] --> DET
-    subgraph KB["ฐานความรู้และดัชนี — Knowledge Base & Index"]
-        TAX["Problem Taxonomy<br/>34 กลุ่ม · 202 รหัส"]
-        DOCS["คลังเอกสารสิทธิสวัสดิการ<br/>Recursive Chunk 100–2000 · overlap 300"]
-        IDX["LanceDB Vector Store<br/>multilingual-e5-base (768d)"]
-        DOCS -->|"Clean + Thai Normalization"| IDX
-    end
-    subgraph DET["2) การตรวจจับปัญหา — Two-Layer Detection"]
-        L1["Layer 1: L1 Detection<br/>Keyword + Context Rules Matching<br/>conf = clamp(raw × conf_mult, 0.05, 0.95)"]
-        L1 --> CLR["พบปัญหาชัดเจน (Clear Path)<br/>conf_mult ≥ 0.8 · level=L1"]
-        L1 --> NV["กำกวม/ขัดแย้ง (Needs Validation)"]
-        L1 --> FLT["Filtered<br/>context_valid=False และ conf < 0.3"]
-        NV --> L2["Layer 2: L2 LLM Validation<br/>LLM Semantic Check<br/>Safety Net: Sev ≥ 4 AND context_valid AND conf ≥ 0.5<br/>Implicit Mining (default conf = 0.75)"]
-        CLR --> PS["Final Detected Problem Set<br/>(keep confidence ≥ 0.25)"]
-        L2 --> PS
-    end
-    PS --> QE["Query Expansion<br/>q' = q ⊕ ชื่อปัญหาที่ตรวจพบ"]
-    subgraph RET["3) การค้นคืนเอกสารสองสาย — Dual-Path Hybrid Retrieval"]
-        DENSE["Dense Retrieval<br/>multilingual-e5-base (K=25)"]
-        BM25["ThaiBM25 Retrieval<br/>Lexical Search (K=25)"]
-        RRF["Reciprocal Rank Fusion (RRF)<br/>k=60 → FUSION_K=30 candidates"]
-        RERANK["Cross-Encoder Reranker<br/>bge-reranker-v2-m3<br/>30 candidates → top-15"]
-        DENSE --> RRF
-        BM25 --> RRF
-        RRF --> RERANK
-    end
-    subgraph SCORE["4) การจัดอันดับ — H2L Scoring + Polarity Gates"]
-        GATES["Sentence Polarity Gates<br/>G_neg (window 30 ตัวอักษรก่อน keyword)<br/>× G_len × G_sub (เฉพาะ severity ≥ 3)"]
-        H2L["H2L Scoring Integration<br/>Φ = Detect(35%) + Semantic(30%) + Smoothed Prior(15%)<br/>+ IDF Specificity(10%) + Polarity(10%)<br/>× P(rel|profile) แยกเป็นตัวคูณ"]
-        GATES --> H2L
-    end
-    QE --> DENSE
-    QE --> BM25
-    TAX -.-> L1
-    IDX --> DENSE
-    PS --> H2L
-    RERANK --> H2L
-    H2L --> OUT["5) สรุปผลลัพธ์ — Final Output<br/>Detected Problems + Ranked Welfare Documents<br/>พร้อมอธิบายเส้นทางการตัดสินใจ (Explainability)"]
+    IN["1) ข้อความกรณีศึกษาทางคลินิก (Clinical Case Text)<br/>Unstructured Thai Narrative"] --> L1
 
-    classDef io fill:#e8f0fe,stroke:#1a73e8,color:#174ea6;
-    classDef keep fill:#e6f4ea,stroke:#34a853,color:#0b6b2f;
-    classDef drop fill:#fce8e6,stroke:#ea4335,color:#a50e0e;
-    classDef wait fill:#fef7e0,stroke:#f9ab00,color:#7a5900;
-    class IN,OUT io;
-    class CLR,PS keep;
-    class FLT drop;
-    class NV,L2 wait;
+    subgraph KB["ฐานความรู้มาตรฐาน 896 เอกสารย่อย — Standard Knowledge Base"]
+        TAX["Problem Taxonomy<br/>34 กลุ่ม · 202 รหัสย่อย"]
+        DOCS["คลังแนวปฏิบัติและกฎหมาย 896 Chunks<br/>• พ.ร.บ. สุขภาพจิต 2551/2562 (ม.22)<br/>• ประมวลกฎหมายยาเสพติด 2564 (CBTx)<br/>• พ.ร.บ. คุ้มครองเด็ก 2546 / วัยรุ่น 2559<br/>• ระเบียบ พม. เงินสงเคราะห์ 2560<br/>• เครื่องมือ ADL / CSI / 2Q-9Q / D-METHOD"]
+        IDX["LanceDB Vector Store (768d)<br/>intfloat/multilingual-e5-base"]
+        BM25_IDX["BM25 Inverted Index<br/>PyThaiNLP Tokenizer (newmm)"]
+        DOCS --> IDX
+        DOCS --> BM25_IDX
+    end
+
+    subgraph TIER1["Tier 1: การตรวจจับและคัดกรองสัญญาณรบกวน (Latency: 1.9 ms)"]
+        L1["L1 Context-Aware Lexical Detector<br/>Rule-based Keyword & Context Matching"]
+        TAX -.-> L1
+        L1 --> CAND["Candidate Problems (Confidence Baseline)"]
+        
+        subgraph GATE_ENGINE["7-Gate Context Engine (Noise Reduction: 36.35%)"]
+            direction TB
+            G_ACT["G_actor: Role & Target Boundary Gate (46.2%)"]
+            G_SPEC["G_spec: Taxonomic Redundancy & Specificity (28.5%)"]
+            G_NEG["G_neg: Morphological Polarity & Negation (10.8%)"]
+            G_TEMP["G_temp: Temporal Past-Resolved Gate (6.2%)"]
+            G_OTHER["G_other: Clinical Threshold & Impact (5.2%)"]
+            G_COEV["G_coev: Co-evidence Suffix Protection (3.0%)"]
+            G_COUNT["G_counter: Counterfactual Condition Gate"]
+        end
+        CAND --> GATE_ENGINE
+        GATE_ENGINE --> GATED_SET["Context-Gated Problem Set<br/>(Macro-P: 35.81%, FPs: -39.6%)"]
+    end
+
+    subgraph TIER2["Tier 2: การวินิจฉัยเชิงลึกแบบเลือกเฉพาะ (Selective L2 Semantic Validation)"]
+        TRIAGE{"Triage Decision<br/>(ความขัดแย้ง/คลุมเครือ?)"}
+        GATED_SET --> TRIAGE
+        TRIAGE -->|"ชัดเจน (Clear Conf ≥ 0.80)"| CONFIRMED["Confirmed Problems"]
+        TRIAGE -->|"คลุมเครือ / ขัดแย้ง"| L2_LLM["L2 Local LLM (Typhoon2-8B / Gemma3-4B)<br/>Few-shot Semantic Reasoning<br/>& Implicit Problem Mining"]
+        L2_LLM --> CONFIRMED
+    end
+
+    subgraph TIER3["Tier 3: การสืบค้นเอกสารหลักฐานและการให้คะแนน (Hybrid Retrieval & Gated Scoring)"]
+        QE["Query Expansion<br/>q' = q ⊕ รหัสและชื่อปัญหาที่ผ่านการคัดกรอง"]
+        CONFIRMED --> QE
+        QE --> DENSE["Dense Retrieval<br/>Cosine Sim (K=25)"]
+        QE --> BM25["ThaiBM25 Retrieval<br/>Term Overlap (K=25)"]
+        IDX --> DENSE
+        BM25_IDX --> BM25
+        DENSE --> RRF["Reciprocal Rank Fusion (k=60)<br/>Top-30 Candidate Documents"]
+        BM25 --> RRF
+        RRF --> RERANK["Cross-Encoder Reranker<br/>bge-reranker-v2-m3 → Top-15"]
+        
+        H2L_SCORE["H2L Problem-Gated Scoring<br/>Score = F(Relevance, Problem_Prior, G_neg)"]
+        RERANK --> H2L_SCORE
+        CONFIRMED --> H2L_SCORE
+    end
+
+    subgraph OUT_TIER["Tier 4: การสังเคราะห์แผนการช่วยเหลือและส่งออกข้อมูล (Care Plan & HIS Export)"]
+        CARE_PLAN["Social Work Care Plan Generator<br/>• การวินิจฉัยและระดับความเสี่ยง (Crisis/High/Medium)<br/>• แผนระยะสั้น (0–3 เดือน: Safety Plan, OSCC, พมจ.)<br/>• แผนระยะยาว (6–12 เดือน: กองทุน, ฝึกอาชีพ, D-METHOD)<br/>• สหวิชาชีพ MDT Matrix 5 มิติ"]
+        HIS["HIS / EMR Integration<br/>Standard JSON Schema Export"]
+        H2L_SCORE --> CARE_PLAN
+        CONFIRMED --> CARE_PLAN
+        CARE_PLAN --> HIS
+    end
+
+    classDef io fill:#e8f0fe,stroke:#1a73e8,color:#174ea6,stroke-width:2px;
+    classDef gate fill:#fce8e6,stroke:#ea4335,color:#a50e0e,stroke-width:1px;
+    classDef keep fill:#e6f4ea,stroke:#34a853,color:#0b6b2f,stroke-width:2px;
+    classDef llm fill:#fef7e0,stroke:#f9ab00,color:#7a5900,stroke-width:2px;
+    classDef kb fill:#f3e8fd,stroke:#9334e8,color:#581c87,stroke-width:1px;
+
+    class IN,HIS io;
+    class G_ACT,G_SPEC,G_NEG,G_TEMP,G_OTHER,G_COEV,G_COUNT gate;
+    class CONFIRMED,CARE_PLAN keep;
+    class L2_LLM,TRIAGE llm;
+    class TAX,DOCS,IDX,BM25_IDX kb;
 ```
 
-**คำบรรยายภาพ:** ระบบ H2L รับข้อความกรณีศึกษาแบบไร้โครงสร้าง แล้วทำการตรวจจับปัญหาแบบสองชั้น (L1 เชิงกฎ/คะแนนความเชื่อมั่น และ L2 ด้วย LLM พร้อมกลไก Safety Net และการตรวจปัญหาแฝง) เพื่อให้ได้ชุดรหัสปัญหาสุดท้าย ปัญหาที่พบจะถูกนำไปทำ Query Expansion ก่อนส่งเข้าสู่การค้นคืนเอกสารแบบ Dual-Path (Dense + ThaiBM25 → RRF) ซึ่งส่ง 30 อันดับแรกไปให้ Reranker คัดกรองเหลือ Top-15 ข้อมูลทั้งสองส่วนบรรจบกันที่ชั้น H2L Scoring ซึ่งผสานคุณลักษณะของปัญหากับคะแนนเอกสาร และควบคุมผลบวกลวงด้วย Contextual Polarity Gates ก่อนสรุปเป็นผลลัพธ์สุดท้าย ค่าพารามิเตอร์ทั้งหมดอ้างอิงจาก implementation จริง
+**คำบรรยายภาพ:** แผนภาพแสดงสถาปัตยกรรม 3 ระดับ (3-Tier) ของ H2L เชื่อมโยงตั้งแต่ (1) Tier 1: L1 Context-Aware Detector ร่วมกับ 7-Gate Context Engine ซึ่งทำหน้าที่กรองคำลวงและสัญญาณรบกวนออก 36.35% ด้วยความเร็ว 1.9 ms (2) Tier 2: การคัดกรองส่งต่อ L2 Semantic LLM เฉพาะเคสที่ซับซ้อน (Triage Paradigm) (3) Tier 3: การค้นคืนเอกสารแบบผสม (Sequential Dual-Path Dense + BM25) ผสานด้วย RRF และ Cross-Encoder Reranker ก่อนปรับคะแนนด้วย H2L Gated Scoring และ (4) Tier 4: การสังเคราะห์แผนการช่วยเหลือทางสังคมสงเคราะห์ 4 มิติ พร้อมส่งออกข้อมูลมาตรฐาน HIS JSON Schema เข้าสู่ระบบเวชระเบียนโรงพยาบาล

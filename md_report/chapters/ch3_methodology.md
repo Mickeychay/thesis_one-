@@ -105,7 +105,7 @@ if "ดื่มสุรา" in text:
 **วัตถุประสงค์**: ตรวจสอบกรณีที่ L1 ไม่แน่ใจด้วย LLM
 
 **กิจกรรม**:
-1. เลือก LLM (Qwen2.5 7B, 8192 context)
+1. เลือก LLM เฉพาะทางภาษาไทย (Typhoon 2 8B Instruct และ Gemma 3 4B, 8192 context)
 2. ออกแบบ prompt สำหรับ validation
 3. สร้าง JSON schema สำหรับ output
 4. ทดสอบกับ 30 เคสที่ L1 confidence < 0.80
@@ -812,7 +812,7 @@ L1 Detection:
 
 ## 3.7 กลไก L2 Validation และ Implicit Problem Detection
 
-L2 ใช้ LLM (Qwen2.5 7B) ตรวจสอบ 2 กรณี:
+L2 ใช้ Open-Source Local LLM ที่เชี่ยวชาญภาษาไทย (SCB 10X Typhoon 2 8B Instruct หรือ Typhoon 2.1 Gemma 3 4B) ตรวจสอบ 2 กรณี:
 1. **Validation**: ตรวจสอบ candidates ที่ L1 ไม่แน่ใจ
 2. **Discovery**: หาปัญหาแฝงที่ L1 พลาด
 
@@ -1461,43 +1461,31 @@ Result:
   adjusted = 0.95 × 0.70 = 0.665
 ```
 
-### 3.10.6 Combined Gates
+### 3.10.6 รายละเอียด 7 กลไกหลักของ Context-Gated Engine (7-Gate Architecture)
 
-หลาย gates สามารถ trigger พร้อมกัน:
+**การเปรียบเทียบเชิงอุปมา (The Multi-layer Optical Filter Analogy):**
+การทำงานของ Context-Gated Engine สามารถเปรียบเทียบได้กับ **"ระบบเลนส์คัดกรองแสงหลายชั้น (Multi-layer Optical Filter)"** — ระบบค้นหาข้อความทั่วไปเปรียบเสมือนกล้องธรรมดาที่มองเห็นเพียง "การสะท้อนของแสงหรือคำสำคัญ" (เช่น พบคำว่า *"ซึมเศร้า"* หรือ *"ทำร้ายร่างกาย"*) แต่ไม่สามารถแยกได้ว่าเป็นแสงจริงหรือเงาสะท้อน ในขณะที่ Context-Gated Engine จะวางเลนส์กรองเฉพาะทาง 7 ชั้นเพื่อตัดสัญญาณรบกวน (Noise/False Positives) ให้เหลือเฉพาะปัญหาที่มีผลทางคลินิกจริง:
 
-**ตัวอย่าง**:
-```
-Sentence: "ไม่ดื่มสุรา" (3 คำ, ไม่มีประธาน)
+**ตารางที่ 3.3ข: การทำงานของ 7 กลไก Gate พร้อมตัวอย่างเคสและผลการคัดกรองทางคลินิก**
 
-Gates triggered:
-  [1] Negation: "ไม่" ใกล้ "ดื่ม" → penalty = 0.30
-  [2] Too short: 3 < 10 คำ → penalty = 0.50
-  [3] No subject: ไม่มี actor → penalty = 0.70
+| สัญลักษณ์ Gate | บทบาทหลัก (Clinical Purpose) | ตัวอย่างข้อความนำเข้า | กลไกการคัดกรองของระบบ | ผลลัพธ์ทางคลินิก |
+| :--- | :--- | :--- | :--- | :--- |
+| **$G_{\text{actor}}$** | ตรวจสอบผู้กระทำและผู้ถูกกระทำ (Role Boundary) | *"พ่อทำร้ายร่างกายลูกสาว"* | ตรวจพบความสัมพันธ์ พ่อ-ลูก ไม่ใช่คู่สมรส | ตัดรหัส `0102` (ความรุนแรงคู่สมรส) $\rightarrow$ คงรหัส `0206` (ทารุณกรรมบุตร) |
+| **$G_{\text{spec}}$** | ตัดรหัสกว้างซ้ำซ้อน (Taxonomic Redundancy) | *"บิดาติดสุรารุนแรง ทำร้ายร่างกาย"* | เมื่อพบรหัสเฉพาะเจาะจง `0102`/`0206` แล้ว | ตัดรหัส `0107` (ปัญหาครอบครัวอื่นๆ) ไม่ให้เกิดขยะรหัสซ้ำซ้อน |
+| **$G_{\text{neg}}$** | กรองประโยคปฏิเสธ (Morphological Polarity) | *"ผู้ป่วยยืนยันว่าไม่ได้ทำร้ายตัวเอง"* | พบคำปฏิเสธ *"ไม่ได้"* ใน Clause Window | ลด Confidence $\times 0.30$ $\rightarrow$ กรองรหัส `X84` (ทำร้ายตัวเอง) ออก |
+| **$G_{\text{temp}}$** | กรองประวัติอดีตที่หายแล้ว (Temporal Resolution) | *"เคยมีประวัติซึมเศร้าแต่รักษาหายแล้ว"* | พบโครงสร้าง *"เคย...แต่หายแล้ว"* | กรองรหัส `F32` ออก เนื่องจากไม่ใช่ปัญหาสุขภาพจิตปัจจุบัน |
+| **$G_{\text{sub}}$** | ตรวจสอบบุคคลที่สาม (Third-Party Informant) | *"เพื่อนบ้านเล่าว่า..."* vs *"ยายแจ้งว่า..."* | ยกเว้นการลดน้ำหนักในเคสคุ้มครองเด็ก/ความรุนแรง | ยอมรับรายงานของยายเพื่อคุ้มครองสวัสดิภาพเด็กทันที |
+| **$G_{\text{coev}}$** | ป้องกันคำลงท้ายกำกวม (Suffix Protection) | *"รู้สึกเสียดายโอกาส"* | มีคำว่า *"ดาย"* ที่พ้องกับ *"ตาย"* แต่ไร้หลักฐานร่วม | ตัดรหัสคิดสั้นฆ่าตัวตาย ไม่ให้แจ้งเตือนผิดพลาด |
+| **$G_{\text{counter}}$** | กรองประโยคสมมติ (Counterfactual Filter) | *"ถ้าสามีกลับมาดื่มเหล้าอีกจะแจ้งตำรวจ"* | โครงสร้างสมมติ *"ถ้า...จะ..."* | ไม่นับเป็นเหตุการณ์ปัจจุบันที่ต้องเปิดรหัสบำบัดสุราฉุกเฉิน |
 
-Combined:
-  base_conf = 0.95
-  adjusted = 0.95 × 0.30 × 0.50 × 0.70 = 0.10
+### 3.10.7 กลไกการสร้างแผนการช่วยเหลือทางสังคมสงเคราะห์ (Social Work Care Plan & HIS Integration)
 
-→ ลดความเชื่อมั่นลง 89%!
-```
-
-### 3.10.7 Evaluation Results
-
-**Test set**: 68 เคส
-- 50 เคสยืนยันปัญหา (มีปัญหาจริง)
-- 18 เคสปฏิเสธ (ไม่มีปัญหา)
-
-**ผลลัพธ์**:
-
-| Metric | ไม่มี Gate | มี Gate | การเปลี่ยนแปลง |
-|:---|---:|---:|:---|
-| **True Positive** | 45/50 | 43/50 | -2 (พลาดเพิ่ม) |
-| **False Positive** | 12/18 | 2/18 | -10 (ดีขึ้นมาก) |
-| **Accuracy** | 77.9% | 94.1% | +16.2% |
-| **FPR** | 66.7% | 11.1% | -55.6% |
-| **F1** | 0.769 | 0.896 | +0.127 |
-
-**สรุป**: Polarity gate ลด false positive จาก 66.7% เหลือ 11.1% แต่ trade-off คือพลาด true positive เพิ่ม 2 เคส
+เพื่อเปลี่ยนผลการวินิจฉัยปัญหาไปสู่การปฏิบัติงานจริงในโรงพยาบาล ระบบ H2L สังเคราะห์แผนการช่วยเหลือแบบบูรณาการ 4 มิติ:
+1. **การวินิจฉัยทางสังคมและประเมินระดับความเสี่ยง (Social Diagnosis & Risk Level):** จำแนกเป็น วิกฤตเร่งด่วน, ปานกลาง, หรือทั่วไป
+2. **แผนการช่วยเหลือระยะสั้น (0 - 3 เดือน):** การคุ้มครองสวัสดิภาพฉุกเฉิน, แผนความปลอดภัย (Safety Plan), การส่งต่อ OSCC/พมจ./ตำรวจ
+3. **แผนการช่วยเหลือระยะยาว (6 เดือน - 1 ปี+):** การฟื้นฟูสมรรถภาพจิตสังคม, การพัฒนาอาชีพ, การวางแผนจำหน่าย (D-METHOD)
+4. **การผสานงานทีมสหวิชาชีพ (MDT Matrix 5 มิติ):** แพทย์/พยาบาล, กายภาพบำบัด (PT/OT), สุขภาพจิต, เภสัชกร/โภชนาการ, และเครือข่ายชุมชน
+5. **การส่งออกข้อมูลมาตรฐานโรงพยาบาล (HIS JSON Schema):** รองรับการบันทึกลงในระบบเวชระเบียนอิเล็กทรอนิกส์ (EMR) ด้วยมาตรฐาน JSON Format ทันที
 
 ---
 
@@ -1597,7 +1585,7 @@ test_cases = [c for f in test_families for c in f.cases]
 |:---|:---|:---|
 | **BM25** | Keyword matching | Elasticsearch |
 | **Dense** | Embedding similarity | BGE-M3 + FAISS |
-| **HyDE** | Hypothetical doc embeddings | Qwen2.5 + BGE-M3 |
+| **HyDE** | Hypothetical doc embeddings | Typhoon 2 8B + BGE-M3 |
 | **Hybrid** | BM25 + Dense + RRF | Combined |
 
 ### 3.12.3 Metrics
@@ -1713,7 +1701,7 @@ elif d >= 0.20:
 | **L1 Detection** | Confidence threshold | 0.80 | แบ่ง validated / needs-validation |
 | | Base confidence | 0.50 | เริ่มต้นกลาง ๆ |
 | | Negation penalty | 0.30 | ลดมากพอให้ L2 ตรวจ |
-| **L2 Validation** | Model | Qwen2.5 7B | Balance ระหว่างความสามารถและความเร็ว |
+| **L2 Validation** | Model | Typhoon 2 8B / Gemma 3 4B | ความแม่นยำภาษาไทยและความคุ้มค่าทรัพยากร |
 | | Context window | 8192 tokens | พอสำหรับ case text + candidates |
 | | Max tokens | 2048–4096 | เพิ่มเป็น 2 เท่าถ้า truncate |
 | **Retrieval** | Top-K retrieve | 100 | ก่อน reranking |
@@ -1734,3 +1722,31 @@ elif d >= 0.20:
 - Ablation แสดงว่าทุก component มีประโยชน์
 
 บทถัดไปจะนำเสนอผลการทดลองจริงและการวิเคราะห์เชิงลึก
+
+---
+
+## 3.14 เอกสารอ้างอิงประจำบทที่ 3 (References - APA 7th Edition)
+
+กระทรวงการพัฒนาสังคมและความมั่นคงของมนุษย์. (2560). *ระเบียบกระทรวงการพัฒนาสังคมและความมั่นคงของมนุษย์ ว่าด้วยการสงเคราะห์ครอบครัวผู้มีรายได้น้อยและผู้ไร้ที่พึ่ง พ.ศ. 2560*. ราชกิจจานุเบกษา เล่ม 134 ตอนพิเศษ 171 ง. หน้า 10–13.
+
+กระทรวงสาธารณสุข. (2563). *คู่มือมาตรฐานการปฏิบัติงานสังคมสงเคราะห์ทางการแพทย์ (Medical Social Work Practice Standards)*. กรมการแพทย์ กระทรวงสาธารณสุข.
+
+Cormack, G. V., Clarke, C. L., & Buettcher, S. (2009). Reciprocal rank fusion outperforms condorcet and individual rank learning methods. In *Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval* (pp. 758–759). https://doi.org/10.1145/1571941.1572114
+
+Gao, L., Ma, X., Lin, J., & Callan, J. (2023). Precise zero-shot dense retrieval without relevance labels. In *Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)* (pp. 1762–1777). https://doi.org/10.18653/v1/2023.acl-long.99
+
+Harkema, H., Dowling, J. N., Thornblade, T., & Chapman, W. W. (2009). ConText: An algorithm for determining negation, experiencer, and temporality in clinical notes. *Journal of Biomedical Informatics*, 42(5), 839–851. https://doi.org/10.1016/j.jbi.2009.05.002
+
+Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W., Rocktäschel, T., Riedel, S., & Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *Advances in Neural Information Processing Systems*, 33, 9459–9474.
+
+พระราชบัญญัติการป้องกันและแก้ไขปัญหาการตั้งครรภ์ในวัยรุ่น พ.ศ. 2559. (2559, 31 มีนาคม). *ราชกิจจานุเบกษา*. เล่ม 133 ตอนที่ 30 ก. หน้า 1–11.
+
+พระราชบัญญัติคุ้มครองเด็ก พ.ศ. 2546. (2546, 2 ตุลาคม). *ราชกิจจานุเบกษา*. เล่ม 120 ตอนที่ 95 ก. หน้า 1–25.
+
+พระราชบัญญัติสุขภาพจิต พ.ศ. 2551 (และที่แก้ไขเพิ่มเติม ฉบับที่ 2 พ.ศ. 2562). (2551, 20 กุมภาพันธ์). *ราชกิจจานุเบกษา*. เล่ม 125 ตอนที่ 36 ก. หน้า 1–18.
+
+ประมวลกฎหมายยาเสพติด พ.ศ. 2564. (2564, 8 พฤศจิกายน). *ราชกิจจานุเบกษา*. เล่ม 138 ตอนที่ 73 ก. หน้า 1–55.
+
+Robertson, S., & Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and Trends® in Information Retrieval*, 3(4), 333–389. https://doi.org/10.1561/1500000019
+
+Xiao, S., Liu, Z., Zhang, P., & Muennighoff, N. (2023). C-Pack: Packaged resources to advance general Chinese embedding. *arXiv preprint arXiv:2309.07597*. https://doi.org/10.48550/arXiv.2309.07597
