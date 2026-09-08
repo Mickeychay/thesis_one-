@@ -46,9 +46,13 @@ import numpy as np
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-EXPECTED_TOTAL_CASES = 220
+# Drift guards for the signed ground-truth split. Verified 2026-09-07 against
+# data/expanded_ground_truth.json (SHA-256 05d0937b2d90...): the 21-case
+# adversarial test slice raised the totals from 220/95 to 226/101, so these are
+# not the counts used by pre-extension artifacts.
+EXPECTED_TOTAL_CASES = 226
 EXPECTED_TRAIN_CASES = 125
-EXPECTED_TEST_CASES = 95
+EXPECTED_TEST_CASES = 101
 EXPECTED_EMPTY_TRAIN_CASES = 10
 EXPECTED_SCORED_TRAIN_CASES = 115
 ANALYSIS_SCOPE = "score_function_oat"

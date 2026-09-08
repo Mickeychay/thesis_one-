@@ -12,7 +12,7 @@ from scripts.derive_latest_retrieval_metrics import (
 )
 
 
-MODEL = "qwen2.5:7b"
+MODEL = "h2l/typhoon2-8b-instruct:latest"
 STRATEGIES = ["basic", "h2l-hybrid"]
 
 

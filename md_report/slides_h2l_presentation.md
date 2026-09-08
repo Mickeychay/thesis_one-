@@ -298,7 +298,7 @@ $$G_{polarity} = G_{neg} \times G_{len} \times G_{sub}$$
 * Cormack, G. V., Clarke, C. L., & Buettcher, S. (2009). Reciprocal rank fusion outperforms condorcet and individual rank learning methods. In *SIGIR '09* (pp. 758–759).
 * Gao, L., Ma, X., Lin, J., & Callan, J. (2023). Precise zero-shot dense retrieval without relevance labels. In *ACL 2023* (pp. 1762–1777).
 * Lewis, P., Perez, E., Piktus, A., et al. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *NeurIPS*, 33, 9459–9474.
-* Liu, P., Gu, J., Wu, X., & You, C. (2021). EffectiveCAN: Efficient convolutional attention network for automated ICD coding from clinical text. *IEEE JBHI*, 25(9), 3624–3634.
+* Liu, Y., Cheng, H., Klopfer, R., Gormley, M. R., & Schaaf, T. (2021). Effective convolutional attention network for multi-label clinical document classification. In *EMNLP 2021* (pp. 5941–5953).
 * Mullenbach, J., Wiegreffe, S., Duke, J., Sun, J., & Eisenstein, J. (2018). Explainable prediction of medical codes from clinical text. In *NAACL-HLT 2018* (pp. 1101–1111).
 * Pipatanakul, K., Pora, P., Siripornpibul, P., et al. (2024). Typhoon: Thai large language models. *arXiv:2412.13702*.
 * Robertson, S., & Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. *FnT in Information Retrieval*, 3(4), 333–389.

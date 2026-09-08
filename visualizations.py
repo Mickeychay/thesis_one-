@@ -654,7 +654,7 @@ def create_detection_flow_visualization_enhanced(
                 f"<b>L2 Validation (LLM Filter)</b><br>" +
                 "━━━━━━━━━━━━━━━<br>" +
                 f"<b>Method:</b> LLM context analysis<br>" +
-                f"<b>Tools:</b> GPT-4 / Qwen2.5<br>" +
+                f"<b>Tools:</b> GPT-4 / Typhoon<br>" +
                 f"<b>Result:</b> {l2_confirmed} confirmed + {l2_filtered} filtered<br>" +
                 f"<b>Filter Rate:</b> {precision_improvement:.1f}%<br>" +
                 f"<b>Beta:</b> β = 0.3 (L1/L2 weight)",

@@ -32,9 +32,8 @@ from evaluate_h2l_proper import (
 
 
 DEFAULT_MODELS = [
-    "qwen2.5:7b",
-    "scb10x/llama3.1-typhoon2-8b-instruct:latest",
-    "h2l/typhoon-gemma3-4b-templatefix-v2:latest",
+    "h2l/typhoon2-8b-instruct:latest",
+    "h2l/typhoon2.1-gemma3-4b:latest",
 ]
 
 MODEL_PATCH_MANIFESTS = {

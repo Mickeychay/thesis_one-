@@ -65,7 +65,7 @@ def fig_4a() -> str:
     )
     bucket = defaultdict(list)
     for r in rows:
-        if r.get("model") != "qwen2.5:7b":
+        if r.get("model") != "h2l/typhoon2-8b-instruct:latest":
             continue
         if r.get("strategy") not in ("h2l-hybrid", "basic"):
             continue

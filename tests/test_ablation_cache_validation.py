@@ -5,7 +5,7 @@ import pytest
 from eval.ablation_study import AblationRunner
 
 
-MODEL = "qwen2.5:7b"
+MODEL = "h2l/typhoon2-8b-instruct:latest"
 
 
 def write_fixture(tmp_path, *, ground_truth_ids, cache_ids):

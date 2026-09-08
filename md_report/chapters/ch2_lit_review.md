@@ -257,7 +257,71 @@ P("สุรา"|D) = 0.7 × 0.03 + 0.3 × 0.0005 = 0.02115
 → คะแนนสูงเพราะ "สุรา" ถี่ในเอกสาร + หายากใน corpus
 ```
 
-### 2.4.2 BERT และ Transformer Architecture
+### 2.4.2 Dirichlet Prior Smoothing (Bayesian Approach)
+
+Zhai และ Lafferty (2001) เสนอ **Dirichlet Prior Smoothing** ซึ่งตีความการปรับความเรียบในกรอบเบย์เซียน โดยมองการแจกแจงคำในเอกสารว่าเป็น multinomial ที่มี Dirichlet distribution เป็น conjugate prior ผลลัพธ์คือตัวประมาณค่าแบบ posterior mean ดังสมการ
+
+$$P(q_i \mid M_D) = \frac{f(q_i, D) + \mu \cdot P(q_i \mid \mathcal{C})}{|D| + \mu}$$
+
+**สมการที่ 9** Dirichlet Prior Smoothing
+
+| สัญลักษณ์ | ความหมาย |
+|---|---|
+| $P(q_i \mid M_D)$ | ความน่าจะเป็นของคำค้นหา $q_i$ ภายใต้แบบจำลองภาษาของเอกสาร $M_D$ ที่ผ่านการปรับความเรียบแล้ว |
+| $f(q_i, D)$ | ความถี่ของคำค้นหา $q_i$ ที่ปรากฏจริงในเอกสาร $D$ |
+| $\mu$ | พารามิเตอร์ดิริชเลต (Dirichlet parameter หรือ pseudo-count) ควบคุมความเข้มข้นของการปรับความเรียบ (smoothing strength) หรือน้ำหนักของการแจกแจงเบื้องหลัง |
+| $P(q_i \mid \mathcal{C})$ | ความน่าจะเป็นเบื้องหลัง (background probability) ของคำค้นหา $q_i$ ในคลังข้อมูลรวม $\mathcal{C}$ |
+| $|D|$ | ความยาวรวมของเอกสาร $D$ (จำนวนคำทั้งหมด) |
+
+คุณสมบัติสำคัญของสมการนี้คือ **น้ำหนักของการปรับความเรียบปรับตัวตามความยาวของเอกสาร** เมื่อจัดรูปใหม่จะได้
+
+$$P(q_i \mid M_D) = (1 - \lambda) \cdot \frac{f(q_i, D)}{|D|} + \lambda \cdot P(q_i \mid \mathcal{C}), \qquad \lambda = \frac{\mu}{|D| + \mu}$$
+
+กล่าวคือ Dirichlet smoothing เทียบเท่ากับการผสมเชิงเส้น (convex combination) ระหว่างตัวประมาณ maximum likelihood ของเอกสารกับการแจกแจงเบื้องหลัง โดยที่ $\lambda$ ไม่ใช่ค่าคงที่แบบ Jelinek–Mercer smoothing แต่ลดลงเมื่อเอกสารยาวขึ้น เอกสารสั้นซึ่งมีหลักฐานทางสถิติน้อยจึงถูกดึงเข้าหาการแจกแจงเบื้องหลังมากกว่าเอกสารยาว ซึ่งเป็นพฤติกรรมที่พึงประสงค์ในเชิงการอนุมาน
+
+#### การประยุกต์ใช้ในงานวิจัยนี้
+
+ผู้วิจัยนำหลักการของ Dirichlet Prior Smoothing มาปรับใช้ในโมดูลถ่วงน้ำหนักความน่าจะเป็นของปัญหาตามแนวคิดแบบเบย์เซียน (Bayesian Problem Prior Component) ของสถาปัตยกรรม H2L โดยเปลี่ยนผ่านจากการนับความถี่คำแบบดั้งเดิม (term frequency) ไปสู่การคำนวณตามระดับความรุนแรง (severity-weighted prior)
+
+$$P_{\text{smoothed}}(p_i) = \frac{\text{sev}_i + \mu \cdot P_{\text{bg}}(p_i)}{\sum_j \text{sev}_j + \mu}$$
+
+**สมการที่ 10** Severity-Weighted Dirichlet Prior
+
+| สัญลักษณ์ | ความหมาย |
+|---|---|
+| $P_{\text{smoothed}}(p_i)$ | ความน่าจะเป็นก่อนหน้าของปัญหาทางสังคม $p_i$ หลังการปรับความเรียบ |
+| $\text{sev}_i$ | ระดับความรุนแรงของปัญหาทางสังคม $p_i$ (ระดับ 1–5 ตามอนุกรมวิธานของงานวิจัยนี้) ทำหน้าที่แทน $f(q_i, D)$ ในสมการต้นฉบับ |
+| $\mu$ | พารามิเตอร์ควบคุมระดับการปรับความเรียบ (งานวิจัยนี้ใช้ $\mu = 2.0$) |
+| $P_{\text{bg}}(p_i)$ | ความน่าจะเป็นเบื้องหลังแบบเอกรูป (uniform background probability) บนเซตปัญหาที่ตรวจพบในเวชระเบียนรายนั้น กำหนดให้ $P_{\text{bg}}(p_i) = 1/n$ โดย $n$ คือจำนวนปัญหาที่ตรวจพบ |
+| $\sum_j \text{sev}_j$ | ผลรวมของระดับความรุนแรงของทุกปัญหาที่ตรวจพบในข้อความเวชระเบียนของผู้รับบริการรายนั้น ทำหน้าที่แทน $|D|$ ในสมการต้นฉบับ |
+
+การกำหนด $P_{\text{bg}}$ ให้เป็นเอกรูปบนเซตปัญหาที่ตรวจพบ (ไม่ใช่บนพื้นที่รหัสทั้ง 202 รหัสในอนุกรมวิธาน) เป็นการเลือกเชิงออกแบบที่ทำให้ค่าที่ได้เป็นการแจกแจงความน่าจะเป็นที่สมบูรณ์บนเซตปัญหาที่กำลังพิจารณาโดยไม่ต้องปรับมาตรฐานเพิ่มเติม เนื่องจาก $\sum_i \left( \text{sev}_i + \mu/n \right) = \sum_j \text{sev}_j + \mu$ พอดี
+
+เมื่อจัดรูปใหม่ในลักษณะเดียวกับสมการต้นฉบับจะได้
+
+$$P_{\text{smoothed}}(p_i) = (1 - \lambda) \cdot \frac{\text{sev}_i}{\sum_j \text{sev}_j} + \lambda \cdot \frac{1}{n}, \qquad \lambda = \frac{\mu}{\sum_j \text{sev}_j + \mu}$$
+
+กลไกดังกล่าวให้ประโยชน์สำคัญ 2 ประการ
+
+**(2.1) การลดความลำเอียงจากการกระจุกตัวของน้ำหนัก (Prior Concentration)**
+
+ในกรณีที่ตรวจพบปัญหาหลายรหัสซึ่งมีระดับความรุนแรงต่างกันมาก ตัวประมาณแบบ maximum likelihood จะจัดสรรน้ำหนักให้ปัญหาที่รุนแรงที่สุดสูงเกินกว่าที่หลักฐานเชิงข้อความจะรองรับ พจน์ $\mu \cdot P_{\text{bg}}(p_i)$ ทำหน้าที่ดึงการแจกแจงเข้าหาความเป็นเอกรูปตามสัดส่วน $\lambda$ ทำให้ปัญหาที่มีความรุนแรงต่ำกว่ายังคงมีน้ำหนักเพียงพอที่จะส่งผลต่อการจัดอันดับเอกสาร ตัวอย่างเช่น กรณีที่ตรวจพบ 3 ปัญหาด้วยระดับความรุนแรง 4, 3 และ 2 ($\sum_j \text{sev}_j = 9$, $\lambda = 0.182$) ตัวประมาณแบบ MLE ให้ค่า 0.444, 0.333 และ 0.222 ขณะที่สมการที่ 10 ให้ค่า 0.424, 0.333 และ 0.242 ตามลำดับ ซึ่งลดช่องว่างระหว่างปัญหาที่รุนแรงสูงสุดและต่ำสุดลง
+
+**(2.2) การปรับน้ำหนักตามปริมาณหลักฐาน (Evidence-Adaptive Weighting)**
+
+เนื่องจาก $\lambda$ เป็นฟังก์ชันลดของ $\sum_j \text{sev}_j$ กรณีที่มีหลักฐานน้อย (ตรวจพบปัญหาไม่มากหรือปัญหาที่พบมีความรุนแรงต่ำ) จะได้รับการปรับความเรียบเข้มข้นกว่ากรณีที่มีหลักฐานหนาแน่น สอดคล้องกับหลักการเบย์เซียนที่ความเชื่อก่อนหน้าควรมีอิทธิพลมากขึ้นเมื่อข้อมูลที่สังเกตได้มีจำกัด อย่างไรก็ตาม พึงระบุขอบเขตไว้ว่ากลไกนี้มีผลเมื่อ $n \ge 2$ เท่านั้น กรณีที่ตรวจพบปัญหาเพียงรหัสเดียว สมการที่ 10 จะให้ค่าเท่ากับ 1.0 เสมอโดยโครงสร้างทางคณิตศาสตร์ เพราะการแจกแจงบนเซตที่มีสมาชิกเพียงตัวเดียวไม่มีทางเลือกอื่น การป้องกันความเชื่อมั่นสูงเกินจริงในกรณีนี้จึงอาศัยองค์ประกอบอื่นในสมการการให้คะแนน ได้แก่ detection confidence จากชั้น L1–L2 และ polarity gate มิใช่การปรับความเรียบนี้
+
+นอกจากนี้ ในขั้นตอนการนำไปปฏิบัติจริง เพื่อรักษาเสถียรภาพเชิงตัวเลขและป้องกันปัญหาความน่าจะเป็นเข้าใกล้ศูนย์ ระบบได้กำหนดค่าขอบล่างของความน่าจะเป็น (prior floor) ด้วยค่าคงที่ $\text{MIN\_PRIOR} = 0.01$ จากนั้นจึงดำเนินการปรับเทียบค่าผลรวมให้กลับมาเป็น 1 (renormalization) ดังสมการ
+
+$$P_{\text{final}}(p_i) = \frac{\max\left(\text{MIN\_PRIOR}, P_{\text{smoothed}}(p_i)\right)}{\sum_{j=1}^{n} \max\left(\text{MIN\_PRIOR}, P_{\text{smoothed}}(p_j)\right)}$$
+
+**สมการที่ 11** Prior Floor และการปรับมาตรฐานซ้ำ
+
+ทั้งนี้ เงื่อนไขที่กลไก prior floor จะถูกกระตุ้นให้ทำงานอย่างแท้จริง คือกรณีที่ค่าความน่าจะเป็นจากการปรับความเรียบมีค่าน้อยกว่าขอบล่าง ($P_{\text{smoothed}}(p_i) < 0.01$) ซึ่งขึ้นอยู่กับอัตราส่วนความต่างของระดับความรุนแรงระหว่างปัญหาที่ตรวจพบ (severity disparity) ร่วมกับผลรวมความรุนแรงทั้งหมด ($\sum_j \text{sev}_j$) ในเคสนั้น มิใช่ขึ้นอยู่กับจำนวนรหัสที่ตรวจพบเพียงลำพัง
+
+สำหรับชุดข้อมูลของงานวิจัยนี้ สามารถแสดงได้ว่ากลไกดังกล่าวไม่ถูกกระตุ้นเลย เนื่องจากอนุกรมวิธานกำหนดระดับความรุนแรงไว้ในสเกล 1–5 และจำนวนรหัสต่อเคสสูงสุดเท่ากับ 6 รหัส (ชุดทดสอบสูงสุด 5 รหัส เฉลี่ย 1.89 รหัสต่อเคส) เมื่อค้นหาค่าต่ำสุดที่เป็นไปได้ทั้งหมดภายใต้ข้อจำกัดนี้ พบว่าค่า $P_{\text{smoothed}}$ ที่ต่ำที่สุดเท่ากับ 0.0476 ซึ่งเกิดขึ้นในกรณี $n = 6$ ที่มีระดับความรุนแรง $(1, 5, 5, 5, 5, 5)$ ค่านี้ยังสูงกว่าขอบล่าง 0.01 อยู่ประมาณ 4.8 เท่า กลไก prior floor จึงทำหน้าที่เป็นมาตรการความปลอดภัยเชิงโครงสร้าง (structural safeguard) เพื่อรองรับกรณีสุดโต่ง (edge cases) ที่อาจเกิดขึ้นหากมีการขยายอนุกรมวิธานหรือปรับสเกลความรุนแรงในอนาคต มากกว่าจะส่งผลเปลี่ยนแปลงค่าน้ำหนักในเคสปกติของงานวิจัยนี้
+
+### 2.4.3 BERT และ Transformer Architecture
 
 Vaswani et al. (2017) เสนอ Transformer ที่ใช้ self-attention:
 
@@ -588,6 +652,12 @@ Test suite:
 
 ## เอกสารอ้างอิงประจำบทที่ 2 (References - APA 7th Edition)
 
+กรมการแพทย์ กระทรวงสาธารณสุข. (2560). *คู่มือมาตรฐานการปฏิบัติงานสังคมสงเคราะห์ทางการแพทย์*. สำนักงานกิจการโรงพิมพ์องค์การสงเคราะห์ทหารผ่านศึก.
+
+กรมสุขภาพจิต กระทรวงสาธารณสุข. (2561). *คู่มือการใช้แบบประเมินและคัดกรองปัญหาสุขภาพจิต*. กรมสุขภาพจิต.
+
+ศจีพรรณ กาญจน-อัคคี. (2554). *งานสังคมสงเคราะห์ทางการแพทย์* (พิมพ์ครั้งที่ 3). สำนักพิมพ์มหาวิทยาลัยธรรมศาสตร์.
+
 Chapman, W. W., Bridewell, W., Hanbury, P., Cooper, G. F., & Buchanan, B. G. (2001). A simple algorithm for identifying negated findings and diseases in discharge summaries. *Journal of Biomedical Informatics*, 34(5), 301–310. https://doi.org/10.1006/jbin.2001.1029
 
 Cormack, G. V., Clarke, C. L., & Buettcher, S. (2009). Reciprocal rank fusion outperforms condorcet and individual rank learning methods. In *Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval* (pp. 758–759). https://doi.org/10.1145/1571941.1572114
@@ -604,7 +674,11 @@ Furnas, G. W., Landauer, T. K., Gomez, L. M., & Dumais, S. T. (1987). The vocabu
 
 Gao, L., Ma, X., Lin, J., & Callan, J. (2023). Precise zero-shot dense retrieval without relevance labels. In *Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)* (pp. 1762–1777). https://doi.org/10.18653/v1/2023.acl-long.99
 
+Gehlert, S., & Browne, T. (Eds.). (2019). *Handbook of health social work* (3rd ed.). John Wiley & Sons.
+
 Harkema, H., Dowling, J. N., Thornblade, T., & Chapman, W. W. (2009). ConText: An algorithm for determining negation, experiencer, and temporality in clinical notes. *Journal of Biomedical Informatics*, 42(5), 839–851. https://doi.org/10.1016/j.jbi.2009.05.002
+
+Hepworth, D. H., Rooney, R. H., Rooney, G. D., & Strom-Gottfried, K. (2017). *Direct social work practice: Theory and skills* (10th ed.). Cengage Learning.
 
 Hochreiter, S., & Schmidhuber, J. (1997). Long short-term memory. *Neural Computation*, 9(8), 1735–1780. https://doi.org/10.1162/neco.1997.9.8.1735
 
@@ -618,9 +692,9 @@ Landis, J. R., & Koch, G. G. (1977). The measurement of observer agreement for c
 
 Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W., Rocktäschel, T., Riedel, S., & Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *Advances in Neural Information Processing Systems*, 33, 9459–9474.
 
-Li, F., & Yu, H. (2020). ICD coding from clinical text using multi-filter residual convolutional neural network. In *Proceedings of the AAAI Conference on Artificial Intelligence*, 34(05), 8180–8187. https://doi.org/10.1609/aaai.v34i05.8180
+Li, F., & Yu, H. (2020). ICD coding from clinical text using multi-filter residual convolutional neural network. In *Proceedings of the AAAI Conference on Artificial Intelligence*, 34(05), 8180–8187. https://doi.org/10.1609/aaai.v34i05.6331
 
-Liu, P., Gu, J., Wu, X., & You, C. (2021). EffectiveCAN: Efficient convolutional attention network for automated ICD coding from clinical text. *IEEE Journal of Biomedical and Health Informatics*, 25(9), 3624–3634. https://doi.org/10.1109/JBHI.2021.3069176
+Liu, Y., Cheng, H., Klopfer, R., Gormley, M. R., & Schaaf, T. (2021). Effective convolutional attention network for multi-label clinical document classification. In *Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing* (pp. 5941–5953). https://doi.org/10.18653/v1/2021.emnlp-main.481
 
 Lowphansirikul, L., Polpanumas, C., Jantrakulchai, N., & Vateekul, P. (2021). WangchanBERTa: Pretrained language model for Thai diverse domains. *arXiv preprint arXiv:2101.09635*. https://doi.org/10.48550/arXiv.2101.09635
 
@@ -643,6 +717,8 @@ Ribeiro, M. T., Wu, T., Guestrin, C., & Singh, S. (2020). Beyond the imitation g
 Robertson, S. E., Walker, S., Jones, S., Hancock-Beaulieu, M. M., & Gatford, M. (1994). Okapi at TREC-3. *NIST Special Publication*, 500(225), 109–126.
 
 Robertson, S., & Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and Trends® in Information Retrieval*, 3(4), 333–389. https://doi.org/10.1561/1500000019
+
+Royce, D., Thyer, B. A., & Padgett, D. K. (2016). *Program evaluation: An introduction to an evidence-based approach* (6th ed.). Cengage Learning.
 
 Schroff, F., Kalenichenko, D., & Philbin, J. (2015). FaceNet: A unified embedding for face recognition and clustering. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 815–823). https://doi.org/10.1109/CVPR.2015.7298682
 

@@ -1,0 +1,43 @@
+{
+  "metadata": {
+    "timestamp": "2026-09-06T21:21:51.501842",
+    "purpose": "Polarity gate ablation: G_neg enabled vs disabled, identical cases",
+    "ground_truth": "data/expanded_ground_truth.json",
+    "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
+    "taxonomy_sha256": "581ae6ec8c40605f5e531c3d87a9b76e3ef874edb7667375cd00371a473dd9c7",
+    "h2l_core_sha256": "77c21e600679559090e7a9b9ae1bc43f1e112eaee6ed9077c914f993fc97ad7c",
+    "evaluator_sha256": "5e809a2ab6dc9024bcd2856d91e4c432017d08c3df91b865db6e65308af17286"
+  },
+  "conditions": {
+    "no_gate": {
+      "model_type": "Baseline (G_neg disabled)",
+      "overall": {
+        "accuracy": 0.8217821782178217,
+        "negation_detection_rate": 0.0,
+        "false_positive_rate": 0.0,
+        "precision": 0,
+        "f1_score": 0,
+        "mean_g_neg_positive": 1.0,
+        "mean_g_neg_negated": 1.0,
+        "n_positive": 83,
+        "n_negated": 18,
+        "total_cases": 101
+      }
+    },
+    "with_gate": {
+      "model_type": "H2L (G_neg enabled)",
+      "overall": {
+        "accuracy": 0.8811881188118812,
+        "negation_detection_rate": 0.5555555555555556,
+        "false_positive_rate": 0.04819277108433735,
+        "precision": 0.7142857142857143,
+        "f1_score": 0.6250000000000001,
+        "mean_g_neg_positive": 0.9843373493975904,
+        "mean_g_neg_negated": 0.6833333333333333,
+        "n_positive": 83,
+        "n_negated": 18,
+        "total_cases": 101
+      }
+    }
+  }
+}

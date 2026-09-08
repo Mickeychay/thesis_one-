@@ -74,7 +74,7 @@ class TestRequestScopedModelSelection(unittest.TestCase):
         self.detector.client = SimpleNamespace(
             chat=SimpleNamespace(completions=self.completions)
         )
-        self.detector.model = "qwen2.5:7b"
+        self.detector.model = "h2l/typhoon2-8b-instruct:latest"
         self.detector.is_ready = True
 
     def test_model_override_is_forwarded_without_mutating_default(self):
@@ -96,12 +96,12 @@ class TestRequestScopedModelSelection(unittest.TestCase):
             {"type": "json_object"},
         )
         self.assertEqual(self.completions.calls[0]["max_tokens"], 2048)
-        self.assertEqual(self.detector.model, "qwen2.5:7b")
+        self.assertEqual(self.detector.model, "h2l/typhoon2-8b-instruct:latest")
 
     def test_concurrent_requests_keep_their_own_model(self):
         models = [
-            "qwen2.5:7b",
-            "scb10x/llama3.1-typhoon2-8b-instruct:latest",
+            "h2l/typhoon2-8b-instruct:latest",
+            "h2l/typhoon2.1-gemma3-4b:latest",
         ] * 4
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(
@@ -115,7 +115,7 @@ class TestRequestScopedModelSelection(unittest.TestCase):
             [call["model"] for call in self.completions.calls],
             models,
         )
-        self.assertEqual(self.detector.model, "qwen2.5:7b")
+        self.assertEqual(self.detector.model, "h2l/typhoon2-8b-instruct:latest")
 
     def test_malformed_schema_is_retried_with_corrective_instructions(self):
         correcting = _CorrectingCompletions()
@@ -151,30 +151,28 @@ class TestRuntimeModelAllowlist(unittest.TestCase):
         self.runtime = RuntimeManager()
         self.runtime.config = SimpleNamespace(
             USE_LOCAL_LLM=True,
-            LOCAL_LLM_MODEL="qwen2.5:7b",
+            LOCAL_LLM_MODEL="h2l/typhoon2-8b-instruct:latest",
             L2_MODEL_OPTIONS=(
-                "qwen2.5:7b",
-                "scb10x/llama3.1-typhoon2-8b-instruct:latest",
-                "h2l/typhoon-gemma3-4b-templatefix-v2:latest",
+                "h2l/typhoon2-8b-instruct:latest",
+                "h2l/typhoon2.1-gemma3-4b:latest",
             ),
         )
         self.runtime.available_l2_models = {
-            "qwen2.5:7b",
-            "scb10x/llama3.1-typhoon2-8b-instruct:latest",
-            "h2l/typhoon-gemma3-4b-templatefix-v2:latest",
+            "h2l/typhoon2-8b-instruct:latest",
+            "h2l/typhoon2.1-gemma3-4b:latest",
         }
 
     def test_allowed_installed_model_is_selected(self):
         selected = self.runtime.resolve_l2_model(
-            "scb10x/llama3.1-typhoon2-8b-instruct:latest"
+            "h2l/typhoon2-8b-instruct:latest"
         )
-        self.assertEqual(selected, "scb10x/llama3.1-typhoon2-8b-instruct:latest")
+        self.assertEqual(selected, "h2l/typhoon2-8b-instruct:latest")
 
     def test_compatible_gemma_model_is_selected(self):
         selected = self.runtime.resolve_l2_model(
-            "h2l/typhoon-gemma3-4b-templatefix-v2:latest"
+            "h2l/typhoon2.1-gemma3-4b:latest"
         )
-        self.assertEqual(selected, "h2l/typhoon-gemma3-4b-templatefix-v2:latest")
+        self.assertEqual(selected, "h2l/typhoon2.1-gemma3-4b:latest")
 
     def test_unknown_model_is_rejected(self):
         with self.assertRaises(HTTPException) as context:
@@ -183,11 +181,11 @@ class TestRuntimeModelAllowlist(unittest.TestCase):
 
     def test_allowed_but_uninstalled_model_is_rejected(self):
         self.runtime.available_l2_models.remove(
-            "scb10x/llama3.1-typhoon2-8b-instruct:latest"
+            "h2l/typhoon2-8b-instruct:latest"
         )
         with self.assertRaises(HTTPException) as context:
             self.runtime.resolve_l2_model(
-                "scb10x/llama3.1-typhoon2-8b-instruct:latest"
+                "h2l/typhoon2-8b-instruct:latest"
             )
         self.assertEqual(context.exception.status_code, 503)
 

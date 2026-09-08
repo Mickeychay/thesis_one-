@@ -22,7 +22,11 @@ Furnas, G. W., Landauer, T. K., Gomez, L. M., & Dumais, S. T. (1987). The vocabu
 
 Gao, L., Ma, X., Lin, J., & Callan, J. (2023). Precise zero-shot dense retrieval without relevance labels. In *Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)* (pp. 1762–1777). https://doi.org/10.18653/v1/2023.acl-long.99
 
+Gehlert, S., & Browne, T. (Eds.). (2019). *Handbook of health social work* (3rd ed.). John Wiley & Sons.
+
 Harkema, H., Dowling, J. N., Thornblade, T., & Chapman, W. W. (2009). ConText: An algorithm for determining negation, experiencer, and temporality in clinical notes. *Journal of Biomedical Informatics*, 42(5), 839–851. https://doi.org/10.1016/j.jbi.2009.05.002
+
+Hepworth, D. H., Rooney, R. H., Rooney, G. D., & Strom-Gottfried, K. (2017). *Direct social work practice: Theory and skills* (10th ed.). Cengage Learning.
 
 Hochreiter, S., & Schmidhuber, J. (1997). Long short-term memory. *Neural Computation*, 9(8), 1735–1780. https://doi.org/10.1162/neco.1997.9.8.1735
 
@@ -36,9 +40,9 @@ Landis, J. R., & Koch, G. G. (1977). The measurement of observer agreement for c
 
 Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W., Rocktäschel, T., Riedel, S., & Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *Advances in Neural Information Processing Systems*, 33, 9459–9474.
 
-Li, F., & Yu, H. (2020). ICD coding from clinical text using multi-filter residual convolutional neural network. In *Proceedings of the AAAI Conference on Artificial Intelligence*, 34(05), 8180–8187. https://doi.org/10.1609/aaai.v34i05.8180
+Li, F., & Yu, H. (2020). ICD coding from clinical text using multi-filter residual convolutional neural network. In *Proceedings of the AAAI Conference on Artificial Intelligence*, 34(05), 8180–8187. https://doi.org/10.1609/aaai.v34i05.6331
 
-Liu, P., Gu, J., Wu, X., & You, C. (2021). EffectiveCAN: Efficient convolutional attention network for automated ICD coding from clinical text. *IEEE Journal of Biomedical and Health Informatics*, 25(9), 3624–3634. https://doi.org/10.1109/JBHI.2021.3069176
+Liu, Y., Cheng, H., Klopfer, R., Gormley, M. R., & Schaaf, T. (2021). Effective convolutional attention network for multi-label clinical document classification. In *Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing* (pp. 5941–5953). https://doi.org/10.18653/v1/2021.emnlp-main.481
 
 Lowphansirikul, L., Polpanumas, C., Jantrakulchai, N., & Vateekul, P. (2021). WangchanBERTa: Pretrained language model for Thai diverse domains. *arXiv preprint arXiv:2101.09635*. https://doi.org/10.48550/arXiv.2101.09635
 
@@ -62,6 +66,8 @@ Robertson, S. E., Walker, S., Jones, S., Hancock-Beaulieu, M. M., & Gatford, M. 
 
 Robertson, S., & Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and Trends® in Information Retrieval*, 3(4), 333–389. https://doi.org/10.1561/1500000019
 
+Royce, D., Thyer, B. A., & Padgett, D. K. (2016). *Program evaluation: An introduction to an evidence-based approach* (6th ed.). Cengage Learning.
+
 Schroff, F., Kalenichenko, D., & Philbin, J. (2015). FaceNet: A unified embedding for face recognition and clustering. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 815–823). https://doi.org/10.1109/CVPR.2015.7298682
 
 Shrout, P. E., & Fleiss, J. L. (1979). Intraclass correlations: Uses in assessing rater reliability. *Psychological Bulletin*, 86(2), 420–428. https://doi.org/10.1037/0033-2909.86.2.420
@@ -82,6 +88,10 @@ Zhai, C., & Lafferty, J. (2001). A study of smoothing methods for language model
 
 ### 2. กฎหมาย ระเบียบ และเอกสารทางราชการไทย (Thai Laws, Regulations, & Clinical Guidelines)
 
+กรมการแพทย์ กระทรวงสาธารณสุข. (2560). *คู่มือมาตรฐานการปฏิบัติงานสังคมสงเคราะห์ทางการแพทย์*. สำนักงานกิจการโรงพิมพ์องค์การสงเคราะห์ทหารผ่านศึก.
+
+กรมสุขภาพจิต กระทรวงสาธารณสุข. (2561). *คู่มือการใช้แบบประเมินและคัดกรองปัญหาสุขภาพจิต*. กรมสุขภาพจิต.
+
 กระทรวงการพัฒนาสังคมและความมั่นคงของมนุษย์. (2560). *ระเบียบกระทรวงการพัฒนาสังคมและความมั่นคงของมนุษย์ ว่าด้วยการสงเคราะห์ครอบครัวผู้มีรายได้น้อยและผู้ไร้ที่พึ่ง พ.ศ. 2560*. ราชกิจจานุเบกษา เล่ม 134 ตอนพิเศษ 171 ง. หน้า 10–13.
 
 กระทรวงสาธารณสุข. (2563). *คู่มือมาตรฐานการปฏิบัติงานสังคมสงเคราะห์ทางการแพทย์ (Medical Social Work Practice Standards)*. กรมการแพทย์ กระทรวงสาธารณสุข.
@@ -93,3 +103,5 @@ Zhai, C., & Lafferty, J. (2001). A study of smoothing methods for language model
 พระราชบัญญัติสุขภาพจิต พ.ศ. 2551 (และที่แก้ไขเพิ่มเติม ฉบับที่ 2 พ.ศ. 2562). (2551, 20 กุมภาพันธ์). *ราชกิจจานุเบกษา*. เล่ม 125 ตอนที่ 36 ก. หน้า 1–18.
 
 ประมวลกฎหมายยาเสพติด พ.ศ. 2564. (2564, 8 พฤศจิกายน). *ราชกิจจานุเบกษา*. เล่ม 138 ตอนที่ 73 ก. หน้า 1–55.
+
+ศจีพรรณ กาญจน-อัคคี. (2554). *งานสังคมสงเคราะห์ทางการแพทย์* (พิมพ์ครั้งที่ 3). สำนักพิมพ์มหาวิทยาลัยธรรมศาสตร์.

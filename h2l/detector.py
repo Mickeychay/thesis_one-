@@ -3773,7 +3773,7 @@ __VALIDATION_DIRECTIVE__
             else:
                 base_url = "http://localhost:11434/v1"
                 api_key = "ollama"
-                self.model = "qwen2.5:7b"
+                self.model = "h2l/typhoon2-8b-instruct:latest"
                 self.use_claude = False
                 logger.info("ℹ️ Using local Ollama")
 
@@ -3786,7 +3786,7 @@ __VALIDATION_DIRECTIVE__
                 if not self.use_claude:
                     base_url = getattr(self.config, 'LOCAL_LLM_BASE_URL', "http://localhost:11434/v1")
                     api_key = "ollama"
-                    self.model = getattr(self.config, 'LOCAL_LLM_MODEL', "qwen2.5:7b")
+                    self.model = getattr(self.config, 'LOCAL_LLM_MODEL', "h2l/typhoon2-8b-instruct:latest")
 
             # Setup client. A request timeout is mandatory: a stalled local
             # inference server otherwise blocks the worker thread indefinitely,
@@ -4363,7 +4363,7 @@ __VALIDATION_DIRECTIVE__
                     # L2 is advisory for any L1 candidate that survived the
                     # deterministic context gate and can reach the final output
                     # threshold. This protects severity-3/4 family-risk codes
-                    # such as 1601 even when Qwen says is_valid=false.
+                    # such as 1601 even when L2 says is_valid=false.
                     hard_exclusion = self._has_hard_exclusion(p, full_text)
                     if p.context_valid and p.confidence >= 0.25 and not hard_exclusion:
                         p.detection_level = "L1-L2Disagreed"

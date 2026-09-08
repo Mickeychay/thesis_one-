@@ -32,7 +32,7 @@ DEFAULT_SOURCE = (
 DEFAULT_OUTPUT = ROOT / "evaluation_results" / "statistical_analysis_20260815_thesis.json"
 DEFAULT_GROUND_TRUTH = ROOT / "data" / "expanded_ground_truth.json"
 DEFAULT_TAXONOMY = ROOT / "data" / "problem_codes.json"
-PRIMARY_MODEL = "qwen2.5:7b"
+PRIMARY_MODEL = "h2l/typhoon2-8b-instruct:latest"
 PRIMARY_STRATEGY = "h2l-hybrid"
 METRICS = ("nDCG@5", "nDCG@10", "MAP", "MRR")
 

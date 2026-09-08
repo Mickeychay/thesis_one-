@@ -48,7 +48,7 @@ class TestHyDEBaselineConfig(unittest.TestCase):
         config = SimpleNamespace(
             USE_LOCAL_LLM=True,
             LOCAL_LLM_BASE_URL="http://127.0.0.1:11435/v1",
-            LOCAL_LLM_MODEL="qwen2.5:7b",
+            LOCAL_LLM_MODEL="h2l/typhoon2-8b-instruct:latest",
         )
         shared = {"dense_retriever": object(), "doc_map": {}}
 
@@ -60,7 +60,7 @@ class TestHyDEBaselineConfig(unittest.TestCase):
         self.assertEqual(client.kwargs["base_url"], config.LOCAL_LLM_BASE_URL)
         self.assertEqual(client.kwargs["api_key"], "ollama")
         self.assertEqual(generated, "เอกสารสมมติ")
-        self.assertEqual(client.chat.completions.calls[0]["model"], "qwen2.5:7b")
+        self.assertEqual(client.chat.completions.calls[0]["model"], "h2l/typhoon2-8b-instruct:latest")
         self.assertEqual(client.chat.completions.calls[0]["seed"], 42)
 
 

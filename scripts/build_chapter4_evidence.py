@@ -57,12 +57,11 @@ DEFAULT_SENSITIVITY_DIR = ROOT / "sensitivity_results/run_20260807"
 DEFAULT_OUTPUT = ROOT / "md_report/thesis_ch4_verified_20260807.md"
 DEFAULT_MANIFEST = ROOT / "evaluation_results/chapter4_artifact_manifest_20260807.json"
 MODEL_PATCH_MANIFEST = ROOT / "evaluation_results/model_comparison/typhoon_gemma3_templatefix_manifest.json"
-PRIMARY_MODEL = "qwen2.5:7b"
+PRIMARY_MODEL = "h2l/typhoon2-8b-instruct:latest"
 PRIMARY_STRATEGY = "h2l-hybrid"
 EXPECTED_MODELS = [
-    "qwen2.5:7b",
-    "scb10x/llama3.1-typhoon2-8b-instruct:latest",
-    "h2l/typhoon-gemma3-4b-templatefix-v2:latest",
+    "h2l/typhoon2-8b-instruct:latest",
+    "h2l/typhoon2.1-gemma3-4b:latest",
 ]
 EXPECTED_STRATEGIES = [
     "bm25_only",
@@ -639,7 +638,7 @@ def validate_ablation(
     require(metadata.get("rq_filter") == [6], "Final ablation must be an RQ6-only run")
     require(metadata.get("ground_truth_sha256") == sha256(paths.ground_truth), "Ablation ground-truth hash mismatch")
     cache = metadata.get("detected_problems_cache", {})
-    require(cache.get("selected_model") == PRIMARY_MODEL and int(cache.get("selected_repeat", 0)) == 1, "Ablation cache selection is not Qwen repeat 1")
+    require(cache.get("selected_model") == PRIMARY_MODEL and int(cache.get("selected_repeat", 0)) == 1, "Ablation cache selection is not PRIMARY_MODEL repeat 1")
 
     required = {"variant", "case_id", "evaluation_slice", "nDCG@5", "nDCG@10", "MAP", "MRR"}
     require(required.issubset(frame.columns), f"Ablation CSV is missing columns: {sorted(required - set(frame.columns))}")
@@ -773,9 +772,8 @@ def aggregate_lookup(retrieval: dict[str, Any]) -> dict[tuple[str, str], dict[st
 
 def model_label(model: str) -> str:
     return {
-        EXPECTED_MODELS[0]: "Qwen 2.5 7B",
-        EXPECTED_MODELS[1]: "Typhoon 2 8B",
-        EXPECTED_MODELS[2]: "Typhoon-Gemma3 4B (template-fixed)",
+        EXPECTED_MODELS[0]: "Typhoon 2 8B Instruct",
+        EXPECTED_MODELS[1]: "Typhoon 2.1 Gemma3 4B",
     }.get(model, model)
 
 
@@ -929,7 +927,7 @@ def build_markdown(
     lines += ["", "กลุ่ม unknown คงไว้ตามข้อมูลจริงและไม่ถูกอนุมานย้อนหลังจากจำนวนตัวอักษร จึงใช้ตารางนี้เป็นการวิเคราะห์ตาม strata ที่ระบุไว้ล่วงหน้าเท่านั้น", ""]
 
     lookup = aggregate_lookup(retrieval)
-    lines += ["## 4.3 ผลการประเมินการค้นคืนเอกสาร", "", "ผลหลักต่อไปนี้ใช้ Qwen 2.5 7B และเฉลี่ย 3 รอบ รวม 285 แถวต่อกลยุทธ์ หรือ 95 กรณีอิสระ", "", "**ตารางที่ 4.4ก ผลการค้นคืนที่ลำดับ 5 (n = 95)**", ""]
+    lines += ["## 4.3 ผลการประเมินการค้นคืนเอกสาร", "", "ผลหลักต่อไปนี้ใช้ Typhoon 2 8B Instruct และเฉลี่ย 3 รอบ รวม 285 แถวต่อกลยุทธ์ หรือ 95 กรณีอิสระ", "", "**ตารางที่ 4.4ก ผลการค้นคืนที่ลำดับ 5 (n = 95)**", ""]
     metric5 = ["P@5", "R@5", "F1@5", "DCG@5", "IDCG@5", "nDCG@5", "MAP", "MRR"]
     rows5 = [[strategy_label(strategy)] + [fmt(lookup[(PRIMARY_MODEL, strategy)][f"{metric}_mean"]) for metric in metric5] for strategy in EXPECTED_STRATEGIES]
     lines += md_table(["กลยุทธ์"] + metric5, rows5)
@@ -1024,11 +1022,11 @@ def build_markdown(
     for slice_name in ("standard_test", "adversarial_test"):
         subset = pivot[pivot["evaluation_slice"] == slice_name]
         example_keys.extend([(str(subset.nlargest(1, "delta").iloc[0]["case_id"]), slice_name), (str(subset.nsmallest(1, "delta").iloc[0]["case_id"]), slice_name)])
-    qwen_repeat1 = {(str(row["case_id"]), normalized_slice(row.get("evaluation_slice"))): row for row in matrix["rows_by_model"][PRIMARY_MODEL] if int(row["repeat"]) == 1}
+    primary_repeat1 = {(str(row["case_id"]), normalized_slice(row.get("evaluation_slice"))): row for row in matrix["rows_by_model"][PRIMARY_MODEL] if int(row["repeat"]) == 1}
     example_rows = []
     for case_id, slice_name in example_keys:
         metrics = pivot[(pivot["case_id"] == case_id) & (pivot["evaluation_slice"] == slice_name)].iloc[0]
-        detection = qwen_repeat1[(case_id, slice_name)]
+        detection = primary_repeat1[(case_id, slice_name)]
         example_rows.append([case_id, slice_name, ", ".join(detection["expected_codes"]), ", ".join(detection["predicted_codes"]), fmt(metrics["basic"]), fmt(metrics[PRIMARY_STRATEGY]), f"{float(metrics['delta']):+.4f}"])
     lines += ["", "## 4.6 การวิเคราะห์ผลรายกรณี", "", "**ตารางที่ 4.10 กรณีที่ H2L-hybrid เปลี่ยน nDCG@10 มากที่สุดและน้อยที่สุดในแต่ละ slice**", ""]
     lines += md_table(["Case ID", "Slice", "Expected", "Predicted", "Basic", "H2L-hybrid", "Delta"], example_rows, numeric_from=4)
@@ -1062,7 +1060,7 @@ def build_markdown(
     adv_retrieval = retrieval["frame"][(retrieval["frame"]["model"] == PRIMARY_MODEL) & (retrieval["frame"]["evaluation_slice"] == "adversarial_test")]
     adv_case = adv_retrieval.groupby(["case_id", "strategy"], as_index=False)[["nDCG@5", "nDCG@10", "MAP", "MRR"]].mean()
     adv_agg = adv_case.groupby("strategy")[["nDCG@5", "nDCG@10", "MAP", "MRR"]].mean()
-    lines += ["", "**ตารางที่ 4.11ค ผล retrieval ของ Qwen บน adversarial slice**", ""]
+    lines += ["", "**ตารางที่ 4.11ค ผล retrieval ของ PRIMARY_MODEL บน adversarial slice**", ""]
     lines += md_table(["กลยุทธ์", "nDCG@5", "nDCG@10", "MAP", "MRR"], [[strategy_label(strategy)] + [fmt(adv_agg.loc[strategy, metric]) for metric in ("nDCG@5", "nDCG@10", "MAP", "MRR")] for strategy in EXPECTED_STRATEGIES])
 
     stress_ablation = ablation["slices"][ablation["slices"]["evaluation_slice"] == "adversarial_test"].set_index("variant")

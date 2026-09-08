@@ -420,7 +420,9 @@ def test_l2_stress_summary_reports_target_false_trigger_and_joint_rates():
     ]
     matrix = {"rows_by_model": {model: list(rows) for model in EXPECTED_MODELS}}
     summaries = l2_slice_summary(matrix, "adversarial_test")
-    assert len(summaries) == 3
+    # One summary per model in the evaluated protocol; deriving the count from
+    # EXPECTED_MODELS keeps this from breaking whenever the model set changes.
+    assert len(summaries) == len(EXPECTED_MODELS)
     for summary in summaries:
         assert summary["target_preservation_rate"] == 0.5
         assert summary["false_trigger_suppression_rate"] == 0.5

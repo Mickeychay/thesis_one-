@@ -134,7 +134,7 @@ except ImportError:
 try:
     from h2l import detector
     from orchestrator import RAGFirstOrchestrator
-    from h2l.core import H2LConfigV3, compare_v2_v3
+    from h2l.core import H2LConfigV3, calculate_problem_prior, compare_v2_v3
     _HAS_H2L_COMPONENTS = True
 except ImportError:
     _HAS_H2L_COMPONENTS = False
@@ -145,6 +145,8 @@ except ImportError:
     class H2LConfigV3:
         ALPHA: float = 1.0
         TEMPERATURE: float = 0.1
+        DIRICHLET_MU: float = 2.0
+    calculate_problem_prior = None
     compare_v2_v3 = None
 
 # ====================================================================
@@ -1577,15 +1579,24 @@ def create_score_breakdown_visualization(
             {"code": "Z55", "name": "ปัญหาการศึกษา", "severity": 2, "confidence": 0.70}
         ]
 
-    # Calculate Dirichlet-smoothed priors
-    total_sev = sum(p.get('severity', 1) for p in problems)
-    mu_dirichlet = 5.0
-    p_bg = 1.0 / max(len(problems), 1)
+    # Delegate to h2l.core so the chart cannot drift from the scoring pipeline:
+    # calculate_problem_prior also applies the MIN_PRIOR floor, renormalizes, and
+    # honours PRIOR_MODE='uniform', none of which an inline formula would cover.
+    _prior_config = H2LConfigV3()
+    mu_dirichlet = getattr(_prior_config, 'DIRICHLET_MU', 2.0)
+    if _HAS_H2L_COMPONENTS:
+        _priors = calculate_problem_prior(problems, _prior_config)
+    else:
+        total_sev = sum(p.get('severity', 1) for p in problems)
+        p_bg = 1.0 / max(len(problems), 1)
+        _priors = {
+            p.get('code'): (p.get('severity', 1) + mu_dirichlet * p_bg) / (total_sev + mu_dirichlet)
+            for p in problems
+        }
     if demo_mode and not docs:
         np.random.seed(42)
     for p in problems:
-        sev = p.get('severity', 1)
-        p['prior'] = (sev + mu_dirichlet * p_bg) / (total_sev + mu_dirichlet)
+        p['prior'] = _priors.get(p.get('code'), 0.0)
         
         if docs:
             p_doc_sum = 0.0
@@ -1790,7 +1801,7 @@ def create_score_breakdown_visualization(
         margin=dict(b=180, r=40),
         annotations=[
             dict(
-                text="<b>P(p) = (sev + μ·P_bg) / (Σsev + μ)</b><br>Dirichlet smoothing (μ=5.0)",
+                text=f"<b>P(p) = (sev + μ·P_bg) / (Σsev + μ)</b><br>Dirichlet smoothing (μ={mu_dirichlet:g})",
                 xref="paper", yref="paper",
                 x=0.15, y=1.05,
                 showarrow=False,

@@ -381,16 +381,26 @@ def calculate_problem_prior(
     
     V4 Formula (Dirichlet Smoothing — Zhai & Lafferty 2001):
         P_smoothed(p_i) = (sev_i + μ · P_bg(p_i)) / (Σ_j sev_j + μ)
-    
+
     where:
         μ = DIRICHLET_MU (smoothing strength)
-        P_bg(p_i) = 1/|P|  (uniform background)
-    
+        P_bg(p_i) = 1/n  (uniform over the *detected* problems, not the
+                          full 202-code taxonomy)
+
+    Equivalently a convex combination pulling the MLE toward uniform:
+        P_smoothed(p_i) = (1-λ)·sev_i/Σsev + λ·(1/n),  λ = μ/(Σsev + μ)
+
     Benefits:
-        - Numerically stable with 1–2 problems (won't allocate 100% to one)
+        - Reduces prior concentration when severities differ widely
+        - λ shrinks as evidence (Σsev) grows — evidence-adaptive
         - Theoretically grounded in language model smoothing
         - μ=0 recovers original V3 MLE behavior
-    
+
+    Note: with a single detected problem the result is always 1.0 by
+    construction — smoothing only bites for n >= 2. Over-confidence on
+    single-problem cases is handled by detection confidence and the
+    polarity gate, not here.
+
     Args:
         problems: List of detected problems with 'code' and 'severity'
         config: Configuration object
@@ -2221,7 +2231,7 @@ class H2LUnifiedRetriever:
                 problem_names = [p.get('name', '') for p in problems[:3]]
                 problem_context = f"\n\nDetected Problems: {', '.join(problem_names)}"
 
-            # English instructions, Thai output (qwen2.5 is EN/CN bilingual - Thai prompts cause Chinese output)
+            # English instructions, Thai output (Typhoon models support Thai natively)
             prompt = f"""You are a social work information retrieval assistant.
 You MUST respond in Thai language. Never use Chinese.
 

@@ -202,7 +202,7 @@ class HyDEBaseline:
                 api_key=api_key,
             )
             self.llm_model = (
-                getattr(config, 'LOCAL_LLM_MODEL', 'qwen2.5:7b')
+                getattr(config, 'LOCAL_LLM_MODEL', 'h2l/typhoon2-8b-instruct:latest')
                 if use_local_llm
                 else getattr(config, 'OPENROUTER_MODEL', 'openai/gpt-4o-mini')
             )

@@ -789,21 +789,15 @@ class RuntimeManager:
         )
         configured = list(getattr(config, "L2_MODEL_OPTIONS", ()) or [default_model])
         catalog = {
-            "h2l/qwen2.5:7b": {
-                "label": "h2l/Qwen 2.5 7B",
-                "detail": "Current local baseline",
-                "parameters": "7.6B",
-                "size_gb": 4.36,
-            },
             "h2l/typhoon2-8b-instruct:latest": {
                 "label": "h2l/Typhoon 2 8B Instruct",
-                "detail": "Thai-focused local comparator",
+                "detail": "Thai-focused local model",
                 "parameters": "8.0B",
                 "size_gb": 4.58,
             },
             "h2l/typhoon2.1-gemma3-4b:latest": {
                 "label": "h2l/Typhoon 2.1 Gemma 3 4B",
-                "detail": "Smaller Thai-focused efficiency comparator",
+                "detail": "Smaller Thai-focused efficiency model",
                 "parameters": "3.9B",
                 "size_gb": 2.44,
             },

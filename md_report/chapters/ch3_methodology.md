@@ -64,7 +64,7 @@
 5. ออกแบบ taxonomy 34 กลุ่มปัญหา, 202 รหัสย่อย
 
 **ผลลัพธ์**:
-- เอกสาร 500+ ฉบับ พร้อมค้นหา
+- เอกสารต้นทาง 14 ฉบับ (คู่มือปฏิบัติงาน 3 ฉบับหลัก และกฎหมาย/ระเบียบ 11 ฉบับ) แตกเป็น 896 chunks พร้อมค้นหา
 - Taxonomy พร้อม keywords และกฎเชิงบริบท
 
 ### ขั้นตอนที่ 2: พัฒนา L1 Context-Aware Detection
@@ -139,10 +139,10 @@ L2 Response:
 **วัตถุประสงค์**: ค้นหาเอกสารที่เกี่ยวข้องด้วย baseline หลายแบบ
 
 **กิจกรรม**:
-1. ติดตั้ง Elasticsearch (BM25)
-2. สร้าง BGE-M3 embeddings (Dense)
+1. สร้างดัชนี BM25 ด้วย `rank_bm25.BM25Okapi` ร่วมกับ PyThaiNLP newmm tokenizer
+2. สร้าง `intfloat/multilingual-e5-base` embeddings (Dense, 768 มิติ) จัดเก็บใน LanceDB
 3. พัฒนา HyDE generator
-4. รวมผลด้วย RRF (Reciprocal Rank Fusion)
+4. รวมผลด้วย RRF (Reciprocal Rank Fusion) และจัดอันดับใหม่ด้วย `BAAI/bge-reranker-v2-m3`
 
 **Pipeline Flow**:
 ```
@@ -187,14 +187,14 @@ polarity_penalty = {
 
 **ผลลัพธ์**:
 - H2L scoring layer พร้อม 5 features
-- Polarity gate ลด FPR จาก 66.7% → 11.1%
+- Polarity gate ยก Accuracy จาก 82.18% เป็น 88.12% และยก NDR จาก 0% เป็น 55.56% โดยมีต้นทุน FPR 4.82% (ผลจริงในบทที่ 4 ตารางที่ 4.4)
 
 ### ขั้นตอนที่ 6: ประเมินผลและวิเคราะห์
 
 **วัตถุประสงค์**: ประเมินประสิทธิภาพและเปรียบเทียบกับ baseline
 
 **กิจกรรม**:
-1. แบ่งข้อมูล 197 เคส → train 129, test 68
+1. แบ่งข้อมูล 226 เคส → train 125, test 101
 2. รัน 4 baselines (BM25, Dense, HyDE, Hybrid)
 3. รัน H2L บน 4 baselines
 4. คำนวณ nDCG@15, MAP@15, MRR
@@ -435,53 +435,47 @@ Chunk 4: คำที่ 1351–1500
 
 ### 3.4.4 การสร้างดัชนีและ Embeddings
 
-**BM25 Index (Elasticsearch)**:
-```bash
-# สร้าง index
-PUT /documents
-{
-  "settings": {
-    "number_of_shards": 1,
-    "analysis": {
-      "analyzer": {
-        "thai_analyzer": {
-          "type": "custom",
-          "tokenizer": "thai",
-          "filter": ["lowercase"]
-        }
-      }
-    }
-  },
-  "mappings": {
-    "properties": {
-      "content": {"type": "text", "analyzer": "thai_analyzer"},
-      "chunk_id": {"type": "keyword"},
-      "source": {"type": "keyword"}
-    }
-  }
-}
+**BM25 Index (rank_bm25 + PyThaiNLP)**:
+```python
+from rank_bm25 import BM25Okapi
+from pythainlp.tokenize import word_tokenize
+
+# ตัดคำภาษาไทยด้วย newmm ก่อนสร้างดัชนี
+# (ภาษาไทยไม่มีช่องว่างระหว่างคำ จึงต้องตัดคำก่อน BM25 จะทำงานได้)
+tokenized_corpus = [
+    word_tokenize(doc['content'], engine='newmm') for doc in all_docs
+]
+
+index = BM25Okapi(tokenized_corpus)
+
+# ค้นหา
+scores = index.get_scores(word_tokenize(query, engine='newmm'))
 ```
 
-**Dense Embeddings (BGE-M3)**:
+**Dense Embeddings (multilingual-e5-base)**:
 ```python
 from sentence_transformers import SentenceTransformer
 
-model = SentenceTransformer('BAAI/bge-m3')
+model = SentenceTransformer('intfloat/multilingual-e5-base')
 
 # สร้าง embeddings
 for chunk in chunks:
-    embedding = model.encode(chunk['content'])  # 1024 dims
+    embedding = model.encode(chunk['content'])  # 768 dims
     chunk['embedding'] = embedding.tolist()
-    
-# เก็บใน vector database (FAISS)
-import faiss
-index = faiss.IndexFlatIP(1024)  # Inner product
-index.add(embeddings)
+
+# เก็บใน vector database (LanceDB)
+import lancedb
+db = lancedb.connect('data/vector_db_lancedb')
+table = db.create_table('social_work_docs', data=records)  # vector: 768 dims
 ```
 
+> **หมายเหตุ**: ระบบใช้ `intfloat/multilingual-e5-base` (768 มิติ) เป็น embedder และ `BAAI/bge-reranker-v2-m3` เป็น cross-encoder reranker ตามที่กำหนดใน [`h2l/config.py:95-96`](../../h2l/config.py#L95-L96) โดยจัดเก็บใน LanceDB (ตาราง `social_work_docs`, schema `vector: fixed_size_list<float>[768]`) โมดูล retriever รองรับ FAISS และ ChromaDB เป็นทางเลือกด้วย แต่ค่าเริ่มต้นที่ใช้ในการทดลองทั้งหมดคือ LanceDB
+
 **ผลลัพธ์**:
-- 2,500+ chunks พร้อมค้นหา
-- BM25 index + Dense embeddings
+- 896 chunks พร้อมค้นหา (ความยาว 13–566 คำต่อ chunk, median 44 คำ)
+- BM25 index + Dense embeddings (`intfloat/multilingual-e5-base`) จัดเก็บใน LanceDB
+
+> **ที่มา**: นับจาก [`data/vector_db_lancedb/metadata.json`](../../data/vector_db_lancedb/metadata.json) (896 รายการ, ฟิลด์ `word_count` และ `source_document`) โดย backend ที่ใช้จริงกำหนดไว้ที่ `VECTOR_BACKEND=lancedb` ใน [`h2l/config.py:87`](../../h2l/config.py#L87)
 
 ---
 
@@ -839,10 +833,10 @@ def should_call_l2(candidate):
 **ตัวอย่าง**:
 ```
 Candidates จาก L1:
-  [1] 1601 (แอลกอฮอล์): conf=0.95 → ไม่ต้อง L2 ✓
-  [2] T74 (ความรุนแรง): conf=0.90 → ไม่ต้อง L2 ✓
-  [3] 0201 (self-harm): conf=0.35 → ต้อง L2 ✓ (ต่ำ)
-  [4] 1002 (หนี้สิน): conf=0.75, severity=4 → ต้อง L2 ✓ (รุนแรง+ไม่แน่ใจ)
+  [1] 1601 (แอลกอฮอล์): conf=0.95, severity=4 → ไม่ต้อง L2 ✓
+  [2] T74 (ความรุนแรง): conf=0.90, severity=4 → ไม่ต้อง L2 ✓
+  [3] 0201 (พฤติกรรมไม่เหมาะสม): conf=0.35, severity=3 → ต้อง L2 ✓ (conf ต่ำ)
+  [4] 1602 (สารเสพติด): conf=0.75, severity=4 → ต้อง L2 ✓ (รุนแรง+ไม่แน่ใจ)
 ```
 
 ### 3.7.2 L2 Prompt Design
@@ -1079,33 +1073,18 @@ Expanded:
 
 **Path 1: Lexical (BM25)**
 ```python
-# Elasticsearch query
-bm25_results = es.search(
-    index="documents",
-    query={
-        "match": {
-            "content": expanded_query
-        }
-    },
-    size=100
-)
+# ThaiBM25 (rank_bm25.BM25Okapi + newmm tokenizer)
+bm25_results = bm25.search(expanded_query, top_k=100)
+# -> List[Tuple[doc_id, score]]
 ```
 
 **Path 2: Semantic (Dense)**
 ```python
-# Encode query
-query_embedding = model.encode(expanded_query)
+# Encode query แล้วค้นใน LanceDB (cosine similarity บนเวกเตอร์ที่ normalize แล้ว)
+query_embedding = model.encode(expanded_query, normalize_embeddings=True)
 
-# FAISS search
-distances, indices = faiss_index.search(
-    query_embedding.reshape(1, -1),
-    k=100
-)
-
-dense_results = [
-    {'doc_id': indices[0][i], 'score': 1 - distances[0][i]}
-    for i in range(100)
-]
+dense_results = dense_index.search(expanded_query, top_k=100)
+# -> List[Tuple[doc_id, score]]
 ```
 
 **Path 3 (Optional): HyDE**
@@ -1119,7 +1098,7 @@ hypo_doc = llm.generate(
 hypo_embedding = model.encode(hypo_doc)
 
 # Search
-hyde_results = faiss_index.search(hypo_embedding, k=100)
+hyde_results = dense_index.search(hypo_doc, top_k=100)
 ```
 
 ### 3.8.3 Reciprocal Rank Fusion (RRF)
@@ -1229,16 +1208,16 @@ $$\text{severity\_weight} = \max_{p \in P} \left( \frac{\text{severity}_p}{10} \
 **ตัวอย่าง**:
 ```
 Problems:
-  - 1601 (แอลกอฮอล์): severity=5, relevance=0.20
-  - T74 (ความรุนแรง): severity=5, relevance=0.15
+  - 1601 (แอลกอฮอล์): severity=4, relevance=0.20
+  - T74 (ความรุนแรง): severity=4, relevance=0.15
   - 1001 (เศรษฐกิจ): severity=3, relevance=0.10
 
 Calculation:
-  1601: (5/10) × 0.20 = 0.10
-  T74:  (5/10) × 0.15 = 0.075
+  1601: (4/10) × 0.20 = 0.08
+  T74:  (4/10) × 0.15 = 0.06
   1001: (3/10) × 0.10 = 0.03
   
-  severity_weight = max(0.10, 0.075, 0.03) = 0.10
+  severity_weight = max(0.08, 0.06, 0.03) = 0.08
 ```
 
 ### 3.9.3 Specificity Bonus
@@ -1292,8 +1271,8 @@ Doc C: published 2015 → +0.00
 **Scenario**:
 ```
 Query: "ปัญหาครอบครัว"
-Detected: 1601 (แอลกอฮอล์, severity=5, conf=0.95)
-          T74 (ความรุนแรง, severity=5, conf=0.90)
+Detected: 1601 (แอลกอฮอล์, severity=4, conf=0.95)
+          T74 (ความรุนแรง, severity=4, conf=0.90)
 
 Document: "ผลกระทบของแอลกอฮอล์ต่อครอบครัว" (2023)
 Baseline (RRF): 0.0325
@@ -1307,9 +1286,9 @@ Baseline (RRF): 0.0325
    → (0.95 × 0.20) + (0.90 × 0.10) = 0.28
 
 2. Severity weight:
-   - 1601: (5/10) × 0.20 = 0.10
-   - T74: (5/10) × 0.10 = 0.05
-   → max = 0.10
+   - 1601: (4/10) × 0.20 = 0.08
+   - T74: (4/10) × 0.10 = 0.04
+   → max = 0.08
 
 3. Specificity:
    - มี "แอลกอฮอล์" specific → 0.15
@@ -1317,15 +1296,15 @@ Baseline (RRF): 0.0325
 4. Temporal:
    - published 2023 → 0.05
 
-Total multiplier: 1 + 0.28 + 0.10 + 0.15 + 0.05 = 1.58
+Total multiplier: 1 + 0.28 + 0.08 + 0.15 + 0.05 = 1.56
 
-H2L_score = 0.0325 × 1.58 = 0.0514
+H2L_score = 0.0325 × 1.56 = 0.0507
 ```
 
 **เปรียบเทียบ**:
 ```
 Baseline (RRF): 0.0325
-H2L:            0.0514 (สูงขึ้น 58%)
+H2L:            0.0507 (สูงขึ้น 56%)
 ```
 
 ---
@@ -1561,9 +1540,11 @@ Result:
 
 | Split | จำนวน | คำอธิบาย |
 |:---|---:|:---|
-| **Train** | 129 | สำหรับปรับ parameters |
-| **Test** | 68 | สำหรับประเมินผล (ใช้รายงานในบทที่ 4) |
-| **รวม** | 197 | ทั้งหมด |
+| **Train** | 125 | สำหรับปรับ parameters |
+| **Test** | 101 | สำหรับประเมินผล (ใช้รายงานในบทที่ 4) |
+| **รวม** | 226 | ทั้งหมด |
+
+> **ที่มา**: [`data/expanded_ground_truth.json`](../../data/expanded_ground_truth.json) และ [`evaluation_results/train_test_split_analysis.json`](../../evaluation_results/train_test_split_analysis.json)
 
 **การแบ่งข้อมูล**: Family-level split
 ```python
@@ -1583,10 +1564,10 @@ test_cases = [c for f in test_families for c in f.cases]
 
 | Baseline | วิธีการ | Implementation |
 |:---|:---|:---|
-| **BM25** | Keyword matching | Elasticsearch |
-| **Dense** | Embedding similarity | BGE-M3 + FAISS |
-| **HyDE** | Hypothetical doc embeddings | Typhoon 2 8B + BGE-M3 |
-| **Hybrid** | BM25 + Dense + RRF | Combined |
+| **BM25** | Keyword matching | `rank_bm25.BM25Okapi` + PyThaiNLP newmm tokenizer |
+| **Dense (Naive RAG)** | Embedding similarity | `intfloat/multilingual-e5-base` (768 dims) + LanceDB |
+| **HyDE** | Hypothetical doc embeddings | Typhoon 2 8B (สร้างเอกสารสมมติ) + e5-base |
+| **Hybrid (basic)** | BM25 + Dense + RRF + Reranker | Combined + `BAAI/bge-reranker-v2-m3` |
 
 ### 3.12.3 Metrics
 

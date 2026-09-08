@@ -115,7 +115,7 @@ class AblationRunner:
                  max_cases: int = None, top_k: int = 15,
                  split: str = "all",
                  detected_problems_cache_path: str = None,
-                 detected_problems_model: str = "qwen2.5:7b",
+                 detected_problems_model: str = "h2l/typhoon2-8b-instruct:latest",
                  detected_problems_repeat: int = 1):
         self.ground_truth_path = ground_truth_path
         self.max_cases = max_cases
@@ -2647,7 +2647,7 @@ def run_full_ablation_study(output_dir: str = "ablation_results",
                             ground_truth_path: str = "data/expanded_ground_truth.json",
                             top_k: int = 15,
                             detected_problems_cache_path: str = None,
-                            detected_problems_model: str = "qwen2.5:7b",
+                            detected_problems_model: str = "h2l/typhoon2-8b-instruct:latest",
                             detected_problems_repeat: int = 1):
     """
     Run all ablation experiments with real retrieval evaluation.
@@ -2894,7 +2894,7 @@ if __name__ == "__main__":
                         help='Number of ranked documents retained (default: 15)')
     parser.add_argument('--detected-problems-cache', default=None,
                         help='L2 matrix JSON containing per-case detected_problems')
-    parser.add_argument('--detected-problems-model', default='qwen2.5:7b',
+    parser.add_argument('--detected-problems-model', default='h2l/typhoon2-8b-instruct:latest',
                         help='Model key to select from the detected-problems cache')
     parser.add_argument('--detected-problems-repeat', type=int, default=1,
                         help='Repeat number to select from the detected-problems cache')

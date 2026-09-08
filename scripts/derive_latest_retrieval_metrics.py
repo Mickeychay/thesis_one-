@@ -32,7 +32,7 @@ DEFAULT_DOCUMENT_METADATA = ROOT / "data" / "vector_db_lancedb" / "metadata.json
 DEFAULT_TAXONOMY = ROOT / "data/problem_codes.json"
 DEFAULT_OUTPUT_TAG = "20260807"
 DEFAULT_EXPECTED_CASE_COUNT = 100
-PRIMARY_MODEL = "qwen2.5:7b"
+PRIMARY_MODEL = "h2l/typhoon2-8b-instruct:latest"
 PRIMARY_STRATEGY = "h2l-hybrid"
 METRICS = [
     "P@5",

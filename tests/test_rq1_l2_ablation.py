@@ -17,7 +17,7 @@ import pytest
 from eval.ablation_study import AblationRunner, RQ1_L2Filtering
 
 
-MODEL = "qwen2.5:7b"
+MODEL = "h2l/typhoon2-8b-instruct:latest"
 
 
 class FakeDetector:
@@ -140,6 +140,46 @@ def test_detect_problems_defaults_to_using_l2():
     runner.detect_problems("case text")
 
     assert detector.calls == [True]
+
+
+def test_use_l2_reaches_the_detector_in_the_runner_ablation_actually_imports(tmp_path):
+    """There are two EvaluationRunner classes; ablation_study uses the other one.
+
+    ``eval/ablation_study.py`` imports EvaluationRunner from
+    ``evaluate_h2l_proper`` (with ``eval/`` on sys.path), not ``run_benchmark``.
+    That wrapper did not accept or forward ``use_l2``, so every RQ needing an
+    L1-only arm died with ``TypeError: ... unexpected keyword argument
+    'use_l2'`` — while the tests above kept passing, because they exercise the
+    other module entirely.
+    """
+    from eval.evaluate_h2l_proper import EvaluationRunner
+
+    detector = FakeDetector()
+    runner = EvaluationRunner.__new__(EvaluationRunner)
+    runner._ensure_detector = lambda: detector
+
+    on = runner.detect_problems("case text", use_l2=True)
+    off = runner.detect_problems("case text", use_l2=False)
+    runner.detect_problems("case text")  # default must be L2-on
+
+    assert detector.calls == [True, False, True]
+    assert len(on) == 1
+    assert len(off) == 2
+
+
+def test_both_evaluation_runners_accept_use_l2():
+    """Keep the two runner wrappers from drifting apart on this parameter again."""
+    import inspect
+
+    from eval.run_benchmark import EvaluationRunner as BenchmarkRunner
+    from eval.evaluate_h2l_proper import EvaluationRunner as ProperRunner
+
+    for cls in (BenchmarkRunner, ProperRunner):
+        params = inspect.signature(cls.detect_problems).parameters
+        assert "use_l2" in params, f"{cls.__module__}.{cls.__name__} dropped use_l2"
+        assert params["use_l2"].default is True, (
+            f"{cls.__module__}.{cls.__name__} must default to running L2"
+        )
 
 
 def test_manipulation_check_errors_when_both_arms_detect_the_same_problems(caplog):

@@ -34,7 +34,7 @@ def _write_ground_truth(path: Path) -> Path:
                 "relevant_keywords": {"P1": ["support"]},
             }
         )
-    for index in range(95):
+    for index in range(101):
         cases.append(
             {
                 "case_id": f"TEST_{index:03d}",
@@ -48,9 +48,9 @@ def _write_ground_truth(path: Path) -> Path:
         json.dumps(
             {
                 "metadata": {
-                    "total_cases": 220,
+                    "total_cases": 226,
                     "train_cases": 125,
-                    "test_cases": 95,
+                    "test_cases": 101,
                     "last_updated": "2099-01-01T00:00:00",
                 },
                 "cases": cases,

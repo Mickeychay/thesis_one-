@@ -24,6 +24,19 @@ def _as_csv_list(value: str, default):
     raw_values = str(value or "").split(",") if value else list(default)
     return tuple(dict.fromkeys(item.strip() for item in raw_values if item and item.strip()))
 
+
+def _normalize_model_tag(model: str) -> str:
+    """Match Ollama's reported model IDs, which always carry an explicit tag.
+
+    ``/v1/models`` returns ``h2l/typhoon2-8b-instruct:latest``, so a bare name
+    from the environment would never match the installed-model set and every
+    L2 request would be rejected as unavailable.
+    """
+    name = str(model or "").strip()
+    if not name or ":" in name.rsplit("/", 1)[-1]:
+        return name
+    return f"{name}:latest"
+
 def _default_device() -> str:
     """Pick a safe default device for local Mac and Linux/cloud runtimes."""
     explicit_device = os.getenv("DEVICE")
@@ -90,7 +103,9 @@ class Config:
     # =========================================================================
     USE_LOCAL_LLM = _as_bool(os.getenv("USE_LOCAL_LLM", "true"), default=True)
     LOCAL_LLM_BASE_URL = os.getenv("LOCAL_LLM_BASE_URL", "http://localhost:11434/v1")
-    LOCAL_LLM_MODEL = os.getenv("LOCAL_LLM_MODEL", "qwen2.5:7b")
+    LOCAL_LLM_MODEL = _normalize_model_tag(
+        os.getenv("LOCAL_LLM_MODEL", "h2l/typhoon2-8b-instruct:latest")
+    )
     OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
     L2_MODEL_OPTIONS = _as_csv_list(
         os.getenv("L2_MODEL_OPTIONS"),

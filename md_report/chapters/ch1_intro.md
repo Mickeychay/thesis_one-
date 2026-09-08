@@ -130,22 +130,21 @@ H2L + BM25:
 
 **วัดด้วย**: Accuracy, Negation Detection Rate (NDR), False Positive Rate (FPR), F1
 
-**ตัวอย่างการวัด**:
+**ผลการวัดจริง** (ชุดทดสอบ 101 เคส: 83 เคสยืนยันปัญหา, 18 เคสปฏิเสธ):
 ```
-Test set: 68 เคส
-  - 50 เคสมีปัญหาจริง
-  - 18 เคสปฏิเสธ (ไม่มีปัญหา)
+ปิด Polarity Gate (NEG_ENABLE = False):
+  Accuracy = 82.18%
+  Negation Detection Rate = 0.00%   (0/18 — ตรวจการปฏิเสธไม่ได้เลยโดยนิยาม)
+  False Positive Rate     = 0.00%   (ไม่ลดคะแนนรหัสใด จึงไม่เกิด FP ประเภทนี้)
 
-ไม่มี Polarity Gate:
-  True Positive:  45/50 (จับปัญหาจริงได้)
-  False Positive: 12/18 (จับเคสปฏิเสธผิดเป็นมีปัญหา) ← อันตราย
-  → FPR = 66.7%
-
-มี Polarity Gate:
-  True Positive:  43/50 (พลาดไป 2 เคส)
-  False Positive:  2/18 (จับผิดเหลือแค่ 2 เคส)
-  → FPR = 11.1% (ดีขึ้นมาก)
+เปิด Polarity Gate (NEG_ENABLE = True):
+  Accuracy = 88.12%                 (+5.94 จุด)
+  Negation Detection Rate = 55.56%  (10/18)
+  False Positive Rate     = 4.82%   (4/83 — ต้นทุนของการเปิด gate)
+  Precision = 71.43%,  F1 = 0.6250
 ```
+
+> **ที่มาของตัวเลข**: [`evaluation_results/polarity_gate_ablation_20260906.json`](../../evaluation_results/polarity_gate_ablation_20260906.json) รันทั้งสองเงื่อนไขบน taxonomy ปัจจุบัน (SHA-256 `581ae6ec8c40...`) รายละเอียดในบทที่ 4 ตารางที่ 4.4
 
 ---
 
@@ -253,20 +252,22 @@ Case Text → L1 Detection → L2 Validation → H2L Scoring → Results
 - 202 รหัสย่อย (เช่น 1601=การใช้แอลกอฮอล์, T74=ถูกทารุณกรรม)
 
 **ชุดข้อมูล:**
-- 197 เคสทั้งหมด จากบันทึกจริงของนักสังคมสงเคราะห์
-- แบ่งเป็น train 129 เคส, test 68 เคส
-- ใช้ family-level split เพื่อป้องกัน data leakage (ครอบครัวเดียวกันไม่แยกข้าม split)
+- 226 เคสทั้งหมด ประกอบด้วยเคสต้นฉบับ 92 เคสจากบันทึกจริงของนักสังคมสงเคราะห์ และเคสที่ขยายด้วย augmentation 134 เคส (paraphrase, complexity escalation/reduction, adversarial, negation/polarity, short/tiny, implicit reasoning)
+- แบ่งเป็น train 125 เคส, test 101 เคส (ชุดทดสอบมีเคส adversarial 21 เคสรวมอยู่ด้วย)
+- ใช้ family-level split แบบ stratified by category (seed 42) เพื่อป้องกัน data leakage (ครอบครัวเดียวกันไม่แยกข้าม split)
 
-**ตัวอย่างการแบ่งข้อมูล:**
+**ตัวอย่างการแบ่งข้อมูล** (family กำหนดจาก base case_id ก่อน suffix ของ augmentation):
 ```
-Family ID: F001
-  - Case 1: แม่มีปัญหาสุขภาพจิต → train
-  - Case 2: ลูกมีปัญหาการเรียน → train (ครอบครัวเดียวกัน)
-  
-Family ID: F002  
-  - Case 3: บิดาติดสุรา → test
-  - Case 4: แม่ถูกทำร้าย → test (ครอบครัวเดียวกัน)
+Family: CHILD_001            → train
+  - CHILD_001                → train  (เคสต้นฉบับ)
+  - CHILD_001_PAR_01         → train  (paraphrase ของเคสเดียวกัน)
+
+Family: CHILD_004            → test
+  - CHILD_004                → test   (เคสต้นฉบับ)
+  - CHILD_004_PAR_01         → test   (paraphrase ของเคสเดียวกัน)
 ```
+
+> **การตรวจสอบ**: ชุดข้อมูลมี 162 family และ **ไม่มี family ใดคร่อมทั้ง train และ test** (ตรวจจาก [`data/expanded_ground_truth.json`](../../data/expanded_ground_truth.json) โดยยุบ suffix `_PAR_`, `_SIM_`, `_ESC_` แล้วเทียบ `split`) ยืนยันว่าไม่มี leakage ระหว่างเคสต้นฉบับกับเคสที่ขยายมาจากเคสเดียวกัน
 
 ### 2. ขอบเขตการประเมิน Retrieval
 
@@ -276,8 +277,8 @@ Family ID: F002
 
 ### 3. ขอบเขต Sentence Polarity
 
-- **Test set**: 68 เคส
-  - 50 เคสยืนยันปัญหา (มีปัญหาจริง)
+- **Test set**: 101 เคส
+  - 83 เคสยืนยันปัญหา (มีปัญหาจริง)
   - 18 เคสปฏิเสธ (ไม่มีปัญหา)
 - **วัดแยก**: ไม่รวมกับ retrieval metrics เพราะวัดคนละมิติ
   - Retrieval = ค้นเอกสารได้ดีไหม?
@@ -296,7 +297,7 @@ Family ID: F002
 
 **Retrieval Baselines:**
 - BM25: ThaiBM25 (PyThaiNLP Tokenizer)
-- Dense: multilingual-e5-base / BGE-M3 embeddings
+- Dense: multilingual-e5-base embeddings (768 มิติ, LanceDB)
 - HyDE: Typhoon 2 8B + embeddings
 - Hybrid: BM25 + Dense + Reranking (bge-reranker-v2-m3)
 

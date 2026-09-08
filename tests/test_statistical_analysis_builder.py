@@ -21,7 +21,7 @@ def _inputs(tmp_path: Path) -> tuple[Path, Path, Path]:
     baseline_values = [0.25, 0.625, 0.5, 0.125]
     for index, (hybrid, baseline) in enumerate(zip(hybrid_values, baseline_values), start=1):
         rows.append({
-            "model": "qwen2.5:7b",
+            "model": "h2l/typhoon2-8b-instruct:latest",
             "repeat": 1,
             "case_id": f"CASE_{index:03d}",
             "retrieval_metrics": {
@@ -44,7 +44,7 @@ def _inputs(tmp_path: Path) -> tuple[Path, Path, Path]:
         {
             "metadata": {
                 "created_at": "2099-01-01T00:00:00+07:00",
-                "models": ["qwen2.5:7b"],
+                "models": ["h2l/typhoon2-8b-instruct:latest"],
                 "repeats": 1,
                 "test_cases": 4,
                 "retrieval_strategies": ["basic", "h2l-hybrid"],
@@ -55,7 +55,7 @@ def _inputs(tmp_path: Path) -> tuple[Path, Path, Path]:
                     "ground_truth_sha256": sha256(ground_truth),
                 },
             },
-            "per_case": {"qwen2.5:7b": rows},
+            "per_case": {"h2l/typhoon2-8b-instruct:latest": rows},
         },
     )
     return matrix, ground_truth, taxonomy
