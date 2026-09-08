@@ -280,6 +280,55 @@ class AuditRequest(BaseModel):
     analysis: Optional[Dict[str, Any]] = None
 
 
+# Thai has no inter-word spaces, so a greedy "institution + following token"
+# regex swallows the clause that follows the facility word. Those clauses are
+# the clinical evidence this system exists to read ("ค้างโรงพยาบาล ต้องการการ
+# ดูแลแบบประคับประคอง", "ไม่ได้ไปโรงเรียนมาสองปีแล้ว"), so the redactor only
+# masks a trailing token when that token cannot be an evidence word. Function
+# words, verbs and quantities are never facility names; the facility noun
+# itself is a common noun rather than PII and is always preserved.
+_INSTITUTION_TERMS = (
+    "โรงพยาบาลส่งเสริมสุขภาพตำบล",
+    "โรงพยาบาล",
+    "รพ.สต.",
+    "รพ.",
+    "โรงเรียน",
+    "รร.",
+    "คลินิก",
+)
+
+# Prefixes that mark the following token as a clause, not a proper name.
+_NON_NAME_PREFIXES = (
+    "ไม่", "ไป", "มา", "อยู่", "ค้าง", "พบ", "แจ้ง", "บอก", "แล้ว", "และ",
+    "เพื่อ", "เพราะ", "จน", "ต่อ", "ตอน", "ต้อง", "ต้องการ", "ได้", "ให้",
+    "จะ", "ยัง", "เคย", "กลับ", "ออก", "เข้า", "ขาด", "หยุด", "นอน", "กิน",
+    "ทำ", "รับ", "ส่ง", "ดู", "ปัจจุบัน", "ประจำ", "บ่อย", "ทุก", "อีก",
+    "หลาย", "ครั้ง", "วัน", "เดือน", "ปี", "สัปดาห์", "ชั่วโมง", "นาที",
+    "อายุ", "ระยะ", "แผนก", "เตียง", "ห้อง", "ที่", "ซึ่ง", "โดย", "จาก",
+    "ใน", "นอก", "กับ", "แต่", "หรือ", "ก็", "เลย", "มาก", "น้อย", "สอง",
+    "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า", "สิบ", "หนึ่ง",
+)
+
+
+def _is_probable_facility_name(token: str) -> bool:
+    """True only when a token after a facility noun can be a proper name.
+
+    Quantities, evidence vocabulary and Thai function/verb clauses are never
+    treated as names, so their text survives redaction intact.
+    """
+    if not token:
+        return False
+    if any(char.isdigit() for char in token):
+        return False
+    lowered = token.lower()
+    if any(lowered.startswith(prefix) for prefix in _NON_NAME_PREFIXES):
+        return False
+    evidence_terms = set(_social_actor_config().keys()) | set(_social_action_config().keys())
+    if any(term and term in lowered for term in evidence_terms):
+        return False
+    return True
+
+
 def _sanitize_pii(text: str) -> tuple[str, int]:
     # Mask explicit personal names without destroying event clauses such as
     # "เด็กหญิงถูกแม่ดุด่า". Social-role words and action phrases are evidence,
@@ -298,11 +347,17 @@ def _sanitize_pii(text: str) -> tuple[str, int]:
         first_name_token = match.group(2).lower()
         if any(term and term in first_name_token for term in redaction_blockers):
             continue
+        if not _is_probable_facility_name(match.group(2)):
+            # A title followed by a clause ("นาย ไม่มีญาติ") is not a name.
+            continue
         redact_end = match.end()
         following = re.match(r"\s+([ก-๙a-zA-Z]+)", text[redact_end:])
         if following:
-            second_name_token = following.group(1).lower()
-            if not any(term and term in second_name_token for term in redaction_blockers):
+            second_name_token = following.group(1)
+            if (
+                not any(term and term in second_name_token.lower() for term in redaction_blockers)
+                and _is_probable_facility_name(second_name_token)
+            ):
                 redact_end += following.end()
         pieces.append(text[last:match.start()])
         pieces.append("[PERSON]")
@@ -312,8 +367,27 @@ def _sanitize_pii(text: str) -> tuple[str, int]:
     text = "".join(pieces)
     # Mask Dates
     text, n2 = re.subn(r'([0-9]{1,2}\s*(มกราคม|กุมภาพันธ์|มีนาคม|เมษายน|พฤษภาคม|มิถุนายน|กรกฎาคม|สิงหาคม|กันยายน|ตุลาคม|พฤศจิกายน|ธันวาคม|ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*[0-9]{2,4})', '[DATE]', text)
-    # Mask Locations/Institutions
-    text, n3 = re.subn(r'(รพ\.|โรงพยาบาล|รร\.|โรงเรียน|คลินิก)\s*[ก-๙a-zA-Z0-9]+', '[LOCATION]', text)
+    # Mask facility names while preserving the facility noun and the clause
+    # that follows it. Only a trailing token that can actually be a proper
+    # name is replaced.
+    institution_pattern = "|".join(
+        re.escape(term) for term in sorted(_INSTITUTION_TERMS, key=len, reverse=True)
+    )
+    facility_pattern = re.compile(rf"({institution_pattern})(\s*)([ก-๙a-zA-Z0-9]+)")
+
+    pieces = []
+    last = 0
+    n3 = 0
+    for match in facility_pattern.finditer(text):
+        candidate = match.group(3)
+        if not _is_probable_facility_name(candidate):
+            continue
+        pieces.append(text[last:match.start()])
+        pieces.append(f"{match.group(1)}{match.group(2)}[LOCATION]")
+        last = match.end()
+        n3 += 1
+    pieces.append(text[last:])
+    text = "".join(pieces)
     return text, n1 + n2 + n3
 
 

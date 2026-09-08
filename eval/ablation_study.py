@@ -2690,6 +2690,27 @@ def run_full_ablation_study(output_dir: str = "ablation_results",
     ground_truth_file = Path(ablation.ground_truth_path)
     ground_truth_payload = json.loads(ground_truth_file.read_text(encoding='utf-8'))
     ground_truth_metadata = ground_truth_payload.get('metadata', {})
+    # RQ1 ablates the L2 layer, which is the LLM. A run that does not record
+    # which model answered cannot support a claim about "the effect of L2":
+    # a different model, quantization, or validation directive is a different
+    # experiment. Recorded with the same helper the retrieval evaluator and
+    # scripts/compare_l2_models.py use, so all three artifacts agree on format.
+    _repo_root = Path(__file__).resolve().parents[1]
+    llm_provenance_record = None
+    try:
+        from h2l.config import get_config as _get_config
+        _config = _get_config()
+        try:
+            from eval.provenance import llm_provenance as _llm_provenance
+        except ImportError:
+            from provenance import llm_provenance as _llm_provenance
+        llm_provenance_record = _llm_provenance(
+            _config,
+            extra_models=list(getattr(_config, 'L2_MODEL_OPTIONS', ()) or ()),
+        )
+    except Exception as exc:
+        llm_provenance_record = {'error': str(exc)}
+
     run_metadata = {
         'status': 'running',
         'generated_at': datetime.now().isoformat(),
@@ -2699,7 +2720,10 @@ def run_full_ablation_study(output_dir: str = "ablation_results",
         'ground_truth_train_cases': ground_truth_metadata.get('train_cases'),
         'ground_truth_test_cases': ground_truth_metadata.get('test_cases'),
         'ground_truth_adversarial_cases': ground_truth_metadata.get('adversarial_test_cases'),
-        'h2l_core_sha256': file_sha256(Path(__file__).resolve().parents[1] / 'h2l' / 'core.py'),
+        'h2l_core_sha256': file_sha256(_repo_root / 'h2l' / 'core.py'),
+        'detector_code_sha256': file_sha256(_repo_root / 'h2l' / 'detector.py'),
+        'ablation_code_sha256': file_sha256(Path(__file__).resolve()),
+        'llm': llm_provenance_record,
         'split': split,
         'available_cases_after_filter': len(ablation._load_cases()),
         'max_cases': max_cases,

@@ -156,5 +156,61 @@ class TestSentenceProfile(unittest.TestCase):
         self.assertEqual([mention["label"] for mention in event["agent_mentions"]], ["พ่อ", "แม่"])
 
 
+class TestPiiSanitizerPreservesEvidence(unittest.TestCase):
+    """Thai has no word spaces, so a greedy facility regex used to swallow the
+    clause after the facility noun and silently drop clinical evidence. These
+    cases pin the boundary: the facility noun and the following clause stay,
+    only an actual proper name is masked.
+    """
+
+    def test_facility_noun_followed_by_clause_is_untouched(self):
+        cases = (
+            "ชายอายุ 70 ปี ติดเตียง ไม่มีญาติ ค้างโรงพยาบาล ต้องการการดูแลแบบประคับประคอง",
+            "เด็กอายุ 10 ปี ไปโรงเรียน ไม่ได้หนีออกจากบ้าน และ ไม่ได้ไม่เรียนหนังสือ",
+            "สอบถามพบว่าไม่ได้ไปโรงเรียนมาสองปีแล้ว เพราะตอนกลางวันต้องออกไปช่วยครอบครัว",
+            "นายจ้างพาส่งโรงพยาบาลแล้วทิ้งไว้ ไม่กลับมารับ",
+            "ไม่อยากไปโรงเรียน นอนไม่หลับ ไม่อยากกินข้าว",
+            "มาผิดโรงพยาบาล (ไม่ใช่ รพ.ประจำ) ต้องจ่ายเงินเอง",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                sanitized, count = _sanitize_pii(text)
+                self.assertEqual(sanitized, text)
+                self.assertEqual(count, 0)
+
+    def test_quantities_after_facility_noun_are_not_names(self):
+        for text in ("มาโรงพยาบาล 3 แผนก เดือนละ 6 ครั้ง", "ห่างโรงพยาบาล 80 กิโลเมตร"):
+            with self.subTest(text=text):
+                sanitized, count = _sanitize_pii(text)
+                self.assertEqual(sanitized, text)
+                self.assertEqual(count, 0)
+
+    def test_real_facility_names_are_still_masked(self):
+        cases = (
+            ("ผู้ป่วยรักษาที่โรงพยาบาลศิริราช อาการทรงตัว", "โรงพยาบาล[LOCATION]"),
+            ("เด็กเรียนที่โรงเรียนสวนกุหลาบ ผลการเรียนตกต่ำ", "โรงเรียน[LOCATION]"),
+            ("รักษาที่ รพ.รามาธิบดี ต่อเนื่อง", "รพ.[LOCATION]"),
+        )
+        for text, expected_fragment in cases:
+            with self.subTest(text=text):
+                sanitized, count = _sanitize_pii(text)
+                self.assertEqual(count, 1)
+                self.assertIn(expected_fragment, sanitized)
+
+    def test_masking_keeps_the_facility_noun_as_retrievable_evidence(self):
+        sanitized, _ = _sanitize_pii("เด็กเรียนที่โรงเรียนสวนกุหลาบ ผลการเรียนตกต่ำ")
+
+        self.assertIn("โรงเรียน", sanitized)
+        self.assertIn("ผลการเรียนตกต่ำ", sanitized)
+        self.assertNotIn("สวนกุหลาบ", sanitized)
+
+    def test_title_followed_by_clause_is_not_treated_as_a_name(self):
+        text = "นายจ้างไม่รับผิดชอบ ค้างโรงพยาบาล 2 เดือน ไม่มีเงินค่ารักษา"
+        sanitized, count = _sanitize_pii(text)
+
+        self.assertEqual(sanitized, text)
+        self.assertEqual(count, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

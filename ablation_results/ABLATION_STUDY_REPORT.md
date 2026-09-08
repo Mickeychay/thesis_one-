@@ -1,6 +1,6 @@
 # H2L V6 Ablation Study — Full Report
 
-**Generated**: 2026-09-08 11:00:03
+**Generated**: 2026-09-08 17:58:28
 **Evaluation**: Real retrieval via EvaluationRunner with ground truth cases
 
 ---
@@ -11,12 +11,29 @@ This study systematically evaluates H2L V6 components using **real retrieval**
 (not simulated/mock data). Each experiment toggles one component while holding 
 others constant, measuring impact on rank-aware metrics.
 
+## RQ1: L2 Filtering Impact
+
+| Configuration | P@5 | R@5 | F1@5 | nDCG@5 | P@10 | R@10 | F1@10 | nDCG@10 | MAP | MRR |
+|---|---|---|---|---|---|---|---|---|---|---|
+| L1+L2 detection | 0.2990 ± 0.2961 | 0.3671 ± 0.3374 | 0.2956 ± 0.2545 | 0.3482 ± 0.3275 | 0.2634 ± 0.2537 | 0.6178 ± 0.4043 | 0.3366 ± 0.2682 | 0.4479 ± 0.3319 | 0.4148 ± 0.3328 | 0.4846 ± 0.4160 |
+| L1-only detection | 0.2950 ± 0.2974 | 0.3657 ± 0.3322 | 0.2917 ± 0.2520 | 0.3452 ± 0.3177 | 0.2505 ± 0.2488 | 0.5949 ± 0.4050 | 0.3199 ± 0.2633 | 0.4341 ± 0.3244 | 0.4022 ± 0.3207 | 0.4738 ± 0.4103 |
+
+**Statistical Tests:**
+
+- **nDCG@5 — L1+L2 detection vs L1-only detection**: Wilcoxon, p=0.5663 (❌ not significant), Cohen's d=0.022 (negligible), 95% CI: (-0.023415207534029203, 0.02942559053023959)
+
+![RQ1](rq1_l2_filtering_impact.png)
+
+---
+
 ## Generated Files
 
 - `PARTIAL_RUN_NOTICE.md`
 - `advanced_bootstrap_ci.png`
 - `baseline_comparison.png`
 - `baseline_results.csv`
+- `rq1_l2_filtering_impact.png`
+- `rq1_results.csv`
 - `rq6_results.csv`
 - `rq6_significance.csv`
 - `rq6_slice_summary.csv`

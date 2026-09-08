@@ -108,7 +108,11 @@ def test_chapter4_states_its_evidence_status_and_provenance():
     numbers came from a different taxonomy revision. Those numbers have since
     been rebuilt from current artifacts (or retracted where no artifact existed),
     so what this guards now is that the chapter states its provenance and that
-    the retracted tables stay labelled as retracted rather than quietly returning.
+    the still-unsourced tables stay labelled as retracted.
+
+    Tables 4.12 (RQ6) and 4.13 (RQ1) were rebuilt from real ablation artifacts
+    on 2026-09-08, so they are no longer retracted; the assertions below pin
+    them to their source CSVs instead. 4.14 and 4.17 have no artifact yet.
     """
     ch4 = ROOT / "md_report/chapters/ch4_results.md"
     text = ch4.read_text(encoding="utf-8")
@@ -117,9 +121,13 @@ def test_chapter4_states_its_evidence_status_and_provenance():
     assert "581ae6ec8c40" in text
     assert "05d0937b2d90" in text
 
-    # every table that failed verification must remain marked as retracted
-    for table in ("4.12", "4.13", "4.14", "4.17"):
+    # tables with no source artifact must remain marked as retracted
+    for table in ("4.14", "4.17"):
         assert f"ตารางที่ {table} ถูกถอนออก" in text, f"table {table} lost its retraction notice"
+
+    # rebuilt tables must cite the artifact they were regenerated from
+    assert "ablation_results/rq6_results.csv" in text, "table 4.12 lost its artifact citation"
+    assert "ablation_results/rq1_results.csv" in text, "table 4.13 lost its artifact citation"
 
     # fabricated case IDs must not come back
     for fake in ("TEST_042", "TEST_067", "TEST_019"):
@@ -128,6 +136,337 @@ def test_chapter4_states_its_evidence_status_and_provenance():
     # the retracted ablation percentages must not be restated as findings
     for claim in ("-14.2%", "-9.3%", "30/68 cases"):
         assert claim not in text, f"retracted ablation claim {claim!r} is back"
+
+
+def test_chapter4_rebuilt_ablation_tables_match_their_artifacts():
+    """Tables 4.12 and 4.13 must keep matching the CSVs they were built from.
+
+    Both were fabricated once and retracted, so the guard is now numeric: if a
+    rerun changes the artifact, the chapter has to be regenerated rather than
+    left carrying figures that no longer trace back.
+    """
+    import csv
+    from statistics import fmean
+
+    text = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
+
+    def column_means(path, metrics):
+        with path.open(encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        by_variant = {}
+        for row in rows:
+            by_variant.setdefault(row["variant"], []).append(row)
+        return {
+            variant: {m: fmean(float(r[m]) for r in group) for m in metrics}
+            for variant, group in by_variant.items()
+        }
+
+    # Table 4.12 — RQ6 metrics collapse onto Full V6 for every variant.
+    # NOTE: the cause is NOT the cross-encoder reranker (H2L scoring runs after
+    # it and overwrites its score). Four of the seven components are per-problem
+    # factors in a multiplicative formula, so they rescale every document by the
+    # same constant and cannot reorder; the other three do reorder, but only
+    # among documents sharing a relevance grade, which nDCG's 0/1/2 scale cannot
+    # see. See the ch4 §4.5.1 note.
+    rq6 = column_means(
+        ROOT / "ablation_results/rq6_results.csv",
+        ("nDCG@5", "nDCG@10", "MAP", "MRR"),
+    )
+    assert len(rq6) == 8, "RQ6 should cover 8 configurations"
+    full_v6 = rq6["Full V6"]
+    for variant, means in rq6.items():
+        for metric, value in means.items():
+            assert round(value, 4) == round(full_v6[metric], 4), (
+                f"{variant} {metric} diverged from Full V6; table 4.12 needs regeneration"
+            )
+    for value in ("0.3734", "0.4654", "0.4354", "0.4951"):
+        assert value in text, f"table 4.12 lost artifact value {value}"
+
+    # Table 4.13 — every reported aggregate must appear verbatim in the chapter.
+    rq1 = column_means(
+        ROOT / "ablation_results/rq1_results.csv",
+        ("P@5", "R@5", "F1@5", "nDCG@5", "nDCG@10", "P@10", "R@10", "F1@10", "MAP", "MRR"),
+    )
+    with_l2 = rq1["L1+L2 detection"]
+    without_l2 = rq1["L1-only detection"]
+    for metric, value in with_l2.items():
+        assert value >= without_l2[metric], f"L2 no longer improves {metric}"
+        assert f"{value:.4f}" in text, f"table 4.13 lost L1+L2 {metric} = {value:.4f}"
+        assert f"{without_l2[metric]:.4f}" in text, f"table 4.13 lost L1-only {metric}"
+
+
+def test_chapter4_rq1_per_case_table_matches_the_artifact_row_by_row():
+    """Table 4.13.1's per-case numbers must come from the case it names.
+
+    This guard exists because the table shipped once with NEG_MM_NEG's values
+    filed under NEG_MM_NEG_V2 (4 and 6 detections, MAP 0.4250) when the real
+    _V2 row is 0 and 1 detections with MAP 0.0000, and with NEG_SM_NEG's L1+L2
+    count listed as 3 instead of 1. Aggregate-level guards cannot catch a
+    base-vs-_V2 case-ID substitution, so the per-case values are pinned here.
+    """
+    import csv
+    import re
+
+    text = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
+    with (ROOT / "ablation_results/rq1_results.csv").open(encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+
+    by_case = {}
+    for row in rows:
+        by_case.setdefault(row["case_id"], {})[row["variant"]] = row
+
+    # The table's selection rule: L1-only detected nothing, L1+L2 detected something.
+    gained = sorted(
+        case_id
+        for case_id, arms in by_case.items()
+        if int(float(arms["L1-only detection"]["n_problems"])) == 0
+        and int(float(arms["L1+L2 detection"]["n_problems"])) > 0
+    )
+    assert gained == ["ADV_016", "MENTAL_009", "NEG_MM_NEG_V2", "NEG_SM_NEG"], (
+        f"the set of coverage-gain cases changed to {gained}; table 4.13.1 needs regeneration"
+    )
+
+    # Each case must appear in a markdown row carrying its own artifact values.
+    for case_id in gained:
+        arms = by_case[case_id]
+        l1 = arms["L1-only detection"]
+        l2 = arms["L1+L2 detection"]
+        row_match = re.search(rf"^\|\s*{re.escape(case_id)}\s*\|.*$", text, re.MULTILINE)
+        assert row_match, f"{case_id} has no row in table 4.13.1"
+        row_text = row_match.group(0)
+
+        for label, value in (
+            ("L1-only detections", int(float(l1["n_problems"]))),
+            ("L1+L2 detections", int(float(l2["n_problems"]))),
+        ):
+            assert f"| {value} |" in row_text, (
+                f"{case_id}: {label} = {value} not present in its table row: {row_text}"
+            )
+        for label, value in (("L1-only MAP", l1["MAP"]), ("L1+L2 MAP", l2["MAP"])):
+            assert f"{float(value):.4f}" in row_text, (
+                f"{case_id}: {label} = {float(value):.4f} not present in its table row"
+            )
+
+    # The two negation cases are true negatives; the chapter must say so rather
+    # than presenting the extra detections as a coverage benefit.
+    for case_id in ("NEG_MM_NEG_V2", "NEG_SM_NEG"):
+        row_text = re.search(rf"^\|\s*{re.escape(case_id)}\s*\|.*$", text, re.MULTILINE).group(0)
+        assert "true negative" in row_text, (
+            f"{case_id} is a true-negative case; its row must label it as such"
+        )
+
+
+def test_chapter4_reports_rq1_significance_not_just_deltas():
+    """A null result must not be presented as an improvement.
+
+    Every RQ1 metric has p >= 0.055 (paired two-sided Wilcoxon, n=101), so the
+    chapter has to carry the p-values and say the result is not significant.
+    """
+    import csv
+    from statistics import fmean
+
+    try:
+        from scipy.stats import wilcoxon
+    except ImportError:  # pragma: no cover - scipy is a hard dependency here
+        import pytest
+
+        pytest.skip("scipy unavailable")
+
+    text = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
+
+    with (ROOT / "ablation_results/rq1_results.csv").open(encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    by_case = {}
+    for row in rows:
+        by_case.setdefault(row["case_id"], {})[row["variant"]] = row
+    case_ids = sorted(by_case)
+
+    significant = []
+    for metric in ("P@5", "nDCG@5", "nDCG@10", "P@10", "MAP", "MRR"):
+        a = [float(by_case[c]["L1+L2 detection"][metric]) for c in case_ids]
+        b = [float(by_case[c]["L1-only detection"][metric]) for c in case_ids]
+        if not any(x != y for x, y in zip(a, b)):
+            continue
+        p = wilcoxon(a, b, zero_method="wilcox").pvalue
+        if p < 0.05:
+            significant.append((metric, p))
+
+    assert not significant, (
+        f"RQ1 now has significant metrics {significant}; the chapter's null-result "
+        "framing must be updated"
+    )
+    # The chapter must disclose the test rather than reporting deltas alone.
+    assert "0.0551" in text, "P@10 p-value missing from chapter 4"
+    assert "0.5663" in text, "nDCG@5 p-value missing from chapter 4"
+    assert "ไม่มีเมทริกซ์ใดถึงระดับนัยสำคัญ" in text, (
+        "chapter 4 must state that no RQ1 metric reaches significance"
+    )
+
+
+def test_chapter4_does_not_carry_the_fabricated_implicit_discovery_example():
+    """The §4.4.3 example was invented: no case in the dataset contains it.
+
+    It also mislabelled code 0801 (homelessness) as an education problem and
+    0201 (parent/child behaviour) as child mental health. The correction note
+    names the retracted strings so a reader can see what changed, so the guard
+    checks the example is not *presented as data* — i.e. not inside a fenced
+    code block, which is how §4.4.3 renders case material.
+    """
+    import json
+
+    text = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
+
+    # Collect fenced-block content by tracking fence state line by line. A regex
+    # over the whole document pairs the wrong fences, because the correction note
+    # itself contains inline backticks.
+    fenced_lines = []
+    inside = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            inside = not inside
+            continue
+        if inside:
+            fenced_lines.append(line)
+    fenced = "\n".join(fenced_lines)
+
+    for invented in ("บิดาเลี้ยงดื่มสุรา", "ลูกชายขาดเรียนบ่อย", "ทำร้ายครอบครัว"):
+        assert invented not in fenced, (
+            f"fabricated example text {invented!r} is presented as case data again"
+        )
+
+    # The replacement examples must be real, cited cases.
+    assert "IMPLICIT_051F27" in text
+    assert "SUBSTANCE_003_PAR_01" in text
+
+    # And confirm the phrases really are absent from the dataset, so this guard
+    # keeps meaning something if the dataset is regenerated.
+    cases = json.loads(
+        (ROOT / "data/expanded_ground_truth.json").read_text(encoding="utf-8")
+    )["cases"]
+    corpus = "\n".join(c.get("case_description", "") for c in cases)
+    for invented in ("บิดาเลี้ยงดื่มสุรา", "ลูกชายขาดเรียนบ่อย"):
+        assert invented not in corpus
+
+
+def test_chapter4_latency_and_model_comparison_claims_match_the_artifact():
+    """Table 4.10 must not crown a winner without a test, and latency labels
+    must match what was actually measured.
+
+    The row read "Throughput (average per case) 26.5s / 15.8s" while the
+    artifact records those as median L2 latency; the means are 39.5s and 20.9s.
+    Chapter 5 separately claimed h2l-hybrid runs at ~1.04 s/case when the
+    measured mean is 25.5 s/case.
+    """
+    import json
+    import re
+
+    ch4 = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
+    ch5 = (ROOT / "md_report/chapters/ch5_conclusion.md").read_text(encoding="utf-8")
+
+    comparison = ROOT / "evaluation_results/model_comparison/l2_model_comparison_typhoon8b_vs_gemma4b.json"
+    if comparison.exists():
+        aggregates = json.loads(comparison.read_text(encoding="utf-8"))["aggregates"]
+        typhoon = aggregates["h2l/typhoon2-8b-instruct:latest"]["latency_ms"]
+        gemma = aggregates["h2l/typhoon2.1-gemma3-4b:latest"]["latency_ms"]
+        # Values quoted in the chapter are the medians, so the chapter must say so.
+        assert round(typhoon["median_l2"] / 1000, 1) == 26.5
+        assert round(gemma["median_l2"] / 1000, 1) == 15.9
+        assert "median" in ch4.lower(), "table 4.10 must label its latency as median"
+
+    # No winner trophies inside table rows. The correction note may mention the
+    # symbol to explain what was removed, so only table rows are checked.
+    table_rows = [line for line in ch4.splitlines() if line.lstrip().startswith("|")]
+    for row in table_rows:
+        assert "🏆" not in row, f"table row still crowns a winner: {row}"
+        assert "⚡" not in row, f"table row still crowns a winner: {row}"
+
+    # The retracted 1.04 s/case figure must not be stated as a finding. The
+    # correction note cites it as retracted, so bare numeric use is what fails.
+    for line in ch5.splitlines():
+        if "1.04" in line:
+            assert "แก้ไข" in line or "ก่อนหน้า" in line, (
+                f"the retracted 1.04 s/case latency claim is presented as fact: {line}"
+            )
+
+    latest_cases = ROOT / "evaluation_results/proper_eval_latest_cases.json"
+    if latest_cases.exists():
+        rows = json.loads(latest_cases.read_text(encoding="utf-8"))["per_strategy"]["h2l-hybrid"]
+        times = [
+            r["metrics"]["retrieval_time"]
+            for r in rows
+            if isinstance(r.get("metrics"), dict) and r["metrics"].get("retrieval_time")
+        ]
+        mean_seconds = sum(times) / len(times)
+        assert 20 < mean_seconds < 32, f"h2l-hybrid latency moved to {mean_seconds:.1f}s"
+        assert f"{mean_seconds:.1f}" in ch5, (
+            f"chapter 5 must state the measured latency {mean_seconds:.1f} s/case"
+        )
+
+
+def test_chapters_disclose_the_metric_denominator_and_circularity_threats():
+    """Reported IR metrics use a retrieved-only denominator and taxonomy-derived
+    relevance labels; both must be disclosed where the numbers appear.
+    """
+    import json
+
+    ch4 = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
+    ch5 = (ROOT / "md_report/chapters/ch5_conclusion.md").read_text(encoding="utf-8")
+
+    for text, where in ((ch4, "chapter 4"), (ch5, "chapter 5")):
+        assert "retrieved_only" in text or "retrieved-only" in text, (
+            f"{where} must disclose the retrieved-only denominator"
+        )
+        assert "circularity" in text.lower(), (
+            f"{where} must disclose the relevance-label circularity"
+        )
+
+    # Confirm the condition still holds in the artifact behind tables 4.6-4.8.
+    latest = ROOT / "evaluation_results/proper_eval_latest_cases.json"
+    if latest.exists():
+        per_strategy = json.loads(latest.read_text(encoding="utf-8"))["per_strategy"]
+        sources = {
+            row["metrics"].get("total_relevant_source")
+            for rows in per_strategy.values()
+            for row in rows
+            if isinstance(row.get("metrics"), dict)
+        }
+        assert sources == {"retrieved_only"}, (
+            f"denominator source changed to {sources}; update the disclosure or "
+            "rerun with corpus qrels"
+        )
+
+
+def test_thesis_markdown_code_fences_are_balanced():
+    """An unclosed ``` swallows the prose that follows it.
+
+    ch4_results.md shipped with two stray fences: one after the ADV_004
+    provenance note and one after the IMPLICIT_051F27 explanation. Between them
+    they turned roughly 80 lines of findings, tables and limitation notes into a
+    code block, so a reader of the rendered chapter saw raw markup instead of
+    the text — including the provenance footnotes that make the numbers
+    traceable. Parity is the cheap invariant that catches it.
+    """
+    documents = sorted((ROOT / "md_report/chapters").glob("*.md"))
+    documents.append(ROOT / "md_report/THESIS_FULL_MASTER.md")
+
+    unbalanced = []
+    for path in documents:
+        if not path.exists():
+            continue
+        fences = [
+            line_number
+            for line_number, line in enumerate(
+                path.read_text(encoding="utf-8").splitlines(), start=1
+            )
+            if line.lstrip().startswith("```")
+        ]
+        if len(fences) % 2:
+            unbalanced.append((path.name, len(fences), fences[-1]))
+
+    assert not unbalanced, (
+        "unclosed code fence(s) — the prose after them renders as a code block: "
+        + "; ".join(f"{name}: {count} fences, last at line {last}" for name, count, last in unbalanced)
+    )
 
 
 def test_archived_evidence_scope_is_declared():

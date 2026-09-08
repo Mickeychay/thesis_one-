@@ -907,11 +907,27 @@ class EvaluationRunner:
         metrics['detected_codes'] = [p.get('code', '') for p in detected_problems]
         metrics['problem_source'] = problem_source if strategy_cfg['needs_problems'] else 'not_used'
 
-        return {
+        case_row = {
             'metrics': metrics,
             'doc_details': doc_details,
             'relevance_grades': relevance_grades,
         }
+
+        # HyDE degrades silently: if the LLM is unreachable it retrieves with
+        # the raw query, which is Naive RAG rather than HyDE. The baseline sets
+        # this flag on each result object, but it was being dropped here, so a
+        # finished artifact could not show whether the generative step ran. Lift
+        # it to the case row (any doc carrying True marks the case as degraded)
+        # so `generation_integrity` in the run metadata can be derived from it.
+        generation_flags = [
+            bool(getattr(r, 'hyde_generation_fallback'))
+            for r in results
+            if hasattr(r, 'hyde_generation_fallback')
+        ]
+        if generation_flags:
+            case_row['hyde_generation_fallback'] = any(generation_flags)
+
+        return case_row
 
     def evaluate_all(
         self,
@@ -1856,24 +1872,37 @@ def build_results_payload(
         - timestamp, status
         - ground_truth_sha256, taxonomy_sha256, evaluation_code_sha256
         - corpus_sha256  (hash of the metadata store used as the retrieval corpus)
+        - retrieval_code_sha256, baselines_code_sha256, h2l_core_sha256
+        - embedding_model / rerank_model  (the encoders that produced the ranking)
+        - llm  (generative model identity: tag, digest, quantization, consumers)
+        - generation_integrity  (did LLM-dependent strategies run their LLM step)
         - qrels_path / qrels_sha256  (when corpus qrels were used)
         - split (always 'test' — evaluation never touches the development set)
         - top_k, problem_source, repeat_count
         - strategies (completed / pending)
+
+    The LLM and generation-integrity fields exist because two strategies in
+    this benchmark depend on a generative model: `hyde` generates a
+    hypothetical document and `h2l-*` runs L2 adjudication, both resolving to
+    Config.LOCAL_LLM_MODEL. Without them an artifact cannot say which model
+    produced a reported number, and cannot rule out that HyDE silently fell
+    back to raw-query retrieval — which would make its column Naive RAG rather
+    than HyDE.
     """
     completed_strategies = list(aggregates.keys())
     pending_strategies = [s for s in strategies if s not in completed_strategies]
 
     # Corpus hash: hash the metadata store that was loaded during retrieval
     corpus_sha: Optional[str] = None
+    config_obj = None
     try:
         import sys as _sys
         _repo_root = str(Path(__file__).parent.parent)
         if _repo_root not in _sys.path:
             _sys.path.insert(0, _repo_root)
         from h2l.config import get_config as _get_config
-        _corpus_path = _get_config().METADATA_STORE
-        corpus_sha = _sha256_file(_corpus_path)
+        config_obj = _get_config()
+        corpus_sha = _sha256_file(config_obj.METADATA_STORE)
     except Exception:
         pass
 
@@ -1883,6 +1912,42 @@ def build_results_payload(
             qrels_sha = _sha256_file(qrels_path)
         except Exception:
             pass
+
+    # Generative-model identity. Recorded even when the probe fails, so the
+    # artifact distinguishes "model unverified" from "no LLM involved".
+    llm_provenance_record: Optional[Dict] = None
+    if config_obj is not None:
+        try:
+            from eval.provenance import llm_provenance
+        except ImportError:
+            from provenance import llm_provenance
+        try:
+            llm_provenance_record = llm_provenance(
+                config_obj,
+                extra_models=list(getattr(config_obj, "L2_MODEL_OPTIONS", ()) or ()),
+            )
+        except Exception as exc:
+            llm_provenance_record = {"error": str(exc)}
+
+    # Did every LLM-dependent strategy actually run its generative step?
+    try:
+        from eval.provenance import summarize_generation_fallbacks
+    except ImportError:
+        from provenance import summarize_generation_fallbacks
+    try:
+        generation_integrity = summarize_generation_fallbacks(per_strategy)
+    except Exception as exc:
+        generation_integrity = {"error": str(exc)}
+
+    # Hash every code path that can change a ranking, not just the evaluator.
+    _root = Path(__file__).parent.parent
+    component_hashes = {
+        'evaluation_code_sha256': _sha256_file(__file__),
+        'baselines_code_sha256': _sha256_file(Path(__file__).parent / 'baselines.py'),
+        'h2l_core_sha256': _sha256_file(_root / 'h2l' / 'core.py'),
+        'detector_code_sha256': _sha256_file(_root / 'h2l' / 'detector.py'),
+        'retriever_code_sha256': _sha256_file(_root / 'h2l' / 'retriever.py'),
+    }
 
     return {
         'metadata': {
@@ -1905,7 +1970,12 @@ def build_results_payload(
             'corpus_sha256': corpus_sha,
             'qrels_path': str(qrels_path) if qrels_path else None,
             'qrels_sha256': qrels_sha,
-            'evaluation_code_sha256': _sha256_file(__file__),
+            'embedding_model': getattr(config_obj, 'EMBEDDING_MODEL', None),
+            'rerank_model': getattr(config_obj, 'RERANK_MODEL', None),
+            'use_rerank': getattr(config_obj, 'USE_RERANK', None),
+            'llm': llm_provenance_record,
+            'generation_integrity': generation_integrity,
+            **component_hashes,
         },
         'per_strategy': per_strategy,
         'aggregates': aggregates,
