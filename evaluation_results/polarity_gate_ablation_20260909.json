@@ -1,24 +1,24 @@
 {
   "metadata": {
-    "timestamp": "2026-09-09T11:48:15.175163",
+    "timestamp": "2026-09-09T18:09:02.371285",
     "purpose": "Polarity gate ablation: G_neg enabled vs disabled, identical cases",
     "ground_truth": "data/expanded_ground_truth.json",
     "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
     "taxonomy_sha256": "581ae6ec8c40605f5e531c3d87a9b76e3ef874edb7667375cd00371a473dd9c7",
-    "h2l_core_sha256": "80d4a857564f1c4d80447863d5624278e323b9551a477dc3b9518387664f4e2f",
+    "h2l_core_sha256": "7cc390f45d78317ad33f5d9a932dac694f18501de70136da0092b9d828af3cf0",
     "evaluator_sha256": "d0d3cc7d9529dac8c5ec532eaca918646af52c54c4f305db2d1aa441900733e8",
     "generator": "eval/evaluate_sentence_polarity.py --gate-ablation"
   },
   "conditions": {
     "no_gate": {
       "metadata": {
-        "timestamp": "2026-09-09T11:48:15.135131",
+        "timestamp": "2026-09-09T18:09:02.342196",
         "gt_file": "data/expanded_ground_truth.json",
         "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
         "taxonomy_file": "data/problem_codes.json",
         "taxonomy_sha256": "581ae6ec8c40605f5e531c3d87a9b76e3ef874edb7667375cd00371a473dd9c7",
         "evaluator_sha256": "d0d3cc7d9529dac8c5ec532eaca918646af52c54c4f305db2d1aa441900733e8",
-        "h2l_core_sha256": "80d4a857564f1c4d80447863d5624278e323b9551a477dc3b9518387664f4e2f",
+        "h2l_core_sha256": "7cc390f45d78317ad33f5d9a932dac694f18501de70136da0092b9d828af3cf0",
         "evaluation_scope": "all_split_test_cases",
         "total_test_cases": 101,
         "total_polarity_cases": 101,
@@ -16116,13 +16116,13 @@
     },
     "with_gate": {
       "metadata": {
-        "timestamp": "2026-09-09T11:48:15.159257",
+        "timestamp": "2026-09-09T18:09:02.357139",
         "gt_file": "data/expanded_ground_truth.json",
         "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
         "taxonomy_file": "data/problem_codes.json",
         "taxonomy_sha256": "581ae6ec8c40605f5e531c3d87a9b76e3ef874edb7667375cd00371a473dd9c7",
         "evaluator_sha256": "d0d3cc7d9529dac8c5ec532eaca918646af52c54c4f305db2d1aa441900733e8",
-        "h2l_core_sha256": "80d4a857564f1c4d80447863d5624278e323b9551a477dc3b9518387664f4e2f",
+        "h2l_core_sha256": "7cc390f45d78317ad33f5d9a932dac694f18501de70136da0092b9d828af3cf0",
         "evaluation_scope": "all_split_test_cases",
         "total_test_cases": 101,
         "total_polarity_cases": 101,

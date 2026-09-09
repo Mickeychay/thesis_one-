@@ -261,7 +261,17 @@ class Config:
     BM25_K = int(os.getenv("BM25_K", "25"))
     FUSION_K = int(os.getenv("FUSION_K", "30"))
     RRF_K = int(os.getenv("RRF_K", "60"))
-    MAX_HOPS = int(os.getenv("MAX_HOPS", "2"))
+    # Number of retrieval hops. INERT since 2026-09-09: the only code that read it
+    # was the multi-hop path reachable through the `h2l-full` strategy, which was
+    # removed because it had never been evaluated (see H2LUnifiedRetriever's
+    # docstring and docs/REPRODUCING_RESULTS.md §2.1). It was already advertised
+    # as 2 in the runtime config while every reported strategy ran single-hop, so
+    # the value never described an executed run.
+    #
+    # Retained only because scripts/compare_l2_models.py snapshots it into a
+    # provenance record, and dropping the attribute would break that writer for
+    # older artifacts. Do NOT cite it as an active parameter.
+    MAX_HOPS = int(os.getenv("MAX_HOPS", "2"))   # DECLARED BUT UNUSED — see note
     
     # =========================================================================
     # Chunking Configuration

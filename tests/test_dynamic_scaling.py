@@ -55,37 +55,86 @@ class TestDynamicScaling(unittest.TestCase):
             "h2l-naive_rag": 1.0,
             "h2l-hybrid": 1.0,
             "h2l-hyde": 1.0,
-            "h2l-full": 1.0,
         }
         for mode, expected_alpha in expected.items():
             self.assertAlmostEqual(
                 STRATEGY_ALPHA[mode], expected_alpha, places=1,
                 msg=f"{mode} should have alpha={expected_alpha}"
             )
-        print(f"✅ Alpha values: {expected}")
+        # These are exactly the four reported pairs. "h2l-full" was removed on
+        # 2026-09-09: it enabled adaptive boundaries and multi-hop retrieval, and
+        # appeared in no evaluation config, table or artifact, so it asserted a
+        # capability with no measured result behind it.
+        self.assertEqual(
+            set(STRATEGY_ALPHA),
+            set(expected),
+            "STRATEGY_ALPHA must contain exactly the four evaluated pairs",
+        )
+        self.assertNotIn("h2l-full", STRATEGY_ALPHA)
+
+    def test_unevaluated_full_strategy_is_gone(self):
+        """The removed arm must not come back without being measured."""
+        from h2l.core import _STRATEGY_MODE_MAP
+
+        self.assertNotIn("h2l-full", _STRATEGY_MODE_MAP)
+        for mode, mapped in _STRATEGY_MODE_MAP.items():
+            self.assertFalse(
+                mapped["enable_adaptive"], f"{mode} enables adaptive boundaries"
+            )
+            self.assertFalse(
+                mapped["enable_multihop"], f"{mode} enables multi-hop retrieval"
+            )
+
+    def test_enabling_removed_features_raises(self):
+        """Silently accepting the flags would restore an unmeasured pipeline.
+
+        Raising is deliberate: a caller asking for these has to confront that no
+        reported figure covers them. The parameters themselves stay in the
+        signature because four eval entry points pass them explicitly as False.
+        """
+        for kwargs in ({"enable_adaptive": True}, {"enable_multihop": True}):
+            with self.subTest(**kwargs):
+                with self.assertRaises(ValueError) as ctx:
+                    H2LUnifiedRetriever(
+                        config=self.mock_config,
+                        shared_components=self.mock_shared,
+                        base_strategy="hybrid",
+                        **kwargs,
+                    )
+                self.assertIn("removed", str(ctx.exception).lower())
+
+    def test_passing_the_flags_as_false_still_works(self):
+        """Existing callers in eval/ pass these explicitly; they must not break."""
+        retriever = H2LUnifiedRetriever(
+            config=self.mock_config,
+            shared_components=self.mock_shared,
+            base_strategy="hybrid",
+            enable_adaptive=False,
+            enable_multihop=False,
+        )
+        self.assertEqual(retriever.base_strategy, "hybrid")
+        # orchestrator.py reads these attributes for its runtime payload.
+        self.assertFalse(retriever.enable_adaptive)
+        self.assertFalse(retriever.enable_multihop)
 
     def test_strategy_mode_constructor(self):
-        """Verify strategy_mode auto-maps to correct base_strategy + flags"""
-        r = H2LUnifiedRetriever(
-            config=self.mock_config,
-            shared_components=self.mock_shared,
-            strategy_mode="h2l-hybrid"
-        )
-        self.assertEqual(r.base_strategy, "hybrid")
-        self.assertFalse(r.enable_adaptive)
-        self.assertFalse(r.enable_multihop)
-        self.assertAlmostEqual(r.alpha, 1.0, places=1)
-
-        r2 = H2LUnifiedRetriever(
-            config=self.mock_config,
-            shared_components=self.mock_shared,
-            strategy_mode="h2l-full"
-        )
-        self.assertEqual(r2.base_strategy, "hybrid")
-        self.assertTrue(r2.enable_adaptive)
-        # V6: All strategies use α=1.0 (unified via STRATEGY_ALPHA dict)
-        # α₀ is the base; actual boosting is handled by adaptive α mechanism
-        self.assertAlmostEqual(r2.alpha, 1.0, places=1)
+        """Verify strategy_mode auto-maps to the correct base_strategy"""
+        for mode, expected_base in (
+            ("h2l-hybrid", "hybrid"),
+            ("h2l-bm25", "bm25_only"),
+            ("h2l-naive_rag", "naive_rag"),
+            ("h2l-hyde", "hyde"),
+        ):
+            with self.subTest(mode=mode):
+                retriever = H2LUnifiedRetriever(
+                    config=self.mock_config,
+                    shared_components=self.mock_shared,
+                    strategy_mode=mode,
+                )
+                self.assertEqual(retriever.base_strategy, expected_base)
+                self.assertFalse(retriever.enable_adaptive)
+                self.assertFalse(retriever.enable_multihop)
+                self.assertAlmostEqual(retriever.alpha, 1.0, places=1)
 
     def test_dynamic_scaling(self):
         """Verify retrieval is called with problems"""

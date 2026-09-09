@@ -1961,7 +1961,7 @@ STRATEGY_ALPHA = {
     "h2l-naive_rag":  1.0,
     "h2l-hybrid":     1.0,
     "h2l-hyde":       1.0,
-    "h2l-full":       1.0,
+    # "h2l-full" removed 2026-09-09 — never evaluated; see _STRATEGY_MODE_MAP.
 }
 
 # Mapping from strategy_mode to constructor parameters
@@ -1970,7 +1970,11 @@ _STRATEGY_MODE_MAP = {
     "h2l-naive_rag": {"base_strategy": "naive_rag",   "enable_adaptive": False, "enable_multihop": False},
     "h2l-hybrid":    {"base_strategy": "hybrid",      "enable_adaptive": False, "enable_multihop": False},
     "h2l-hyde":      {"base_strategy": "hyde",        "enable_adaptive": False, "enable_multihop": False},
-    "h2l-full":      {"base_strategy": "hybrid",      "enable_adaptive": True,  "enable_multihop": True},
+    # "h2l-full" (adaptive boundaries + multi-hop) was removed on 2026-09-09. It
+    # was never evaluated: it appeared in no STRATEGY_CONFIGS, no table and no
+    # artifact, so keeping it implied a capability the thesis has no evidence for.
+    # See H2LUnifiedRetriever.__init__ for why the two flags now refuse to switch
+    # on, and docs/REPRODUCING_RESULTS.md for the removal rationale.
 }
 
 
@@ -1982,33 +1986,32 @@ class H2LUnifiedRetriever:
     Unified framework that wraps baseline retrievers with H2L problem-aware scoring.
     Uses Composition Pattern instead of Inheritance for better modularity.
 
-    Features (can be toggled for Ablation Study):
-    - Core H2L Scoring: Problem-aware probabilistic scoring
-    - Adaptive Boundaries: Dynamic threshold adjustment
-    - Multi-hop Retrieval: Iterative query expansion with LLM
+    What this class does:
+    - Core H2L Scoring: problem-aware probabilistic scoring over a base retriever
+
+    Removed on 2026-09-09 — adaptive boundaries and multi-hop retrieval:
+        Both were implemented and reachable only through the `h2l-full` strategy,
+        which appeared in no STRATEGY_CONFIGS, no reported table and no artifact.
+        Keeping them implied capabilities the thesis has no evidence for, and the
+        implementations had concrete problems on top of being unmeasured:
+
+        * Adaptive boundaries filtered on a fixed threshold in [0.5, 0.7], but the
+          log-linear score is not bounded to [0, 1] — RQ6 measured mean top-5
+          scores of 1.4688 (Full V6) up to 1.6840, so the filter would have kept
+          everything, while `FEATURE_MODE='product'` scores 0.2335 and it would
+          have dropped everything down to a 5-document floor.
+        * Multi-hop added two LLM calls and two extra retrieval passes per case
+          (~130 s/case against ~20 s), and its reformulated queries were not
+          reproducible because LLM_TEMPERATURE is never read by any LLM call.
+
+        The `enable_adaptive` / `enable_multihop` parameters are retained so the
+        four eval entry points that pass them explicitly keep working, but they
+        now raise if set True rather than silently enabling unevaluated paths.
 
     Usage:
-        # Basic H2L (Core only)
-        retriever = H2LUnifiedRetriever(
-            base_strategy="hybrid",
-            config=config,
-            enable_adaptive=False,
-            enable_multihop=False
-        )
-
-        # Full Framework (All features)
-        retriever = H2LUnifiedRetriever(
-            base_strategy="hybrid",
-            config=config,
-            enable_adaptive=True,
-            enable_multihop=True
-        )
-
-    Ablation Study:
-    - Experiment 1: Core only (enable_adaptive=False, enable_multihop=False)
-    - Experiment 2: Core + Adaptive (enable_adaptive=True, enable_multihop=False)
-    - Experiment 3: Core + Multi-hop (enable_adaptive=False, enable_multihop=True)
-    - Experiment 4: Full Framework (enable_adaptive=True, enable_multihop=True)
+        retriever = H2LUnifiedRetriever(base_strategy="hybrid", config=config)
+        # or, equivalently, by name:
+        retriever = H2LUnifiedRetriever(config=config, strategy_mode="h2l-hybrid")
     """
 
     def __init__(
@@ -2027,26 +2030,44 @@ class H2LUnifiedRetriever:
         Args:
             config: Main configuration object
             shared_components: Shared embeddings/index
-            base_strategy: Baseline retriever ("hybrid", "dynamic", "multihop", "adaptive")
-            enable_adaptive: Enable adaptive boundary adjustment
-            enable_multihop: Enable multi-hop retrieval with LLM
+            base_strategy: Baseline retriever ("hybrid", "bm25_only", "naive_rag", "hyde")
+            enable_adaptive: Retained for call compatibility; must be False.
+            enable_multihop: Retained for call compatibility; must be False.
             h2l_config: H2L-specific configuration
-            strategy_mode: Convenience param (e.g. "h2l-dynamic") — auto-maps to base_strategy + flags
+            strategy_mode: Convenience param (e.g. "h2l-hybrid") — auto-maps to base_strategy
+
+        Raises:
+            ValueError: if enable_adaptive or enable_multihop is True. Both paths
+                were removed on 2026-09-09 because they were never evaluated;
+                raising is deliberate so a caller that wants them has to confront
+                that no reported figure covers them, rather than silently getting
+                an unmeasured pipeline. See the class docstring.
         """
-        # If strategy_mode is provided, auto-map to base_strategy + flags
+        if enable_adaptive or enable_multihop:
+            raise ValueError(
+                "enable_adaptive and enable_multihop were removed on 2026-09-09: "
+                "both were reachable only via the 'h2l-full' strategy, which "
+                "appears in no evaluation config, table or artifact, so no "
+                "reported result covers them. Adaptive boundaries also thresholded "
+                "an unbounded score, and multi-hop was not reproducible because "
+                "LLM_TEMPERATURE is never read. Restore them behind a measured "
+                "experiment rather than switching them on here."
+            )
+
+        # If strategy_mode is provided, auto-map to base_strategy
         if strategy_mode and strategy_mode in _STRATEGY_MODE_MAP:
             mapped = _STRATEGY_MODE_MAP[strategy_mode]
             base_strategy = mapped["base_strategy"]
-            enable_adaptive = mapped["enable_adaptive"]
-            enable_multihop = mapped["enable_multihop"]
             self.strategy_mode = strategy_mode
         else:
             self.strategy_mode = None
 
         self.config = config
         self.base_strategy = base_strategy.lower()
-        self.enable_adaptive = enable_adaptive
-        self.enable_multihop = enable_multihop
+        # Kept as attributes because orchestrator.py reports them in its runtime
+        # payload; they are now always False.
+        self.enable_adaptive = False
+        self.enable_multihop = False
         self.h2l_config = h2l_config or DEFAULT_CONFIG_V3
 
         # Strategy-specific alpha values for differentiation
@@ -2054,10 +2075,6 @@ class H2LUnifiedRetriever:
 
         # Initialize base retriever using composition
         self.base_retriever = self._init_base_retriever(config, shared_components)
-
-        # Initialize multi-hop components if enabled
-        if self.enable_multihop:
-            self._init_multihop_components()
 
     def _get_strategy_alpha(self) -> float:
         """
@@ -2100,29 +2117,6 @@ class H2LUnifiedRetriever:
         else:  # default to hybrid
             return HybridRetriever(config, shared_components)
 
-    def _init_multihop_components(self):
-        """Initialize LLM components for multi-hop retrieval"""
-        try:
-            from openai import OpenAI
-
-            base_url = "http://localhost:11434/v1"
-            api_key = "ollama"
-
-            if self.config:
-                if getattr(self.config, 'USE_LOCAL_LLM', True):
-                    base_url = getattr(self.config, 'LOCAL_LLM_BASE_URL', base_url)
-                    self.llm_model = getattr(self.config, 'LOCAL_LLM_MODEL', 'llama3.2:3b')
-                else:
-                    base_url = "https://openrouter.ai/api/v1"
-                    self.llm_model = getattr(self.config, 'OPENROUTER_MODEL', 'openai/gpt-4o-mini')
-                    api_key = getattr(self.config, 'OPENROUTER_API_KEY', '')
-
-            self.llm_client = OpenAI(base_url=base_url, api_key=api_key)
-
-        except Exception as e:
-            self.llm_client = None
-            self.enable_multihop = False
-
     def retrieve(
         self,
         query: str,
@@ -2149,170 +2143,21 @@ class H2LUnifiedRetriever:
                 self.h2l_config
             )
 
-        # Step 2: Base retrieval
-        if self.enable_multihop and self.llm_client and explicit_problems:
-            # Multi-hop retrieval with LLM query reformulation
-            results = self._retrieve_multihop(expanded_query, explicit_problems, top_k_override)
-        else:
-            # Single-hop retrieval
-            results = self.base_retriever.retrieve(expanded_query, top_k_override)
+        # Step 2: Base retrieval (single hop).
+        # The multi-hop branch that used to sit here was removed on 2026-09-09
+        # along with the adaptive-boundary filter that followed scoring; see the
+        # class docstring. Both were reachable only through the unevaluated
+        # 'h2l-full' strategy, and __init__ now refuses to enable either.
+        results = self.base_retriever.retrieve(expanded_query, top_k_override)
 
         # Step 3: Apply H2L problem-aware scoring
         if explicit_problems:
             results = self._apply_h2l_scoring(results, explicit_problems, query)
 
-        # Step 4: Apply adaptive boundaries (if enabled)
-        if self.enable_adaptive and explicit_problems:
-            results = self._apply_adaptive_boundaries(results, explicit_problems)
-
-        # Step 5: Sort by final score
+        # Step 4: Sort by final score
         results.sort(key=lambda x: x.final_score, reverse=True)
 
         return results
-
-    def _retrieve_multihop(
-        self,
-        query: str,
-        problems: List[Dict],
-        top_k_override: int = None
-    ) -> List:
-        """
-        Multi-hop retrieval with LLM query reformulation
-
-        Addresses:
-        - Error Propagation: LLM validates retrieval quality before next hop
-        - Keyword Drift: LLM generates semantically coherent queries
-        """
-        max_hops = 3
-        all_results = []
-        current_query = query
-
-        for hop in range(1, max_hops + 1):
-            logger.info(f"[Multi-hop] Hop {hop}/{max_hops}")
-
-            # Retrieve with current query
-            hop_results = self.base_retriever.retrieve(current_query, top_k_override)
-            all_results.extend(hop_results)
-
-            if hop < max_hops:
-                # Generate next hop query using LLM
-                next_query = self._generate_next_hop_query_llm(
-                    query, hop_results[:5], hop, problems
-                )
-
-                if next_query:
-                    current_query = next_query
-                else:
-                    # LLM suggests stopping
-                    logger.info(f"[Multi-hop] Stopping at hop {hop} (sufficient information)")
-                    break
-
-        # Remove duplicates
-        seen_ids = set()
-        unique_results = []
-        for r in all_results:
-            doc_id = r.doc.id if hasattr(r.doc, 'id') else id(r.doc)
-            if doc_id not in seen_ids:
-                seen_ids.add(doc_id)
-                unique_results.append(r)
-
-        return unique_results
-
-    def _fallback_keyword_expansion(
-        self,
-        original_query: str,
-        problems: List[Dict],
-        hop_number: int
-    ) -> Optional[str]:
-        """
-        Fallback query expansion when LLM is unavailable.
-        Hop 2: เพิ่มชื่อปัญหา, Hop 3: เพิ่ม keywords
-        """
-        if not problems:
-            return None
-
-        if hop_number == 1:
-            # Hop 2 query: เพิ่มชื่อปัญหาหลัก
-            names = [p.get('name', '') for p in problems[:3] if p.get('name')]
-            if names:
-                expanded = original_query + ' ' + ' '.join(names)
-                logger.info(f"[Multi-hop] Fallback hop 2: added problem names → '{expanded[:80]}...'")
-                return expanded
-        elif hop_number == 2:
-            # Hop 3 query: เพิ่ม keywords จากปัญหา
-            keywords = []
-            for p in problems[:3]:
-                keywords.extend(p.get('keywords', [])[:2])
-            if keywords:
-                expanded = original_query + ' ' + ' '.join(keywords[:5])
-                logger.info(f"[Multi-hop] Fallback hop 3: added keywords → '{expanded[:80]}...'")
-                return expanded
-
-        return None
-
-    def _generate_next_hop_query_llm(
-        self,
-        original_query: str,
-        retrieved_docs: List,
-        hop_number: int,
-        problems: List[Dict]
-    ) -> Optional[str]:
-        """Generate next hop query using LLM, with keyword fallback"""
-        # Fallback: keyword expansion from problems when LLM is unavailable
-        if not self.llm_client or not retrieved_docs:
-            return self._fallback_keyword_expansion(original_query, problems, hop_number)
-
-        try:
-            # Build context from retrieved documents
-            context_snippets = []
-            for i, result in enumerate(retrieved_docs[:3], 1):
-                snippet = result.doc.text[:200] + "..." if len(result.doc.text) > 200 else result.doc.text
-                context_snippets.append(f"[Doc {i}] {snippet}")
-
-            context_text = "\n".join(context_snippets)
-
-            # Build problem context
-            problem_context = ""
-            if problems:
-                problem_names = [p.get('name', '') for p in problems[:3]]
-                problem_context = f"\n\nDetected Problems: {', '.join(problem_names)}"
-
-            # English instructions, Thai output (Typhoon models support Thai natively)
-            prompt = f"""You are a social work information retrieval assistant.
-You MUST respond in Thai language. Never use Chinese.
-
-Original query: "{original_query}"{problem_context}
-
-Documents found in hop {hop_number}:
-{context_text}
-
-Task: Analyze whether the retrieved documents fully answer the query. If not, write a new search query (short, 5-10 words, in Thai) to find missing information.
-
-If the documents already fully answer the query, respond with "STOP".
-
-New search query:"""
-
-            response = self.llm_client.chat.completions.create(
-                model=self.llm_model,
-                messages=[
-                    {"role": "system", "content": "You are a social work information retrieval expert. Always respond in Thai language. Never use Chinese."},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.3,
-                max_tokens=100
-            )
-
-            new_query = response.choices[0].message.content.strip()
-
-            if "STOP" in new_query.upper() or len(new_query) < 3:
-                return None
-
-            logger.info(f"[Multi-hop] LLM reformulated query: '{new_query}'")
-            return new_query
-
-        except Exception as e:
-            logger.warning(f"⚠️ LLM query reformulation failed: {e}")
-            return None
 
     def _get_embedder(self):
         """Get the embedding model from the base retriever (if available)"""
@@ -2541,45 +2386,6 @@ New search query:"""
                 result.score = final_score
 
         return results
-
-    def _apply_adaptive_boundaries(
-        self,
-        results: List,
-        problems: List[Dict]
-    ) -> List:
-        """
-        Apply adaptive boundary adjustment based on problem severity
-
-        High severity problems → Lower threshold (retrieve more)
-        Low severity problems → Higher threshold (retrieve less)
-        """
-        if not problems:
-            return results
-
-        # Calculate average severity
-        avg_severity = sum(p.get('severity', 1) for p in problems) / len(problems)
-
-        # Adaptive threshold (inverse relationship with severity)
-        # High severity (5) → low threshold (0.3)
-        # Low severity (1) → high threshold (0.7)
-        base_threshold = 0.5
-        severity_factor = (5 - avg_severity) / 5  # Normalize to [0, 1]
-        adaptive_threshold = base_threshold + (severity_factor * 0.2)
-
-        logger.info(f"[Adaptive] Avg Severity: {avg_severity:.2f} → Threshold: {adaptive_threshold:.2f}")
-
-        # Filter results based on adaptive threshold
-        filtered_results = [
-            r for r in results
-            if r.final_score >= adaptive_threshold
-        ]
-
-        # Ensure minimum results
-        if len(filtered_results) < 5 and len(results) >= 5:
-            filtered_results = results[:5]
-
-        return filtered_results
-
 
 if __name__ == "__main__":
     test_probabilistic_formulation()
