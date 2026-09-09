@@ -111,6 +111,119 @@ class TestWebEvalTextParity(unittest.TestCase):
         self.assertIn("ไม่ได้ไม่เรียนหนังสือ", sanitized)
 
 
+class TestExtraPolarityFilterIsOffByDefault(unittest.TestCase):
+    """The served pipeline must match the reported pipeline out of the box.
+
+    `POST /analyze` ran a third polarity filter unconditionally: api/main.py
+    `_apply_polarity_gate`, whose logic differs from h2l/core.py
+    `calculate_sentence_polarity` and which the evaluation pipeline never
+    executes. It removed 76 candidates across 20 of the 101 test cases, so a
+    reviewer reproducing a negation case through the demo saw fewer findings
+    than Table 4.13 reports, with no flag to turn it off and no mention in
+    Chapter 3. It is now gated behind Config.API_EXTRA_POLARITY_FILTER,
+    default off.
+    """
+
+    def test_config_default_is_off(self):
+        from h2l.config import get_config
+
+        self.assertFalse(
+            getattr(get_config(), "API_EXTRA_POLARITY_FILTER", True),
+            "API_EXTRA_POLARITY_FILTER must default to False so the demo matches "
+            "the thesis tables",
+        )
+
+    def test_the_endpoint_reads_the_flag_rather_than_hardcoding_it(self):
+        source = (ROOT / "api/main.py").read_text(encoding="utf-8")
+        self.assertIn("API_EXTRA_POLARITY_FILTER", source)
+        self.assertIn(
+            "enabled=is_h2l_strategy and extra_polarity_filter",
+            source,
+            "the polarity gate is hardcoded on again",
+        )
+
+    def test_response_declares_whether_it_matches_the_reported_pipeline(self):
+        source = (ROOT / "api/main.py").read_text(encoding="utf-8")
+        for field in ("api_extra_polarity_filter", "matches_reported_pipeline"):
+            self.assertIn(
+                field,
+                source,
+                f"/analyze must expose {field} so a reviewer knows which system answered",
+            )
+
+    def test_with_the_filter_off_web_output_equals_the_eval_arm(self):
+        """End-to-end parity over the whole test split, L2 disabled."""
+        from api.main import _apply_polarity_gate, _sentence_profile
+        from h2l.detector import H2LDetectorV3
+
+        detector = H2LDetectorV3(enable_l2=False)
+        cases = [c for c in _load_cases() if c.get("split") == "test"]
+
+        mismatches = []
+        for case in cases:
+            raw = case.get("case_description", "")
+            eval_codes = {p["code"] for p in detector.detect_problems(raw, use_l2=False)}
+
+            sanitized, _ = _sanitize_pii(raw)
+            detection = detector.detect_with_metadata(
+                sanitized, use_l2=False, baseline_mode=False
+            )
+            kept, _dropped = _apply_polarity_gate(
+                sanitized,
+                detection["problems"],
+                detection.get("filtered_out", []),
+                _sentence_profile(sanitized),
+                enabled=False,
+            )
+            if eval_codes != {p["code"] for p in kept}:
+                mismatches.append(case.get("case_id"))
+
+        self.assertEqual(
+            mismatches,
+            [],
+            f"with the extra filter off, {len(mismatches)} cases still diverge: "
+            f"{mismatches[:5]}",
+        )
+
+    def test_enabling_the_filter_does_change_results(self):
+        """Guard the premise: if this stops mattering, the flag can be dropped."""
+        from api.main import _apply_polarity_gate, _sentence_profile
+        from h2l.detector import H2LDetectorV3
+
+        detector = H2LDetectorV3(enable_l2=False)
+        cases = [c for c in _load_cases() if c.get("split") == "test"]
+
+        changed = 0
+        for case in cases:
+            sanitized, _ = _sanitize_pii(case.get("case_description", ""))
+            detection = detector.detect_with_metadata(
+                sanitized, use_l2=False, baseline_mode=False
+            )
+            off, _ = _apply_polarity_gate(
+                sanitized,
+                detection["problems"],
+                detection.get("filtered_out", []),
+                _sentence_profile(sanitized),
+                enabled=False,
+            )
+            on, _ = _apply_polarity_gate(
+                sanitized,
+                detection["problems"],
+                detection.get("filtered_out", []),
+                _sentence_profile(sanitized),
+                enabled=True,
+            )
+            if len(on) != len(off):
+                changed += 1
+
+        self.assertGreater(
+            changed,
+            0,
+            "the extra filter no longer changes any case; the flag and its "
+            "disclosure can be removed",
+        )
+
+
 class TestDetectorEntryPointParity(unittest.TestCase):
     """The two detector entry points must agree on identical text.
 

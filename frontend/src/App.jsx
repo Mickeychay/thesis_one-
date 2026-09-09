@@ -544,8 +544,26 @@ function StrategySelector({ pairs, strategyOptions, selectedFamily, setSelectedF
           <div className="mb-2 text-sm font-semibold text-on-surface">ระดับการประมวลผล</div>
           <div className="inline-grid w-full grid-cols-2 rounded-lg bg-slate-100 p-1 dark:bg-slate-800 sm:w-auto sm:min-w-[360px]" role="group" aria-label="ระดับการประมวลผล">
             {[
-              { id: 'baseline', label: 'Baseline', strategy: selectedPair?.baseline },
-              { id: 'enhanced', label: 'H2L Enhanced', strategy: selectedPair?.enhanced },
+              // "Baseline" is the retrieval baseline for the selected family
+              // (bm25_only / naive_rag / hyde / basic). Note it is NOT the same
+              // condition as the thesis's "L1-only" ablation arm: the API sets
+              // baseline_mode=True for these strategies, which re-admits
+              // L1-filtered candidates and skips the 0.25 confidence floor in
+              // order to show raw keyword-matching capability. The subtitle
+              // below says so, because reading it as "L1-only" would make the
+              // demo look inconsistent with Table 4.13.
+              {
+                id: 'baseline',
+                label: 'Baseline (ไม่มี H2L)',
+                hint: 'จับคู่คำสำคัญแบบดิบ ไม่ใช่เงื่อนไข L1-only ในตารางที่ 4.13',
+                strategy: selectedPair?.baseline,
+              },
+              {
+                id: 'enhanced',
+                label: 'H2L Enhanced',
+                hint: 'L1 + context gate + H2L scoring (เปิด L2 ได้)',
+                strategy: selectedPair?.enhanced,
+              },
             ].map((mode) => {
               const optionStatus = getOptionStatus(mode.strategy);
               const active = selectedMode === mode.id;
@@ -556,10 +574,12 @@ function StrategySelector({ pairs, strategyOptions, selectedFamily, setSelectedF
                   disabled={disabled || !optionStatus.available}
                   key={mode.id}
                   onClick={() => setSelectedMode(mode.id)}
+                  title={mode.hint}
                   type="button"
                 >
                   <span className="block">{mode.label}</span>
                   <span className="mt-0.5 block truncate text-xs font-normal opacity-70">{mode.strategy}</span>
+                  <span className="mt-0.5 block text-[11px] font-normal leading-tight opacity-60">{mode.hint}</span>
                 </button>
               );
             })}

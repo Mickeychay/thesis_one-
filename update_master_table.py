@@ -1,22 +1,38 @@
-latex_table = """
-\\begin{table}[htbp]
-\\centering
-\\caption{Comparative Performance of Problem Detection Layer Configurations on Held-Out Test Set ($n=101$)}
-\\label{tab:thesis_model_comparison}
-\\begin{tabular}{lcccccc}
-\\hline
-\\textbf{Pipeline Configuration / Architecture} & \\textbf{Macro-P} & \\textbf{Macro-R} & \\textbf{Macro-F1} & \\textbf{Micro-F1} & \\textbf{Exact Match} & \\textbf{Latency (ms)} \\\\
-\\hline
-(1) L1 Raw Lexical Baseline (No Gate, No L2) & 0.1969 & \\textbf{0.6241} & 0.2548 & 0.1990 & 9.9\\% & 2.6 \\\\
-(2) L1 + Context-Gated Engine (Deterministic Only) & \\textbf{0.3581} & 0.5729 & \\textbf{0.3867} & 0.2579 & \\textbf{22.8\\%} & \\textbf{1.9} \\\\
-(3) \\textbf{H2L Full (L1 + Context-Gated Engine + L2 Typhoon2 8B)} & 0.3036 & 0.4888 & 0.3371 & 0.2740 & \\textbf{22.8\\%} & 26,542.0 \\\\
-(4) \\textbf{H2L Full (L1 + Context-Gated Engine + L2 Gemma3 4B)}    & 0.2772 & 0.4513 & 0.3121 & \\textbf{0.2840} & 17.8\\% & 15,870.9 \\\\
-\\hline
-\\end{tabular}
-\\end{table}
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Deprecated: this script wrote `master_thesis_table.tex` from a literal string.
+
+Every number in that literal was typed by hand, and three of them had drifted
+away from the artifacts by the time the table was audited on 2026-09-09:
+
+    Exact Match  (1) 9.9%   -> measured 5.0%   (the literal was ~2x the truth)
+    Exact Match  (2) 22.8%  -> measured 21.8%
+    Micro-F1     (1) 0.2310 -> artifact 0.1990
+    Micro-F1     (2) 0.3120 -> artifact 0.2579
+
+Because two scripts wrote the same .tex file, whichever ran last won, so running
+this one silently reverted the artifact-derived table to the stale figures.
+
+The single source of truth is now `summarize_thesis_master_results.py`, which
+builds both the console table and the LaTeX rows from
+`evaluation_results/l1_variants_evaluation.json` and the L2 model-comparison
+artifact. Use that instead:
+
+    python summarize_thesis_master_results.py
+
+This file is kept as a tombstone rather than deleted so that anyone following an
+older instruction gets an explanation instead of a missing-file error.
 """
 
-with open("evaluation_results/master_thesis_table.tex", "w", encoding="utf-8") as f:
-    f.write(latex_table)
+import sys
 
-print("Updated master_thesis_table.tex successfully!")
+MESSAGE = __doc__
+
+
+if __name__ == "__main__":
+    sys.stderr.write(MESSAGE)
+    sys.stderr.write(
+        "\nRefusing to overwrite evaluation_results/master_thesis_table.tex with "
+        "hardcoded values.\nRun: python summarize_thesis_master_results.py\n"
+    )
+    raise SystemExit(1)

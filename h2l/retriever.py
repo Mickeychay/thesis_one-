@@ -184,13 +184,28 @@ class ThaiBM25:
         return [(self.doc_map_indices[i], doc_scores[i]) for i in top_n_indices if i in self.doc_map_indices]
 
 class Reranker:
-    def __init__(self, model_name: str, device: str):
+    def __init__(self, model_name: str, device: str, config=None):
         try:
             from sentence_transformers import CrossEncoder
 
             # Force CPU for CrossEncoder on Mac to avoid MPS Metal driver deadlocks in loops
             rerank_device = "cpu" if device == "mps" else device
             self.model = CrossEncoder(model_name, device=rerank_device, trust_remote_code=True)
+            self.device = rerank_device
+
+            # Sequence budget and batch size come from config so they can be
+            # tuned without editing this file, but default to exactly what was
+            # hardcoded before (model default 8192, batch 32) so no reported
+            # number moves unless an operator opts in. See Config.RERANK_* for
+            # the measured cost and the truncation caveat.
+            self.max_length = int(getattr(config, "RERANK_MAX_LENGTH", 0) or 0) or self.model.max_length
+            self.batch_size = int(getattr(config, "RERANK_BATCH_SIZE", 0) or 0) or 32
+            self.model.max_length = self.max_length
+
+            # eval() disables dropout. It is the correct mode for scoring and is
+            # what SentenceTransformers does internally per predict() call; doing
+            # it once here avoids the churn without changing outputs.
+            self.model.model.eval()
         except Exception as e:
             raise RuntimeError(f"Failed to load reranker model: {e}")
 
@@ -198,7 +213,9 @@ class Reranker:
         if not candidates: return []
         pairs = [(query, doc.text) for doc in candidates]
         try:
-            scores = self.model.predict(pairs, batch_size=32, convert_to_numpy=True)
+            scores = self.model.predict(
+                pairs, batch_size=self.batch_size, convert_to_numpy=True
+            )
             return sorted(zip(candidates, scores), key=lambda x: x[1], reverse=True)[:top_k]
         except Exception as e:
             console.log(f"❌ Reranking failed: {e}")
@@ -234,7 +251,7 @@ class HybridRetriever:
                 else None
             )
             self.lexical_retriever = ThaiBM25(self.all_docs)
-            self.reranker = Reranker(config.RERANK_MODEL, config.DEVICE) if getattr(config, "USE_RERANK", False) else None
+            self.reranker = Reranker(config.RERANK_MODEL, config.DEVICE, config) if getattr(config, "USE_RERANK", False) else None
                 
         console.print(f"✅ [{self.__class__.__name__}] Pipeline ready!", style="bold green")
 

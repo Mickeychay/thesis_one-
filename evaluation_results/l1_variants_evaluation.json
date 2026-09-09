@@ -8,10 +8,16 @@
     "micro_precision": 0.1229,
     "micro_recall": 0.5231,
     "micro_f1": 0.199,
+    "exact_match_rate": 0.0495,
+    "exact_match_cases": 5,
+    "macro_precision_defined_only": 0.1816,
+    "macro_precision_defined_cases": 93,
+    "empty_prediction_empty_gold_cases": 3,
+    "empty_prediction_with_gold_cases": 5,
     "total_tp": 102,
     "total_fp": 728,
     "total_fn": 93,
-    "latency_ms_per_case": 2.6
+    "latency_ms_per_case": 1.84
   },
   "context_gated": {
     "mode": "L1 Context-Gated Engine (Deterministic)",
@@ -22,9 +28,15 @@
     "micro_precision": 0.176,
     "micro_recall": 0.4821,
     "micro_f1": 0.2579,
+    "exact_match_rate": 0.2178,
+    "exact_match_cases": 22,
+    "macro_precision_defined_only": 0.3234,
+    "macro_precision_defined_cases": 84,
+    "empty_prediction_empty_gold_cases": 9,
+    "empty_prediction_with_gold_cases": 8,
     "total_tp": 94,
     "total_fp": 440,
     "total_fn": 101,
-    "latency_ms_per_case": 1.92
+    "latency_ms_per_case": 1.68
   }
 }

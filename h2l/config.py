@@ -95,6 +95,38 @@ class Config:
     EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-base")
     RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
     DEVICE = _default_device()
+
+    # Cross-encoder reranking cost. Measured on this corpus (896 chunks, mean 482
+    # chars) the reranker is 97.6% of end-to-end retrieval latency: ~19.9 s of a
+    # ~20.3 s request, because bge-reranker-v2-m3 is a 568M-parameter model and
+    # h2l/retriever.py forces it onto CPU when DEVICE is mps (MPS deadlocks in
+    # loops). Dense search is ~473 ms and BM25 ~8 ms by comparison, and every
+    # non-retrieval stage of /analyze together is 4.4 ms.
+    #
+    # Both defaults below reproduce the previously hardcoded behaviour exactly
+    # (max_length 8192 was the model default; batch_size 32 was the literal in
+    # Reranker.rerank), so reported figures are unaffected. KEEP THEM AS THEY ARE
+    # WHEN REPRODUCING ANY TABLE — measurement on 360 real query-document pairs
+    # from the test split shows that BOTH knobs can change the ranking:
+    #
+    #   max_length=1024  truncates 3 of 360 pairs (0.8%); the longest real pair
+    #                    needs 1216 tokens, so 1024 is NOT lossless here.
+    #   batch_size=8     changes top-15 order in 1 of 12 queries on its own, with
+    #                    max |Δscore| = 1.4e-07. The scores are equal to
+    #                    floating-point noise; the flip is a near-tie being broken
+    #                    the other way, not a semantic difference. It is still an
+    #                    order change, and nDCG moves if the tied documents hold
+    #                    different relevance grades.
+    #
+    # Together they give ~1.7x. That is a legitimate deployment trade-off — a
+    # tie-break reordering is not a quality regression — but a run using them is
+    # not bit-comparable with Chapter 4, so it must not be used to regenerate a
+    # reported table. The reproducible way to cut this latency is to stop pinning
+    # the reranker to CPU (i.e. run on CUDA), which needs the affected tables
+    # re-run and re-reported.
+    RERANK_MAX_LENGTH = int(os.getenv("RERANK_MAX_LENGTH", "8192"))
+    RERANK_BATCH_SIZE = int(os.getenv("RERANK_BATCH_SIZE", "32"))
+
     SAFE_START = _as_bool(os.getenv("H2L_SAFE_START"), default=_looks_like_cloud_runtime())
     ENABLE_DENSE_RUNTIME = _as_bool(os.getenv("ENABLE_DENSE_RUNTIME"), default=not SAFE_START)
 
@@ -131,6 +163,24 @@ class Config:
     )
     LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))
     LLM_MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))
+
+    # =========================================================================
+    # API-layer safety filter (deployment only — NOT part of the evaluated system)
+    # =========================================================================
+    # `POST /analyze` used to run a third polarity filter unconditionally:
+    # api/main.py `_apply_polarity_gate`, whose logic is separate from
+    # h2l/core.py `calculate_sentence_polarity` and which the evaluation
+    # pipeline never executes. It removed 76 candidates across 20 of the 101
+    # test cases, so the demo showed fewer findings than the thesis tables
+    # reported, with no flag to turn it off and no mention in Chapter 3.
+    #
+    # Default False so the served system matches the reported system. Operators
+    # who want the extra negation filter can opt in; it does improve micro-F1
+    # (0.2400 -> 0.2589, cutting 73 false positives at the cost of 3 true
+    # positives), but a run with it enabled is not comparable to Chapter 4.
+    API_EXTRA_POLARITY_FILTER = _as_bool(
+        os.getenv("API_EXTRA_POLARITY_FILTER", "false"), default=False
+    )
 
     # Minimum context window an L2 model must declare before a run may start.
     #

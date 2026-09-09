@@ -7,15 +7,25 @@ import os
 # Add project root to path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-# Mock heavy dependencies before importing core.
-# Both the canonical and the pre-refactor module names are stubbed so the mock
-# keeps working regardless of which import path the code under test resolves.
-sys.modules['h2l.retriever'] = MagicMock()
-sys.modules['retrieval_engine'] = MagicMock()
-sys.modules['eval.baselines'] = MagicMock()
-sys.modules['unified_baselines'] = MagicMock()
-sys.modules['H2LAdaptiveRetriever'] = MagicMock()
-sys.modules['H2LMultiHopRetriever'] = MagicMock()
+# No sys.modules stubbing here, deliberately.
+#
+# This file used to install MagicMock() under 'h2l.retriever', 'eval.baselines',
+# 'retrieval_engine' and 'unified_baselines' before importing h2l.core, on the
+# assumption that importing core would pull those heavy modules in. It does not:
+# core imports its retrievers lazily inside _get_retriever, and importing every
+# symbol used below pulls in none of them (verified).
+#
+# The stubs were actively harmful. pytest imports all test modules during
+# collection, so the mocks were installed before any test body ran and stayed in
+# sys.modules for the rest of the session — a later file asking for a real
+# baseline class received a MagicMock instead. That turned
+# tests/test_baseline_construction.py's "does this baseline construct?" into
+# "does MagicMock() return an object?", which is part of why the missing
+# `unified_baselines` module went unnoticed. A tearDownModule cleanup is not
+# enough, because it runs only after this file's own tests finish.
+#
+# If a future test here genuinely needs a heavy dependency stubbed, patch it
+# inside the test with `unittest.mock.patch` so the change is scoped.
 
 from h2l.core import (
     H2LUnifiedRetriever, STRATEGY_ALPHA,

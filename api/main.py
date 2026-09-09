@@ -10,6 +10,7 @@ import threading
 import time
 import traceback
 import urllib.request
+from collections import OrderedDict
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -594,6 +595,73 @@ def _taxonomy_loaded(enable_l2: bool = True) -> bool:
 CASE_CACHE: Dict[str, Dict[str, Any]] = {}
 FINALIZED_CASES: Dict[str, Dict[str, Any]] = {}
 
+# Repeat-request cache for /analyze.
+#
+# Why this is safe for a research system: the key below covers every input that
+# can change the answer, so a hit returns the same object the pipeline would
+# have recomputed — it removes duplicated work, not variance. Anything that
+# would produce a different result (different text, strategy, top_k, L2 model,
+# L2 on/off, adjusted spans, the extra polarity filter, or a runtime reload)
+# lands on a different key and recomputes.
+#
+# It exists because retrieval on this corpus costs ~20 s/case, 97.6% of which is
+# the 568M-parameter cross-encoder pinned to CPU. Demonstrating the same case
+# twice — which is exactly what a reviewer reproducing a table does — paid that
+# twice for a byte-identical answer.
+#
+# Deliberately NOT used by eval/: the evaluation pipeline never calls this
+# module, so no reported figure can be served from a cache.
+_ANALYSIS_CACHE: "OrderedDict[Tuple, Dict[str, Any]]" = OrderedDict()
+_ANALYSIS_CACHE_MAX_ENTRIES = int(os.getenv("API_ANALYSIS_CACHE_ENTRIES", "64"))
+_ANALYSIS_CACHE_STATS = {"hits": 0, "misses": 0, "evictions": 0}
+
+
+def _analysis_cache_key(
+    *,
+    case_description: str,
+    strategy: str,
+    top_k: int,
+    enable_l2: bool,
+    l2_model: Optional[str],
+    user_adjusted_spans: Any,
+    extra_polarity_filter: bool,
+    runtime_generation: int,
+) -> Tuple:
+    """Every field that can change the response is part of the key.
+
+    `runtime_generation` invalidates the whole cache when the runtime reloads
+    (new index, different embedder/reranker), because those change retrieval
+    without changing any request field.
+    """
+    return (
+        hashlib.sha256(case_description.encode("utf-8")).hexdigest(),
+        strategy,
+        int(top_k),
+        bool(enable_l2),
+        l2_model or "",
+        json.dumps(user_adjusted_spans, sort_keys=True, ensure_ascii=False, default=str),
+        bool(extra_polarity_filter),
+        int(runtime_generation),
+    )
+
+
+def _analysis_cache_get(key: Tuple) -> Optional[Dict[str, Any]]:
+    hit = _ANALYSIS_CACHE.get(key)
+    if hit is None:
+        _ANALYSIS_CACHE_STATS["misses"] += 1
+        return None
+    _ANALYSIS_CACHE.move_to_end(key)  # LRU
+    _ANALYSIS_CACHE_STATS["hits"] += 1
+    return hit
+
+
+def _analysis_cache_put(key: Tuple, value: Dict[str, Any]) -> None:
+    _ANALYSIS_CACHE[key] = value
+    _ANALYSIS_CACHE.move_to_end(key)
+    while len(_ANALYSIS_CACHE) > max(1, _ANALYSIS_CACHE_MAX_ENTRIES):
+        _ANALYSIS_CACHE.popitem(last=False)
+        _ANALYSIS_CACHE_STATS["evictions"] += 1
+
 
 def _strategy_available(strategy: str, components: Optional[Dict[str, bool]] = None) -> bool:
     if components is None:
@@ -658,6 +726,10 @@ class RuntimeManager:
         self.stage = "not-started"
         self.started_at: Optional[float] = None
         self.ready_at: Optional[float] = None
+        # Bumped on every load. The /analyze result cache includes it in its key,
+        # so reloading the runtime (new index, different embedder or reranker)
+        # invalidates cached answers that those components would have changed.
+        self.generation = 0
         self.errors: List[Dict[str, str]] = []
         self.components: Dict[str, bool] = {
             "config": False,
@@ -689,6 +761,10 @@ class RuntimeManager:
             self.started_at = time.time()
             self.status = "loading"
             self.stage = "queued"
+            # New load => any cached /analyze answer may no longer reflect the
+            # components that produced it.
+            self.generation += 1
+            _ANALYSIS_CACHE.clear()
             self._thread = threading.Thread(target=self._warmup, name="h2l-runtime-warmup", daemon=True)
             self._thread.start()
 
@@ -821,7 +897,7 @@ class RuntimeManager:
 
         if getattr(config, "USE_RERANK", False):
             try:
-                reranker = Reranker(config.RERANK_MODEL, config.DEVICE)
+                reranker = Reranker(config.RERANK_MODEL, config.DEVICE, config)
                 with self._lock:
                     self.components["reranker"] = True
             except Exception as exc:
@@ -2554,6 +2630,21 @@ def _apply_polarity_gate(
     *,
     enabled: bool,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Annotate candidates with polarity evidence; optionally filter on it.
+
+    This is a THIRD polarity layer, distinct from the two in the evaluated
+    system (`h2l/detector.py` applies `calculate_sentence_polarity` at detection
+    time, and it is a weighted feature inside `h2l/core.py` scoring). Its logic
+    is different — sentence-profile negation markers with clause bounds and a
+    28-character scope — and the evaluation pipeline never runs it.
+
+    When `enabled` is False the annotations are still attached (the UI shows
+    them as explanation), but no candidate is moved or down-weighted, so the
+    served result matches what Chapter 4 reports. `enabled` is driven by
+    `Config.API_EXTRA_POLARITY_FILTER`, default False: with it on, the demo
+    dropped 76 candidates across 20 of the 101 test cases relative to the
+    published tables.
+    """
     updated_problems: List[Dict[str, Any]] = []
     updated_filtered: List[Dict[str, Any]] = []
 
@@ -5231,7 +5322,36 @@ def analyze_case(req: CaseRequest):
         if enable_l2_effective
         else None
     )
-    
+
+    # Repeat-request short-circuit. The key covers every input that can change
+    # the answer (see _analysis_cache_key), so a hit is the same result the
+    # pipeline would recompute — retrieval on this corpus costs ~20 s/case, 97.6%
+    # of it the CPU-pinned cross-encoder, and re-running a case a reviewer just
+    # ran pays that again for a byte-identical answer.
+    extra_polarity_filter_requested = bool(
+        getattr(runtime_manager.config, "API_EXTRA_POLARITY_FILTER", False)
+    )
+    cache_key = _analysis_cache_key(
+        case_description=case_description,
+        strategy=effective_strategy,
+        top_k=requested_top_k,
+        enable_l2=enable_l2_effective,
+        l2_model=effective_l2_model,
+        user_adjusted_spans=user_adjusted_spans,
+        extra_polarity_filter=extra_polarity_filter_requested,
+        runtime_generation=runtime_manager.generation,
+    )
+    cached = _analysis_cache_get(cache_key)
+    if cached is not None:
+        # A fresh case_id per response keeps the audit/finalize flow working
+        # (those look the case up by id), while the analysis content is reused.
+        replayed = dict(cached)
+        replayed["case_id"] = _new_case_id()
+        replayed["served_from_cache"] = True
+        replayed["cache_stats"] = dict(_ANALYSIS_CACHE_STATS)
+        CASE_CACHE[replayed["case_id"]] = replayed
+        return replayed
+
     if runtime_manager.detector:
         detector = runtime_manager.detector
     else:
@@ -5274,12 +5394,17 @@ def analyze_case(req: CaseRequest):
 
     finalize_started_perf = time.perf_counter()
     sentence_profile = _sentence_profile(case_description)
+    # Off by default so the served result matches the reported system; see
+    # Config.API_EXTRA_POLARITY_FILTER. Annotations are attached either way.
+    # Read once above for the cache key; reuse the same value here so a cached
+    # answer can never have been produced under a different setting.
+    extra_polarity_filter = extra_polarity_filter_requested
     problems, filtered_out = _apply_polarity_gate(
         case_description,
         problems,
         filtered_out,
         sentence_profile,
-        enabled=is_h2l_strategy,
+        enabled=is_h2l_strategy and extra_polarity_filter,
     )
     problems, filtered_out = _attach_grounded_explanations(
         case_description,
@@ -5364,6 +5489,12 @@ def analyze_case(req: CaseRequest):
             "embedding_model": runtime_status_after.get("models", {}).get("embedding_model"),
             "rerank_model": runtime_status_after.get("models", {}).get("rerank_model"),
             "h2l_formula": "bayesian_v6_unchanged",
+            # Whether this response went through the deployment-only third
+            # polarity filter. False means the pipeline matches the system the
+            # thesis tables were produced with; True means findings may be
+            # fewer than the reported figures for negation-heavy cases.
+            "api_extra_polarity_filter": extra_polarity_filter,
+            "matches_reported_pipeline": not extra_polarity_filter,
         },
         "requested_top_k": req.top_k,
         "top_k": requested_top_k,
@@ -5428,7 +5559,13 @@ def analyze_case(req: CaseRequest):
         },
     }
     result = _json_safe(result)
+    result["served_from_cache"] = False
+    result["cache_stats"] = dict(_ANALYSIS_CACHE_STATS)
     CASE_CACHE[case_id] = result
+    # Only cache a nominal result. A degraded run (strategy fallback, retrieval
+    # error) must not be replayed as though the requested components had worked.
+    if overall_status == "ok":
+        _analysis_cache_put(cache_key, result)
     return result
 
 

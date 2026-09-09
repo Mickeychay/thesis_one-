@@ -558,7 +558,7 @@ class EvaluationRunner:
         dense = DenseIndex(config.DB_TYPE, str(config.DB_PATH),
                           config.EMBEDDING_MODEL, config.DEVICE)
         bm25 = ThaiBM25(all_docs)
-        reranker = Reranker(config.RERANK_MODEL, config.DEVICE) if config.USE_RERANK else None
+        reranker = Reranker(config.RERANK_MODEL, config.DEVICE, config) if config.USE_RERANK else None
 
         self._shared = {
             "all_docs": all_docs,

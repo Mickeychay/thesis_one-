@@ -123,8 +123,15 @@ def test_chapter4_states_its_evidence_status_and_provenance():
     assert "05d0937b2d90" in text
 
     # tables with no source artifact must remain marked as retracted
-    for table in ("4.14", "4.17"):
+    for table in ("4.11", "4.14", "4.17"):
         assert f"ตารางที่ {table} ถูกถอนออก" in text, f"table {table} lost its retraction notice"
+
+    # 4.11's retraction must name why, not just that it is gone: it cited models
+    # (Qwen2.5 7B/14B) that are not in L2_MODEL_OPTIONS and a 68-case protocol
+    # that matches no artifact. A silent gap in the numbering reads as a
+    # formatting accident rather than a withdrawal of evidence.
+    assert "Qwen2.5" in text, "table 4.11's retraction must name the models it cited"
+    assert "68" in text, "table 4.11's retraction must name the case count it claimed"
 
     # rebuilt tables must cite the artifact they were regenerated from
     assert "ablation_results/rq6_results.csv" in text, "table 4.12 lost its artifact citation"
@@ -581,6 +588,96 @@ def test_polarity_ablation_artifact_is_regenerable_and_current():
     assert f"{no_gate['accuracy'] * 100:.2f}%" in ch4
     assert f"{with_gate['accuracy'] * 100:.2f}%" in ch4
     assert with_gate["negation_detection_rate"] > no_gate["negation_detection_rate"]
+
+
+def test_table42_exact_match_comes_from_the_artifact_not_a_literal():
+    """Table 4.2's Exact Match column must be measured, not typed.
+
+    Rows (1) and (2) carried 9.9% and 22.8% as literals in
+    summarize_thesis_master_results.py because evaluate_l1_variants.py never
+    computed exact match. The measured rates are 4.95% and 21.78%, so the first
+    literal was about double the truth. Two scripts also wrote the same .tex
+    file, so whichever ran last won and the stale figures could silently return.
+    """
+    import json
+
+    artifact = json.loads(
+        (ROOT / "evaluation_results/l1_variants_evaluation.json").read_text(encoding="utf-8")
+    )
+
+    # 1. The evaluator must emit exact match, with the same definition the L2
+    #    comparison uses (fp == 0 and fn == 0). The stored rate is rounded to
+    #    four decimals, so compare against the rounded quotient.
+    for arm in ("baseline", "context_gated"):
+        stored_rate = artifact[arm].get("exact_match_rate")
+        assert stored_rate is not None, f"{arm} lost its exact_match_rate field"
+        cases = artifact[arm]["exact_match_cases"]
+        total = artifact[arm]["cases"]
+        assert stored_rate == round(cases / total, 4), (
+            f"{arm} exact_match_rate {stored_rate} does not match {cases}/{total}"
+        )
+
+    # 2. The summariser must read it rather than hardcode it.
+    summariser = (ROOT / "summarize_thesis_master_results.py").read_text(encoding="utf-8")
+    for literal in ("0.099", "0.228"):
+        for line in summariser.splitlines():
+            if literal in line:
+                assert line.lstrip().startswith("#"), (
+                    f"summarize_thesis_master_results.py states {literal} as a value again: {line}"
+                )
+
+    # 3. The chapter must show the measured percentages.
+    ch4 = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
+    for arm in ("baseline", "context_gated"):
+        rendered = f"{artifact[arm]['exact_match_rate'] * 100:.2f}%"
+        assert rendered in ch4, f"table 4.2 does not state the measured {arm} exact match {rendered}"
+
+    # 4. The stale literals must not be presented as findings anywhere in the
+    #    report (correction notes may cite them).
+    for document in (
+        ROOT / "md_report/chapters/ch4_results.md",
+        ROOT / "md_report/slides_h2l_presentation.md",
+    ):
+        if not document.exists():
+            continue
+        for line_number, line in enumerate(document.read_text(encoding="utf-8").splitlines(), 1):
+            if "9.9%" in line and "22.8%" in line:
+                assert line.lstrip().startswith(">"), (
+                    f"{document.name}:{line_number} restates the retracted exact-match figures"
+                )
+
+    # 5. The duplicate LaTeX writer must refuse to run rather than overwrite.
+    legacy = (ROOT / "update_master_table.py").read_text(encoding="utf-8")
+    assert "Deprecated" in legacy, "update_master_table.py can overwrite the .tex again"
+    assert "SystemExit(1)" in legacy
+
+
+def test_master_latex_table_matches_the_artifacts():
+    """The generated .tex must agree with the artifacts it claims to summarise."""
+    import json
+
+    tex_path = ROOT / "evaluation_results/master_thesis_table.tex"
+    if not tex_path.exists():
+        import pytest
+
+        pytest.skip("master_thesis_table.tex not generated")
+    tex = tex_path.read_text(encoding="utf-8")
+
+    l1 = json.loads(
+        (ROOT / "evaluation_results/l1_variants_evaluation.json").read_text(encoding="utf-8")
+    )
+    for arm in ("baseline", "context_gated"):
+        row = l1[arm]
+        # Micro-F1 previously read 0.2310 / 0.3120 in the literal block against
+        # artifact values of 0.1990 / 0.2579.
+        assert f"{row['micro_f1']:.4f}" in tex, (
+            f"the .tex does not carry the artifact Micro-F1 for {arm}"
+        )
+        assert f"{row['exact_match_rate']:.1%}".replace("%", "\\%") in tex, (
+            f"the .tex does not carry the artifact exact match for {arm}"
+        )
+    for stale in ("0.2310", "0.3120", "9.9\\%"):
+        assert stale not in tex, f"the .tex regained the stale value {stale}"
 
 
 def test_thesis_markdown_code_fences_are_balanced():

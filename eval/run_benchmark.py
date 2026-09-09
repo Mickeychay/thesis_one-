@@ -33,6 +33,13 @@ from dataclasses import dataclass, field
 from collections import defaultdict
 from datetime import datetime
 
+# Repo root on sys.path so `h2l.*` resolves when this file is run directly from
+# eval/. evaluate_h2l_proper.py does the same; this module lacked it, which is
+# part of why its baseline construction path had never been exercised.
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
 try:
     import numpy as np
     HAS_NUMPY = True
@@ -409,7 +416,9 @@ STRATEGY_CONFIGS = {
         'description': 'HyDE (Gao et al., 2022)'
     },
     'basic': {
-        'module': 'retrieval_engine',
+        # Was 'retrieval_engine', a module that does not exist here; the
+        # HybridRetriever lives in h2l/retriever.py.
+        'module': 'h2l.retriever',
         'class': 'HybridRetriever',
         'needs_problems': False,
         'group': 'baseline',
@@ -495,7 +504,7 @@ class EvaluationRunner:
         dense = DenseIndex(config.DB_TYPE, str(config.DB_PATH),
                           config.EMBEDDING_MODEL, config.DEVICE)
         bm25 = ThaiBM25(all_docs)
-        reranker = Reranker(config.RERANK_MODEL, config.DEVICE) if config.USE_RERANK else None
+        reranker = Reranker(config.RERANK_MODEL, config.DEVICE, config) if config.USE_RERANK else None
 
         self._shared = {
             "all_docs": all_docs,
@@ -542,8 +551,16 @@ class EvaluationRunner:
                 enable_multihop=strategy_cfg.get('enable_multihop', False),
             )
         elif strategy_cfg.get('use_unified_baseline'):
-            # Baseline from unified_baselines.py (BM25, Dense, HyDE)
-            from unified_baselines import BASELINE_REGISTRY
+            # Baselines live in eval/baselines.py. This used to import
+            # `unified_baselines`, a module that does not exist in this
+            # repository, so every one of the four baselines raised
+            # ModuleNotFoundError on construction and this path had clearly never
+            # been executed. evaluate_h2l_proper.py imports the same registry
+            # correctly; both now agree.
+            try:
+                from eval.baselines import BASELINE_REGISTRY
+            except ImportError:
+                from baselines import BASELINE_REGISTRY
             baseline_key = strategy_cfg['baseline_key']
             baseline_info = BASELINE_REGISTRY[baseline_key]
             baseline_cls = baseline_info['class']
