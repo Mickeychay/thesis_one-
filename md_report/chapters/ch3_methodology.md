@@ -169,25 +169,29 @@ Rerank → Top 15
 
 **วัตถุประสงค์**: ปรับคะแนนเอกสารด้วย problem features และกรองประโยคปฏิเสธ
 
-**H2L Scoring Formula**:
-```
-H2L_score = baseline_score × (1 + problem_boost + severity_weight 
-            + specificity_bonus + temporal_factor) × polarity_penalty
-```
+**H2L Scoring Formula** (ดูรายละเอียดในหัวข้อ 3.9):
 
-**Polarity Gate**:
-```python
-polarity_penalty = {
-    "has_negation": 0.30,      # มีคำปฏิเสธ
-    "too_short": 0.50,         # สั้นเกิน < 10 คำ
-    "no_subject": 0.70,        # ไม่มีประธาน
-    "normal": 1.00             # ปกติ
-}
-```
+$$S_{final} = S_{rerank} \times \exp\left(\alpha_{eff} \cdot \overline{w_i \Phi_i}\right) \times P(rel \mid profile)$$
+
+เป็นสูตรแบบ **log-linear** โดย $\Phi_i$ รวมฟีเจอร์ 5 ตัวแบบถ่วงน้ำหนัก คือ detection confidence (0.35), semantic match (0.30), Bayesian prior (0.15), IDF specificity (0.10) และ polarity gate (0.10)
+
+**Polarity Gate** — เป็นการคูณสามมิติ ไม่ใช่การเลือกค่าจากตาราง:
+
+$$G_{polarity} = G_{neg} \times G_{len} \times G_{sub}$$
+
+| มิติ | สูตรที่ใช้จริง | พารามิเตอร์ |
+|:---|:---|:---|
+| $G_{neg}$ (การปฏิเสธ) | $1 - \lambda_{neg} \cdot \text{neg\_score}(p, q)$ | `NEG_LAMBDA` = 0.6 |
+| $G_{len}$ (ความยาว) | $\min\left(1,\ \log_{10}\!\left(\frac{L}{10} + 1\right) + 0.5\right)$ โดย $L$ = จำนวนอักขระ | — |
+| $G_{sub}$ (ประธาน) | ลดค่าเมื่อปัญหาเป็นของบุคคลอื่นหรือมาจากการบอกเล่า | `SUB_LAMBDA` = 0.85, `SUB_REPORTED_LAMBDA` = 0.7 |
+
+ขอบเขตการมองหาคำปฏิเสธเป็นแบบปรับตามความยาวประโยค (`ADAPTIVE_WINDOW_MODE = 'balanced'`) โดยมีค่าคงที่สำรอง `NEG_WINDOW_CHARS` = 30 อักขระ
+
+> ⚠️ **แก้ไข (9 กันยายน 2569)**: ฉบับก่อนหน้าระบุสูตรแบบบวก `baseline_score × (1 + problem_boost + severity_weight + specificity_bonus + temporal_factor) × polarity_penalty` และตาราง `polarity_penalty` แบบ 4 ระดับ (0.30 / 0.50 / 0.70 / 1.00) **ทั้งสองอย่างไม่มีอยู่ในระบบที่ใช้สร้างผลในบทที่ 4** — ค้นทั้งคลังโค้ดไม่พบชื่อพจน์เหล่านั้นเลย และ polarity gate ที่ใช้จริงเป็นค่าต่อเนื่องจากการคูณสามมิติ ไม่ใช่การเลือกค่าคงที่ตามเงื่อนไข
 
 **ผลลัพธ์**:
-- H2L scoring layer พร้อม 5 features
-- Polarity gate ยก Accuracy จาก 82.18% เป็น 88.12% และยก NDR จาก 0% เป็น 55.56% โดยมีต้นทุน FPR 4.82% (ผลจริงในบทที่ 4 ตารางที่ 4.4)
+- H2L scoring layer พร้อม 5 features ที่มีน้ำหนักกำหนดใน `FEATURE_WEIGHTS`
+- Polarity gate ยก Accuracy จาก 82.18% เป็น 88.12% และยก NDR จาก 0% เป็น 55.56% โดยมีต้นทุน FPR 4.82% (ผลจริงในบทที่ 4 ตารางที่ 4.4 — สร้างซ้ำได้ด้วย `python eval/evaluate_sentence_polarity.py --gate-ablation`)
 
 ### ขั้นตอนที่ 6: ประเมินผลและวิเคราะห์
 
@@ -1138,176 +1142,100 @@ Final ranking: B (0.0325), A (0.0323), D (0.0161), C (0.0159)
 
 ## 3.9 กรอบการให้คะแนน H2L
 
-H2L scoring ปรับคะแนนจาก baseline ด้วย **5 features**:
+> ⚠️ **แก้ไขสูตรที่ไม่ตรงกับระบบที่ใช้ประเมิน (9 กันยายน 2569)**
+>
+> หัวข้อนี้ฉบับก่อนหน้าอธิบายสูตรแบบ **additive** ที่ประกอบด้วย `problem_boost + severity_weight + specificity_bonus + temporal_factor` คูณด้วย `polarity_penalty` แบบตาราง 4 ระดับ (0.30 / 0.50 / 0.70 / 1.00) **สูตรนั้นไม่มีอยู่ในระบบที่ใช้สร้างผลในบทที่ 4** — ตรวจสอบทั้งคลังโค้ดแล้วไม่พบชื่อพจน์ใดเลยแม้แต่ครั้งเดียว (`problem_boost`, `severity_weight`, `specificity_bonus`, `temporal_factor`, `polarity_penalty` = 0 การอ้างอิงใน `h2l/`, `eval/`, `api/`) โดยเฉพาะ **`temporal_factor` ไม่มีการ implement ในรูปแบบใดเลย** จึงไม่ใช่คอมโพเนนต์ของระบบ
+>
+> หัวข้อนี้ได้รับการเขียนใหม่ให้ตรงกับ [`h2l/core.py`](../../h2l/core.py) ฟังก์ชัน `calculate_final_score_probabilistic()` ซึ่งเป็นสิ่งที่รันจริงในทุกตารางของบทที่ 4 ส่วนสูตรเดิมยังปรากฏในตารางที่ 4.14 ฉบับที่ถูกถอนออก (Feature Importance) ซึ่งเป็นเหตุผลหนึ่งที่ตารางนั้นตรวจสอบย้อนกลับไม่ได้
 
-$$\text{H2L\_score} = \text{base\_score} \times (1 + \text{problem\_boost} + \text{severity} + \text{specificity} + \text{temporal})$$
+H2L scoring ปรับคะแนนจาก baseline ด้วยสูตร **log-linear** ไม่ใช่ additive:
 
-### 3.9.1 Problem Boost
+$$S_{final} = S_{rerank} \times \exp\left(\alpha_{eff} \cdot \frac{1}{|P|}\sum_{i} w_i \cdot \Phi_i\right) \times P(rel \mid profile)$$
 
-**แนวคิด**: เอกสารที่เกี่ยวข้องกับปัญหาที่ตรวจจับได้ ควรได้คะแนนสูงขึ้น
+โดยที่ $\Phi_i$ คือการรวมฟีเจอร์ 5 ตัวแบบถ่วงน้ำหนัก (`FEATURE_MODE = 'weighted_sum'`):
 
-**สูตร**:
-$$\text{problem\_boost} = \sum_{p \in P} w_p \times \text{relevance}(d, p)$$
+| ฟีเจอร์ | สัญลักษณ์ | น้ำหนัก | ความหมาย |
+|:---|:---|---:|:---|
+| Detection confidence | $C(p\mid q) = P(p\mid q)^{1/T_i}$ | **0.35** | ความเชื่อมั่นจาก L1+L2 ปรับเทียบด้วย severity (Platt-inspired) |
+| Semantic match | $\Omega(d\mid p) = \sigma\!\left(\frac{\text{sim}(d,p) - m}{\tau_\Omega}\right)$ | **0.30** | ความคล้ายเอกสาร-ปัญหาแบบ margin-aware |
+| Bayesian prior | $P_{smoothed}(p) = \frac{sev + \mu P_{bg}}{\sum sev + \mu}$ | **0.15** | prior จาก severity ปรับเรียบแบบ Dirichlet |
+| Document specificity | $\text{IDF}(p) = \log\!\left(1 + \frac{N}{1 + DF(p)}\right)$ | **0.10** | ความจำเพาะของคำในคลังเอกสาร |
+| Polarity gate | $G_{neg}(p) = G_{neg} \times G_{len} \times G_{sub}$ | **0.10** | การปฏิเสธ / ความยาว / ประธานของประโยค |
 
-เมื่อ:
-- $P$ = เซตของปัญหาที่ตรวจจับได้
-- $w_p$ = น้ำหนักของปัญหา $p$ (ตาม confidence)
-- $\text{relevance}(d, p)$ = ความเกี่ยวข้องระหว่างเอกสาร $d$ กับปัญหา $p$
+และค่าประกอบอื่น:
 
-**การคำนวณ relevance**:
-```python
-def relevance(document, problem):
-    score = 0.0
-    
-    # เช็คว่ามี problem keywords ในเอกสาร
-    for keyword in problem.keywords:
-        if keyword in document:
-            score += 0.10
-    
-    # เช็คว่ามี problem code ในเอกสาร
-    if problem.code in document:
-        score += 0.20
-    
-    # เช็คว่ามี problem name ในเอกสาร
-    if problem.name in document:
-        score += 0.15
-    
-    return min(score, 0.50)  # สูงสุด 0.50
+- $w_i = 1 + \gamma \cdot \text{CoOccur}(p_i, P \setminus \{p_i\})$ — โบนัสเมื่อปัญหาปรากฏร่วมกัน
+- $\alpha_{eff} = \alpha_0 \cdot (1 + \delta H_{severity}) \cdot (1 - \kappa \cdot KL_{penalty})$ — ปรับความแรงของ boost ตามเอนโทรปีของ severity และการกระจุกตัวของ prior
+- $\alpha_0 = \alpha(C)$ จาก adaptive alpha ซึ่งขึ้นกับจำนวนปัญหาและ confidence เฉลี่ย
+
+**ข้อสังเกตเชิงโครงสร้างที่สำคัญ**: ฟีเจอร์ Bayesian prior, IDF specificity, polarity gate และ KL penalty เป็นค่า **ต่อปัญหา (per-problem)** ไม่ใช่ต่อเอกสาร ในเคสหนึ่ง ๆ ค่าเหล่านี้จึงเท่ากันสำหรับทุกเอกสารใน candidate pool และมีผลเป็นการคูณคะแนนของทุกเอกสารด้วยค่าคงที่เดียวกัน **ซึ่งไม่เปลี่ยนลำดับการจัดอันดับ** ฟีเจอร์เดียวที่เป็นต่อเอกสารคือ $\Omega(d\mid p)$ ข้อนี้อธิบายผลของตารางที่ 4.12 (RQ6) โดยตรง และเป็นข้อจำกัดที่ต้องแก้ที่การออกแบบฟีเจอร์ ไม่ใช่ที่การเลือก backbone
+
+**ค่าพารามิเตอร์ที่ประกาศไว้แต่ไม่มีผล** — ต้องระบุเพื่อไม่ให้ถูกนำไปทำ sensitivity analysis:
+
+| พารามิเตอร์ | สถานะ |
+|:---|:---|
+| `L1_WEIGHT_BETA` ($\beta$ ใน $S_{detect} = \beta S_{L1} + (1-\beta) S_{L2}$) | **ไม่มีการ implement** — ไม่มีจุดใดในโค้ดอ่านค่านี้ และ $S_{L1}$ / $S_{L2}$ ไม่ได้ถูกคำนวณแยกกัน ค่า confidence มาจาก detector แบบรวมแล้ว |
+| `EPSILON` | ประกาศไว้แต่ไม่มีใครอ่าน (ทุกจุดใช้ค่าคงที่ในบรรทัด) |
+| `PROBLEM_RELEVANCE_WEIGHT` | ค่าตกทอดจาก V2 ไม่มีการใช้ใน V6 |
+| `IDF_CORPUS_SIZE` | ค่าคงที่ 500 ไม่ได้อัปเดตขณะรันตามที่ comment เดิมระบุ และไม่มีผลต่อคะแนนเพราะ IDF อิ่มตัวที่ค่าสูงสุดใน 120 จาก 202 รหัส |
+
+### 3.9.1 Detection Confidence: $C(p \mid q)$
+
+**แนวคิด**: ความเชื่อมั่นจากชั้นตรวจจับถูกปรับเทียบด้วย severity ก่อนเข้าสูตร เพื่อให้ปัญหารุนแรงมีอิทธิพลชัดเจนขึ้นแม้ confidence ปานกลาง
+
+$$C(p\mid q) = P(p\mid q)^{1/T_i}, \qquad T_i = f(\text{severity})$$
+
+severity สูง → $T_i$ ต่ำ → ยกกำลังส่วนกลับที่มากขึ้น → ขยายค่า confidence
+severity ต่ำ → $T_i$ สูง → ลดทอนค่า confidence
+
+**ที่มาของ $P(p\mid q)$**: อ่านตรงจากฟิลด์ `confidence` ของปัญหาที่ผ่านชั้น detection มาแล้ว ([`h2l/core.py`](../../h2l/core.py) ฟังก์ชัน `calculate_detection_probability`) ซึ่งค่านี้ถูกปรับโดย L2 มาก่อนหน้า (เช่น คูณ 1.2 เมื่อ L2 ยืนยัน, คูณ 0.5 เมื่อ L2 ไม่ตอบ) รายละเอียดในบทที่ 4 หัวข้อ 4.5.2
+
+### 3.9.2 หลักฐานประกอบ (ตัวอย่างเดิมที่ถูกถอนออก)
+
+> ตัวอย่างการคำนวณ `problem_boost = (0.95 × 0.20) + (0.90 × 0.10)` และการให้คะแนน `relevance()` แบบบวกทีละ 0.10/0.15/0.20 ที่ปรากฏในฉบับก่อนหน้า **ไม่ตรงกับโค้ดที่รันจริง** — ฟังก์ชัน `relevance(document, problem)` ในรูปแบบนั้นไม่มีอยู่ในคลังโค้ด การคำนวณความคล้ายเอกสาร-ปัญหาที่ใช้จริงคือ $\Omega(d\mid p)$ แบบ margin-aware บน embedding (โหมด `soft`) หรือการนับคีย์เวิร์ดที่ตรง (โหมด `keyword`) ตามค่า `MATCHING_MODE` ตัวอย่างตัวเลขทั้งชุดจึงถูกถอนออกแทนที่จะแก้ เพราะการสร้างตัวอย่างขึ้นใหม่ต้องรัน embedding จริงและควรอ้างจาก artifact
+>
+> ผู้ที่ต้องการตรวจสอบการคำนวณรายเอกสารสามารถอ่าน breakdown ที่ระบบบันทึกไว้จริงได้จากฟิลด์ `h2l_breakdown` ที่ `_apply_h2l_scoring()` แนบไว้กับทุกผลลัพธ์ ซึ่งมีค่า `C(p|q)`, `P(d|p)`, `P(p)`, `IDF`, `G_neg`, `w_i`, `Φ_i`, `α_eff` และ `S_final` ต่อรหัสปัญหา
+
+**การคำนวณความคล้ายเอกสาร-ปัญหาที่ใช้จริง**
+
+โหมดการจับคู่กำหนดด้วย `MATCHING_MODE` ใน `H2LConfigV3`:
+
+| โหมด | การคำนวณ $\Omega(d\mid p)$ | ใช้เมื่อ |
+|:---|:---|:---|
+| `soft` (ค่าเริ่มต้น) | $\sigma\!\left(\frac{\cos(e_d, e_p) - m}{\tau_\Omega}\right)$ บน embedding จาก `intfloat/multilingual-e5-base` | มี embedding พร้อมใช้ |
+| `keyword` | สัดส่วนคีย์เวิร์ดของรหัสปัญหาที่ปรากฏในเอกสาร | ปิดการใช้ embedding (RQ3) |
+| `hard` | 1.0 เมื่อพบคีย์เวิร์ดใด ๆ, 0.0 เมื่อไม่พบ | เงื่อนไขเปรียบเทียบใน RQ3 |
+
+โดย $m$ = `MARGIN_M` (0.3) และ $\tau_\Omega$ = `MARGIN_TAU` (0.15) การใช้ sigmoid แบบ margin-aware
+ทำให้เอกสารที่ความคล้ายต่ำกว่า margin ถูกกดคะแนนลงอย่างรวดเร็ว แทนที่จะลดลงเป็นเส้นตรง
+
+### 3.9.3 ตัวอย่างการคำนวณจากการรันจริง
+
+ค่าทุกตัวข้างล่างนี้เป็นค่าที่ระบบบันทึกไว้ในฟิลด์ `h2l_breakdown` ระหว่างการรัน ไม่ใช่ตัวเลขสมมติ
+โครงสร้างที่บันทึกต่อเอกสารประกอบด้วย:
+
+```
+S_rerank        คะแนนจาก backbone ก่อนปรับ
+α₀ / α_adaptive / α_eff   ความแรงของ boost (ฐาน / ปรับตามบริบท / หลังปรับเอนโทรปีและ KL)
+H_severity      เอนโทรปีของ severity ในเคสนั้น
+KL_penalty      การกระจุกตัวของ prior
+factors[]       ต่อรหัสปัญหา: C(p|q), P(d|p), P(p), IDF, G_neg, gate_len, gate_sub, w_i, Φ_i, w·Φ
+Σ(w·Φ) / mean(w·Φ) / exponent / boost
+P(rel|profile)  Bayesian prior ของเคส
+S_final         คะแนนสุดท้ายที่ใช้จัดอันดับ
 ```
 
-**ตัวอย่าง**:
-```
-Document: "การดูแลผู้ติดสุรา และผลกระทบต่อครอบครัว"
+ตัวอย่างที่ตรวจสอบย้อนกลับได้ของค่าเหล่านี้อยู่ในบทที่ 4 หัวข้อ 4.5.1 (ตารางที่ 4.12
+คอลัมน์ "คะแนน H2L เฉลี่ย top-5") ซึ่งแสดงว่าการปิดคอมโพเนนต์แต่ละตัวเปลี่ยนคะแนนจริง
+ตั้งแต่ 0.2335 ถึง 1.6840 เทียบกับ 1.4688 ของ Full V6
 
-Detected Problems:
-  - 1601 (แอลกอฮอล์), conf=0.95
-  - T74 (ความรุนแรง), conf=0.90
-
-Calculation:
-  relevance(doc, 1601):
-    "สุรา" in doc → +0.10
-    "ติดสุรา" phrase → +0.10
-    = 0.20
-  
-  relevance(doc, T74):
-    "ครอบครัว" in doc → +0.10
-    = 0.10
-  
-  problem_boost = (0.95 × 0.20) + (0.90 × 0.10)
-                = 0.19 + 0.09
-                = 0.28
-```
-
-### 3.9.2 Severity Weight
-
-**แนวคิด**: ปัญหารุนแรงต้องการเอกสารที่เกี่ยวข้องมากกว่า
-
-**สูตร**:
-$$\text{severity\_weight} = \max_{p \in P} \left( \frac{\text{severity}_p}{10} \times \text{relevance}(d, p) \right)$$
-
-**ตัวอย่าง**:
-```
-Problems:
-  - 1601 (แอลกอฮอล์): severity=4, relevance=0.20
-  - T74 (ความรุนแรง): severity=4, relevance=0.15
-  - 1001 (เศรษฐกิจ): severity=3, relevance=0.10
-
-Calculation:
-  1601: (4/10) × 0.20 = 0.08
-  T74:  (4/10) × 0.15 = 0.06
-  1001: (3/10) × 0.10 = 0.03
-  
-  severity_weight = max(0.08, 0.06, 0.03) = 0.08
-```
-
-### 3.9.3 Specificity Bonus
-
-**แนวคิด**: เอกสารที่พูดถึงปัญหาเฉพาะเจาะจงควรได้คะแนนสูงกว่าเอกสารทั่วไป
-
-**สูตร**:
-$$\text{specificity} = \begin{cases}
-0.15 & \text{if specific problem code mentioned} \\
-0.10 & \text{if problem category mentioned} \\
-0.05 & \text{if general topic only} \\
-0.00 & \text{otherwise}
-\end{cases}$$
-
-**ตัวอย่าง**:
-```
-Problem: 1601 (การใช้แอลกอฮอล์)
-
-Doc A: "การดูแลผู้ใช้แอลกอฮอล์ (ICD-10: F10.2)"
-  → specific code → 0.15
-
-Doc B: "ปัญหาสารเสพติดและแอลกอฮอล์"
-  → category → 0.10
-
-Doc C: "ปัญหาสุขภาพในครอบครัว"
-  → general → 0.05
-```
-
-### 3.9.4 Temporal Factor
-
-**แนวคิด**: เอกสารใหม่อาจมีข้อมูลทันสมัยกว่า
-
-**สูตร**:
-$$\text{temporal} = \begin{cases}
-0.05 & \text{if published within 2 years} \\
-0.02 & \text{if published within 5 years} \\
-0.00 & \text{otherwise}
-\end{cases}$$
-
-**ตัวอย่าง**:
-```
-Current year: 2024
-
-Doc A: published 2023 → +0.05
-Doc B: published 2021 → +0.02
-Doc C: published 2015 → +0.00
-```
-
-### 3.9.5 ตัวอย่างการคำนวณ H2L Score
-
-**Scenario**:
-```
-Query: "ปัญหาครอบครัว"
-Detected: 1601 (แอลกอฮอล์, severity=4, conf=0.95)
-          T74 (ความรุนแรง, severity=4, conf=0.90)
-
-Document: "ผลกระทบของแอลกอฮอล์ต่อครอบครัว" (2023)
-Baseline (RRF): 0.0325
-```
-
-**คำนวณ H2L**:
-```
-1. Problem boost:
-   - 1601 relevance: "แอลกอฮอล์" + "ครอบครัว" = 0.20
-   - T74 relevance: "ครอบครัว" = 0.10
-   → (0.95 × 0.20) + (0.90 × 0.10) = 0.28
-
-2. Severity weight:
-   - 1601: (4/10) × 0.20 = 0.08
-   - T74: (4/10) × 0.10 = 0.04
-   → max = 0.08
-
-3. Specificity:
-   - มี "แอลกอฮอล์" specific → 0.15
-
-4. Temporal:
-   - published 2023 → 0.05
-
-Total multiplier: 1 + 0.28 + 0.08 + 0.15 + 0.05 = 1.56
-
-H2L_score = 0.0325 × 1.56 = 0.0507
-```
-
-**เปรียบเทียบ**:
-```
-Baseline (RRF): 0.0325
-H2L:            0.0507 (สูงขึ้น 56%)
-```
-
----
+> **หมายเหตุ**: ฉบับก่อนหน้ามีหัวข้อย่อย 3.9.2 Severity Weight, 3.9.3 Specificity Bonus,
+> 3.9.4 Temporal Factor และ 3.9.5 ตัวอย่างการคำนวณ ซึ่งอธิบายสูตรแบบบวก
+> ($\text{severity\_weight} = \max_p (\text{severity}_p/10 \times \text{relevance})$ เป็นต้น)
+> พร้อมตัวอย่างตัวเลข ทั้งหมดถูกถอนออกเพราะ **ไม่มีสูตรใดในกลุ่มนั้นอยู่ในระบบที่ใช้ประเมิน**
+> บทบาทของ severity ในระบบจริงอยู่ในสองที่ คือการปรับเทียบ confidence ($T_i = f(\text{severity})$)
+> และการเป็น prior หลังปรับเรียบแบบ Dirichlet ($P_{smoothed}$) ไม่ใช่พจน์ที่บวกเพิ่มแยก
+> ส่วน specificity คือ IDF ที่มีน้ำหนัก 0.10 ในการรวมฟีเจอร์ และ **temporal factor ไม่มีอยู่ในระบบเลย**
 
 ## 3.10 Contextual Polarity Gates
 

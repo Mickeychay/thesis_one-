@@ -94,3 +94,29 @@ npm run smoke:cdp
 ```
 
 `npm run smoke:cdp` expects the FastAPI app to be running at `http://127.0.0.1:8000/` and Chrome DevTools Protocol available on `127.0.0.1:9222`.
+
+Python test suite (two files are excluded because they open live Ollama sockets and hang):
+
+```bash
+python3 -m pytest tests/ -q \
+  --deselect tests/test_strategy_differences.py::test_strategy_differences \
+  --ignore=tests/test_hyde_baseline_config.py
+```
+
+## Reproducing The Thesis Results
+
+Every table in Chapter 4 and every figure quoted in Chapter 5 has a documented
+command, listed with its output artifact and expected runtime in
+**[docs/REPRODUCING_RESULTS.md](docs/REPRODUCING_RESULTS.md)**. That document also
+records which tables cannot currently be regenerated and why, and the
+reproducibility limits that apply to the ones that can — L2 runs are not
+deterministic, the Ollama tag is mutable, the reranker is forced onto CPU under
+MPS, and library versions are floor-pinned only.
+
+Fast sanity check that the chapters still agree with their artifacts:
+
+```bash
+python3 -m pytest tests/test_thesis_evidence_claims.py \
+                  tests/test_provenance_completeness.py \
+                  tests/test_config_field_liveness.py -q
+```

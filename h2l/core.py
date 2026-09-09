@@ -105,14 +105,28 @@ class H2LConfigV3:
     """Configuration for H2L V5 Enhanced Probabilistic Framework"""
 
     # Detection (L1 + L2)
-    L1_WEIGHT_BETA: float = 0.3  # β in S_detect = β×S_L1 + (1-β)×S_L2
+    # β in the documented fusion 'S_detect = β×S_L1 + (1-β)×S_L2'.
+    # That formula has NO implementation: β is never read by any scoring function,
+    # and S_L1 / S_L2 are never computed as separate quantities — detection
+    # confidence arrives already fused from h2l.detector. A previous version of
+    # RQ1 varied β (0.3 vs 1.0) and therefore ran the same pipeline twice,
+    # producing byte-identical metrics that were mistaken for a null result about
+    # L2. The real L2 switch is `use_l2` in detector.detect_problems().
+    # eval/sensitivity_analysis.py already records this parameter as
+    # "not exercised"; do not reintroduce it as an ablation knob.
+    L1_WEIGHT_BETA: float = 0.3  # DOCUMENTED BUT UNIMPLEMENTED — see note above
 
     # Probabilistic Retrieval
     ALPHA: float = 1.0           # Base problem influence weight (α₀)
     TEMPERATURE: float = 0.1     # Softmax temperature for P(d|p)
 
     # Smoothing (for numerical stability)
-    EPSILON: float = 1e-6
+    # EPSILON is declared but never read anywhere in the codebase; every place
+    # that needs a floor uses an inline literal (e.g. max(..., 1e-6)). Kept only
+    # so an external caller constructing H2LConfigV3(EPSILON=...) does not break.
+    # Do NOT cite it as an active parameter or include it in a sensitivity sweep:
+    # varying it cannot change any output.
+    EPSILON: float = 1e-6              # DECLARED BUT UNUSED — see note above
     MIN_PRIOR: float = 0.01      # Minimum problem prior
 
     # V4: Dirichlet-smoothed prior (Enhancement 2)
@@ -152,7 +166,20 @@ class H2LConfigV3:
 
     # V5.2: IDF-inspired Document Specificity (Robertson & Sparck Jones, 1976)
     IDF_ENABLE: bool = True            # Enable/disable IDF factor
-    IDF_CORPUS_SIZE: int = 500         # N — estimated corpus size (updated at runtime)
+    # N — corpus size used by the IDF formula. NOT updated at runtime: nothing in
+    # the codebase ever assigns this field, and calculate_idf_weight()'s
+    # `all_docs_texts` argument (the only path that would override N with a real
+    # document count) is never supplied by any caller. So the declared 500 is the
+    # value every reported run used, against a real corpus of 896 chunks.
+    #
+    # Changing it to 896 was measured and moves no score: with IDF_MAX = 3.0 the
+    # weight already saturates at the ceiling for 120 of the 202 taxonomy codes
+    # (59%), so the clamp — not N — is what determines the value in the majority
+    # of cases. The mismatch is therefore documented rather than "fixed", because
+    # editing it would imply the reported numbers change when they do not. The
+    # substantive limitation is the saturation: IDF carries less discriminating
+    # information than the formula in Chapter 3 suggests.
+    IDF_CORPUS_SIZE: int = 500         # N — fixed estimate; see note above
     IDF_SMOOTH: float = 1.0            # Additive smoothing for DF
     IDF_MAX: float = 3.0               # Maximum IDF value (for clamping & normalization)
 
@@ -324,7 +351,9 @@ class H2LConfigV3:
     QUERY_EXPANSION_MAX_KEYWORDS: int = 3
 
     # Backward compatibility with V2
-    PROBLEM_RELEVANCE_WEIGHT: float = 0.2
+    # Never read by any scoring function in V6 — the V2 path that consumed it no
+    # longer exists. Retained so old configs still construct; not a live knob.
+    PROBLEM_RELEVANCE_WEIGHT: float = 0.2   # DECLARED BUT UNUSED (V2 leftover)
 
 
 DEFAULT_CONFIG_V3 = H2LConfigV3()
@@ -1099,6 +1128,14 @@ def calculate_negation_gate(problem: Dict, query_text: str = None, config: H2LCo
 # α(C) = α_base · σ(γ · num_problems + δ · avg_confidence)
 # =============================================================================
 
+# The "typical case" the adaptive-α sigmoid is centred on. Held as named
+# constants rather than inline literals so that centring stays a stated modelling
+# choice, and so a sweep over γ or δ recomputes the centre instead of drifting
+# away from a hardcoded one.
+TYPICAL_PROBLEM_COUNT = 2.0
+TYPICAL_CONFIDENCE = 0.7
+
+
 def calculate_adaptive_alpha(
     problems: List[Dict],
     config: H2LConfigV3 = None,
@@ -1142,11 +1179,20 @@ def calculate_adaptive_alpha(
     
     num_problems = len(problems)
     avg_confidence = sum(p.get('confidence', 0.5) for p in problems) / max(num_problems, 1)
-    
+
     # σ(γ · |P| + δ · avg_conf - center)
-    # Center at typical case (2 problems, 0.7 confidence) so α can go both up AND down
-    # z_typical = 0.3*2 + 0.5*0.7 = 0.95 → center here so σ(0) = 0.5 at typical case
-    z_center = 0.3 * 2.0 + 0.5 * 0.7  # = 0.95 for default γ=0.3, δ=0.5
+    # Center at the typical case (2 problems, 0.7 confidence) so α can move both
+    # up and down: at the centre z = 0, σ(0) = 0.5, and α = α_base.
+    #
+    # The centre is derived from the CONFIGURED γ and δ, not from their defaults.
+    # It used to be the literal `0.3 * 2.0 + 0.5 * 0.7`, which silently pinned
+    # the centre to the default γ=0.3 / δ=0.5 — so a sensitivity sweep over
+    # either parameter shifted z without shifting the centre, and part of the
+    # measured effect was the centre drifting rather than the parameter acting.
+    z_center = (
+        config.ADAPTIVE_ALPHA_GAMMA * TYPICAL_PROBLEM_COUNT
+        + config.ADAPTIVE_ALPHA_DELTA * TYPICAL_CONFIDENCE
+    )
     z = config.ADAPTIVE_ALPHA_GAMMA * num_problems + config.ADAPTIVE_ALPHA_DELTA * avg_confidence - z_center
     s = sigmoid(z)
     

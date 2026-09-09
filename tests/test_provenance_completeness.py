@@ -30,6 +30,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval"))
 
 from eval.provenance import (
+    compute_environment,
+    library_versions,
     llm_provenance,
     ollama_model_inventory,
     summarize_generation_fallbacks,
@@ -130,6 +132,65 @@ class TestGenerationIntegritySummary(unittest.TestCase):
         self.assertNotIn("bm25_only", summary)
 
 
+class TestComputeEnvironmentRecordsWhatChangesNumbers(unittest.TestCase):
+    """Device placement and library versions are part of the experiment.
+
+    h2l/retriever.py forces the CrossEncoder onto CPU when DEVICE is ``mps`` to
+    avoid Metal driver deadlocks, so the embedder and the reranker can sit on
+    different devices in one run and a CUDA rerun is not bit-comparable.
+    requirements.txt pins only lower bounds with no lockfile, so the resolved
+    versions of torch / sentence-transformers / rank-bm25 / lancedb are equally
+    load-bearing. Neither was recorded in any artifact before this.
+    """
+
+    class _Config:
+        DEVICE = "mps"
+        EMBEDDING_MODEL = "intfloat/multilingual-e5-base"
+        RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
+
+    def test_mps_config_records_the_cpu_reranker_split(self):
+        environment = compute_environment(self._Config())
+
+        self.assertEqual(environment["embedding_device"], "mps")
+        self.assertEqual(environment["rerank_device"], "cpu")
+        self.assertTrue(
+            environment["devices_differ"],
+            "the mps/cpu split must be visible in the artifact, not inferred from code",
+        )
+
+    def test_cuda_config_keeps_both_devices_together(self):
+        class Cuda(self._Config):
+            DEVICE = "cuda"
+
+        environment = compute_environment(Cuda())
+
+        self.assertEqual(environment["rerank_device"], "cuda")
+        self.assertFalse(environment["devices_differ"])
+
+    def test_numerics_affecting_libraries_are_resolved(self):
+        versions = library_versions()
+
+        # These four can change a ranking without any code edit here.
+        for package in ("torch", "sentence-transformers", "rank-bm25", "lancedb"):
+            self.assertIn(package, versions)
+            self.assertIsNotNone(
+                versions[package], f"{package} version could not be resolved"
+            )
+
+    def test_platform_and_python_are_recorded(self):
+        environment = compute_environment(self._Config())
+
+        self.assertTrue(environment["platform"])
+        self.assertTrue(environment["python"])
+
+    def test_missing_config_attributes_do_not_raise(self):
+        """A partially-populated config must degrade, not abort a run."""
+        environment = compute_environment(object())
+
+        self.assertIsNone(environment["embedding_device"])
+        self.assertFalse(environment["devices_differ"])
+
+
 class TestEvaluatorEmitsCompleteProvenance(unittest.TestCase):
     """The metadata builder must carry every field a rerun would need."""
 
@@ -175,6 +236,14 @@ class TestEvaluatorEmitsCompleteProvenance(unittest.TestCase):
         llm = self.metadata.get("llm")
         self.assertIsInstance(llm, dict, "LLM provenance missing from metadata")
         self.assertTrue(llm.get("effective_model"))
+
+    def test_compute_environment_is_recorded(self):
+        """Device placement and library versions must reach the artifact."""
+        environment = self.metadata.get("environment")
+        self.assertIsInstance(environment, dict, "environment missing from metadata")
+        self.assertIn("rerank_device", environment)
+        self.assertIn("libraries", environment)
+        self.assertTrue(environment["libraries"].get("torch"))
 
     def test_generation_integrity_is_recorded_for_llm_strategies(self):
         integrity = self.metadata.get("generation_integrity")

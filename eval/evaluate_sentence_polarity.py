@@ -953,6 +953,55 @@ def format_results_html(results):
     return cards_html
 
 
+def run_gate_ablation(gt_path: str, taxonomy_path: str) -> dict:
+    """Produce the two-arm G_neg ablation that Chapter 4 Table 4.4 reports.
+
+    Table 4.4 compares the polarity gate on and off, but the artifact it cited
+    (`polarity_gate_ablation_20260906.json`) had no generator anywhere in the
+    repository, so the table could not be regenerated and its recorded
+    h2l/core.py hash matched no commit. The capability already existed —
+    `evaluate_sentence_polarity` disables the gate whenever `model_type`
+    contains "Baseline" — it simply was not reachable from the command line.
+    This wires it up so the table has a reproducible source.
+
+    Both arms run on identical cases and differ only in NEG_ENABLE/NEG_LAMBDA.
+    """
+    disabled_config = H2LConfigV3()
+    disabled_config.NEG_ENABLE = False
+    disabled_config.NEG_LAMBDA = 0.0
+
+    no_gate = evaluate_sentence_polarity(
+        gt_path,
+        taxonomy_path,
+        model_type="Baseline (G_neg disabled)",
+        config=disabled_config,
+    )
+    with_gate = evaluate_sentence_polarity(
+        gt_path,
+        taxonomy_path,
+        model_type="H2L (G_neg enabled)",
+        config=H2LConfigV3(),
+    )
+
+    core_path = Path(__file__).resolve().parent.parent / "h2l" / "core.py"
+    return {
+        "metadata": {
+            "timestamp": datetime.now().isoformat(),
+            "purpose": "Polarity gate ablation: G_neg enabled vs disabled, identical cases",
+            "ground_truth": gt_path,
+            "ground_truth_sha256": _sha256(Path(gt_path)),
+            "taxonomy_sha256": _sha256(Path(taxonomy_path)),
+            "h2l_core_sha256": _sha256(core_path),
+            "evaluator_sha256": _sha256(Path(__file__).resolve()),
+            "generator": "eval/evaluate_sentence_polarity.py --gate-ablation",
+        },
+        "conditions": {
+            "no_gate": no_gate,
+            "with_gate": with_gate,
+        },
+    }
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Evaluate G_neg mechanism")
@@ -963,7 +1012,28 @@ if __name__ == "__main__":
                         help="Do not create a timestamped artifact; only refresh the stable latest file")
     parser.add_argument("--history-limit", type=int, default=2,
                         help="Number of timestamped polarity artifacts to keep after refreshing the stable latest file")
+    parser.add_argument("--gate-ablation", action="store_true",
+                        help="Run both arms (G_neg on/off) and emit the two-condition "
+                             "artifact that Chapter 4 Table 4.4 is built from")
     args = parser.parse_args()
+
+    if args.gate_ablation:
+        ablation = run_gate_ablation(args.ground_truth, args.taxonomy)
+        serializable = json.loads(json.dumps(ablation, default=str))
+        output_path = Path(
+            args.output
+            or f"evaluation_results/polarity_gate_ablation_{datetime.now().strftime('%Y%m%d')}.json"
+        )
+        _write_json(output_path, serializable)
+        print(f"\n💾 Gate ablation saved to {output_path}")
+        for arm, payload in serializable["conditions"].items():
+            overall = payload.get("overall", {})
+            print(
+                f"  {arm:9s} accuracy={overall.get('accuracy')} "
+                f"NDR={overall.get('negation_detection_rate')} "
+                f"FPR={overall.get('false_positive_rate')}"
+            )
+        raise SystemExit(0)
 
     try:
         results = evaluate_sentence_polarity(args.ground_truth, args.taxonomy)

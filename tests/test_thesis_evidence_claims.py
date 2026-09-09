@@ -1,5 +1,6 @@
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 from scripts.build_chapter4_evidence import EVIDENCE_SCOPE
@@ -434,6 +435,152 @@ def test_chapters_disclose_the_metric_denominator_and_circularity_threats():
             f"denominator source changed to {sources}; update the disclosure or "
             "rerun with corpus qrels"
         )
+
+
+def test_methodology_formula_matches_the_implemented_scoring():
+    """Chapter 3 must describe the formula the code actually runs.
+
+    ch3 documented an additive form —
+    ``base × (1 + problem_boost + severity_weight + specificity_bonus +
+    temporal_factor) × polarity_penalty`` — plus a four-level polarity_penalty
+    lookup table. None of those terms exist anywhere in h2l/, eval/ or api/, and
+    `temporal_factor` has no implementation at all. The implemented form is
+    log-linear with five weighted features. A reader following ch3 would have
+    been unable to reproduce or even locate the scoring path.
+
+    The retracted names may still appear inside correction notes, so this checks
+    they are not presented as the active formula.
+    """
+    import re
+
+    ch3 = (ROOT / "md_report/chapters/ch3_methodology.md").read_text(encoding="utf-8")
+
+    stale_terms = (
+        "problem_boost",
+        "severity_weight",
+        "specificity_bonus",
+        "temporal_factor",
+        "polarity_penalty",
+    )
+
+    # 1. None of the stale terms exist in the code they claim to describe.
+    for directory in ("h2l", "eval", "api"):
+        for path in (ROOT / directory).rglob("*.py"):
+            source = path.read_text(encoding="utf-8", errors="ignore")
+            for term in stale_terms:
+                assert term not in source, (
+                    f"{term} now exists in {path.relative_to(ROOT)}; "
+                    "ch3 may describe it as active again"
+                )
+
+    # 2. In ch3, each mention must sit inside a correction note (blockquote).
+    for line_number, line in enumerate(ch3.splitlines(), start=1):
+        if any(term in line for term in stale_terms):
+            assert line.lstrip().startswith(">"), (
+                f"ch3:{line_number} states a retracted formula term outside a "
+                f"correction note: {line[:120]}"
+            )
+
+    # 3. The implemented formula and its feature weights must be present.
+    for expected in ("S_{final}", "S_{rerank}", "log-linear"):
+        assert expected in ch3, f"ch3 lost the implemented formula marker {expected!r}"
+
+    # 4. The weights in ch3 must match FEATURE_WEIGHTS in the code.
+    sys.path.insert(0, str(ROOT))
+    from h2l.core import DEFAULT_CONFIG_V3
+
+    for feature, weight in DEFAULT_CONFIG_V3.FEATURE_WEIGHTS.items():
+        rendered = f"{weight:.2f}"
+        assert rendered in ch3, (
+            f"ch3 does not state the {feature} weight {rendered} from FEATURE_WEIGHTS"
+        )
+
+
+def test_reproduction_guide_exists_and_its_commands_are_real():
+    """Every command in the reproduction guide must resolve to a real script.
+
+    The repo previously had no documented way to regenerate any chapter 4 table.
+    A guide that drifts from the scripts is worse than none, so the paths and
+    flags it cites are checked against the files.
+    """
+    guide_path = ROOT / "docs/REPRODUCING_RESULTS.md"
+    assert guide_path.exists(), "docs/REPRODUCING_RESULTS.md is missing"
+    guide = guide_path.read_text(encoding="utf-8")
+
+    cited_scripts = {
+        "scripts/ground_truth_audit.py",
+        "evaluate_l1_variants.py",
+        "eval/evaluate_sentence_polarity.py",
+        "eval/evaluate_h2l_proper.py",
+        "scripts/build_ch4_retrieval_tables.py",
+        "scripts/compare_l2_models.py",
+        "eval/ablation_study.py",
+        "eval/sensitivity_analysis.py",
+    }
+    for script in cited_scripts:
+        assert script in guide, f"the guide no longer documents {script}"
+        assert (ROOT / script).exists(), f"the guide cites a missing script: {script}"
+
+    # Flags the guide tells a reader to pass must actually be accepted.
+    flag_requirements = {
+        "eval/evaluate_h2l_proper.py": ("--top-k", "--problem-source", "--qrels-path"),
+        "eval/ablation_study.py": ("--rq", "--split", "--top-k"),
+        "eval/evaluate_sentence_polarity.py": ("--gate-ablation",),
+        "scripts/compare_l2_models.py": ("--repeats", "--top-k"),
+    }
+    for script, flags in flag_requirements.items():
+        source = (ROOT / script).read_text(encoding="utf-8")
+        for flag in flags:
+            assert f'"{flag}"' in source or f"'{flag}'" in source, (
+                f"the guide tells readers to pass {flag} to {script}, which does not accept it"
+            )
+
+    # The guide must keep disclosing the limits that make a rerun differ.
+    for disclosure in ("qrels", "Ollama tag", "CPU", "requirements.txt"):
+        assert disclosure in guide, f"the guide dropped the {disclosure!r} caveat"
+
+
+def test_polarity_ablation_artifact_is_regenerable_and_current():
+    """Table 4.4's artifact had no generator and an orphan code hash.
+
+    The two-arm capability existed but was unreachable from the CLI, so the table
+    could not be regenerated. `--gate-ablation` now produces it; this guard keeps
+    the chapter pointed at an artifact whose recorded h2l/core.py hash matches
+    the current file.
+    """
+    import hashlib
+    import json
+
+    ch4 = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
+
+    # The generator flag must still exist.
+    polarity_source = (ROOT / "eval/evaluate_sentence_polarity.py").read_text(encoding="utf-8")
+    assert "--gate-ablation" in polarity_source
+    assert "def run_gate_ablation" in polarity_source
+
+    # Find the ablation artifact the chapter cites and check its provenance.
+    artifacts = sorted((ROOT / "evaluation_results").glob("polarity_gate_ablation_*.json"))
+    assert artifacts, "no polarity gate ablation artifact present"
+    cited = [a for a in artifacts if a.name in ch4]
+    assert cited, f"chapter 4 cites none of {[a.name for a in artifacts]}"
+
+    payload = json.loads(cited[-1].read_text(encoding="utf-8"))
+    recorded = payload["metadata"]["h2l_core_sha256"]
+    current = hashlib.sha256((ROOT / "h2l/core.py").read_bytes()).hexdigest()
+    assert recorded == current, (
+        f"table 4.4's artifact was built from h2l/core.py {recorded[:12]} but the "
+        f"file is now {current[:12]}; rerun "
+        "`python eval/evaluate_sentence_polarity.py --gate-ablation`"
+    )
+
+    # Both arms must be present, and the chapter's headline figures must match.
+    conditions = payload["conditions"]
+    assert set(conditions) == {"no_gate", "with_gate"}
+    no_gate = conditions["no_gate"]["overall"]
+    with_gate = conditions["with_gate"]["overall"]
+    assert f"{no_gate['accuracy'] * 100:.2f}%" in ch4
+    assert f"{with_gate['accuracy'] * 100:.2f}%" in ch4
+    assert with_gate["negation_detection_rate"] > no_gate["negation_detection_rate"]
 
 
 def test_thesis_markdown_code_fences_are_balanced():

@@ -1,0 +1,165 @@
+# การทำซ้ำผลการวิจัย (Reproducing the Results)
+
+เอกสารนี้ระบุคำสั่งที่ใช้สร้าง **ทุกตาราง** ในบทที่ 4 และตัวเลขทุกตัวในบทที่ 5
+พร้อมระบุตารางที่ยัง **สร้างซ้ำไม่ได้** และเหตุผล
+
+> เอกสารนี้เขียนขึ้นเมื่อ 9 กันยายน 2569 เพราะก่อนหน้านั้นคลังโค้ดไม่มีคำสั่งที่บอกวิธี
+> สร้างตารางใดขึ้นใหม่เลย ซึ่งเป็นข้อบกพร่องด้านการทำซ้ำ (reproducibility) โดยตรง
+
+---
+
+## 0. การเตรียมสภาพแวดล้อม
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+**ตัวแบบภาษาสำหรับชั้น L2** (จำเป็นสำหรับตารางที่ 4.2, 4.9, 4.10, 4.13 และคู่ HyDE ในตารางที่ 4.6–4.8):
+
+```bash
+ollama serve                 # ต้องรันค้างไว้ที่ http://localhost:11434
+bash setup_h2l_models.sh     # ติดตั้ง h2l/typhoon2-8b-instruct และ h2l/typhoon2.1-gemma3-4b
+```
+
+**ตรวจสอบว่าข้อมูลตรงกับที่รายงาน** — ถ้า SHA-256 ไม่ตรง ตัวเลขที่ได้จะไม่ตรงกับในเล่ม:
+
+```bash
+shasum -a 256 data/expanded_ground_truth.json   # ต้องเริ่มด้วย 05d0937b2d90
+shasum -a 256 data/problem_codes.json           # ต้องเริ่มด้วย 581ae6ec8c40
+```
+
+---
+
+## 1. ตารางที่สร้างซ้ำได้
+
+| ตาราง | เนื้อหา | คำสั่ง | Artifact ที่ได้ | เวลาโดยประมาณ |
+|:---|:---|:---|:---|:---|
+| 4.1, 4.3 | ลักษณะชุดข้อมูล / การแบ่ง polarity | `python scripts/ground_truth_audit.py` | `evaluation_results/ground_truth_audit.json` | < 1 นาที |
+| 4.2, 4.2ข, 4.2ค | ผลการตรวจจับ L1 variants | `python evaluate_l1_variants.py` | `evaluation_results/l1_variants_evaluation.json` | ~2 นาที |
+| **4.4** | Polarity gate เปิด/ปิด | `python eval/evaluate_sentence_polarity.py --gate-ablation` | `evaluation_results/polarity_gate_ablation_<วันที่>.json` | ~2 นาที |
+| 4.5, 4.14 | รายละเอียด polarity รายเคส | `python eval/evaluate_sentence_polarity.py` | `evaluation_results/sentence_polarity_latest.json` | ~2 นาที |
+| 4.6, 4.7, 4.8, 4.16 | Retrieval benchmark 8 กลยุทธ์ | `python eval/evaluate_h2l_proper.py --top-k 15 --problem-source detected` | `evaluation_results/proper_eval_latest_{summary,cases,raw}.json` | **~8 ชั่วโมง** |
+| — | ตารางฉบับเครื่องอ่านได้ของ 4.6–4.8 | `python scripts/build_ch4_retrieval_tables.py` | `evaluation_results/ch4_retrieval_tables.json` | < 1 นาที |
+| 4.9, 4.10 | เปรียบเทียบโมเดล L2 | `python scripts/compare_l2_models.py --repeats 1 --top-k 15` | `evaluation_results/model_comparison/l2_model_comparison_*.json` | ~2 ชั่วโมง |
+| **4.12** | RQ6 Component Ablation | `python eval/ablation_study.py --rq 6 --split test --top-k 15` | `ablation_results/rq6_results.csv`, `rq6_significance.csv` | ~1 ชั่วโมง |
+| **4.13, 4.13ก, 4.13ข** | RQ1 L2 Filtering Impact | `python eval/ablation_study.py --rq 1 --split test --top-k 15` | `ablation_results/rq1_results.csv` | ~2 ชั่วโมง |
+
+### ค่า p ในตารางที่ 4.10, 4.13ก และ 4.13ข
+
+ค่านัยสำคัญไม่ได้ถูกเขียนลง artifact โดยสคริปต์ ต้องคำนวณจาก artifact ดังนี้:
+
+```bash
+# ตารางที่ 4.13ก และ 4.13ข — RQ1 (คำนวณจาก rq1_results.csv)
+python3 - <<'PY'
+import pandas as pd
+from scipy.stats import wilcoxon
+d = pd.read_csv('ablation_results/rq1_results.csv')
+a = d[d.variant == 'L1+L2 detection'].set_index('case_id').sort_index()
+b = d[d.variant == 'L1-only detection'].set_index('case_id').sort_index()
+for m in ['P@5','R@5','F1@5','nDCG@5','nDCG@10','P@10','R@10','F1@10','MAP','MRR']:
+    nz = int(((a[m].values - b[m].values) != 0).sum())
+    p = wilcoxon(a[m].values, b[m].values, zero_method='wilcox').pvalue if nz else 1.0
+    print(f'{m:9s} {a[m].mean():.4f} {b[m].mean():.4f} n_nonzero={nz:3d} p={p:.4f}')
+PY
+
+# ตารางที่ 4.10 — เปรียบเทียบโมเดล L2 (คำนวณจาก per_case[].detector_metrics)
+python3 - <<'PY'
+import json
+from scipy.stats import wilcoxon
+d = json.load(open('evaluation_results/model_comparison/l2_model_comparison_typhoon8b_vs_gemma4b.json'))
+A, B = 'h2l/typhoon2-8b-instruct:latest', 'h2l/typhoon2.1-gemma3-4b:latest'
+ra = {r['case_id']: r['detector_metrics'] for r in d['per_case'][A] if int(r.get('repeat',1)) == 1}
+rb = {r['case_id']: r['detector_metrics'] for r in d['per_case'][B] if int(r.get('repeat',1)) == 1}
+ids = sorted(set(ra) & set(rb))
+for m in ['precision','recall','f1','exact_match','jaccard']:
+    x = [ra[i][m] for i in ids]; y = [rb[i][m] for i in ids]
+    nz = sum(1 for u, v in zip(x, y) if u != v)
+    p = wilcoxon(x, y, zero_method='wilcox').pvalue if nz else 1.0
+    print(f'{m:12s} {sum(x)/len(x):.4f} {sum(y)/len(y):.4f} n_nonzero={nz:3d} p={p:.4f}')
+PY
+```
+
+### เวลาประมวลผลใน 5.3 ข้อ 3
+
+```bash
+python3 -c "
+import json
+rows = json.load(open('evaluation_results/proper_eval_latest_cases.json'))['per_strategy']['h2l-hybrid']
+t = [r['metrics']['retrieval_time'] for r in rows if r.get('metrics',{}).get('retrieval_time')]
+print(f'mean={sum(t)/len(t):.1f}s  n={len(t)}')
+"
+```
+
+---
+
+## 2. ตารางที่ยังสร้างซ้ำไม่ได้
+
+| ตาราง | สถานะ | เหตุผล |
+|:---|:---|:---|
+| 4.11 | ไม่มีในเอกสาร | ถูกลบออกโดยไม่ได้ระบุเหตุผล เลขตารางจึงข้ามจาก 4.10 ไป 4.12 |
+| 4.14 (Feature Importance ฉบับเดิม) | **ถูกถอนออก** | ค่า nDCG@15 ที่รายงานไม่ปรากฏใน artifact ใด เครื่องมือที่ใช้ได้จริงคือ `eval/sensitivity_analysis.py` ซึ่งยังไม่ได้รัน |
+| 4.15 | ยังไม่ได้รัน | ต้องใช้ `python eval/ablation_study.py --rq 3` |
+| 4.17 | **ถูกถอนออก** | อ้างเคสที่ไม่มีอยู่ในชุดข้อมูล |
+| Exact Match ในตารางที่ 4.2 แถว (1) และ (2) | **ค่าฮาร์ดโค้ด** | `summarize_thesis_master_results.py` ฝังค่า 0.099 / 0.228 ไว้ในโค้ด ไม่ได้อ่านจาก artifact — `evaluate_l1_variants.py` ยังไม่คำนวณ exact match ออกมา |
+| Inter-annotator agreement | **ไม่มีข้อมูลจริง** | ไฟล์ใน `human_evaluation/analysis/` สร้างจาก `scripts/analyze_expert_agreement.py --dry-run` ซึ่งใช้ `make_mock_data()` (RNG seed 42) ไม่ใช่คำตัดสินผู้เชี่ยวชาญ วิทยานิพนธ์จึงไม่อ้างอิงค่าเหล่านี้ |
+
+---
+
+## 3. ข้อจำกัดด้านการทำซ้ำที่ต้องทราบ
+
+**3.1 ชั้น L2 ไม่กำหนดผลตายตัว (non-deterministic)**
+`LLM_TEMPERATURE` มีค่า 0.2 แต่**ไม่มีจุดใดในโค้ดที่อ่านค่านี้** — การเรียก L2 ที่
+[`h2l/detector.py`](../h2l/detector.py) ไม่ส่ง `temperature` จึงใช้ค่าเริ่มต้นของ Ollama
+ส่วน HyDE ส่ง `temperature=0.3` และ `seed=42` อย่างชัดเจน ผลจากตารางที่พึ่งพา L2
+(4.2, 4.9, 4.10, 4.13) จึงอาจต่างกันเล็กน้อยในแต่ละรอบ artifact ทั้งหมดรันด้วย
+`repeats = 1` จึงไม่มีการวัดความแปรปรวนระหว่างรอบ
+
+**3.2 Ollama tag เปลี่ยนแปลงได้**
+`h2l/typhoon2-8b-instruct:latest` เป็น tag ที่ชี้ไปยังน้ำหนักที่เปลี่ยนได้ ให้ตรวจ digest
+ที่บันทึกไว้ในฟิลด์ `llm.ollama_model_inventory` ของ artifact เทียบกับเครื่องที่รัน:
+
+```bash
+curl -s http://localhost:11434/api/tags | python3 -m json.tool | grep -A2 typhoon
+```
+
+**3.3 อุปกรณ์ประมวลผลมีผลต่อตัวเลข**
+[`h2l/retriever.py`](../h2l/retriever.py) บังคับให้ reranker รันบน CPU เมื่อ `DEVICE = mps`
+ขณะที่ embedding รันบน MPS ผลจึงอาจต่างจากเครื่องที่รันทั้งสองส่วนบน CUDA
+ตั้งค่าให้ตรงกับที่รายงานได้ด้วย `export DEVICE=mps` (macOS Apple Silicon)
+
+**3.4 ไลบรารีตรึงเฉพาะขั้นต่ำ**
+`requirements.txt` ใช้ `>=` ทั้งหมด ไม่มี lockfile ไลบรารีที่กระทบตัวเลข
+(`torch`, `sentence-transformers`, `rank-bm25`, `lancedb`, `scipy`) จึงอาจได้เวอร์ชันใหม่กว่า
+ที่ใช้รัน ให้บันทึกเวอร์ชันที่ใช้จริงไว้เทียบ:
+
+```bash
+pip freeze > /tmp/env_used.txt
+```
+
+**3.5 ตัวชี้วัดใช้ตัวส่วนระดับผลลัพธ์ที่ดึงมา**
+ถ้าไม่ส่ง `--qrels-path` ค่า Recall/MAP/F1/nDCG จะคำนวณด้วยตัวส่วนของแต่ละระบบเอง
+(ดูหัวข้อ 4.3.1 และ 5.4.2) การรันซ้ำที่ต้องการเทียบข้ามกลยุทธ์อย่างถูกต้องต้องมีไฟล์ qrels
+ระดับคลังเอกสารก่อน ซึ่งคลังโค้ดยังไม่มี
+
+---
+
+## 4. การตรวจสอบว่าเอกสารตรงกับ artifact
+
+ชุดทดสอบมี guard ที่เปรียบเทียบตัวเลขในบทที่ 4 กับ artifact โดยตรง หากรันซ้ำแล้วตัวเลขเปลี่ยน
+คำสั่งนี้จะฟ้องให้ทราบว่าต้องแก้เอกสาร:
+
+```bash
+python3 -m pytest tests/test_thesis_evidence_claims.py \
+                  tests/test_provenance_completeness.py \
+                  tests/test_config_field_liveness.py \
+                  tests/test_web_eval_parity.py -v
+```
+
+รันชุดทดสอบทั้งหมด (ยกเว้นสองไฟล์ที่เรียก Ollama สดและทำให้ค้าง):
+
+```bash
+python3 -m pytest tests/ -q \
+  --deselect tests/test_strategy_differences.py::test_strategy_differences \
+  --ignore=tests/test_hyde_baseline_config.py
+```

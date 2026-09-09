@@ -26,6 +26,7 @@ reason — the same model at Q4_K_M and Q8_0 are different systems under test.
 from __future__ import annotations
 
 import json
+import platform
 import urllib.request
 from typing import Any, Dict, Optional, Sequence
 from urllib.parse import urlsplit, urlunsplit
@@ -165,3 +166,82 @@ def summarize_generation_fallbacks(per_strategy: Dict[str, Any]) -> Dict[str, An
             ),
         }
     return summary
+
+
+# Libraries whose version can change a reported number. requirements.txt pins
+# only lower bounds and there is no lockfile, so the resolved versions are part
+# of the experiment description: a reranker or BM25 implementation that changes
+# its tie-breaking or normalisation shifts rankings without any code edit here.
+NUMERICS_AFFECTING_PACKAGES = (
+    "torch",
+    "sentence-transformers",
+    "transformers",
+    "rank-bm25",
+    "lancedb",
+    "numpy",
+    "scipy",
+    "scikit-learn",
+)
+
+
+def library_versions(packages: Sequence[str] = NUMERICS_AFFECTING_PACKAGES) -> Dict[str, Any]:
+    """Resolve the installed version of each numerics-affecting dependency.
+
+    Recorded rather than asserted: the point is that a rerun can tell whether it
+    is running the same stack, not to forbid upgrades. A package that is absent
+    is reported as None instead of raising, because not every entry point needs
+    every dependency.
+    """
+    try:
+        from importlib.metadata import PackageNotFoundError, version
+    except ImportError:  # pragma: no cover - Python < 3.8
+        return {"error": "importlib.metadata unavailable"}
+
+    resolved: Dict[str, Any] = {}
+    for package in packages:
+        try:
+            resolved[package] = version(package)
+        except PackageNotFoundError:
+            resolved[package] = None
+        except Exception as exc:  # pragma: no cover - defensive
+            resolved[package] = f"error: {exc}"
+    return resolved
+
+
+def compute_environment(config: Any) -> Dict[str, Any]:
+    """Describe the hardware/software the ranking was actually computed on.
+
+    Two details here are load-bearing and were previously unrecorded:
+
+    * ``rerank_device`` — h2l/retriever.py forces the CrossEncoder onto CPU when
+      DEVICE is ``mps``, to avoid Metal driver deadlocks. So the embedder and the
+      reranker can run on different devices in the same run, and a CUDA rerun is
+      not bit-comparable with the reported one.
+    * ``libraries`` — see NUMERICS_AFFECTING_PACKAGES.
+    """
+    device = str(getattr(config, "DEVICE", "") or "")
+    # Mirror the rule in h2l/retriever.py Reranker.__init__ rather than guessing.
+    rerank_device = "cpu" if device == "mps" else device
+
+    environment: Dict[str, Any] = {
+        "embedding_device": device or None,
+        "rerank_device": rerank_device or None,
+        "devices_differ": bool(device) and rerank_device != device,
+        "platform": f"{platform.system()} {platform.release()} ({platform.machine()})",
+        "python": platform.python_version(),
+        "libraries": library_versions(),
+    }
+
+    try:
+        import torch
+
+        environment["torch_backends"] = {
+            "cuda_available": bool(torch.cuda.is_available()),
+            "mps_available": bool(
+                getattr(getattr(torch.backends, "mps", None), "is_available", lambda: False)()
+            ),
+        }
+    except Exception:
+        environment["torch_backends"] = None
+
+    return environment

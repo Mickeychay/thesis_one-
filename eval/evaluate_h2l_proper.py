@@ -1916,11 +1916,12 @@ def build_results_payload(
     # Generative-model identity. Recorded even when the probe fails, so the
     # artifact distinguishes "model unverified" from "no LLM involved".
     llm_provenance_record: Optional[Dict] = None
+    environment_record: Optional[Dict] = None
     if config_obj is not None:
         try:
-            from eval.provenance import llm_provenance
+            from eval.provenance import compute_environment, llm_provenance
         except ImportError:
-            from provenance import llm_provenance
+            from provenance import compute_environment, llm_provenance
         try:
             llm_provenance_record = llm_provenance(
                 config_obj,
@@ -1928,6 +1929,13 @@ def build_results_payload(
             )
         except Exception as exc:
             llm_provenance_record = {"error": str(exc)}
+        # Device and library versions: the reranker is forced onto CPU when
+        # DEVICE is mps, so a CUDA rerun is not bit-comparable, and
+        # requirements.txt pins only lower bounds.
+        try:
+            environment_record = compute_environment(config_obj)
+        except Exception as exc:
+            environment_record = {"error": str(exc)}
 
     # Did every LLM-dependent strategy actually run its generative step?
     try:
@@ -1974,6 +1982,7 @@ def build_results_payload(
             'rerank_model': getattr(config_obj, 'RERANK_MODEL', None),
             'use_rerank': getattr(config_obj, 'USE_RERANK', None),
             'llm': llm_provenance_record,
+            'environment': environment_record,
             'generation_integrity': generation_integrity,
             **component_hashes,
         },

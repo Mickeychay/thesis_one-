@@ -309,27 +309,85 @@ _NON_NAME_PREFIXES = (
     "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า", "สิบ", "หนึ่ง",
 )
 
+# Units of measure. A number after a facility noun is a quantity when a unit
+# follows it ("มาโรงพยาบาล 3 แผนก", "ห่างโรงพยาบาล 80 กิโลเมตร") — every such
+# occurrence in the 226-case dataset has this shape. Without a unit the number
+# is more likely part of a proper name (Thai facilities are routinely numbered,
+# e.g. "โรงพยาบาล 50 พรรษา มหาวชิราลงกรณ", "โรงเรียนเทศบาล 1"), so it is masked.
+_QUANTITY_UNITS = (
+    "กิโลเมตร", "กม.", "เมตร", "กิโล", "สัปดาห์", "เดือน", "ปี", "วัน",
+    "ชั่วโมง", "นาที", "ครั้ง", "แผนก", "เตียง", "ห้อง", "ชั้น", "คน",
+    "บาท", "เม็ด", "ขวด", "กระป๋อง", "แก้ว", "มื้อ", "รอบ", "เข็ม",
+)
 
-def _is_probable_facility_name(token: str) -> bool:
-    """True only when a token after a facility noun can be a proper name.
 
-    Quantities, evidence vocabulary and Thai function/verb clauses are never
-    treated as names, so their text survives redaction intact.
+def _is_probable_person_name(token: str, blockers: Set[str]) -> bool:
+    """True when a token following a personal title should be masked.
+
+    A title plus a space in Thai records overwhelmingly introduces a given name,
+    so this defaults to masking. Only social-role and action words are exempt,
+    because those are event evidence rather than identity ("เด็กหญิงถูกแม่ดุด่า").
+
+    Deliberately NOT gated on `_NON_NAME_PREFIXES`: those prefixes exist to spot
+    Thai clauses running into a facility noun, and reusing them here suppressed
+    redaction of common given names that merely begin with a function-word
+    syllable (มาลี, มานะ, มานี, วันดี, ต้องตา, ทำดี, ส่งศรี, …). For a privacy
+    redactor, failing to mask a real name is the costlier error.
     """
     if not token:
         return False
-    if any(char.isdigit() for char in token):
+    lowered = token.lower()
+    return not any(term and term in lowered for term in blockers)
+
+
+def _is_probable_facility_name(token: str, following_text: str = "") -> bool:
+    """True only when a token after a facility noun can be a proper name.
+
+    Evidence vocabulary and Thai function/verb clauses are never treated as
+    names, so their text survives redaction intact. `following_text` is the
+    remainder of the string after the token, used to tell a quantity from a
+    numbered facility name.
+    """
+    if not token:
         return False
     lowered = token.lower()
     if any(lowered.startswith(prefix) for prefix in _NON_NAME_PREFIXES):
         return False
-    evidence_terms = set(_social_actor_config().keys()) | set(_social_action_config().keys())
-    if any(term and term in lowered for term in evidence_terms):
-        return False
+    if any(char.isdigit() for char in token):
+        # A bare number followed by a unit is a measurement, not a name.
+        trailing = following_text.lstrip()
+        if any(trailing.startswith(unit) for unit in _QUANTITY_UNITS):
+            return False
     return True
 
 
 def _sanitize_pii(text: str) -> tuple[str, int]:
+    """Redact personal names, dates and facility names from a case narrative.
+
+    Returns the redacted text and the number of redactions applied.
+
+    Scope and known limits — this is a best-effort heuristic, not a guarantee:
+
+    * **Non-destructive by construction.** Every clause of the original survives;
+      only tokens judged to be identifiers are replaced. This is the priority,
+      because deleting narrative text corrupts the clinical record and silently
+      changes what the detector sees.
+    * **Multi-token facility names are only partly masked.** "โรงพยาบาล 50 พรรษา
+      มหาวชิราลงกรณ" masks the "50" and leaves the rest. Thai has no word
+      boundaries to mark where a name ends and the next clause begins, so
+      extending the mask reliably eats symptoms instead (measured: 34-40
+      characters of clinical evidence lost). The residual disclosure risk is
+      accepted rather than trading it for record corruption.
+    * **Names without a title are not detected.** Redaction is anchored on
+      นาย / นาง / นางสาว / เด็กชาย / เด็กหญิง / ด.ช. / ด.ญ.; a bare given name in
+      running text is left as-is.
+    * Only the live API path calls this (`POST /analyze`). The evaluation
+      pipeline reads the ground-truth text directly, so redaction behaviour
+      cannot affect any reported thesis figure.
+
+    Operators handling real client records should treat this as defence in depth
+    behind access control, not as de-identification sufficient for release.
+    """
     # Mask explicit personal names without destroying event clauses such as
     # "เด็กหญิงถูกแม่ดุด่า". Social-role words and action phrases are evidence,
     # not PII names, so the redactor checks local context before replacing.
@@ -344,21 +402,14 @@ def _sanitize_pii(text: str) -> tuple[str, int]:
     last = 0
     n1 = 0
     for match in name_pattern.finditer(text):
-        first_name_token = match.group(2).lower()
-        if any(term and term in first_name_token for term in redaction_blockers):
-            continue
-        if not _is_probable_facility_name(match.group(2)):
-            # A title followed by a clause ("นาย ไม่มีญาติ") is not a name.
+        if not _is_probable_person_name(match.group(2), redaction_blockers):
             continue
         redact_end = match.end()
         following = re.match(r"\s+([ก-๙a-zA-Z]+)", text[redact_end:])
-        if following:
-            second_name_token = following.group(1)
-            if (
-                not any(term and term in second_name_token.lower() for term in redaction_blockers)
-                and _is_probable_facility_name(second_name_token)
-            ):
-                redact_end += following.end()
+        if following and _is_probable_person_name(following.group(1), redaction_blockers):
+            # Thai names are commonly "given surname"; take both when the second
+            # token is also name-like so a surname is not left in the clear.
+            redact_end += following.end()
         pieces.append(text[last:match.start()])
         pieces.append("[PERSON]")
         last = redact_end
@@ -380,8 +431,19 @@ def _sanitize_pii(text: str) -> tuple[str, int]:
     n3 = 0
     for match in facility_pattern.finditer(text):
         candidate = match.group(3)
-        if not _is_probable_facility_name(candidate):
+        if not _is_probable_facility_name(candidate, text[match.end():]):
             continue
+        # Exactly one token is masked, by design. A multi-token walk was tried
+        # and reverted: extending across following tokens re-created the very
+        # bug this function exists to fix, eating clinical evidence after the
+        # facility name ("โรงพยาบาล 50 พรรษา มหาวชิราลงกรณ อาการทรงตัว" lost
+        # "อาการทรงตัว"; "ไปคลินิกใกล้บ้าน ปวดท้องมาก ตรวจไม่พบความผิดปกติ" lost
+        # 40 characters of symptoms). Thai has no word boundaries to tell a
+        # name's end from the next clause, so the two goals cannot both be met
+        # by this heuristic. Losing evidence corrupts the clinical record and
+        # silently changes detector output, so the residual risk is accepted
+        # instead: a facility name spanning several tokens keeps its later
+        # tokens. See _sanitize_pii's docstring for the disclosure.
         pieces.append(text[last:match.start()])
         pieces.append(f"{match.group(1)}{match.group(2)}[LOCATION]")
         last = match.end()
