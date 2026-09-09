@@ -1,0 +1,36 @@
+{
+  "reference": {
+    "device": "cpu",
+    "max_length": 8192,
+    "batch_size": 32,
+    "scoring_seconds": 2275.72
+  },
+  "candidate": {
+    "device": "mps",
+    "max_length": 8192,
+    "batch_size": 32,
+    "scoring_seconds": 12761.47
+  },
+  "speedup": 0.178,
+  "cases_evaluated": 101,
+  "cases_requested": 101,
+  "top_k": 15,
+  "order_flips": 0,
+  "grade_flips": 0,
+  "metric_flips": 0,
+  "max_score_delta": 4.038214683532715e-06,
+  "max_metric_delta": 0.0,
+  "tracked_metrics": [
+    "nDCG@5",
+    "nDCG@10",
+    "P@5",
+    "P@10",
+    "MAP",
+    "MRR"
+  ],
+  "verdict": "identical",
+  "guidance": "mps produces bit-identical rankings across 101 cases. Switching is free: no table needs regenerating.",
+  "differing_cases": [],
+  "reranker_model": "BAAI/bge-reranker-v2-m3",
+  "candidate_pool_size": 30
+}

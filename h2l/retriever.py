@@ -188,7 +188,29 @@ class Reranker:
         try:
             from sentence_transformers import CrossEncoder
 
-            # Force CPU for CrossEncoder on Mac to avoid MPS Metal driver deadlocks in loops
+            # Run the CrossEncoder on CPU when the rest of the stack is on MPS.
+            #
+            # This used to be justified as "avoid MPS Metal driver deadlocks in
+            # loops". That is no longer true: on torch 2.8.0 a 101-case run
+            # completed on MPS without hanging. The real reason to stay on CPU is
+            # throughput stability, measured over the full test split
+            # (scripts/verify_reranker_device_parity.py, report in
+            # evaluation_results/reranker_device_parity.json):
+            #
+            #   CPU  22.5 s/case, range 19-25 s      (stable)
+            #   MPS 126.4 s/case, range 17-396 s     (5.6x slower overall)
+            #
+            # MPS is genuinely faster in isolation — 16.8 s/case across cases
+            # 31-50 — but it shares unified memory with the OS, so under memory
+            # pressure per-case time rose ~20x mid-run before recovering. CPU never
+            # varied by more than 13%. Predictable latency is what makes the figure
+            # reported in ch5 §5.3 meaningful, so CPU is the deliberate choice.
+            #
+            # Correctness is not the deciding factor: the same run found 0 order
+            # flips and 0 metric deltas across 101/101 cases, so either device
+            # yields identical rankings. A CUDA box would avoid the memory-pressure
+            # problem entirely (dedicated VRAM); test it with
+            # `--devices cpu cuda` before switching.
             rerank_device = "cpu" if device == "mps" else device
             self.model = CrossEncoder(model_name, device=rerank_device, trust_remote_code=True)
             self.device = rerank_device
