@@ -76,6 +76,7 @@ import argparse
 import csv
 import json
 import random
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -101,6 +102,12 @@ STRATUM_PLAN = {0: 90, 1: 55, 2: 55}
 
 # Pairs repeated within a sheet to measure intra-annotator consistency.
 REPEAT_COUNT = 5
+
+# Longest document cell shown to an annotator. The chunks run to 1,999 characters
+# and the median cell was 1,213 — long enough that it gets skimmed rather than
+# read, and a skimmed judgment is noise. This trims on a line boundary and says
+# so in the cell, rather than silently truncating mid-sentence.
+READABLE_CHAR_LIMIT = 900
 
 # Deterministic sample so the sheets can be rebuilt identically if lost.
 RANDOM_SEED = 20260910
@@ -183,6 +190,116 @@ def _draw_sample(pool: Dict[Tuple[str, str], Dict[str, Any]], plan: Dict[int, in
     return selected, weights
 
 
+def _readable_document(raw: str) -> str:
+    """Render a corpus chunk so a social worker can actually read it.
+
+    The chunks are markdown extracted from Thai government PDFs, and a naive
+    whitespace collapse — which is what this script did first — turns a markdown
+    table into a single line of pipes. Measured on the 205-row sheet: 8,438 pipe
+    characters, 109 of 205 rows carrying a collapsed table, median cell length
+    1,213 characters. Row 27 read:
+
+        | เลข | จำนวน | | --- | --- | | ๒๐๒ | ๑ | | ๒๐๓ | ๒ | | ๒๐๔ | ๑ | ...
+
+    An annotator cannot judge relevance from that, and a judgment made from
+    unreadable text measures legibility, not relevance — which would quietly
+    corrupt the labels this whole exercise exists to produce.
+
+    So tables are rewritten as readable lines, markdown decoration is dropped, and
+    the result is kept short enough to read in a spreadsheet cell. Content is
+    never paraphrased or summarised: only layout characters are removed and rows
+    are re-joined, so the annotator still sees the document's own words.
+    """
+    if not raw:
+        return ""
+
+    # HTML tables appear alongside markdown ones in the extracted text. Convert
+    # them to the same line-per-row shape before anything else, so a chunk that
+    # mixes both formats reads consistently. Cell boundaries become separators;
+    # row boundaries become line breaks.
+    text_source = raw
+    if "<" in text_source:
+        text_source = re.sub(r"(?i)</\s*tr\s*>", "\n", text_source)
+        text_source = re.sub(r"(?i)</\s*(?:td|th)\s*>", " | ", text_source)
+        text_source = re.sub(r"(?i)<\s*br\s*/?\s*>", "\n", text_source)
+        text_source = re.sub(r"(?i)</?\s*(?:table|thead|tbody|tr|td|th|p|div|span|b|i|em|strong|ul|ol|li)[^>]*>", " ", text_source)
+        # Anything else angle-bracketed is markup noise, not content.
+        text_source = re.sub(r"<[^>]{0,80}>", " ", text_source)
+
+    lines: List[str] = []
+    for chunk in text_source.replace("\r", "\n").split("\n"):
+        # Table rows arrive both as real lines and as pipes run together on one
+        # line, so split on the pipe pattern rather than trusting newlines.
+        for piece in re.split(r"\|\s*\|", chunk):
+            text = piece.strip()
+            if not text:
+                continue
+            # A separator row (---|---) carries no information for a reader.
+            if re.fullmatch(r"[\s|:\-–—]+", text):
+                continue
+            # Turn a table row into "cell — cell", which reads as a phrase.
+            if "|" in text:
+                cells = [cell.strip() for cell in text.split("|")]
+                cells = [cell for cell in cells if cell and not re.fullmatch(r"[\-–—:]+", cell)]
+                if not cells:
+                    continue
+                text = " — ".join(cells)
+            # Strip markdown decoration; keep the words. Headings appear both at
+            # the start of a line and run together mid-line ("...เอกชน #### 4)
+            # การวางแผน"), so split on a mid-line heading marker rather than only
+            # stripping a leading one — otherwise the hashes survive and two
+            # sections read as one sentence.
+            text = re.sub(r"^#{1,6}\s*", "", text)
+            text = re.sub(r"\s#{1,6}\s*", "\n", text)
+            text = re.sub(r"\*{1,3}([^*]+)\*{1,3}", r"\1", text)  # bold/italic
+            # Unpaired emphasis markers survive the pass above; the extraction
+            # leaves them when a bold span crosses a chunk boundary.
+            text = text.replace("**", "")
+            text = re.sub(r"`+", "", text)                   # code ticks
+            text = re.sub(r"^\s*[>\\]+\s*", "", text)        # quotes, stray escapes
+            text = re.sub(r"\\([)\].])", r"\1", text)        # escaped punctuation
+            # LaTeX fragments appear in the source PDFs ("ADL $\ge 12$"); render
+            # the comparison operators as symbols a reader recognises.
+            text = re.sub(r"\$\s*\\?ge\s*", "≥ ", text)
+            text = re.sub(r"\$\s*\\?le\s*", "≤ ", text)
+            text = text.replace("$", "")
+            text = re.sub(r"^\s*[-*+]\s+", "", text)         # bullet markers
+            # A mid-line heading split may have produced several lines.
+            for part in text.split("\n"):
+                part = re.sub(r"\s+", " ", part).strip(" -–—")
+                if part:
+                    lines.append(part)
+
+    # Deduplicate consecutive repeats; the extraction often doubles a heading.
+    deduped: List[str] = []
+    for line in lines:
+        if not deduped or deduped[-1] != line:
+            deduped.append(line)
+
+    # Bullet each line so the cell reads as a list, not a wall of text. Excel
+    # shows newlines inside a quoted CSV cell once wrap is on, and the
+    # instructions tell the annotator to enable it.
+    body = "\n".join(f"• {line}" for line in deduped)
+
+    # Cap the length. A 2,000-character cell is not read, it is skimmed, and a
+    # skimmed judgment is noise. Cut on a line boundary so no sentence is left
+    # half-finished, and say plainly that there is more.
+    if len(body) > READABLE_CHAR_LIMIT:
+        kept: List[str] = []
+        used = 0
+        for line in deduped:
+            entry = f"• {line}"
+            if used + len(entry) + 1 > READABLE_CHAR_LIMIT:
+                break
+            kept.append(entry)
+            used += len(entry) + 1
+        if not kept:  # a single very long line
+            kept = [f"• {deduped[0][:READABLE_CHAR_LIMIT]}"]
+        body = "\n".join(kept) + "\n… (เอกสารยังมีต่อ — ตัดมาแสดงเท่าที่จำเป็นต่อการตัดสิน)"
+
+    return body
+
+
 def _sheet_rows(
     selected: List[Tuple[str, str]],
     cases: Dict[str, Any],
@@ -197,9 +314,7 @@ def _sheet_rows(
     for index, key in enumerate(selected, start=1):
         case_id, chunk_id = key
         case = cases.get(case_id, {})
-        # Collapse whitespace: a newline inside a CSV cell makes the sheet hard
-        # to scan in a spreadsheet.
-        document = " ".join((lookups["text"].get(chunk_id) or "").split())
+        document = _readable_document(lookups["text"].get(chunk_id) or "")
         narrative = " ".join((case.get("case_description") or "").split())
         rows.append(
             {
@@ -255,6 +370,29 @@ INSTRUCTIONS = """# คู่มือการให้คะแนนควา
 | หมายเหตุ (ไม่บังคับ) | เขียนได้ถ้าลังเลหรืออยากอธิบายเหตุผล |
 
 กรอกเฉพาะช่อง **คะแนนของคุณ** ด้วยเลข `0`, `1` หรือ `2` แล้วบันทึกไฟล์ไว้ที่เดิม
+
+### ตั้งค่าให้อ่านง่ายก่อนเริ่ม (ใช้เวลาไม่ถึงหนึ่งนาที)
+
+ช่องเอกสารมีหลายบรรทัด ถ้าไม่เปิดการตัดคำจะเห็นแค่บรรทัดแรกบรรทัดเดียว:
+
+| โปรแกรม | วิธีเปิดการตัดคำ |
+|:---|:---|
+| **Excel** | เลือกคอลัมน์ "เอกสารที่ระบบค้นมาให้" → แท็บ Home → กด **Wrap Text** → ลากขยายความกว้างคอลัมน์ |
+| **Numbers** (Mac) | เลือกคอลัมน์ → Format → Cell → ติ๊ก **Wrap text in cell** |
+| **Google Sheets** | เลือกคอลัมน์ → Format → Wrapping → **Wrap** |
+
+แนะนำให้ขยายความกว้างคอลัมน์เอกสารให้กว้างที่สุดเท่าที่หน้าจอรับได้ และขยายความสูงของแถว
+จะช่วยให้อ่านได้ต่อเนื่องโดยไม่ต้องเลื่อน
+
+**เนื้อหาในช่องเอกสารถูกจัดรูปแบบใหม่เพื่อให้อ่านง่ายขึ้น** — เอกสารต้นฉบับเป็นไฟล์ที่สกัดจาก PDF
+ราชการ จึงมีตารางและสัญลักษณ์จัดหน้า (`|`, `---`, `#`, แท็ก HTML) ปนอยู่จำนวนมาก
+ระบบได้จัดรูปแบบใหม่โดย**แปลงแถวตารางเป็นบรรทัดที่อ่านได้ และลบสัญลักษณ์จัดหน้าออก**
+โดย**ไม่แก้ถ้อยคำหรือสรุปย่อเนื้อหาใด ๆ** ท่านจึงยังเห็นถ้อยคำของเอกสารตามต้นฉบับ
+แต่ละบรรทัดขึ้นต้นด้วย `•`
+
+หากเอกสารต้นฉบับยาวมาก จะแสดงเฉพาะส่วนต้นและมีข้อความ
+`… (เอกสารต้นฉบับยาวกว่านี้ — ตัดมาบางส่วน)` กำกับไว้ท้ายช่อง กรณีนี้**ให้คะแนนจากส่วนที่เห็น**
+ตามปกติ ไม่ต้องพยายามคาดเดาส่วนที่ไม่ได้แสดง
 
 ## 3. เกณฑ์การให้คะแนน
 
