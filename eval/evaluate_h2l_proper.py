@@ -520,6 +520,53 @@ STRATEGY_CONFIGS = {
         'pair_id': 4,
         'description': 'H2L + Hybrid (RRF+Reranker)'
     },
+
+    # ── GROUP C: Control — query expansion only, no H2L scoring ──
+    #
+    # Added 2026-09-10. Every pair above changes two things at once: the H2L arm
+    # gets a query expanded with taxonomy names and keywords, AND the problem-aware
+    # scoring formula. The reported gain therefore cannot be attributed to the
+    # formula the thesis is about. These arms hold the retriever fixed, expand the
+    # query exactly as H2L does, and skip the scoring — so
+    #     baseline -> expansion-only  isolates what the rewritten query buys
+    #     expansion-only -> h2l-*     isolates what the scoring formula buys
+    #
+    # They also bear on the circularity threat in ch4 §4.3.1: judge_relevance counts
+    # the same taxonomy keywords expansion injects, so if these arms capture most of
+    # the reported gain, the measured improvement is largely judge/system vocabulary
+    # overlap. Machine time only — no human labels needed.
+    'expand-bm25': {
+        'use_query_expansion_control': True,
+        'base_strategy': 'bm25_only',
+        'needs_problems': True,
+        'group': 'control',
+        'pair_id': 1,
+        'description': 'Query expansion only + BM25 (no H2L scoring)'
+    },
+    'expand-naive_rag': {
+        'use_query_expansion_control': True,
+        'base_strategy': 'naive_rag',
+        'needs_problems': True,
+        'group': 'control',
+        'pair_id': 2,
+        'description': 'Query expansion only + Dense (no H2L scoring)'
+    },
+    'expand-hyde': {
+        'use_query_expansion_control': True,
+        'base_strategy': 'hyde',
+        'needs_problems': True,
+        'group': 'control',
+        'pair_id': 3,
+        'description': 'Query expansion only + HyDE (no H2L scoring)'
+    },
+    'expand-hybrid': {
+        'use_query_expansion_control': True,
+        'base_strategy': 'hybrid',
+        'needs_problems': True,
+        'group': 'control',
+        'pair_id': 4,
+        'description': 'Query expansion only + Hybrid (no H2L scoring)'
+    },
 }
 
 
@@ -604,6 +651,24 @@ class EvaluationRunner:
                 enable_adaptive=strategy_cfg.get('enable_adaptive', False),
                 enable_multihop=strategy_cfg.get('enable_multihop', False),
             )
+        elif strategy_cfg.get('use_query_expansion_control'):
+            # Control arm: build the SAME base retriever the paired baseline uses,
+            # then wrap it so only the query is expanded. Reusing the baseline's own
+            # construction path matters — building a different retriever here would
+            # reintroduce the confound this arm exists to remove.
+            base_key = strategy_cfg['base_strategy']
+            if base_key == 'hybrid':
+                from h2l.retriever import HybridRetriever
+                base_retriever = HybridRetriever(config, shared_components=shared)
+            else:
+                try:
+                    from eval.baselines import BASELINE_REGISTRY
+                except ImportError:
+                    from baselines import BASELINE_REGISTRY
+                base_retriever = BASELINE_REGISTRY[base_key]['class'](
+                    config, shared_components=shared
+                )
+            retriever = QueryExpansionOnlyWrapper(base_retriever, config, shared)
         elif strategy_cfg.get('use_unified_baseline'):
             # Baseline from eval/baselines.py (BM25, Dense, HyDE)
             from baselines import BASELINE_REGISTRY
@@ -1204,6 +1269,72 @@ class EvaluationRunner:
 # ============================================================================
 # H2L FILTER WRAPPER (for baseline + h2l post-filter strategies)
 # ============================================================================
+
+class QueryExpansionOnlyWrapper:
+    """Control arm: expand the query like H2L does, then stop.
+
+    Why this arm exists
+    -------------------
+    H2L does two separable things to a request:
+
+      1. rewrites the query, appending each detected problem's taxonomy name and
+         keywords (h2l/core.py `expand_query_with_problems`), and
+      2. re-scores the retrieved documents with the problem-aware formula.
+
+    Every reported comparison so far — `bm25_only` vs `h2l-bm25` and the other three
+    pairs in table 4.6 — changes both at once, because the baseline receives the raw
+    query while the H2L arm receives the expanded one. So the reported effect cannot
+    be attributed to the scoring formula the thesis is about; a plain lexical
+    retriever handed extra query terms would also improve.
+
+    This wrapper isolates step 1. It shares the baseline's retriever and its raw
+    scores, differing only in the query string. Reading the three arms together
+    decomposes the effect:
+
+        baseline            raw query,      no H2L scoring
+        +expansion (this)   expanded query, no H2L scoring
+        h2l-*               expanded query, H2L scoring
+
+    The gap from column 1 to 2 is what query expansion buys; the gap from 2 to 3 is
+    what the scoring formula buys.
+
+    It also speaks to the circularity threat disclosed in ch4 §4.3.1 without needing
+    any human labels: `judge_relevance` counts the same taxonomy keywords that
+    expansion injects, so if column 2 accounts for most of the reported gain, the
+    measured improvement is substantially an artefact of judge and system sharing a
+    vocabulary. That is evidence either way, and it costs machine time only.
+    """
+
+    def __init__(self, base_retriever, config, shared_components, h2l_config=None):
+        self.base_retriever = base_retriever
+        self.config = config
+        self.shared = shared_components
+        # Same expansion settings as the H2L arms, so the two differ only in
+        # scoring. Passing a different config here would confound the contrast.
+        from h2l.core import DEFAULT_CONFIG_V3
+
+        self.h2l_config = h2l_config or DEFAULT_CONFIG_V3
+
+    def retrieve(self, query: str, explicit_problems=None, top_k_override=None):
+        from h2l.core import expand_query_with_problems
+
+        # Identical call to h2l/core.py retrieve() step 1 — deliberately reusing the
+        # production function rather than reimplementing it, so the two arms cannot
+        # drift apart.
+        effective_query = query
+        if explicit_problems:
+            effective_query = expand_query_with_problems(
+                query, explicit_problems, self.h2l_config
+            )
+
+        try:
+            return self.base_retriever.retrieve(
+                effective_query, top_k_override=top_k_override
+            )
+        except TypeError:
+            # Some baselines take positional top_k only.
+            return self.base_retriever.retrieve(effective_query)
+
 
 class H2LFilterWrapper:
     """
