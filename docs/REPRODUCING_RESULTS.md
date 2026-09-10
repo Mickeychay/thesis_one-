@@ -114,6 +114,56 @@ print(f'mean={sum(t)/len(t):.1f}s  n={len(t)}')
 | Exact Match ในตารางที่ 4.2 แถว (1) และ (2) | **ค่าฮาร์ดโค้ด** | `summarize_thesis_master_results.py` ฝังค่า 0.099 / 0.228 ไว้ในโค้ด ไม่ได้อ่านจาก artifact — `evaluate_l1_variants.py` ยังไม่คำนวณ exact match ออกมา |
 | Inter-annotator agreement | **ไม่มีข้อมูลจริง** | ไฟล์ใน `human_evaluation/analysis/` สร้างจาก `scripts/analyze_expert_agreement.py --dry-run` ซึ่งใช้ `make_mock_data()` (RNG seed 42) ไม่ใช่คำตัดสินผู้เชี่ยวชาญ วิทยานิพนธ์จึงไม่อ้างอิงค่าเหล่านี้ |
 | กลยุทธ์ `h2l-full` (adaptive boundaries + multi-hop) | **ถูกลบออกจากระบบ** | ไม่เคยถูกประเมิน — ไม่ปรากฏใน `STRATEGY_CONFIGS`, ตาราง หรือ artifact ใดเลย รายละเอียดในหัวข้อ 2.1 |
+| เคส `ADV_TEMPORAL_ACTOR_001` | **gold label มองไม่เห็นจากทุกสคริปต์ประเมินผล** | ใช้ field layout เก่า รายละเอียดในหัวข้อ 2.2 |
+
+### 2.2 เคส `ADV_TEMPORAL_ACTOR_001` — gold label ที่ระบบมองไม่เห็น (พบ 10 กันยายน 2569)
+
+เคสนี้ 1 ใน 226 เคสถูกเพิ่มเข้ามาด้วย field layout รุ่นเก่า ทำให้เกิดปัญหา **2 ข้อที่แยกจากกัน**:
+
+**ข้อ 1 — gold label หายไปจากการประเมินทุกครั้ง**
+
+เคสนี้เก็บรหัสปัญหาไว้ที่ `problem_list` ระดับบนสุด ขณะที่อีก 225 เคสเก็บไว้ที่
+`expected_diagnosis.problem_list` และ **สคริปต์ประเมินผลทั้ง 8 ตัว** อ่านจากตำแหน่งหลัง:
+
+```
+eval/evaluate_h2l_proper.py       eval/ablation_study.py
+eval/baselines.py                 eval/run_benchmark.py
+eval/sensitivity_analysis.py      eval/evaluate_sentence_polarity.py
+eval/expert_validation.py         run_thesis_comparative_benchmark.py
+```
+
+เคสนี้อยู่ใน **test split** จึงหมายความว่าตัวเลขที่รายงานทุกตัวคำนวณโดยที่ 1 จาก 101 เคส
+มี gold เป็นศูนย์ — เป็นเคสที่**ไม่มีทางค้นคืนถูกได้** เพราะไม่มีอะไรนับเป็นคำตอบที่ถูก
+รหัสที่ซ่อนอยู่คือ `0206` (การกระทำทารุณกรรมต่อบุตร, severity 4)
+
+**ข้อ 2 — `split_ground_truth.py` รันไม่ได้เลย**
+
+ฟิลด์ `category` ของเคสนี้เป็น `['02']` (list) ขณะที่อีก 225 เคสเป็น string และสคริปต์แบ่ง
+train/test จัดกลุ่มเคสตาม category จึง raise `TypeError: unhashable type: 'list'`
+แปลว่า**การแบ่ง train/test ที่ทุกตารางในบทที่ 4 พึ่งพา สร้างซ้ำหรือตรวจสอบไม่ได้เลย**
+(นอกจากนี้ค่า default ของ `--ground-truth` ยังชี้ไปที่ `expanded_ground_truth.json`
+ซึ่งไม่มีอยู่ที่ root — ไฟล์อยู่ใต้ `data/` ทั้งสองจุดแก้แล้ว)
+
+**สถานะ: เตรียมสคริปต์แก้ไว้แล้วแต่ยังไม่รัน**
+
+```bash
+python scripts/migrate_legacy_case_schema.py --dry-run   # ดูผลก่อน
+python scripts/migrate_legacy_case_schema.py             # แก้จริง
+```
+
+**ยังไม่รันโดยเจตนา** เพราะการแก้จะเปลี่ยน gold ของเคสนี้จากว่างเป็น `['0206']`
+ทำให้ตัวเลขทุกตัวที่คำนวณบน test split ขยับ (+1 จาก 191 gold codes = **0.52%**)
+ควรรันพร้อมกับการรัน benchmark รอบใหม่ ไม่ใช่รันทิ้งไว้ให้ artifact ที่ commit ไว้
+บรรยายชุดข้อมูลที่ไม่มีอยู่แล้ว
+
+**สิ่งที่ตรวจแล้วว่าไม่ใช่ปัญหา** — guard ที่เขียนขึ้นพบอีก 12 เคสที่ไม่มี gold code
+แต่ตรวจสอบแล้วว่าถูกต้องทั้งหมด:
+
+| เคส | เหตุผลที่ไม่ใช่ bug |
+|:---|:---|
+| `NEG_LH_NEG`, `NEG_LM_NEG` | เป็น true negative (`is_negated: True`) การไม่มี field กับมี `problem_list: []` ให้ผลการให้คะแนนเหมือนกัน จึงไม่มีข้อมูลสูญหาย เทียบกับ `NEG_SM_NEG` ที่เขียนเจตนาเดียวกันเป็น `problem_list: []` |
+| `*_SIM_01` 10 เคส | เป็น augmentation แบบ `complexity_reduction` ที่**ตัดข้อความโดยเจตนา**ให้เหลือประโยคเปิด (เช่น `"เด็กชายอายุ 9 ปี"` 16 อักขระ) เพื่อทดสอบพฤติกรรมเมื่อข้อมูลน้อย เคสแม่ยังมีข้อความและ label ครบ (`CHILD_002` มี 6 รหัส) และทั้ง 10 เคส**อยู่ใน train split ทั้งหมด** จึงไม่กระทบตัวเลขที่รายงาน |
+
 
 ### 2.1 การลบกลยุทธ์ `h2l-full` (9 กันยายน 2569)
 

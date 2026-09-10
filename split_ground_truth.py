@@ -68,7 +68,15 @@ def resolve_near_duplicate_cross_split(cases, threshold=0.9):
 
 def main():
     parser = argparse.ArgumentParser(description="Apply leakage-safe family-level train/test split")
-    parser.add_argument("--ground-truth", default="expanded_ground_truth.json")
+    parser.add_argument(
+        "--ground-truth",
+        # Was "expanded_ground_truth.json", which does not exist at the repo root:
+        # the dataset lives under data/. Running this script therefore failed with
+        # FileNotFoundError before doing anything, so the split that every table in
+        # chapter 4 depends on could not be regenerated or audited. Every other
+        # entry point already defaults to the data/ path.
+        default="data/expanded_ground_truth.json",
+    )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--test-ratio", type=float, default=0.3)
     parser.add_argument("--dry-run", action="store_true")
