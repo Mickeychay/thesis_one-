@@ -109,6 +109,57 @@ REPEAT_COUNT = 5
 # so in the cell, rather than silently truncating mid-sentence.
 READABLE_CHAR_LIMIT = 900
 
+# Longest single line shown before it is split further. Cleaning the markup was not
+# enough: annotators reported the text still hard to follow, and the measurement
+# agreed — 56 of 205 rows rendered as one unbroken block, and the longest single
+# line ran to 900 characters. Thai has no inter-word spaces, so a long line has no
+# visual foothold at all. Lines are split at sentence-ish boundaries below this
+# length.
+READABLE_LINE_LIMIT = 160
+
+# Markers that end a clause in these documents. Thai text here rarely uses full
+# stops, so the reliable boundaries are enumerators ("1)", "(2)", "ก."), dashes
+# used as list bullets, and the colon that introduces a list.
+CLAUSE_BOUNDARY = re.compile(
+    r"(?<=[:：])\s+"                     # after a colon introducing a list
+    r"|\s+(?=\(?\d{1,2}\s*[\).])"        # before "1)" / "(2)" / "3."
+    r"|\s+(?=[ก-ฮ]\s*[\).])"             # before "ก)" / "ข."
+    r"|\s+-\s+"                          # a dash used as a list separator
+    r"|(?<=[.!?])\s+"                    # after western punctuation
+)
+
+# Fallback boundaries for running prose, which is where the worst lines came from:
+# a 750-character paragraph with no enumerator or dash anywhere. These are Thai
+# discourse connectives that reliably begin a new clause, so breaking before them
+# gives the eye a foothold without cutting a word. Applied only when a line is
+# still over the limit after CLAUSE_BOUNDARY, so structured text keeps its own
+# shape.
+PROSE_BOUNDARY = re.compile(
+    r"\s+(?="
+    r"โดย|เพื่อ|ซึ่ง|ทั้งนี้|นอกจากนี้|อย่างไรก็ตาม|ดังนั้น|จึง|"
+    r"รวมถึง|ในกรณี|กรณี|หากพบ|เมื่อ|ก่อน|หลังจาก|ระหว่าง|"
+    r"การประเมิน|การวางแผน|การติดตาม|ข้อมูลที่ได้|ผลลัพธ์"
+    r")"
+)
+
+# A chunk that opens with one of these is continuing a sentence cut off by the
+# chunker, so the reader is dropped mid-thought. Flagged rather than hidden: the
+# annotator needs to know the fragment is not the start of a section.
+CONTINUATION_OPENERS = (
+    "และ", "หรือ", "แต่", "ที่", "ซึ่ง", "โดย", "เช่น", "กับ", "ใน", "จาก",
+    "เพื่อ", "ให้", "รวมถึง", "ตาม", "ทั้งนี้", "จึง", "แล้ว",
+)
+
+# Corpus filenames carry compression suffixes; these read as document titles.
+SOURCE_LABEL_CLEANUP = (
+    ("_compressed_compressed_typhoon.txt", ""),
+    ("_compressed_typhoon.txt", ""),
+    ("_typhoon.txt", ""),
+    (".txt", ""),
+    ("พรบ_", "พ.ร.บ. "),
+    ("_", " "),
+)
+
 # Deterministic sample so the sheets can be rebuilt identically if lost.
 RANDOM_SEED = 20260910
 
@@ -188,6 +239,62 @@ def _draw_sample(pool: Dict[Tuple[str, str], Dict[str, Any]], plan: Dict[int, in
             "weight_per_sampled_pair": round(len(available) / take, 4) if take else None,
         }
     return selected, weights
+
+
+def _readable_source(raw: str) -> str:
+    """Turn a corpus filename into a document title a reader recognises.
+
+    The annotator needs to know whether they are looking at a statute or a
+    practice manual — it changes what "actionable" means. The raw value is a
+    filename with pipeline suffixes attached.
+    """
+    label = (raw or "").strip()
+    for needle, replacement in SOURCE_LABEL_CLEANUP:
+        label = label.replace(needle, replacement)
+    return " ".join(label.split())
+
+
+def _split_long_line(line: str) -> List[str]:
+    """Break an over-long line at clause boundaries, never mid-word.
+
+    Thai has no inter-word spaces, so a 900-character line offers the eye no
+    foothold. Splitting on enumerators and list dashes follows how these documents
+    are actually written, rather than chopping at a fixed width.
+    """
+    if len(line) <= READABLE_LINE_LIMIT:
+        return [line]
+
+    pieces = [piece.strip() for piece in CLAUSE_BOUNDARY.split(line) if piece and piece.strip()]
+    if not pieces:
+        return [line]
+
+    # Re-join pieces that are too short to stand alone, so the result is not a
+    # list of fragments.
+    merged: List[str] = []
+    for piece in pieces:
+        if merged and len(merged[-1]) + len(piece) + 1 <= READABLE_LINE_LIMIT:
+            merged[-1] = f"{merged[-1]} {piece}"
+        else:
+            merged.append(piece)
+
+    # Anything still over the limit is running prose with no enumerator or dash.
+    # Fall back to Thai discourse connectives; leave the line whole if even those
+    # are absent, because cutting at a fixed width would split a Thai word.
+    result: List[str] = []
+    for line in merged:
+        if len(line) <= READABLE_LINE_LIMIT:
+            result.append(line)
+            continue
+        prose_pieces = [p.strip() for p in PROSE_BOUNDARY.split(line) if p and p.strip()]
+        if len(prose_pieces) <= 1:
+            result.append(line)
+            continue
+        for piece in prose_pieces:
+            if result and result[-1] is not line and len(result[-1]) + len(piece) + 1 <= READABLE_LINE_LIMIT:
+                result[-1] = f"{result[-1]} {piece}"
+            else:
+                result.append(piece)
+    return result
 
 
 def _readable_document(raw: str) -> str:
@@ -276,6 +383,21 @@ def _readable_document(raw: str) -> str:
         if not deduped or deduped[-1] != line:
             deduped.append(line)
 
+    # Break over-long lines at clause boundaries. Cleaning markup alone left 56 of
+    # 205 rows as a single unbroken block and one line at 900 characters, which is
+    # what the annotators were reporting as unreadable.
+    split_lines: List[str] = []
+    for line in deduped:
+        split_lines.extend(_split_long_line(line))
+    deduped = split_lines
+
+    # If the chunk opens mid-sentence — the chunker cuts on length, not on sentence
+    # boundaries — say so. Otherwise the reader assumes they are seeing the start of
+    # a section and cannot tell why it makes no sense.
+    prefix_note = ""
+    if deduped and deduped[0].startswith(CONTINUATION_OPENERS):
+        prefix_note = "(ข้อความเริ่มกลางประโยค — ต่อจากส่วนก่อนหน้าในเอกสารเดียวกัน)\n"
+
     # Bullet each line so the cell reads as a list, not a wall of text. Excel
     # shows newlines inside a quoted CSV cell once wrap is on, and the
     # instructions tell the annotator to enable it.
@@ -297,7 +419,7 @@ def _readable_document(raw: str) -> str:
             kept = [f"• {deduped[0][:READABLE_CHAR_LIMIT]}"]
         body = "\n".join(kept) + "\n… (เอกสารยังมีต่อ — ตัดมาแสดงเท่าที่จำเป็นต่อการตัดสิน)"
 
-    return body
+    return prefix_note + body
 
 
 def _sheet_rows(
@@ -322,7 +444,7 @@ def _sheet_rows(
                 "รหัสอ้างอิง": f"{case_id}::{chunk_id}",
                 "เคส (สถานการณ์ผู้รับบริการ)": narrative,
                 "เอกสารที่ระบบค้นมาให้": document,
-                "แหล่งที่มาของเอกสาร": lookups["source"].get(chunk_id, ""),
+                "แหล่งที่มาของเอกสาร": _readable_source(lookups["source"].get(chunk_id, "")),
                 "คะแนนของคุณ (0/1/2)": "",
                 "หมายเหตุ (ไม่บังคับ)": "",
             }

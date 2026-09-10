@@ -254,3 +254,82 @@ class TestInstructionsTellAnnotatorsHowToReadTheSheet:
         if not path.exists():
             pytest.skip("INSTRUCTIONS.md not generated")
         assert "ตัดมาบางส่วน" in path.read_text(encoding="utf-8")
+
+
+class TestLinesAreShortEnoughToFollow:
+    """Removing markup was not enough — the annotators still could not read it.
+
+    After the first cleaning pass, 56 of 205 rows rendered as one unbroken block
+    and the longest single line ran to 900 characters. Thai has no inter-word
+    spaces, so a long line gives the eye no foothold at all: it is legible in the
+    sense that the characters are correct, and unreadable in the sense that
+    nobody can locate a clause in it.
+    """
+
+    LINE_LIMIT = 600
+    ORIGINAL_WORST_LINE = 900
+
+    @pytest.mark.parametrize("letter", SHEETS)
+    def test_no_line_is_a_wall_of_text(self, letter):
+        rows = _read(letter)
+        offenders = []
+        for row in rows:
+            for line in row[DOCUMENT_COLUMN].splitlines():
+                if len(line) > self.LINE_LIMIT:
+                    offenders.append((row["ลำดับ"], len(line)))
+        assert offenders == [], (
+            f"sheet {letter} has lines over {self.LINE_LIMIT} characters "
+            f"(worst was {self.ORIGINAL_WORST_LINE} before splitting): {offenders[:5]}"
+        )
+
+    @pytest.mark.parametrize("letter", SHEETS)
+    def test_most_rows_are_broken_into_several_lines(self, letter):
+        """A row rendered as one line is the shape annotators complained about."""
+        rows = _read(letter)
+        single = [
+            row["ลำดับ"]
+            for row in rows
+            if len([l for l in row[DOCUMENT_COLUMN].splitlines() if l.strip()]) == 1
+        ]
+        # Some chunks genuinely are one short sentence, so this is a ratio, not zero.
+        assert len(single) <= len(rows) * 0.25, (
+            f"sheet {letter} renders {len(single)} of {len(rows)} rows as a single "
+            "line; it was 56 of 205 when annotators reported it unreadable"
+        )
+
+    def test_splitting_never_cuts_inside_a_thai_word(self):
+        """A fixed-width cut would break Thai mid-word, which is worse than a long
+        line. Splits must land on a boundary that exists in the text."""
+        from build_relevance_judgment_sheet import _split_long_line
+
+        line = (
+            "งานวินิจฉัยปัญหาทางสังคมมีความสำคัญในการระบุปัจจัย "
+            "โดยใช้แนวทางของ ICF เพื่อจำแนกปัญหาออกเป็นหมวดหมู่ "
+            "ทั้งนี้ข้อมูลที่ได้จะถูกวิเคราะห์เพื่อให้เห็นภาพรวม"
+        )
+        pieces = _split_long_line(line)
+        # Rejoining must reproduce the original words in order — nothing lost,
+        # nothing invented, no word cut in half.
+        assert "".join(line.split()) == "".join("".join(p.split()) for p in pieces)
+
+    def test_short_lines_are_left_alone(self):
+        from build_relevance_judgment_sheet import _split_long_line
+
+        assert _split_long_line("สั้นมาก") == ["สั้นมาก"]
+
+
+class TestTheReaderIsToldWhereTheTextCameFrom:
+    """An annotator judging "can I act on this" needs to know whether they are
+    reading a statute or a practice manual."""
+
+    @pytest.mark.parametrize("letter", SHEETS)
+    def test_source_is_a_readable_title_not_a_filename(self, letter):
+        rows = _read(letter)
+        for row in rows:
+            source = row["แหล่งที่มาของเอกสาร"]
+            assert source.strip(), f"sheet {letter} row {row['ลำดับ']} has no source"
+            for junk in (".txt", "_compressed", "_typhoon"):
+                assert junk not in source, (
+                    f"sheet {letter} shows a raw filename to the annotator: {source!r}"
+                )
+
