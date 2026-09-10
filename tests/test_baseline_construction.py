@@ -96,9 +96,20 @@ class TestNoReferencesToNonexistentModules(unittest.TestCase):
     PHANTOM_MODULES = ("unified_baselines", "retrieval_engine")
 
     def _production_sources(self):
+        """Source files of this checkout only.
+
+        `.claude/` is skipped because it holds git worktrees of other branches;
+        scanning them would make this test's result depend on which branches are
+        checked out locally rather than on the commit under test.
+        """
         for path in ROOT.rglob("*.py"):
             text = str(path)
-            if ".venv" in text or "node_modules" in text or "/tests/" in text:
+            if (
+                ".venv" in text
+                or "node_modules" in text
+                or "/tests/" in text
+                or "/.claude/" in text
+            ):
                 continue
             yield path
 

@@ -38,9 +38,20 @@
   },
   "annotators": [
     "A",
-    "B"
+    "B",
+    "C"
   ],
-  "independence": "Sheets contain no machine grade and no retrieval score; A and B are ordered differently and must be completed without discussion.",
+  "label_aggregation": {
+    "rule": "majority_vote",
+    "tie_rule": "median",
+    "note": "Pre-specified before any sheet was returned. With three raters the final label is arithmetic, so no single judge — including the researcher, who is one of the three — decides a contested pair. Recorded here so the rule cannot be chosen after seeing the data."
+  },
+  "agreement_statistics": {
+    "primary": "fleiss_kappa",
+    "secondary": "cohen_kappa_pairwise",
+    "note": "Fleiss' kappa is the correct statistic for three or more raters. Pairwise Cohen's kappa is also reported because a single group figure hides an outlier rater."
+  },
+  "independence": "Sheets contain no machine grade and no retrieval score; each annotator's rows are in a different order; all three sheets must be returned before anyone sees another's answers.",
   "hidden_reference": {
     "ADV_019::chunk_3cf4ac8dc65d": {
       "keyword_grade": 0,

@@ -48,10 +48,21 @@ KNOWN_INERT = {
 
 
 def _production_sources():
-    """Every .py file outside tests and vendored trees."""
+    """Every .py file outside tests and vendored trees.
+
+    `.claude/` is excluded because it holds git worktrees of other branches
+    (`git worktree list` confirms them). Scanning those makes the result depend on
+    whichever branches happen to be checked out locally, so the same commit would
+    pass on one machine and fail on another.
+    """
     for path in ROOT.rglob("*.py"):
         text = str(path)
-        if ".venv" in text or "node_modules" in text or "/tests/" in text:
+        if (
+            ".venv" in text
+            or "node_modules" in text
+            or "/tests/" in text
+            or "/.claude/" in text
+        ):
             continue
         yield path
 

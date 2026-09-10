@@ -29,9 +29,20 @@ per-stratum agreement and a weight-corrected pool-level estimate can be reported
 Reporting only the raw sample agreement would overstate precision on the rare
 strata and understate the pool.
 
-*Two annotators, two files, different row order.* Independent judgments are what
-make Cohen's kappa meaningful. Different row order stops any order effect from
-being shared between the two.
+*Three annotators, three files, different row order.* Independent judgments are
+what make the agreement statistic meaningful, so each annotator gets the same
+pairs in a different order — that stops any order effect from being shared.
+
+Three rather than two is deliberate. With two judges, disagreements have no
+resolution short of the researcher adjudicating them, and the researcher knows
+which outcome flatters the system. Those disagreements are by definition the
+ambiguous pairs, i.e. exactly where that knowledge would bite. With three judges
+the final label comes from a majority vote — an arithmetic rule, not a person — so
+no single judge decides anything, and the researcher (who is one of the three)
+holds one vote out of three and cannot tell which rows the others found
+contestable. Fleiss' kappa is the correct statistic for three or more raters;
+pairwise Cohen's kappa is also reported because it reveals an outlier rater that a
+single group figure would hide.
 
 *Full document text, not the preview.* `doc_details.text_preview` is truncated to
 100 characters, which is not enough to judge usefulness. The text is pulled from
@@ -47,8 +58,9 @@ Output
 ------
     human_evaluation/relevance_judgment/
         INSTRUCTIONS.md          plain-Thai guide (no code, no jargon)
-        judgment_sheet_A.csv     annotator 1 (opens in Excel / Numbers / Sheets)
-        judgment_sheet_B.csv     annotator 2, same pairs in different order
+        judgment_sheet_A.csv     annotator A (opens in Excel / Numbers / Sheets)
+        judgment_sheet_B.csv     annotator B, same pairs in different order
+        judgment_sheet_C.csv     annotator C, same pairs in a third order
         _sample_manifest.json    strata, weights, hidden machine grades — for the
                                  researcher's analysis only, NOT for annotators
 
@@ -76,6 +88,11 @@ sys.path.insert(0, str(ROOT))
 CSV_ENCODING = "utf-8-sig"
 
 DEFAULT_OUTPUT_DIR = ROOT / "human_evaluation" / "relevance_judgment"
+
+# One sheet per annotator. Three rather than two so the final label can come from
+# a majority vote — an arithmetic rule — instead of the researcher adjudicating
+# the disagreements, which are exactly the ambiguous pairs.
+ANNOTATORS = ("A", "B", "C")
 
 # Sampling plan. Keys are keyword grades; values are how many pairs to draw.
 # Deliberately over-samples the rare strata — that is where the keyword judge's
@@ -168,11 +185,14 @@ def _draw_sample(pool: Dict[Tuple[str, str], Dict[str, Any]], plan: Dict[int, in
 
 def _sheet_rows(
     selected: List[Tuple[str, str]],
-    pool: Dict[Tuple[str, str], Dict[str, Any]],
     cases: Dict[str, Any],
     lookups: Dict[str, Dict[str, str]],
 ) -> List[Dict[str, str]]:
-    """One row per pair, with everything an annotator needs and nothing else."""
+    """One row per pair, with everything an annotator needs and nothing else.
+
+    Deliberately does not take the pool: the pool carries the keyword grade and
+    retrieval rank, and a sheet must not contain either.
+    """
     rows = []
     for index, key in enumerate(selected, start=1):
         case_id, chunk_id = key
@@ -223,8 +243,8 @@ INSTRUCTIONS = """# คู่มือการให้คะแนนควา
 
 ## 2. ท่านต้องทำอะไร
 
-เปิดไฟล์ที่ได้รับ (`judgment_sheet_A.csv` หรือ `judgment_sheet_B.csv`) ด้วย **Excel, Numbers
-หรือ Google Sheets** จะเห็นตารางที่แต่ละแถวมี:
+เปิดไฟล์ที่ได้รับ (`judgment_sheet_A.csv`, `judgment_sheet_B.csv` หรือ `judgment_sheet_C.csv`)
+ด้วย **Excel, Numbers หรือ Google Sheets** จะเห็นตารางที่แต่ละแถวมี:
 
 | ช่อง | ความหมาย |
 |:---|:---|
@@ -280,15 +300,29 @@ INSTRUCTIONS = """# คู่มือการให้คะแนนควา
 
 ## 4. ข้อสำคัญ 3 ข้อ
 
-1. **อย่าปรึกษากันระหว่างให้คะแนน** — งานวิจัยต้องวัดว่านักสังคมสงเคราะห์สองคน
-   เห็นตรงกันมากน้อยเพียงใด (ค่า Cohen's kappa) ถ้าปรึกษากันค่านี้จะไม่มีความหมาย
-   พูดคุยกันได้หลังส่งไฟล์แล้ว
+1. **อย่าปรึกษากันระหว่างให้คะแนน** — งานวิจัยต้องวัดว่านักสังคมสงเคราะห์ **3 คน**
+   เห็นตรงกันมากน้อยเพียงใด (ค่า Fleiss' kappa) ถ้าปรึกษากันค่านี้จะไม่มีความหมาย
+   และต้องเริ่มใหม่ทั้งหมด **พูดคุยกันได้หลังส่งไฟล์ครบทั้งสามชุดแล้ว**
 
-2. **ท่านจะไม่เห็นคำตอบของระบบหรือของอีกฝ่าย** — เป็นความตั้งใจ เพื่อไม่ให้คำตัดสิน
-   ของท่านถูกชักนำ
+2. **ท่านจะไม่เห็นคำตอบของระบบหรือของผู้ให้คะแนนคนอื่น** — เป็นความตั้งใจ
+   เพื่อไม่ให้คำตัดสินของท่านถูกชักนำ
 
 3. **มีบางแถวที่ซ้ำกันโดยตั้งใจ** (ประมาณ 5 แถว) เพื่อวัดความสม่ำเสมอของการให้คะแนน
    ไม่ต้องพยายามจำหรือหาว่าแถวไหน ให้คะแนนตามที่เห็นในแต่ละแถวตามปกติ
+
+## 4.1 คะแนนสุดท้ายตัดสินอย่างไร
+
+ผู้ให้คะแนนทั้ง 3 คนมีสถานะ**เท่ากัน** ไม่มีใครเป็นผู้ชี้ขาด คะแนนสุดท้ายของแต่ละแถว
+กำหนดด้วยกฎที่ตั้งไว้**ล่วงหน้าก่อนเริ่มให้คะแนน**:
+
+| สถานการณ์ | คะแนนสุดท้าย |
+|:---|:---|
+| อย่างน้อย 2 คนให้คะแนนเดียวกัน | ใช้คะแนนนั้น (เสียงข้างมาก) |
+| ทั้ง 3 คนให้คะแนนต่างกันหมด (เช่น 0, 1, 2) | ใช้ค่ากลาง (median) |
+
+เหตุที่ใช้กฎนี้: **ไม่มีมนุษย์คนใดตัดสินแถวที่มีข้อขัดแย้งด้วยตัวเอง** — คะแนนสุดท้าย
+มาจากการคำนวณ จึงตัดโอกาสที่ผู้วิจัย (ซึ่งเป็นหนึ่งในสามคน) จะมีอิทธิพลต่อผลลัพธ์
+ท่านจึงให้คะแนนตามวิชาชีพได้เต็มที่ ไม่ต้องกังวลว่าคะแนนของท่านจะ "ขัด" กับใคร
 
 ## 5. เวลาที่ใช้
 
@@ -302,7 +336,7 @@ INSTRUCTIONS = """# คู่มือการให้คะแนนควา
 
 ผลที่ได้จะถูกใช้เพื่อ:
 - ตรวจสอบว่าการให้คะแนนโดยระบบอัตโนมัติเชื่อถือได้เพียงใด
-- คำนวณค่าความสอดคล้องระหว่างผู้ให้คะแนน (Cohen's kappa) ซึ่งจะรายงานในวิทยานิพนธ์
+- คำนวณค่าความสอดคล้องระหว่างผู้ให้คะแนน (Fleiss' kappa สำหรับทั้งสามคน และ Cohen's kappa รายคู่) ซึ่งจะรายงานในวิทยานิพนธ์
 - สร้างชุดเฉลยความเกี่ยวข้อง (qrels) ที่เป็นอิสระจากบัญชีคำของระบบ
 
 ขอบคุณครับ — งานส่วนนี้เป็นสิ่งที่ทำให้ตัวเลขในวิทยานิพนธ์เชื่อถือได้
@@ -342,16 +376,16 @@ def main() -> int:
     repeats = rng.sample(selected, min(REPEAT_COUNT, len(selected)))
     with_repeats = selected + repeats
 
-    order_a = with_repeats[:]
-    rng.shuffle(order_a)
-    order_b = with_repeats[:]
-    rng.shuffle(order_b)
-
     output_dir = Path(args.output_dir)
-    rows_a = _sheet_rows(order_a, pool, cases, lookups)
-    rows_b = _sheet_rows(order_b, pool, cases, lookups)
-    _write_sheet(output_dir / "judgment_sheet_A.csv", rows_a)
-    _write_sheet(output_dir / "judgment_sheet_B.csv", rows_b)
+    # One sheet per annotator, each in its own row order so no order effect is
+    # shared between them.
+    for annotator in ANNOTATORS:
+        order = with_repeats[:]
+        rng.shuffle(order)
+        _write_sheet(
+            output_dir / f"judgment_sheet_{annotator}.csv",
+            _sheet_rows(order, cases, lookups),
+        )
     (output_dir / "INSTRUCTIONS.md").write_text(INSTRUCTIONS, encoding="utf-8")
 
     manifest = {
@@ -367,10 +401,31 @@ def main() -> int:
         "repeat_pairs": [f"{c}::{k}" for c, k in repeats],
         "stratum_plan": {str(g): n for g, n in plan.items()},
         "stratum_weights": weights,
-        "annotators": ["A", "B"],
+        "annotators": list(ANNOTATORS),
+        "label_aggregation": {
+            "rule": "majority_vote",
+            "tie_rule": "median",
+            "note": (
+                "Pre-specified before any sheet was returned. With three raters "
+                "the final label is arithmetic, so no single judge — including "
+                "the researcher, who is one of the three — decides a contested "
+                "pair. Recorded here so the rule cannot be chosen after seeing "
+                "the data."
+            ),
+        },
+        "agreement_statistics": {
+            "primary": "fleiss_kappa",
+            "secondary": "cohen_kappa_pairwise",
+            "note": (
+                "Fleiss' kappa is the correct statistic for three or more raters. "
+                "Pairwise Cohen's kappa is also reported because a single group "
+                "figure hides an outlier rater."
+            ),
+        },
         "independence": (
-            "Sheets contain no machine grade and no retrieval score; A and B are "
-            "ordered differently and must be completed without discussion."
+            "Sheets contain no machine grade and no retrieval score; each "
+            "annotator's rows are in a different order; all three sheets must be "
+            "returned before anyone sees another's answers."
         ),
         # Held here, never in the sheets, so agreement can be computed afterwards.
         "hidden_reference": {
@@ -388,13 +443,16 @@ def main() -> int:
 
     print()
     print(f"rows per sheet: {len(with_repeats)} ({len(selected)} unique + {len(repeats)} repeated)")
+    print(f"annotators: {len(ANNOTATORS)} ({', '.join(ANNOTATORS)})")
     print(f"written to: {output_dir}")
-    for name in ("INSTRUCTIONS.md", "judgment_sheet_A.csv", "judgment_sheet_B.csv",
-                 "_sample_manifest.json"):
-        print(f"  {name}")
+    print("  INSTRUCTIONS.md")
+    for annotator in ANNOTATORS:
+        print(f"  judgment_sheet_{annotator}.csv")
+    print("  _sample_manifest.json")
     print()
-    print("Give INSTRUCTIONS.md plus one sheet to each annotator.")
+    print("Give INSTRUCTIONS.md plus ONE sheet to each annotator.")
     print("_sample_manifest.json is for analysis only — it contains the machine grades.")
+    print("All sheets must be returned before anyone sees another's answers.")
     return 0
 
 
