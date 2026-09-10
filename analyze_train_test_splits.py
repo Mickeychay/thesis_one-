@@ -94,6 +94,11 @@ detector = H2LDetectorV3(enable_l2=False)
 def eval_split(split_name, cases_list, baseline_mode):
     tp_tot, fp_tot, fn_tot = 0, 0, 0
     precisions, recalls, f1s = [], [], []
+    # Sensitivity of macro-P to the empty-prediction convention; see the note at
+    # the precision computation below.
+    precisions_defined = []
+    empty_pred_empty_gold = 0
+    empty_pred_with_gold = 0
     
     for case in cases_list:
         text = case.get("case_description", "")
@@ -116,10 +121,30 @@ def eval_split(split_name, cases_list, baseline_mode):
         tp = len(matched_pred)
         fp = len(pred_codes) - len(matched_pred)
         fn = len(gold_codes) - len(matched_gold)
-        
+
+        # Per-case precision is undefined when a variant predicts nothing. This
+        # awards 1.0 when gold is also empty, i.e. full credit for staying silent
+        # on a true negative, which inflates macro-P for whichever variant is more
+        # conservative. Measured on the test split it moves the L1 improvement from
+        # +78.1% to +81.9% — a 3.8-point artefact, so the headline effect survives,
+        # but the convention has to be stated rather than left implicit.
+        #
+        # Kept as-is so this script stays comparable with
+        # evaluation_results/l1_variants_evaluation.json, which reports the same
+        # convention. The alternative average, restricted to cases where precision
+        # is defined, is computed alongside and emitted as
+        # macro_precision_defined_only — see evaluate_l1_variants.py, which does
+        # the same. Report both; do not silently switch between them.
         prec = tp / len(pred_codes) if pred_codes else (1.0 if not gold_codes else 0.0)
         rec = tp / len(gold_codes) if gold_codes else 1.0
         f1 = (2 * prec * rec / (prec + rec)) if (prec + rec) > 0 else 0.0
+
+        if pred_codes:
+            precisions_defined.append(tp / len(pred_codes))
+        elif gold_codes:
+            empty_pred_with_gold += 1
+        else:
+            empty_pred_empty_gold += 1
         
         tp_tot += tp
         fp_tot += fp
@@ -131,11 +156,20 @@ def eval_split(split_name, cases_list, baseline_mode):
     macro_p = sum(precisions) / len(cases_list)
     macro_r = sum(recalls) / len(cases_list)
     macro_f1 = sum(f1s) / len(cases_list)
-    
+    macro_p_defined = (
+        sum(precisions_defined) / len(precisions_defined) if precisions_defined else 0.0
+    )
+
     return {
         "split": split_name,
         "macro_p": round(macro_p, 4),
         "macro_r": round(macro_r, 4),
+        # Same metric without the free 1.0 for staying silent, so the
+        # convention's contribution is visible instead of baked in.
+        "macro_p_defined_only": round(macro_p_defined, 4),
+        "macro_p_defined_cases": len(precisions_defined),
+        "empty_prediction_empty_gold_cases": empty_pred_empty_gold,
+        "empty_prediction_with_gold_cases": empty_pred_with_gold,
         "macro_f1": round(macro_f1, 4),
         "tp": tp_tot,
         "fp": fp_tot,
