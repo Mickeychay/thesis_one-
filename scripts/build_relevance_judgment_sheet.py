@@ -4,16 +4,31 @@
 
 Purpose
 -------
-Every IR metric in Chapter 4 currently rests on `judge_relevance()`, which decides
-whether a document is relevant by counting taxonomy keywords — the same keyword
-lists that `expand_query_with_problems()` injects into the query. The judge and
-the contestant share a dictionary, so a system can score by retrieving documents
+Chapter 1 §1.2 asks, as its first research question, how much H2L improves
+retrieval quality, measured with nDCG@K, MAP and MRR. Chapter 4 §4.3 answers it.
+Those metrics rest on `judge_relevance()`, which decides whether a document is
+relevant by counting taxonomy keywords — the same lists that
+`expand_query_with_problems()` injects into the query. The judge and the
+contestant share a dictionary, so a system can score by retrieving documents
 containing words it added itself. That is the circularity threat disclosed in
-ch4 §4.3.1 and ch5 §5.4.2.
+ch4 §4.3.1 and ch5 §5.4.2, and it is a measurement problem: it makes the reported
+effect sizes unattributable, whatever the system's merits.
 
 Fixing it needs relevance labels that do not come from those keyword lists. This
-script produces the sheets two social workers fill in, so their judgments can be
-compared against the LLM judgments that will cover the full pool.
+script produces the sheets three social workers fill in.
+
+What the annotators are asked
+-----------------------------
+"Is this document about a problem that appears in this case?" — nothing more.
+
+Not "could I act on this document", which an earlier version of the criteria
+asked. That was wrong for this thesis: the system detects social problems in case
+text and retrieves reference documents about them. It does not produce care plans
+and does not decide what should be done next, so asking about actionability would
+have measured a capability the work does not claim, and the labels would not have
+answered the retrieval question they exist for. Under the corrected criteria a
+bare code definition scores 2 when it names the case's problem precisely, even
+though it prescribes no action.
 
 Design decisions that matter for the result
 -------------------------------------------
@@ -22,12 +37,11 @@ score are recorded in the manifest, not in the sheets. Showing them would anchor
 the judgment and destroy the independence the whole exercise depends on.
 
 *Stratified, with weights recorded.* 90.4% of the pool is keyword-grade 0, so a
-simple random sample of 200 would contain ~181 grade-0 pairs and say almost
-nothing about the boundary the keyword judge gets wrong. Sampling is therefore
-stratified by keyword grade and the stratum weights are stored, so both a
-per-stratum agreement and a weight-corrected pool-level estimate can be reported.
-Reporting only the raw sample agreement would overstate precision on the rare
-strata and understate the pool.
+uniform sample would be almost entirely documents the keyword judge already calls
+irrelevant and would say nothing about the boundary where it is contestable.
+Sampling is stratified by keyword grade and the stratum weights are stored, so
+both a per-stratum agreement and a weight-corrected pool-level estimate can be
+reported. Reporting only the raw sample agreement would misstate both.
 
 *Three annotators, three files, different row order.* Independent judgments are
 what make the agreement statistic meaningful, so each annotator gets the same
@@ -45,7 +59,7 @@ pairwise Cohen's kappa is also reported because it reveals an outlier rater that
 single group figure would hide.
 
 *Full document text, not the preview.* `doc_details.text_preview` is truncated to
-100 characters, which is not enough to judge usefulness. The text is pulled from
+100 characters, which is not enough to judge relevance. The text is pulled from
 the metadata store instead.
 
 *Repeated pairs for intra-annotator consistency.* A few pairs appear twice in each
@@ -67,7 +81,6 @@ Output
 Usage
 -----
     python scripts/build_relevance_judgment_sheet.py
-    python scripts/build_relevance_judgment_sheet.py --sample-size 300
 """
 
 from __future__ import annotations
@@ -534,7 +547,7 @@ def _document_kind(rendered: str) -> str:
 
     coded = sum(1 for line in lines if re.match(r"^\d{2,4}\s*—", line))
     if coded >= max(2, len(lines) * 0.4):
-        return "ตารางรหัสปัญหา (สารบัญรหัส ไม่ใช่แนวทางปฏิบัติ)"
+        return "ตารางรหัสปัญหา (รายการรหัสและชื่อปัญหา)"
 
     scaled = sum(1 for line in lines if re.match(r"^\d\)\s*(น้อย|มาก|ปานกลาง)", line))
     if scaled >= 2:
@@ -648,15 +661,15 @@ INSTRUCTIONS = """# คู่มือการให้คะแนนควา
 
 ### 2.1 ช่อง "ประเภทของเอกสาร" — อ่านก่อนเสมอ
 
-เอกสารในคลังมีหลายชนิด และบางชนิด**ไม่ใช่แนวทางปฏิบัติ** ช่องนี้บอกล่วงหน้าเพื่อให้ท่าน
-ไม่ต้องอ่านทั้งย่อหน้าก่อนจะรู้ว่ากำลังดูอะไร:
+เอกสารในคลังมีหลายชนิด ช่องนี้บอกล่วงหน้าว่ากำลังดูข้อความชนิดใด เพื่อให้ท่าน
+ไม่ต้องอ่านทั้งย่อหน้าก่อนจะรู้:
 
 | ป้ายที่เห็น | หมายถึง | ควรพิจารณาอย่างไร |
 |:---|:---|:---|
-| เนื้อความแนวทางปฏิบัติ | ข้อความบรรยายขั้นตอน สิทธิ หรือแนวทาง | ให้คะแนนตามเกณฑ์ปกติ (หัวข้อ 3) |
-| ตารางรหัสปัญหา | รายการรหัสและชื่อปัญหา เป็นสารบัญ ไม่บอกวิธีทำงาน | **ไม่ได้แปลว่าต้องให้ 0** — ถ้ารหัสในตารางตรงกับปัญหาของเคสจริง อาจได้ 1 แต่ถ้าไม่บอกว่าต้องทำอะไรต่อ ก็ไม่ควรได้ 2 |
-| แบบประเมิน / มาตรวัดระดับคะแนน | ตารางให้คะแนน 1–5 ของแบบประเมิน | พิจารณาว่าแบบประเมินนี้ใช้กับเคสนี้ได้จริงหรือไม่ |
-| ข้อความภาษาอังกฤษ / แบบฟอร์ม | ข้อความปนภาษาอังกฤษหรือเป็นแบบฟอร์มเปล่า | ถ้าอ่านไม่ได้ความหรือใช้กับเคสไม่ได้ ให้ 0 และเขียนหมายเหตุ |
+| เนื้อความแนวทางปฏิบัติ | ข้อความบรรยายขั้นตอน สิทธิ หรือแนวทาง | ถามว่าพูดถึงปัญหาเดียวกับเคสหรือไม่ |
+| ตารางรหัสปัญหา | รายการรหัสและชื่อปัญหา | **ได้ 2 ได้** ถ้ารหัสในตารางตรงกับปัญหาของเคสอย่างเจาะจง — ไม่ต้องบอกวิธีทำงาน |
+| แบบประเมิน / มาตรวัดระดับคะแนน | ตารางให้คะแนน 1–5 ของแบบประเมิน | ถามว่าแบบประเมินนี้ประเมินปัญหาเดียวกับที่เคสมีหรือไม่ |
+| ข้อความภาษาอังกฤษ / แบบฟอร์ม | ข้อความปนภาษาอังกฤษหรือเป็นแบบฟอร์มเปล่า | ถ้าอ่านไม่ได้ความจนบอกไม่ได้ว่าพูดถึงปัญหาอะไร ให้ 0 และเขียนหมายเหตุ |
 
 ป้ายนี้**ไม่ได้บอกว่าเอกสารเกี่ยวข้องหรือไม่** — บอกแค่ว่าเป็นข้อความชนิดใด ท่านยังเป็นผู้ตัดสิน
 
@@ -696,33 +709,46 @@ INSTRUCTIONS = """# คู่มือการให้คะแนนควา
 
 ## 3. เกณฑ์การให้คะแนน
 
-คำถามหลักที่ใช้ตัดสิน:
+**สิ่งที่งานวิจัยนี้ทำ**: ระบบอ่านบันทึกเคสแล้วระบุว่า**มีปัญหาทางสังคมสงเคราะห์ใดบ้าง**
+จากนั้นใช้รหัสปัญหาที่ระบุได้ไปค้นเอกสารอ้างอิงที่เกี่ยวกับปัญหาเหล่านั้น
+**ระบบไม่ได้ทำแผนการรักษาหรือแผนช่วยเหลือ** และไม่ได้ตัดสินว่าควรดำเนินการอย่างไรต่อ
 
-> **"ถ้าฉันได้รับเคสนี้ เอกสารฉบับนี้ช่วยให้ฉันทำงานต่อได้หรือไม่"**
+ดังนั้นคำถามที่ใช้ตัดสินคือ:
+
+> **"เอกสารฉบับนี้เกี่ยวข้องกับปัญหาที่ปรากฏในเคสนี้หรือไม่"**
+
+**ไม่ใช่** "เอกสารนี้ช่วยให้ฉันทำงานต่อได้หรือไม่" — เพราะการตัดสินว่าจะช่วยเหลืออย่างไร
+เป็นวิจารณญาณของนักสังคมสงเคราะห์ ไม่ใช่สิ่งที่ระบบนี้ทำ
 
 | คะแนน | ความหมาย | ลักษณะที่พบ |
 |:---:|:---|:---|
-| **2** | **เกี่ยวข้องมาก — ใช้ได้ทันที** | เอกสารระบุ **สิทธิ ขั้นตอนปฏิบัติ แนวทางการช่วยเหลือ หรือหน่วยงานที่ต้องประสาน** ที่นำไปใช้กับเคสนี้ได้ตรง ๆ |
-| **1** | **เกี่ยวข้องบางส่วน** | เอกสารพูดถึงปัญหาแบบเดียวกับเคสนี้ หรือให้ความรู้พื้นหลังที่เป็นประโยชน์ แต่ **ไม่ได้บอกว่าต้องทำอะไรต่อ** |
-| **0** | **ไม่เกี่ยวข้อง** | อ่านแล้วไม่ช่วยจัดการเคสนี้ แม้จะมีคำที่ดูคล้ายกันก็ให้ 0 |
+| **2** | **เกี่ยวข้องตรงประเด็น** | เอกสารพูดถึง**ปัญหาเดียวกับที่ปรากฏในเคส** อย่างเจาะจง เช่น เคสมีปัญหาผู้ป่วยระยะท้ายไร้ญาติ และเอกสารพูดถึงการดูแลผู้ป่วยระยะท้ายโดยตรง |
+| **1** | **เกี่ยวข้องบางส่วน** | เอกสารพูดถึงปัญหาที่**ใกล้เคียงหรือคาบเกี่ยว** กับเคส แต่ไม่ตรงประเด็นหลัก เช่น เคสมีปัญหาการดูแลระยะท้าย แต่เอกสารพูดถึงสวัสดิการผู้สูงอายุทั่วไป |
+| **0** | **ไม่เกี่ยวข้อง** | เอกสารพูดถึงปัญหาคนละเรื่องกับเคส **แม้จะมีคำที่ดูคล้ายกันก็ให้ 0** |
 
 ### หลักที่ต้องยึด
 
-1. **ตัดสินจากประโยชน์ต่อการปฏิบัติงาน ไม่ใช่จากคำที่ตรงกัน**
-   เอกสารอาจมีคำว่า "ผู้สูงอายุ" ตรงกับเคส แต่ถ้าเนื้อหาพูดถึงเรื่องอื่นที่ใช้กับเคสนี้ไม่ได้ ให้ `0`
+1. **ตัดสินจากความตรงกันของ "ปัญหา" ไม่ใช่ความตรงกันของ "คำ"**
+   เอกสารอาจมีคำว่า "ผู้สูงอายุ" ตรงกับเคส แต่ถ้าพูดถึงปัญหาคนละเรื่อง ให้ `0`
+   นี่เป็นหัวใจของงานวิจัย — เราต้องการทราบว่าระบบค้นเจอเอกสารที่ตรงปัญหาจริง
+   หรือเพียงค้นเจอเอกสารที่มีคำเหมือนกัน
 
-2. **เอกสารไม่จำเป็นต้องครอบคลุมทุกปัญหาในเคส**
-   ถ้าเคสมีสามปัญหาและเอกสารช่วยได้ชัดเจนหนึ่งปัญหา ก็ให้ `2` ได้
+2. **ไม่ต้องพิจารณาว่านำไปใช้ปฏิบัติได้หรือไม่**
+   เอกสารที่เป็นเพียงคำนิยามของปัญหา หรือรายการรหัสปัญหา ก็ได้ `2` ได้
+   ถ้ามันพูดถึงปัญหาเดียวกับเคสอย่างเจาะจง — ไม่จำเป็นต้องบอกขั้นตอนการช่วยเหลือ
 
-3. **ถ้าลังเลระหว่าง 1 กับ 2** ให้ถามว่า *"เอกสารนี้บอกขั้นตอนหรือสิทธิที่ทำต่อได้เลยไหม"*
-   - บอก → `2`
-   - พูดถึงเรื่องนั้นแต่ไม่บอกว่าทำอะไรต่อ → `1`
+3. **เอกสารไม่จำเป็นต้องครอบคลุมทุกปัญหาในเคส**
+   ถ้าเคสมีสามปัญหาและเอกสารพูดถึงหนึ่งปัญหาอย่างตรงประเด็น ก็ให้ `2` ได้
 
-4. **ถ้าลังเลระหว่าง 0 กับ 1** ให้ถามว่า *"เอกสารนี้พูดถึงปัญหาที่เคสนี้มีจริงไหม"*
-   - พูดถึง → `1`
-   - ไม่พูดถึง (คำคล้ายแต่คนละเรื่อง) → `0`
+4. **ถ้าลังเลระหว่าง 1 กับ 2** ให้ถามว่า *"เอกสารนี้พูดถึงปัญหาหลักของเคสโดยตรงไหม"*
+   - ตรงประเด็นหลัก → `2`
+   - เกี่ยวแต่เป็นประเด็นรอบข้าง → `1`
 
-5. **เอกสารบางฉบับเป็นตารางหรือข้อความที่ตัดมาไม่สมบูรณ์** ให้ตัดสินจากเท่าที่อ่านได้
+5. **ถ้าลังเลระหว่าง 0 กับ 1** ให้ถามว่า *"ปัญหาในเอกสารกับปัญหาในเคส เป็นเรื่องเดียวกันไหม"*
+   - เกี่ยวข้องกัน → `1`
+   - คนละเรื่อง (คำคล้ายแต่ปัญหาต่างกัน) → `0`
+
+6. **เอกสารบางฉบับเป็นตารางหรือข้อความที่ตัดมาไม่สมบูรณ์** ให้ตัดสินจากเท่าที่อ่านได้
    ถ้าอ่านไม่รู้เรื่องเลยจนตัดสินไม่ได้ ให้ `0` และเขียนหมายเหตุว่า "ข้อความไม่สมบูรณ์"
 
 ### ตัวอย่างการตัดสิน
@@ -730,11 +756,14 @@ INSTRUCTIONS = """# คู่มือการให้คะแนนควา
 **เคส**: "ชายอายุ 70 ปี ติดเตียงจากมะเร็งตับระยะสุดท้าย ไม่มีญาติ ค้างโรงพยาบาล
 ต้องการการดูแลแบบประคับประคอง"
 
+**ปัญหาที่ปรากฏในเคส**: ผู้ป่วยระยะท้าย · ไร้ผู้ดูแล/ไม่มีญาติ · ค้างโรงพยาบาล
+
 | เอกสาร | คะแนน | เหตุผล |
 |:---|:---:|:---|
-| "ผู้ป่วยโรคมะเร็ง การดูแลระยะยาวและผู้ป่วยระยะท้าย **ขั้นตอนปฏิบัติงาน**..." | **2** | ตรงกับสภาพผู้ป่วยและมีขั้นตอนที่ทำต่อได้ |
-| "ผู้ป่วยสูงอายุที่ขาดรายได้ อาจได้รับเงินช่วยเหลือผู้สูงอายุจากรัฐ..." | **1** | เกี่ยวกับผู้สูงอายุและอาจใช้ได้ แต่เคสนี้ประเด็นหลักคือการดูแลระยะท้าย ไม่ใช่รายได้ |
-| "แนวทางการคุ้มครองสวัสดิภาพเด็กและกรณีทารุณกรรม..." | **0** | คนละกลุ่มเป้าหมาย ใช้กับเคสนี้ไม่ได้ |
+| "ผู้ป่วยโรคมะเร็ง การดูแลสุขภาพระยะยาวและผู้ป่วยระยะท้าย..." | **2** | พูดถึงปัญหาผู้ป่วยระยะท้ายตรงประเด็น |
+| "0807 — ผู้ป่วยเรื้อรังที่เข้ารับการรักษาในโรงพยาบาล (มีญาติและไม่มีญาติ)" | **2** | เป็นเพียงรายการรหัสปัญหา แต่ตรงกับปัญหาของเคสอย่างเจาะจง |
+| "ผู้ป่วยสูงอายุที่ขาดรายได้ อาจได้รับเงินช่วยเหลือผู้สูงอายุจากรัฐ..." | **1** | เกี่ยวกับผู้สูงอายุแต่เป็นปัญหาด้านรายได้ ไม่ใช่ประเด็นหลักของเคส |
+| "แนวทางการคุ้มครองสวัสดิภาพเด็กและกรณีทารุณกรรม..." | **0** | ปัญหาคนละเรื่องกับเคสโดยสิ้นเชิง |
 
 ## 4. ข้อสำคัญ 3 ข้อ
 

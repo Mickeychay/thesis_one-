@@ -420,6 +420,19 @@ def main() -> int:
                 "1": "partially_relevant",
                 "2": "highly_relevant",
             },
+            # The question the annotators were actually asked, recorded here so a
+            # reader of the artifact knows what the labels mean without going back
+            # to the instructions. Deliberately problem-relevance, not
+            # actionability: this system detects social problems in case text and
+            # retrieves reference documents about them — it does not produce care
+            # plans, so labels asking "could I act on this?" would measure a
+            # capability the thesis does not claim. Under this criterion a bare
+            # code definition scores 2 when it names the case's problem precisely.
+            "judgment_criterion": (
+                "Is this document about a problem that appears in this case? "
+                "Judged on problem-relevance, NOT on whether the document "
+                "prescribes an action."
+            ),
             "annotators": annotators,
             "annotator_qualification": "social workers",
             "aggregation": manifest.get("label_aggregation"),
