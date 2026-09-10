@@ -310,13 +310,22 @@ class AblationRunner:
         return runner.detect_problems(case.get('case_description', ''), use_l2=use_l2)
 
     def evaluate_strategy(self, strategy_name: str, cases: List[Dict] = None,
-                          custom_retriever=None, use_l2: bool = True) -> Dict:
+                          custom_retriever=None, use_l2: bool = True,
+                          detection_enabled: bool = True) -> Dict:
         """
         Evaluate a single strategy on ground truth cases.
 
         Args:
             use_l2: Passed through to detection. False yields raw L1 detections
                 without L2 semantic validation — the real L2 ablation switch.
+            detection_enabled: When False, no problems are passed to the
+                retriever at all, so H2L scoring never runs and the arm measures
+                the retrieval-only floor. This is what makes RQ1's third arm
+                possible: it isolates the detection layer while holding the
+                backbone, the query and the scoring config fixed. Note it is not
+                the same as an empty detection result — a case where the detector
+                genuinely finds nothing still reports n_problems=0 in the
+                detection arms, and those cases are informative.
 
         Returns dict with per-case results and aggregate metrics.
         """
@@ -350,7 +359,7 @@ class AblationRunner:
                 strategy_name in STRATEGY_CONFIGS and
                 STRATEGY_CONFIGS[strategy_name].get('needs_problems', False)
             ) or custom_retriever
-            if needs_problems:
+            if needs_problems and detection_enabled:
                 cache = self._load_detected_problems_cache()
                 if cache:
                     detected_problems = self.detected_problems_for_case(
@@ -359,6 +368,8 @@ class AblationRunner:
                 else:
                     detected_problems = runner.detect_problems(query, use_l2=use_l2)
             else:
+                # Either the strategy takes no problems, or this is the
+                # detection-off arm. Both leave H2L scoring inactive.
                 detected_problems = []
 
             # Retrieve
@@ -570,15 +581,28 @@ class AblationExperiment:
 
 class RQ1_L2Filtering(AblationExperiment):
     """
-    RQ1: What is the impact of L2 LLM filtering on precision?
+    RQ1: What does each detection layer contribute to retrieval?
 
-    Compare two DETECTION conditions (identical H2L scoring in both arms):
-    - 'L1+L2 detection':      detect_problems(use_l2=True)  — L1 candidates
-                              validated/filtered by the L2 LLM.
+    Three DETECTION conditions, identical H2L scoring config in all of them:
+    - 'No detection':         no problems are passed to the retriever, so H2L
+                              scoring never runs. This is the retrieval-only
+                              floor — the same backbone with the problem-aware
+                              layer switched off entirely.
     - 'L1-only detection':    detect_problems(use_l2=False) — raw L1 candidates,
                               no L2 validation.
+    - 'L1+L2 detection':      detect_problems(use_l2=True)  — L1 candidates
+                              validated/filtered by the L2 LLM.
 
-    Hypothesis: L2 filtering improves precision by removing false positives.
+    Why the floor arm matters: with only the L1-only and L1+L2 arms, RQ1 can
+    answer "does L2 add anything to L1?" but not "does detection add anything at
+    all?" — which is the question the thesis is actually built on. Chapter 4's
+    retrieval tables compare baseline vs H2L across separate strategies, but that
+    contrast also changes the query (H2L expands it), so it cannot isolate the
+    detection layer. This arm holds the backbone and the scoring config fixed and
+    varies only what the detector supplies.
+
+    Hypothesis: detection improves retrieval over the floor, and L2 validation
+    improves precision over L1 alone by removing false positives.
 
     IMPORTANT — why this is not implemented with L1_WEIGHT_BETA:
         H2LConfigV3.L1_WEIGHT_BETA documents 'S_detect = β×S_L1 + (1-β)×S_L2',
@@ -595,10 +619,18 @@ class RQ1_L2Filtering(AblationExperiment):
         changes the detected problem list itself.
     """
 
+    # Arm name -> (use_l2, detection_enabled). Ordered floor-first so the table
+    # reads as a nested ablation: add L1, then add L2.
+    CONDITIONS = {
+        'No detection': (False, False),
+        'L1-only detection': (False, True),
+        'L1+L2 detection': (True, True),
+    }
+
     def __init__(self):
         super().__init__(
-            name="RQ1: L2 Filtering Impact",
-            description="Evaluate precision improvement from L2 LLM validation"
+            name="RQ1: Detection Layer Contribution",
+            description="Retrieval-only floor vs L1 detection vs L1+L2 validation"
         )
 
     def run(self, ablation_runner: AblationRunner) -> pd.DataFrame:
@@ -610,24 +642,22 @@ class RQ1_L2Filtering(AblationExperiment):
             raise ValueError(
                 "RQ1 ablates L2 at detection time and cannot run against a "
                 "detected-problems cache (the cache holds one fixed "
-                "L2-validated problem list, so both arms would be identical). "
-                "Re-run RQ1 without --detected-problems-cache."
+                "L2-validated problem list, so both detection arms would be "
+                "identical). Re-run RQ1 without --detected-problems-cache."
             )
-
-        # Identical scoring config in both arms — only detection differs.
-        conditions = {
-            'L1+L2 detection': True,
-            'L1-only detection': False,
-        }
 
         all_rows = []
         results_by_variant = {}
 
-        for variant_name, use_l2 in conditions.items():
-            logger.info(f"\n  🔧 Condition: {variant_name} (use_l2={use_l2})")
+        for variant_name, (use_l2, detection_enabled) in self.CONDITIONS.items():
+            logger.info(
+                f"\n  🔧 Condition: {variant_name} "
+                f"(detection={detection_enabled}, use_l2={use_l2})"
+            )
             retriever = ablation_runner.create_h2l_retriever()
             result = ablation_runner.evaluate_strategy(
-                'h2l-hybrid', custom_retriever=retriever, use_l2=use_l2
+                'h2l-hybrid', custom_retriever=retriever, use_l2=use_l2,
+                detection_enabled=detection_enabled,
             )
             results_by_variant[variant_name] = result
 
@@ -636,6 +666,7 @@ class RQ1_L2Filtering(AblationExperiment):
                 all_rows.append({
                     'variant': variant_name,
                     'use_l2': use_l2,
+                    'detection_enabled': detection_enabled,
                     'case_id': case_result['case_id'],
                     'complexity': case_result['complexity'],
                     'n_problems': case_result.get('n_problems', 0),
@@ -668,10 +699,40 @@ class RQ1_L2Filtering(AblationExperiment):
 
     @staticmethod
     def _manipulation_check(df: pd.DataFrame) -> None:
+        """Verify each arm actually differs from the others before reporting it.
+
+        Two things can silently make an arm meaningless: the L2 switch failing to
+        change the detected list, or the detection-off arm still receiving
+        problems. Both would produce a null result that looks like a finding, so
+        each is checked separately and reported loudly.
+        """
         if df.empty or 'n_problems' not in df.columns:
             return
-        pivot = df.pivot_table(index='case_id', columns='variant',
-                               values='n_problems', aggfunc='first')
+
+        # 1. The floor arm must genuinely pass no problems.
+        if 'detection_enabled' in df.columns:
+            floor = df[~df['detection_enabled'].astype(bool)]
+            if not floor.empty:
+                leaked = int((floor['n_problems'] > 0).sum())
+                if leaked:
+                    logger.error(
+                        "  ❌ RQ1 check FAILED: the 'No detection' arm received "
+                        f"problems in {leaked} cases. H2L scoring ran when it "
+                        "should have been off — this arm is not a retrieval floor."
+                    )
+                else:
+                    logger.info(
+                        f"  ✅ Floor arm passed no problems in all "
+                        f"{len(floor)} cases"
+                    )
+
+        # 2. The detection arms must differ from each other.
+        detection_arms = df
+        if 'detection_enabled' in df.columns:
+            detection_arms = df[df['detection_enabled'].astype(bool)]
+        pivot = detection_arms.pivot_table(
+            index='case_id', columns='variant', values='n_problems', aggfunc='first'
+        )
         if pivot.shape[1] < 2:
             return
         differing = int((pivot.nunique(axis=1) > 1).sum())
@@ -696,7 +757,7 @@ class RQ1_L2Filtering(AblationExperiment):
         # Plot 1: All metrics comparison
         colors = ['#2ECC71', '#E74C3C', '#3498DB', '#F39C12', '#9B59B6', '#1ABC9C']
         avg.plot(kind='bar', ax=axes[0], color=colors)
-        axes[0].set_title('RQ1: L2 Filtering Impact — All Metrics', fontsize=13, fontweight='bold')
+        axes[0].set_title('RQ1: Detection Layer Contribution — All Metrics', fontsize=13, fontweight='bold')
         axes[0].set_ylabel('Score')
         axes[0].set_ylim([0, 1])
         axes[0].legend(loc='lower right', fontsize=9)
@@ -2292,7 +2353,7 @@ def generate_report(all_results: Dict[str, pd.DataFrame],
 
     # ── RQ Results ──
     rq_names = {
-        'RQ1': ('L2 Filtering Impact', 'variant'),
+        'RQ1': ('Detection Layer Contribution', 'variant'),
         'RQ2': ('α Parameter Sensitivity', 'alpha'),
         'RQ3': ('Matching Methods', 'variant'),
         'RQ4': ('Prior Calculation', 'variant'),

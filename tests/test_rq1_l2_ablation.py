@@ -222,3 +222,100 @@ def test_beta_is_not_used_as_an_l2_switch_anywhere_in_rq1():
     # β may only appear in the explanatory docstring, never in executed code.
     assert "L1_WEIGHT_BETA" not in run_body
     assert "L1_WEIGHT_BETA" in source  # the warning note is retained
+
+
+def test_rq1_has_a_retrieval_only_floor_arm():
+    """RQ1 must be able to answer "does detection help at all?", not only
+    "does L2 help L1?".
+
+    With just the L1-only and L1+L2 arms, the experiment cannot separate the
+    detection layer's contribution from the backbone's. Chapter 4's baseline-vs-H2L
+    tables do not settle it either, because that contrast also changes the query
+    (H2L expands it). The floor arm holds backbone, query and scoring config fixed
+    and varies only what the detector supplies.
+    """
+    conditions = RQ1_L2Filtering.CONDITIONS
+
+    assert len(conditions) == 3, f"RQ1 should have three arms, found {list(conditions)}"
+
+    # Exactly one arm runs with detection off.
+    floors = [name for name, (_, enabled) in conditions.items() if not enabled]
+    assert len(floors) == 1, f"expected exactly one floor arm, found {floors}"
+
+    # The two detection arms differ only in use_l2.
+    detection = {
+        name: use_l2 for name, (use_l2, enabled) in conditions.items() if enabled
+    }
+    assert sorted(detection.values()) == [False, True], (
+        f"the detection arms must differ in use_l2, got {detection}"
+    )
+
+    # Floor first, so the reported table reads as a nested ablation.
+    assert list(conditions)[0] == floors[0], (
+        "the floor arm should come first so results read floor -> +L1 -> +L2"
+    )
+
+
+def test_evaluate_strategy_accepts_detection_enabled():
+    """The floor arm depends on this parameter reaching the runner."""
+    import inspect
+
+    signature = inspect.signature(AblationRunner.evaluate_strategy)
+    assert "detection_enabled" in signature.parameters
+    # Default True so every existing caller keeps its behaviour.
+    assert signature.parameters["detection_enabled"].default is True
+
+    # And it must actually gate detection, not just be accepted and ignored.
+    body = inspect.getsource(AblationRunner.evaluate_strategy)
+    assert "and detection_enabled" in body, (
+        "detection_enabled is in the signature but does not gate detection"
+    )
+
+
+def test_manipulation_check_flags_a_floor_arm_that_received_problems(caplog):
+    """A floor arm that still gets problems is not a floor, and its numbers
+    would look like a finding about detection when they are nothing of the kind.
+    """
+    df = pd.DataFrame([
+        {"variant": "No detection", "detection_enabled": False, "case_id": "C1",
+         "n_problems": 4},
+        {"variant": "L1-only detection", "detection_enabled": True, "case_id": "C1",
+         "n_problems": 3},
+        {"variant": "L1+L2 detection", "detection_enabled": True, "case_id": "C1",
+         "n_problems": 2},
+    ])
+
+    with caplog.at_level(logging.ERROR):
+        RQ1_L2Filtering._manipulation_check(df)
+
+    assert "not a retrieval floor" in caplog.text
+
+
+def test_manipulation_check_accepts_a_clean_three_arm_run(caplog):
+    df = pd.DataFrame([
+        {"variant": "No detection", "detection_enabled": False, "case_id": "C1",
+         "n_problems": 0},
+        {"variant": "L1-only detection", "detection_enabled": True, "case_id": "C1",
+         "n_problems": 3},
+        {"variant": "L1+L2 detection", "detection_enabled": True, "case_id": "C1",
+         "n_problems": 2},
+    ])
+
+    with caplog.at_level(logging.ERROR):
+        RQ1_L2Filtering._manipulation_check(df)
+
+    assert "FAILED" not in caplog.text
+
+
+def test_floor_arm_is_excluded_from_the_l2_switch_check():
+    """The L2 check compares the detection arms only.
+
+    Including the floor arm would make the check pass automatically — the floor
+    always reports 0 problems, so counts would always "differ" and a dead L2
+    switch would go unreported.
+    """
+    import inspect
+
+    body = inspect.getsource(RQ1_L2Filtering._manipulation_check)
+    assert "detection_arms" in body
+    assert "df['detection_enabled'].astype(bool)" in body
