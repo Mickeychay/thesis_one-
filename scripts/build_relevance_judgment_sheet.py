@@ -99,9 +99,25 @@ ANNOTATORS = ("A", "B", "C")
 # Sampling plan. Keys are keyword grades; values are how many pairs to draw.
 # Deliberately over-samples the rare strata — that is where the keyword judge's
 # decisions are contestable and where agreement is informative.
-STRATUM_PLAN = {0: 90, 1: 55, 2: 55}
+#
+# Reduced from 90/55/55 (200 pairs) to 45/28/27 (100 pairs) because 200 pairs is
+# ~83 minutes per annotator and three social workers could not commit that. The
+# precision cost is small and worth stating: at an assumed true agreement of 0.75,
+# the 95% CI on the agreement estimate widens from ±6.0 to ±8.5 points. That still
+# supports reporting Fleiss' kappa with a stated interval, which is what the
+# labels are for. Going below ~60 pairs was rejected: the interval reaches ±11 and
+# the figure stops being able to answer "are these labels reliable?", which would
+# spend the annotators' time for nothing.
+#
+# Stratum proportions are held at roughly 45/28/27 rather than following the pool
+# (90.4% / 5.6% / 4.0%), so the rare grades stay over-sampled and the boundary the
+# keyword judge gets wrong is still observable. Weights recorded in the manifest
+# correct for this when estimating pool-level agreement.
+STRATUM_PLAN = {0: 45, 1: 28, 2: 27}
 
-# Pairs repeated within a sheet to measure intra-annotator consistency.
+# Pairs repeated within a sheet to measure intra-annotator consistency. Kept at 5
+# even though the sample halved: fewer than this and a single inconsistent answer
+# swings the rate from 0.8 to 0.6, which is too coarse to act on.
 REPEAT_COUNT = 5
 
 # Longest document cell shown to an annotator. The chunks run to 1,999 characters
@@ -748,7 +764,7 @@ INSTRUCTIONS = """# คู่มือการให้คะแนนควา
 
 ## 5. เวลาที่ใช้
 
-ประมาณ **1 ชั่วโมง 30 นาที** สำหรับ 205 แถว (เฉลี่ยราว 25 วินาทีต่อแถว)
+ประมาณ **45 นาที** สำหรับ 105 แถว (เฉลี่ยราว 25 วินาทีต่อแถว)
 แบ่งทำหลายรอบได้ ไม่ต้องทำจบในครั้งเดียว — บันทึกไฟล์ไว้แล้วเปิดต่อได้
 
 ## 6. เมื่อเสร็จแล้ว

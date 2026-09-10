@@ -216,16 +216,58 @@ class TestSampleIntegritySurvivedTheRewrite:
             missing = [row[REF_COLUMN] for row in rows if not row[CASE_COLUMN].strip()]
             assert missing == [], f"sheet {letter} has rows with no case text: {missing[:5]}"
 
-    def test_sample_plan_is_unchanged(self):
-        """The 200 pairs are the same ones; only their presentation changed."""
+    def test_sample_plan_matches_the_declared_strata(self):
+        """The manifest must describe the sample that was actually drawn.
+
+        Pinned against STRATUM_PLAN rather than a hardcoded 200, because the sample
+        was deliberately reduced to 100 pairs (~45 min per annotator) after three
+        social workers could not commit to 83 minutes each. Hardcoding the old size
+        would fail on a legitimate change while saying nothing about correctness;
+        what matters is that the manifest and the plan agree, so the recorded
+        stratum weights really describe the drawn sample.
+        """
+        from build_relevance_judgment_sheet import STRATUM_PLAN, RANDOM_SEED
+
         manifest_path = SHEET_DIR / "_sample_manifest.json"
         if not manifest_path.exists():
             pytest.skip("manifest not generated")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
-        assert manifest["random_seed"] == 20260910
-        assert len(manifest["hidden_reference"]) == 200
-        assert manifest["stratum_plan"] == {"0": 90, "1": 55, "2": 55}
+        assert manifest["random_seed"] == RANDOM_SEED
+        assert manifest["stratum_plan"] == {str(k): v for k, v in STRATUM_PLAN.items()}
+        assert len(manifest["hidden_reference"]) == sum(STRATUM_PLAN.values())
+
+    def test_rare_strata_stay_over_sampled(self):
+        """Sampling must not drift toward the pool's 90/6/4 split.
+
+        Grade 0 is 90.4% of the pool. Drawing proportionally would spend almost the
+        whole sample on documents the keyword judge already calls irrelevant, and
+        say nothing about the boundary where it is contestable — which is the
+        reason for doing this at all.
+        """
+        from build_relevance_judgment_sheet import STRATUM_PLAN
+
+        total = sum(STRATUM_PLAN.values())
+        rare_share = (STRATUM_PLAN[1] + STRATUM_PLAN[2]) / total
+        assert rare_share >= 0.4, (
+            f"grades 1 and 2 are only {rare_share:.0%} of the sample; they need to "
+            "stay over-represented relative to their 9.6% of the pool"
+        )
+
+    def test_sample_is_large_enough_to_report_an_interval(self):
+        """Below ~60 pairs the agreement estimate stops being usable.
+
+        At an assumed true agreement of 0.75 the 95% CI is ±8.5 points at 100 pairs
+        and ±11 at 60. Past that the number cannot answer "are these labels
+        reliable?", so the annotators' time buys nothing reportable.
+        """
+        from build_relevance_judgment_sheet import STRATUM_PLAN
+
+        total = sum(STRATUM_PLAN.values())
+        assert total >= 60, (
+            f"sample is {total} pairs; the agreement interval would be too wide to "
+            "report"
+        )
 
 
 class TestInstructionsTellAnnotatorsHowToReadTheSheet:
