@@ -1,0 +1,1759 @@
+{
+  "purpose": "Human relevance judgments to break the circularity between judge_relevance() and expand_query_with_problems(), which share the taxonomy keyword lists.",
+  "random_seed": 20260910,
+  "pool_size": 5497,
+  "sample_size": 200,
+  "rows_per_sheet": 205,
+  "repeat_pairs": [
+    "NEG_SH_POS_V2::chunk_88044998b20c",
+    "IMPLICIT_0372C0::chunk_d76aa6d76fff",
+    "IMPLICIT_C6497F::chunk_06b6e9a2c572",
+    "IMPLICIT_C852D6::chunk_0f21aaaab674",
+    "ELDER_002::chunk_e2ba344909b1"
+  ],
+  "stratum_plan": {
+    "0": 90,
+    "1": 55,
+    "2": 55
+  },
+  "stratum_weights": {
+    "0": {
+      "pool_size": 4970,
+      "pool_share": 0.90413,
+      "sampled": 90,
+      "weight_per_sampled_pair": 55.2222
+    },
+    "1": {
+      "pool_size": 307,
+      "pool_share": 0.055849,
+      "sampled": 55,
+      "weight_per_sampled_pair": 5.5818
+    },
+    "2": {
+      "pool_size": 220,
+      "pool_share": 0.040022,
+      "sampled": 55,
+      "weight_per_sampled_pair": 4.0
+    }
+  },
+  "annotators": [
+    "A",
+    "B"
+  ],
+  "independence": "Sheets contain no machine grade and no retrieval score; A and B are ordered differently and must be completed without discussion.",
+  "hidden_reference": {
+    "ADV_019::chunk_3cf4ac8dc65d": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "IMPLICIT_C6497F::chunk_3ccecca6eda8": {
+      "keyword_grade": 0,
+      "best_rank": 15,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "ADV_012::chunk_de6e90079a03": {
+      "keyword_grade": 0,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "DISABLED_004::chunk_0f9c4cfefb51": {
+      "keyword_grade": 0,
+      "best_rank": 11,
+      "retrieved_by": [
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_LL_POS_V2::chunk_ee13314e5956": {
+      "keyword_grade": 0,
+      "best_rank": 1,
+      "retrieved_by": [
+        "h2l-naive_rag"
+      ]
+    },
+    "NEG_LL_NEG::chunk_36b868a944ce": {
+      "keyword_grade": 0,
+      "best_rank": 7,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "SUBSTANCE_003::chunk_36b868a944ce": {
+      "keyword_grade": 0,
+      "best_rank": 15,
+      "retrieved_by": [
+        "naive_rag"
+      ]
+    },
+    "IMPLICIT_C6497F::chunk_5726bd4fe3b1": {
+      "keyword_grade": 0,
+      "best_rank": 13,
+      "retrieved_by": [
+        "bm25_only"
+      ]
+    },
+    "ADV_003::chunk_3ee6b3382799": {
+      "keyword_grade": 0,
+      "best_rank": 4,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "ADV_015::chunk_3502068e68de": {
+      "keyword_grade": 0,
+      "best_rank": 4,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "DISABLED_006::chunk_2ad3eefafffa": {
+      "keyword_grade": 0,
+      "best_rank": 11,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "ELDER_009::chunk_2ad3eefafffa": {
+      "keyword_grade": 0,
+      "best_rank": 2,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "ADV_020::chunk_afbdb2017c80": {
+      "keyword_grade": 0,
+      "best_rank": 7,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_MH_NEG_V2::chunk_de6e90079a03": {
+      "keyword_grade": 0,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "SHORT_ABUSE_01::chunk_4853b98cb098": {
+      "keyword_grade": 0,
+      "best_rank": 7,
+      "retrieved_by": [
+        "basic",
+        "bm25_only"
+      ]
+    },
+    "NEG_LL_POS_V2::chunk_87d346aeffc3": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "NEG_SM_NEG_V2::chunk_798cf7381af2": {
+      "keyword_grade": 0,
+      "best_rank": 10,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "ADV_015::chunk_3ccecca6eda8": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "NEG_SL_NEG::chunk_caed9dbda173": {
+      "keyword_grade": 0,
+      "best_rank": 15,
+      "retrieved_by": [
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "IMPLICIT_C6497F::chunk_06b6e9a2c572": {
+      "keyword_grade": 0,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-hyde",
+        "h2l-naive_rag",
+        "hyde",
+        "naive_rag"
+      ]
+    },
+    "TINY_ABUSE_01::chunk_acd781e20888": {
+      "keyword_grade": 0,
+      "best_rank": 6,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "BEDRIDDEN_003::chunk_faa75e7a0b4a": {
+      "keyword_grade": 0,
+      "best_rank": 4,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "MENTAL_006::chunk_ddd529e162eb": {
+      "keyword_grade": 0,
+      "best_rank": 10,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "ADV_018::chunk_c0f866234dea": {
+      "keyword_grade": 0,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "HOMELESS_003::chunk_72e2dede70a4": {
+      "keyword_grade": 0,
+      "best_rank": 10,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "NEG_LL_NEG_V2::chunk_8eaf56a417db": {
+      "keyword_grade": 0,
+      "best_rank": 15,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "NEG_MM_NEG::chunk_665fd8da5b92": {
+      "keyword_grade": 0,
+      "best_rank": 15,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "FINANCE_001_PAR_01::chunk_75bc6ddcbe95": {
+      "keyword_grade": 0,
+      "best_rank": 13,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "NEG_SL_NEG_V2::chunk_8fddedb125d6": {
+      "keyword_grade": 0,
+      "best_rank": 5,
+      "retrieved_by": [
+        "bm25_only"
+      ]
+    },
+    "SHORT_ELDER_01::chunk_3a5ddc452fc5": {
+      "keyword_grade": 0,
+      "best_rank": 6,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "NEG_SH_POS_V2::chunk_88044998b20c": {
+      "keyword_grade": 0,
+      "best_rank": 13,
+      "retrieved_by": [
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_SL_POS_V2::chunk_caed9dbda173": {
+      "keyword_grade": 0,
+      "best_rank": 4,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "SUBSTANCE_003::chunk_2ad3eefafffa": {
+      "keyword_grade": 0,
+      "best_rank": 5,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "DISABLED_004_PAR_01::chunk_3a5ddc452fc5": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "NEG_MM_NEG_V2::chunk_57732033dc67": {
+      "keyword_grade": 0,
+      "best_rank": 5,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "TINY_MENTAL_01::chunk_4f004cc4b7c6": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "MENTAL_008::chunk_91db38edb83e": {
+      "keyword_grade": 0,
+      "best_rank": 3,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "NEG_LH_NEG::chunk_3a5ddc452fc5": {
+      "keyword_grade": 0,
+      "best_rank": 4,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "ADV_002::chunk_4d26450e16e0": {
+      "keyword_grade": 0,
+      "best_rank": 7,
+      "retrieved_by": [
+        "h2l-hybrid"
+      ]
+    },
+    "ADV_010::chunk_09bd26264d1c": {
+      "keyword_grade": 0,
+      "best_rank": 11,
+      "retrieved_by": [
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_LM_POS::chunk_0006606b3353": {
+      "keyword_grade": 0,
+      "best_rank": 6,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "IMPLICIT_C852D6::chunk_0f21aaaab674": {
+      "keyword_grade": 0,
+      "best_rank": 5,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_ML_POS_V2::chunk_73f2b427b18e": {
+      "keyword_grade": 0,
+      "best_rank": 3,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "HIV_TB_003::chunk_9a37a919ad73": {
+      "keyword_grade": 0,
+      "best_rank": 12,
+      "retrieved_by": [
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "BEDRIDDEN_008::chunk_ee13314e5956": {
+      "keyword_grade": 0,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_MM_POS_V2::chunk_f405a3cd7784": {
+      "keyword_grade": 0,
+      "best_rank": 10,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "ADV_010::chunk_8eaf56a417db": {
+      "keyword_grade": 0,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "h2l-hyde",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_SL_POS_V2::chunk_210690423c51": {
+      "keyword_grade": 0,
+      "best_rank": 5,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "NEG_LH_POS::chunk_3ee6b3382799": {
+      "keyword_grade": 0,
+      "best_rank": 7,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "IMPLICIT_051F27::chunk_29c6ada6c8ca": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "bm25_only"
+      ]
+    },
+    "NEG_SM_POS::chunk_c1fd1c9552d9": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "NEG_SH_POS::chunk_de6e90079a03": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid"
+      ]
+    },
+    "SHORT_ELDER_01::chunk_e59e4bbae39c": {
+      "keyword_grade": 0,
+      "best_rank": 10,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "HOMELESS_003::chunk_22e0b6018322": {
+      "keyword_grade": 0,
+      "best_rank": 5,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "SHORT_MENTAL_01::chunk_2ba828664afe": {
+      "keyword_grade": 0,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_SL_POS_V2::chunk_de6e90079a03": {
+      "keyword_grade": 0,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "IMPLICIT_C852D6::chunk_7b6c830a6316": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "ADV_005::chunk_665fd8da5b92": {
+      "keyword_grade": 0,
+      "best_rank": 6,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "NEG_LM_POS_V2::chunk_acd781e20888": {
+      "keyword_grade": 0,
+      "best_rank": 4,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "NEG_ML_POS_V2::chunk_71a8bcf16cee": {
+      "keyword_grade": 0,
+      "best_rank": 15,
+      "retrieved_by": [
+        "bm25_only"
+      ]
+    },
+    "NEG_SM_NEG_V2::chunk_3d51009d5715": {
+      "keyword_grade": 0,
+      "best_rank": 2,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "SUBSTANCE_003_PAR_01::chunk_526c1792ff80": {
+      "keyword_grade": 0,
+      "best_rank": 13,
+      "retrieved_by": [
+        "basic",
+        "bm25_only"
+      ]
+    },
+    "REHAB_002::chunk_28db1dfedb8e": {
+      "keyword_grade": 0,
+      "best_rank": 1,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "HOMELESS_003_ESC_01::chunk_cc9aec8abbb8": {
+      "keyword_grade": 0,
+      "best_rank": 10,
+      "retrieved_by": [
+        "basic",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "IMPLICIT_0372C0::chunk_d76aa6d76fff": {
+      "keyword_grade": 0,
+      "best_rank": 13,
+      "retrieved_by": [
+        "bm25_only"
+      ]
+    },
+    "NCD_004::chunk_ee13314e5956": {
+      "keyword_grade": 0,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "ADV_019::chunk_72c2df51db86": {
+      "keyword_grade": 0,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_MM_NEG_V2::chunk_efcd982ff946": {
+      "keyword_grade": 0,
+      "best_rank": 11,
+      "retrieved_by": [
+        "bm25_only"
+      ]
+    },
+    "NEG_SM_POS::chunk_5adfd4ecef35": {
+      "keyword_grade": 0,
+      "best_rank": 15,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "NEG_SM_POS::chunk_5886752da7ba": {
+      "keyword_grade": 0,
+      "best_rank": 7,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "HOMELESS_003::chunk_b0655350a6bd": {
+      "keyword_grade": 0,
+      "best_rank": 15,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "NEG_LH_NEG_V2::chunk_06b6e9a2c572": {
+      "keyword_grade": 0,
+      "best_rank": 6,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "MENTAL_009::chunk_057beaae539d": {
+      "keyword_grade": 0,
+      "best_rank": 14,
+      "retrieved_by": [
+        "basic",
+        "bm25_only"
+      ]
+    },
+    "HOMELESS_003::chunk_d1eb9ec1b09f": {
+      "keyword_grade": 0,
+      "best_rank": 12,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "ELDER_002::chunk_f7375a0430c7": {
+      "keyword_grade": 0,
+      "best_rank": 5,
+      "retrieved_by": [
+        "bm25_only"
+      ]
+    },
+    "ADV_TEMPORAL_ACTOR_001::chunk_ee40d3eca14f": {
+      "keyword_grade": 0,
+      "best_rank": 12,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "BEDRIDDEN_003::chunk_63de467e411e": {
+      "keyword_grade": 0,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-hyde",
+        "h2l-naive_rag",
+        "hyde",
+        "naive_rag"
+      ]
+    },
+    "MENTAL_008::chunk_652f08855978": {
+      "keyword_grade": 0,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "MENTAL_008_PAR_01::chunk_0452a80933c6": {
+      "keyword_grade": 0,
+      "best_rank": 10,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "ADV_020::chunk_bb3b36dfb81c": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "ADV_006::chunk_9b3663f6d5a8": {
+      "keyword_grade": 0,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "MENTAL_008::chunk_c0f866234dea": {
+      "keyword_grade": 0,
+      "best_rank": 5,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "IMPLICIT_3D4917::chunk_2d4d5293efd7": {
+      "keyword_grade": 0,
+      "best_rank": 2,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "IMPLICIT_0372C0::chunk_6750d1dfd3a6": {
+      "keyword_grade": 0,
+      "best_rank": 12,
+      "retrieved_by": [
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "NEG_LH_POS::chunk_2435186478bb": {
+      "keyword_grade": 0,
+      "best_rank": 13,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "ADV_010::chunk_dc5a7401962f": {
+      "keyword_grade": 0,
+      "best_rank": 9,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "NEG_SL_NEG::chunk_bb3b36dfb81c": {
+      "keyword_grade": 0,
+      "best_rank": 14,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "SHORT_CHILD_01::chunk_b3720c62b0f6": {
+      "keyword_grade": 0,
+      "best_rank": 12,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "NEG_SH_NEG::chunk_652f08855978": {
+      "keyword_grade": 0,
+      "best_rank": 14,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NCD_004::chunk_69ef5200651c": {
+      "keyword_grade": 0,
+      "best_rank": 14,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "NEG_LH_POS_V2::chunk_88044998b20c": {
+      "keyword_grade": 1,
+      "best_rank": 9,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "ELDER_002::chunk_6750d1dfd3a6": {
+      "keyword_grade": 1,
+      "best_rank": 5,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_SM_POS_V2::chunk_59c6cc8670b6": {
+      "keyword_grade": 1,
+      "best_rank": 5,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "BEDRIDDEN_004::chunk_faa75e7a0b4a": {
+      "keyword_grade": 1,
+      "best_rank": 1,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "SHORT_CHILD_01::chunk_cc5f98169f72": {
+      "keyword_grade": 1,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "SHORT_CHILD_01::chunk_62c4ac3f9309": {
+      "keyword_grade": 1,
+      "best_rank": 4,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "naive_rag"
+      ]
+    },
+    "SHORT_HOMELESS_01::chunk_c23328fc7db2": {
+      "keyword_grade": 1,
+      "best_rank": 5,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "SHORT_HOMELESS_01::chunk_1c35fc5ea740": {
+      "keyword_grade": 1,
+      "best_rank": 12,
+      "retrieved_by": [
+        "basic",
+        "bm25_only"
+      ]
+    },
+    "DISABLED_004_PAR_01::chunk_de6e90079a03": {
+      "keyword_grade": 1,
+      "best_rank": 5,
+      "retrieved_by": [
+        "h2l-hybrid"
+      ]
+    },
+    "ADV_013::chunk_6750d1dfd3a6": {
+      "keyword_grade": 1,
+      "best_rank": 4,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_LM_NEG_V2::chunk_7b4bdcc6b011": {
+      "keyword_grade": 1,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "BEDRIDDEN_004::chunk_19a79034384b": {
+      "keyword_grade": 1,
+      "best_rank": 6,
+      "retrieved_by": [
+        "h2l-hyde"
+      ]
+    },
+    "FINANCE_001::chunk_8b05a5ba1af2": {
+      "keyword_grade": 1,
+      "best_rank": 5,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "HOMELESS_003::chunk_44a444c4ce32": {
+      "keyword_grade": 1,
+      "best_rank": 4,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "naive_rag"
+      ]
+    },
+    "NEG_LH_POS_V2::chunk_963ca037f686": {
+      "keyword_grade": 1,
+      "best_rank": 8,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "NEG_SM_POS::chunk_8b764ef26a71": {
+      "keyword_grade": 1,
+      "best_rank": 13,
+      "retrieved_by": [
+        "hyde"
+      ]
+    },
+    "FAMILY_001_PAR_01::chunk_842d0adf65b4": {
+      "keyword_grade": 1,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "DISABLED_006::chunk_21b7645f9eb3": {
+      "keyword_grade": 1,
+      "best_rank": 6,
+      "retrieved_by": [
+        "basic",
+        "naive_rag"
+      ]
+    },
+    "NEG_SL_POS_V2::chunk_2ba828664afe": {
+      "keyword_grade": 1,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "IMPLICIT_C6497F::chunk_9473ef3221d6": {
+      "keyword_grade": 1,
+      "best_rank": 8,
+      "retrieved_by": [
+        "bm25_only"
+      ]
+    },
+    "TINY_MENTAL_01::chunk_454785afc721": {
+      "keyword_grade": 1,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "naive_rag"
+      ]
+    },
+    "NEG_LL_POS::chunk_faa75e7a0b4a": {
+      "keyword_grade": 1,
+      "best_rank": 4,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "IMPLICIT_0372C0::chunk_de6e90079a03": {
+      "keyword_grade": 1,
+      "best_rank": 4,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "DISABLED_006_PAR_01::chunk_21b7645f9eb3": {
+      "keyword_grade": 1,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_LL_POS_V2::chunk_44a444c4ce32": {
+      "keyword_grade": 1,
+      "best_rank": 6,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_LL_POS::chunk_53b1f30a620b": {
+      "keyword_grade": 1,
+      "best_rank": 2,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "TINY_HOMELESS_01::chunk_e1d18a177c27": {
+      "keyword_grade": 1,
+      "best_rank": 7,
+      "retrieved_by": [
+        "basic",
+        "bm25_only"
+      ]
+    },
+    "NEG_MH_POS::chunk_53b1f30a620b": {
+      "keyword_grade": 1,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "DISABLED_006_PAR_01::chunk_c0f866234dea": {
+      "keyword_grade": 1,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_LM_POS::chunk_7b4bdcc6b011": {
+      "keyword_grade": 1,
+      "best_rank": 1,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_LH_POS::chunk_963ca037f686": {
+      "keyword_grade": 1,
+      "best_rank": 14,
+      "retrieved_by": [
+        "h2l-hybrid"
+      ]
+    },
+    "FAMILY_001::chunk_59c6cc8670b6": {
+      "keyword_grade": 1,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_LH_POS::chunk_6750d1dfd3a6": {
+      "keyword_grade": 1,
+      "best_rank": 5,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "BEDRIDDEN_004::chunk_120abbf7cc91": {
+      "keyword_grade": 1,
+      "best_rank": 8,
+      "retrieved_by": [
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "ADV_005::chunk_9473ef3221d6": {
+      "keyword_grade": 1,
+      "best_rank": 3,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "NEG_LH_POS_V2::chunk_0f21aaaab674": {
+      "keyword_grade": 1,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "naive_rag"
+      ]
+    },
+    "NEG_MH_POS_V2::chunk_e2ba344909b1": {
+      "keyword_grade": 1,
+      "best_rank": 9,
+      "retrieved_by": [
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "ADV_015::chunk_8b05a5ba1af2": {
+      "keyword_grade": 1,
+      "best_rank": 11,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "CHILD_004_PAR_01::chunk_963ca037f686": {
+      "keyword_grade": 1,
+      "best_rank": 7,
+      "retrieved_by": [
+        "basic",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_SL_POS_V2::chunk_963ca037f686": {
+      "keyword_grade": 1,
+      "best_rank": 12,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_LH_POS::chunk_0d1b9ad60f49": {
+      "keyword_grade": 1,
+      "best_rank": 4,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "BEDRIDDEN_008::chunk_19a79034384b": {
+      "keyword_grade": 1,
+      "best_rank": 6,
+      "retrieved_by": [
+        "h2l-hyde",
+        "hyde"
+      ]
+    },
+    "SUBSTANCE_003_PAR_01::chunk_59c6cc8670b6": {
+      "keyword_grade": 1,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "NEG_LL_NEG_V2::chunk_de6e90079a03": {
+      "keyword_grade": 1,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "HOMELESS_003::chunk_faa75e7a0b4a": {
+      "keyword_grade": 1,
+      "best_rank": 8,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "NEG_MM_POS::chunk_59c6cc8670b6": {
+      "keyword_grade": 1,
+      "best_rank": 4,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "MENTAL_009::chunk_a9cd500809bf": {
+      "keyword_grade": 1,
+      "best_rank": 8,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "MENTAL_009::chunk_963ca037f686": {
+      "keyword_grade": 1,
+      "best_rank": 1,
+      "retrieved_by": [
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "NEG_LM_NEG_V2::chunk_2ba828664afe": {
+      "keyword_grade": 1,
+      "best_rank": 7,
+      "retrieved_by": [
+        "basic",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "MENTAL_009::chunk_84e676244670": {
+      "keyword_grade": 1,
+      "best_rank": 10,
+      "retrieved_by": [
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "SHORT_ABUSE_01::chunk_6750d1dfd3a6": {
+      "keyword_grade": 1,
+      "best_rank": 6,
+      "retrieved_by": [
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "CHILD_004::chunk_c23328fc7db2": {
+      "keyword_grade": 1,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_LH_POS::chunk_36b0b7e5c081": {
+      "keyword_grade": 1,
+      "best_rank": 9,
+      "retrieved_by": [
+        "basic",
+        "naive_rag"
+      ]
+    },
+    "DISABLED_006::chunk_99c60ac26716": {
+      "keyword_grade": 1,
+      "best_rank": 7,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "ADV_002::chunk_842d0adf65b4": {
+      "keyword_grade": 1,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "DISABLED_006_PAR_01::chunk_53b1f30a620b": {
+      "keyword_grade": 2,
+      "best_rank": 11,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "FAMILY_001_PAR_01::chunk_0d1b9ad60f49": {
+      "keyword_grade": 2,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "TINY_ABUSE_01::chunk_41bc1e99eb82": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "SHORT_ABUSE_01::chunk_59c6cc8670b6": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "TINY_ABUSE_01::chunk_de6e90079a03": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "ADV_001::chunk_6713433a1b5c": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "LOVE_004::chunk_0d1b9ad60f49": {
+      "keyword_grade": 2,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "BEDRIDDEN_004::chunk_2ba828664afe": {
+      "keyword_grade": 2,
+      "best_rank": 2,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "SHORT_HOMELESS_01::chunk_abeb634db3c3": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "DISABLED_004::chunk_a9cd500809bf": {
+      "keyword_grade": 2,
+      "best_rank": 3,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_LM_POS::chunk_1c35fc5ea740": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_SM_POS_V2::chunk_7305d611a4ce": {
+      "keyword_grade": 2,
+      "best_rank": 4,
+      "retrieved_by": [
+        "basic",
+        "naive_rag"
+      ]
+    },
+    "ADV_003::chunk_6713433a1b5c": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "TINY_ABUSE_01::chunk_652f08855978": {
+      "keyword_grade": 2,
+      "best_rank": 4,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-naive_rag"
+      ]
+    },
+    "NEG_MM_POS_V2::chunk_a9cd500809bf": {
+      "keyword_grade": 2,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "ADV_010::chunk_de6e90079a03": {
+      "keyword_grade": 2,
+      "best_rank": 5,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "IMPLICIT_3D4917::chunk_8e44c75c2087": {
+      "keyword_grade": 2,
+      "best_rank": 7,
+      "retrieved_by": [
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "MENTAL_008::chunk_a9cd500809bf": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "IMPLICIT_C852D6::chunk_7b4bdcc6b011": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "FAMILY_001::chunk_a9cd500809bf": {
+      "keyword_grade": 2,
+      "best_rank": 8,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "NEG_ML_NEG::chunk_a9cd500809bf": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "ADV_015::chunk_a9cd500809bf": {
+      "keyword_grade": 2,
+      "best_rank": 4,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "FINANCE_001::chunk_a9cd500809bf": {
+      "keyword_grade": 2,
+      "best_rank": 3,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_MH_POS::chunk_e2ba344909b1": {
+      "keyword_grade": 2,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_LH_POS::chunk_de6e90079a03": {
+      "keyword_grade": 2,
+      "best_rank": 4,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "ELDER_002::chunk_0d1b9ad60f49": {
+      "keyword_grade": 2,
+      "best_rank": 6,
+      "retrieved_by": [
+        "basic"
+      ]
+    },
+    "CHILD_004::chunk_1c35fc5ea740": {
+      "keyword_grade": 2,
+      "best_rank": 7,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "FAMILY_001_PAR_01::chunk_de6e90079a03": {
+      "keyword_grade": 2,
+      "best_rank": 3,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "ELDER_002::chunk_e2ba344909b1": {
+      "keyword_grade": 2,
+      "best_rank": 10,
+      "retrieved_by": [
+        "basic",
+        "naive_rag"
+      ]
+    },
+    "FAMILY_001_PAR_01::chunk_a9cd500809bf": {
+      "keyword_grade": 2,
+      "best_rank": 9,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "ADV_006::chunk_6713433a1b5c": {
+      "keyword_grade": 2,
+      "best_rank": 7,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_LH_POS::chunk_59c6cc8670b6": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "ADV_008::chunk_842d0adf65b4": {
+      "keyword_grade": 2,
+      "best_rank": 9,
+      "retrieved_by": [
+        "h2l-bm25"
+      ]
+    },
+    "NEG_LM_POS::chunk_a9cd500809bf": {
+      "keyword_grade": 2,
+      "best_rank": 6,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "IMPLICIT_C6497F::chunk_84e676244670": {
+      "keyword_grade": 2,
+      "best_rank": 8,
+      "retrieved_by": [
+        "naive_rag"
+      ]
+    },
+    "NEG_LH_POS_V2::chunk_e2ba344909b1": {
+      "keyword_grade": 2,
+      "best_rank": 14,
+      "retrieved_by": [
+        "h2l-hybrid"
+      ]
+    },
+    "CHILD_004::chunk_6750d1dfd3a6": {
+      "keyword_grade": 2,
+      "best_rank": 4,
+      "retrieved_by": [
+        "basic",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "SHORT_ABUSE_01::chunk_0f21aaaab674": {
+      "keyword_grade": 2,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "naive_rag"
+      ]
+    },
+    "NEG_SM_POS::chunk_57732033dc67": {
+      "keyword_grade": 2,
+      "best_rank": 7,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "SHORT_ABUSE_01::chunk_de6e90079a03": {
+      "keyword_grade": 2,
+      "best_rank": 2,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "HOMELESS_003::chunk_8e44c75c2087": {
+      "keyword_grade": 2,
+      "best_rank": 9,
+      "retrieved_by": [
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "FAMILY_001::chunk_c23328fc7db2": {
+      "keyword_grade": 2,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "SHORT_CHILD_01::chunk_6713433a1b5c": {
+      "keyword_grade": 2,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "h2l-hybrid",
+        "h2l-naive_rag",
+        "naive_rag"
+      ]
+    },
+    "NEG_MM_POS::chunk_0d1b9ad60f49": {
+      "keyword_grade": 2,
+      "best_rank": 5,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_LH_POS_V2::chunk_de6e90079a03": {
+      "keyword_grade": 2,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "FINANCE_001::chunk_6713433a1b5c": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_ML_POS::chunk_a9cd500809bf": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid",
+        "h2l-naive_rag"
+      ]
+    },
+    "ADV_005::chunk_a38fa5b76146": {
+      "keyword_grade": 2,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "SHORT_HOMELESS_01::chunk_59c6cc8670b6": {
+      "keyword_grade": 2,
+      "best_rank": 3,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "ELDER_002::chunk_7305d611a4ce": {
+      "keyword_grade": 2,
+      "best_rank": 6,
+      "retrieved_by": [
+        "h2l-hybrid"
+      ]
+    },
+    "NEG_LM_POS_V2::chunk_0d1b9ad60f49": {
+      "keyword_grade": 2,
+      "best_rank": 2,
+      "retrieved_by": [
+        "basic",
+        "bm25_only",
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "FAMILY_001_PAR_01::chunk_a38fa5b76146": {
+      "keyword_grade": 2,
+      "best_rank": 1,
+      "retrieved_by": [
+        "bm25_only",
+        "h2l-bm25"
+      ]
+    },
+    "NEG_MH_NEG_V2::chunk_a38fa5b76146": {
+      "keyword_grade": 2,
+      "best_rank": 7,
+      "retrieved_by": [
+        "h2l-bm25",
+        "h2l-hybrid"
+      ]
+    },
+    "DISABLED_004_PAR_01::chunk_8e44c75c2087": {
+      "keyword_grade": 2,
+      "best_rank": 9,
+      "retrieved_by": [
+        "naive_rag"
+      ]
+    },
+    "TINY_HOMELESS_01::chunk_cff75d9ba622": {
+      "keyword_grade": 2,
+      "best_rank": 12,
+      "retrieved_by": [
+        "bm25_only"
+      ]
+    }
+  }
+}
