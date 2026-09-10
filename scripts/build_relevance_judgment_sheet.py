@@ -74,6 +74,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import difflib
 import json
 import random
 import re
@@ -116,6 +117,11 @@ READABLE_CHAR_LIMIT = 900
 # visual foothold at all. Lines are split at sentence-ish boundaries below this
 # length.
 READABLE_LINE_LIMIT = 160
+
+# Characters of lead-in taken from the previous chunk. Enough to finish the
+# sentence the fragment starts in, short enough that nobody mistakes it for the
+# retrieved document.
+LEAD_IN_CHAR_LIMIT = 200
 
 # Markers that end a clause in these documents. Thai text here rarely uses full
 # stops, so the reliable boundaries are enumerators ("1)", "(2)", "ก."), dashes
@@ -194,6 +200,33 @@ def _load_pool() -> Tuple[Dict[Tuple[str, str], Dict[str, Any]], Dict[str, Any],
         if entry.get("chunk_id")
     }
 
+    # Lead-in text from the preceding chunk of the same document.
+    #
+    # The chunker cuts on length, not on sentence or section boundaries: 514 of
+    # 896 chunks are under 300 characters and the median is 240, so an annotator
+    # is often shown two lines lifted from the middle of a page with no heading.
+    # One sheet row opened "ยอมรับ มีการรังเกียจหรืออับอายสังคม..." — the sentence
+    # begins in the previous chunk, and without it the reader cannot tell what is
+    # being accepted or by whom.
+    #
+    # The tail of the previous chunk is supplied as clearly-labelled lead-in so the
+    # fragment can be placed. It is kept visually separate from the retrieved text
+    # and never counted as part of it: the judgment must be about what the system
+    # actually returned, so blending the two would corrupt the label.
+    chunk_lead_in: Dict[str, str] = {}
+    by_document: Dict[str, List[Dict[str, Any]]] = {}
+    for entry in metadata:
+        if entry.get("chunk_id"):
+            by_document.setdefault((entry.get("source_document") or "").strip(), []).append(entry)
+    for entries in by_document.values():
+        ordered = sorted(entries, key=lambda e: int(e.get("chunk_index") or 0))
+        for position, entry in enumerate(ordered):
+            if position == 0:
+                continue
+            previous = ordered[position - 1].get("text") or ordered[position - 1].get("content") or ""
+            if previous:
+                chunk_lead_in[entry["chunk_id"]] = previous[-LEAD_IN_CHAR_LIMIT:]
+
     pool: Dict[Tuple[str, str], Dict[str, Any]] = {}
     for strategy, rows in artifact["per_strategy"].items():
         for row in rows:
@@ -213,7 +246,11 @@ def _load_pool() -> Tuple[Dict[Tuple[str, str], Dict[str, Any]], Dict[str, Any],
                 pool[key]["strategies"].add(strategy)
                 pool[key]["best_rank"] = min(pool[key]["best_rank"], rank)
 
-    return pool, cases, {"text": chunk_text, "source": chunk_source}
+    return pool, cases, {
+        "text": chunk_text,
+        "source": chunk_source,
+        "lead_in": chunk_lead_in,
+    }
 
 
 def _draw_sample(pool: Dict[Tuple[str, str], Dict[str, Any]], plan: Dict[int, int]):
@@ -422,6 +459,77 @@ def _readable_document(raw: str) -> str:
     return prefix_note + body
 
 
+def _mostly_duplicates(lead_in: str, document: str) -> bool:
+    """True when lead-in adds nothing the document does not already say.
+
+    The chunker emits overlapping windows, so the tail of the previous chunk is
+    frequently the opening of this one. Comparison ignores whitespace and bullet
+    marks, and looks only at the document's opening — that is where an overlap
+    would land.
+    """
+    left = "".join(lead_in.replace("•", "").split())
+    right = "".join(document.replace("•", "").split())
+    if not left or not right:
+        return False
+    window = right[: len(left) + 80]
+    return difflib.SequenceMatcher(None, left, window).ratio() > 0.55
+
+
+def _trim_to_word_start(text: str) -> str:
+    """Drop a partial word at the start of lead-in taken mid-stream.
+
+    The tail is cut by character count, so it can begin inside a Thai word
+    ("• าอิจฉาบุตร"). Thai has no spaces to align on, so the fix is to start at the
+    first token that follows a space or a bullet — losing a few characters of
+    context is better than opening on a fragment that reads as a typo.
+    """
+    stripped = text.lstrip("• \n")
+    if not stripped:
+        return text
+    first_break = re.search(r"[\s•]", stripped)
+    if not first_break:
+        return text
+    # Only trim when the leading token looks like a fragment: short and not a word
+    # the reader would recognise as a start.
+    head = stripped[: first_break.start()]
+    if len(head) <= 12 and not re.match(r"^(การ|ความ|ผู้|ปัญหา|นัก|และ|หรือ|เช่น|โดย|\d)", head):
+        return stripped[first_break.start():].lstrip()
+    return text
+
+
+def _document_kind(rendered: str) -> str:
+    """Label what sort of text this is, so the reader knows what they are judging.
+
+    27% of the sampled rows are taxonomy code listings — "0204 — เพศสัมพันธ์ใน
+    สายเลือดเดียวกัน", one line per code. They are only 3% of the corpus, so
+    retrieval over-selects them nine-fold, which is exactly the keyword-overlap
+    effect these judgments exist to measure. They must therefore stay in the
+    sample. But an annotator asked "can I act on this?" needs to know they are
+    looking at an index rather than guidance, or they will read 900 characters
+    before working out that the question does not apply.
+
+    Naming the type up front is not a hint about relevance: a code listing can be
+    highly relevant (it names the client's problem) or useless, and the annotator
+    still decides.
+    """
+    lines = [line.lstrip("• ").strip() for line in rendered.splitlines() if line.strip()]
+    if not lines:
+        return ""
+
+    coded = sum(1 for line in lines if re.match(r"^\d{2,4}\s*—", line))
+    if coded >= max(2, len(lines) * 0.4):
+        return "ตารางรหัสปัญหา (สารบัญรหัส ไม่ใช่แนวทางปฏิบัติ)"
+
+    scaled = sum(1 for line in lines if re.match(r"^\d\)\s*(น้อย|มาก|ปานกลาง)", line))
+    if scaled >= 2:
+        return "แบบประเมิน / มาตรวัดระดับคะแนน"
+
+    if len(re.findall(r"[A-Za-z]{4,}", rendered)) > 8:
+        return "ข้อความภาษาอังกฤษ / แบบฟอร์ม"
+
+    return "เนื้อความแนวทางปฏิบัติ"
+
+
 def _sheet_rows(
     selected: List[Tuple[str, str]],
     cases: Dict[str, Any],
@@ -438,13 +546,40 @@ def _sheet_rows(
         case = cases.get(case_id, {})
         document = _readable_document(lookups["text"].get(chunk_id) or "")
         narrative = " ".join((case.get("case_description") or "").split())
+        # Lead-in wherever the previous chunk exists.
+        #
+        # An earlier version supplied it only when the fragment opened with a known
+        # Thai connective, which caught 24 of 205 rows and missed the case the
+        # annotators actually complained about: a row opening "ยอมรับ มีการรังเกียจ
+        # หรืออับอายสังคม..." — the verb belongs to a sentence that ends in the
+        # previous chunk, but "ยอมรับ" is not a connective so the check passed it.
+        #
+        # Measuring properly: 327 of 896 chunks (36%) do not begin with a heading,
+        # an enumerator or a clear noun phrase. Rather than grow the keyword list
+        # and keep missing cases, lead-in is now attached whenever a predecessor
+        # exists. It sits in its own labelled column, so more of it costs the reader
+        # nothing and never blurs into the retrieved text.
+        lead_in = ""
+        tail = lookups.get("lead_in", {}).get(chunk_id, "")
+        if tail:
+            lead_in = _readable_document(_trim_to_word_start(tail))
+            # Chunks overlap, so the tail of the predecessor is often the opening of
+            # this chunk repeated. Measured: 56 of 205 rows. Showing it doubles the
+            # reading load and gives the annotator nothing, so drop it when it is
+            # largely the same text.
+            if lead_in and _mostly_duplicates(lead_in, document):
+                lead_in = ""
         rows.append(
             {
                 "ลำดับ": str(index),
                 "รหัสอ้างอิง": f"{case_id}::{chunk_id}",
                 "เคส (สถานการณ์ผู้รับบริการ)": narrative,
+                "ประเภทของเอกสาร": _document_kind(document),
                 "เอกสารที่ระบบค้นมาให้": document,
                 "แหล่งที่มาของเอกสาร": _readable_source(lookups["source"].get(chunk_id, "")),
+                # Deliberately the last content column: it is background, not the
+                # thing being judged, and the header says so.
+                "ข้อความก่อนหน้าในเอกสารเดียวกัน (บริบท — ไม่ใช่ส่วนที่ระบบค้นมา)": lead_in,
                 "คะแนนของคุณ (0/1/2)": "",
                 "หมายเหตุ (ไม่บังคับ)": "",
             }
@@ -486,12 +621,39 @@ INSTRUCTIONS = """# คู่มือการให้คะแนนควา
 | ช่อง | ความหมาย |
 |:---|:---|
 | เคส (สถานการณ์ผู้รับบริการ) | ข้อความบันทึกเคส |
-| เอกสารที่ระบบค้นมาให้ | เนื้อหาเอกสารที่ระบบเสนอ |
-| แหล่งที่มาของเอกสาร | ชื่อไฟล์ต้นทาง (เช่น พ.ร.บ. หรือคู่มือปฏิบัติงาน) |
+| **ประเภทของเอกสาร** | บอกว่าข้อความที่ระบบค้นมาเป็นชนิดใด (ดูหัวข้อ 2.1) |
+| **เอกสารที่ระบบค้นมาให้** | **เนื้อหาที่ต้องให้คะแนน** |
+| แหล่งที่มาของเอกสาร | ชื่อเอกสารต้นทาง (พ.ร.บ. หรือคู่มือปฏิบัติงาน) |
+| ข้อความก่อนหน้าในเอกสารเดียวกัน | บริบทช่วยอ่าน — **ไม่ใช่ส่วนที่ต้องให้คะแนน** (ดูหัวข้อ 2.2) |
 | **คะแนนของคุณ (0/1/2)** | **ช่องที่ท่านต้องกรอก** |
 | หมายเหตุ (ไม่บังคับ) | เขียนได้ถ้าลังเลหรืออยากอธิบายเหตุผล |
 
 กรอกเฉพาะช่อง **คะแนนของคุณ** ด้วยเลข `0`, `1` หรือ `2` แล้วบันทึกไฟล์ไว้ที่เดิม
+
+### 2.1 ช่อง "ประเภทของเอกสาร" — อ่านก่อนเสมอ
+
+เอกสารในคลังมีหลายชนิด และบางชนิด**ไม่ใช่แนวทางปฏิบัติ** ช่องนี้บอกล่วงหน้าเพื่อให้ท่าน
+ไม่ต้องอ่านทั้งย่อหน้าก่อนจะรู้ว่ากำลังดูอะไร:
+
+| ป้ายที่เห็น | หมายถึง | ควรพิจารณาอย่างไร |
+|:---|:---|:---|
+| เนื้อความแนวทางปฏิบัติ | ข้อความบรรยายขั้นตอน สิทธิ หรือแนวทาง | ให้คะแนนตามเกณฑ์ปกติ (หัวข้อ 3) |
+| ตารางรหัสปัญหา | รายการรหัสและชื่อปัญหา เป็นสารบัญ ไม่บอกวิธีทำงาน | **ไม่ได้แปลว่าต้องให้ 0** — ถ้ารหัสในตารางตรงกับปัญหาของเคสจริง อาจได้ 1 แต่ถ้าไม่บอกว่าต้องทำอะไรต่อ ก็ไม่ควรได้ 2 |
+| แบบประเมิน / มาตรวัดระดับคะแนน | ตารางให้คะแนน 1–5 ของแบบประเมิน | พิจารณาว่าแบบประเมินนี้ใช้กับเคสนี้ได้จริงหรือไม่ |
+| ข้อความภาษาอังกฤษ / แบบฟอร์ม | ข้อความปนภาษาอังกฤษหรือเป็นแบบฟอร์มเปล่า | ถ้าอ่านไม่ได้ความหรือใช้กับเคสไม่ได้ ให้ 0 และเขียนหมายเหตุ |
+
+ป้ายนี้**ไม่ได้บอกว่าเอกสารเกี่ยวข้องหรือไม่** — บอกแค่ว่าเป็นข้อความชนิดใด ท่านยังเป็นผู้ตัดสิน
+
+### 2.2 ช่อง "ข้อความก่อนหน้า" — ใช้ช่วยอ่าน ไม่ใช่สิ่งที่ให้คะแนน
+
+เอกสารในคลังถูกตัดเป็นชิ้นตามความยาว **ไม่ได้ตัดตามขอบประโยคหรือหัวข้อ** ชิ้นที่ท่านเห็น
+จึงมักเริ่มกลางเรื่อง (ความยาวกลางอยู่ที่ราว 240 อักขระ) ช่องนี้แสดงข้อความ**ก่อนหน้า**
+ในเอกสารฉบับเดียวกัน เพื่อให้ท่านรู้ว่าชิ้นนั้นอยู่ในหัวข้ออะไร
+
+**สำคัญ**: ให้คะแนนจากช่อง "เอกสารที่ระบบค้นมาให้" เท่านั้น ระบบไม่ได้ค้นข้อความในช่องบริบทมาให้
+ถ้าให้คะแนนรวมบริบทเข้าไป ผลการวิจัยจะวัดสิ่งที่ระบบไม่ได้ทำ
+
+บางแถวไม่มีบริบทแสดง เพราะเป็นชิ้นแรกของเอกสาร หรือบริบทซ้ำกับเนื้อหาที่เห็นอยู่แล้ว
 
 ### ตั้งค่าให้อ่านง่ายก่อนเริ่ม (ใช้เวลาไม่ถึงหนึ่งนาที)
 
