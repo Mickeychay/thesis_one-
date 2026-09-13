@@ -8,7 +8,7 @@ const API_BASE_URL = (configuredApiBase || (import.meta.env.DEV ? '/api' : '')).
 const REQUEST_TIMEOUT_MS = 120000;
 const DOC_SCALING_OPTIONS = [5, 10, 15, 20];
 const DEFAULT_DOC_TOP_K = 15;
-const DEFAULT_L2_MODEL = 'qwen2.5:7b';
+const DEFAULT_L2_MODEL = 'h2l/typhoon2-8b-instruct:latest';
 const SAMPLE_CASE = 'เด็กหญิงถูกแม่ดุด่าเป็นประจำ ครอบครัวรายได้น้อย เครียดมากและไม่อยากไปโรงเรียน';
 const PUBLIC_DEMO_MODE = import.meta.env.VITE_PUBLIC_DEMO === 'true';
 
@@ -6385,7 +6385,7 @@ export default function App() {
     ?.available === false;
   const l2ModelOptions = runtimeStatus?.l2_model_options?.length
     ? runtimeStatus.l2_model_options
-    : [{ id: DEFAULT_L2_MODEL, label: 'Qwen 2.5 7B', detail: 'Current local baseline', parameters: '7.6B', size_gb: 4.36, available: false, default: true }];
+    : [{ id: DEFAULT_L2_MODEL, label: 'Typhoon 2 8B', detail: 'Current local baseline', parameters: '8.0B', size_gb: 4.58, available: false, default: true }];
   const selectedL2Option = l2ModelOptions.find((option) => option.id === selectedL2Model);
   const serializeUserAdjustedSpans = (spans) => JSON.stringify(
     (spans || [])

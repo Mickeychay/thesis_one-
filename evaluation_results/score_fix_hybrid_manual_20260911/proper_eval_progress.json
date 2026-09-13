@@ -1,0 +1,21 @@
+{
+  "updated_at": "2026-09-12T02:55:05.195359",
+  "status": "complete",
+  "phase": "complete",
+  "problem_source": "detected",
+  "top_k": 15,
+  "ground_truth_path": "data/expanded_ground_truth.json",
+  "strategies": [
+    "basic",
+    "expand-hybrid",
+    "h2l-hybrid"
+  ],
+  "completed_strategy_count": 3,
+  "total_strategy_count": 3,
+  "completed_case_count": 303,
+  "latest_summary": "evaluation_results/score_fix_hybrid_manual_20260911/proper_eval_summary_20260912_025504.json",
+  "latest_raw": "evaluation_results/score_fix_hybrid_manual_20260911/proper_eval_raw_20260912_025504.json",
+  "latest_cases": "evaluation_results/score_fix_hybrid_manual_20260911/proper_eval_cases_20260912_025504.json",
+  "history_limit": 2,
+  "save_history": true
+}

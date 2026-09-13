@@ -1,0 +1,24 @@
+{
+  "updated_at": "2026-09-11T16:58:20.484894",
+  "status": "running",
+  "phase": "evaluating",
+  "problem_source": "detected",
+  "top_k": 15,
+  "ground_truth_path": "data/expanded_ground_truth.json",
+  "strategies": [
+    "basic",
+    "expand-hybrid",
+    "h2l-hybrid"
+  ],
+  "completed_strategy_count": 0,
+  "total_strategy_count": 3,
+  "completed_case_count": 11,
+  "total_case_count": 303,
+  "current_strategy": "basic",
+  "current_strategy_index": 1,
+  "current_case_id": "NCD_004",
+  "current_case_index": 12,
+  "strategy_case_count": 101,
+  "elapsed_seconds": 233.1,
+  "latest_checkpoint": "evaluation_results/score_fix_hybrid_final_20260911_v3/proper_eval_checkpoint_summary.json"
+}

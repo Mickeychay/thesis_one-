@@ -582,6 +582,22 @@ class EvaluationRunner:
         self._shared = None
         self._retrievers = {}
         self._detector = None
+        self._detection_snapshot = None
+
+    def _load_detection_snapshot(self, path, ground_truth_path):
+        with open(path, 'r', encoding='utf-8') as handle:
+            payload = json.load(handle)
+        metadata = payload.get('metadata', {})
+        if metadata.get('ground_truth_sha256') != _sha256_file(ground_truth_path):
+            raise ValueError('Detection snapshot ground-truth hash does not match')
+        if metadata.get('taxonomy_sha256') != _sha256_file(self.taxonomy_path):
+            raise ValueError('Detection snapshot taxonomy hash does not match')
+        detections = payload.get('detections', {})
+        if len(detections) != metadata.get('case_id_count'):
+            raise ValueError('Detection snapshot case count is inconsistent')
+        if len(detections) != len(set(detections)):
+            raise ValueError('Detection snapshot contains duplicate case IDs')
+        self._detection_snapshot = payload
 
     def _ensure_config(self):
         """Lazy-load config"""
@@ -590,31 +606,35 @@ class EvaluationRunner:
             self._config = get_config()
         return self._config
 
-    def _ensure_shared_components(self):
-        """Lazy-load shared components (embedding models, indexes)"""
-        if self._shared is not None:
-            return self._shared
-
+    def _ensure_shared_components(self, needs_dense=False, needs_reranker=False):
+        """Load only the shared models required by the selected backbone."""
         config = self._ensure_config()
         from h2l.retriever import HybridRetriever, DenseIndex, ThaiBM25, Reranker
 
-        logger.info("📦 Loading shared components...")
-        all_docs = HybridRetriever._load_all_docs(config)
-        doc_map = {doc.id: doc for doc in all_docs}
+        if self._shared is None:
+            logger.info("📦 Loading shared document components...")
+            all_docs = HybridRetriever._load_all_docs(config)
+            self._shared = {
+                "all_docs": all_docs,
+                "doc_map": {doc.id: doc for doc in all_docs},
+                "dense_retriever": None,
+                "lexical_retriever": ThaiBM25(all_docs),
+                "reranker": None,
+            }
 
-        dense = DenseIndex(config.DB_TYPE, str(config.DB_PATH),
-                          config.EMBEDDING_MODEL, config.DEVICE)
-        bm25 = ThaiBM25(all_docs)
-        reranker = Reranker(config.RERANK_MODEL, config.DEVICE, config) if config.USE_RERANK else None
+        if needs_dense and self._shared["dense_retriever"] is None:
+            logger.info("📦 Loading dense embedding index...")
+            self._shared["dense_retriever"] = DenseIndex(
+                config.DB_TYPE, str(config.DB_PATH), config.EMBEDDING_MODEL, config.DEVICE
+            )
 
-        self._shared = {
-            "all_docs": all_docs,
-            "doc_map": doc_map,
-            "dense_retriever": dense,
-            "lexical_retriever": bm25,
-            "reranker": reranker
-        }
-        logger.info(f"✅ Shared components ready. {len(all_docs)} docs loaded.")
+        if needs_reranker and self._shared["reranker"] is None and config.USE_RERANK:
+            logger.info("📦 Loading reranker...")
+            self._shared["reranker"] = Reranker(
+                config.RERANK_MODEL, config.DEVICE, config
+            )
+
+        logger.info(f"✅ Shared components ready. {len(self._shared['all_docs'])} docs loaded.")
         return self._shared
 
     def _ensure_detector(self):
@@ -638,9 +658,15 @@ class EvaluationRunner:
         if strategy_name in self._retrievers:
             return self._retrievers[strategy_name]
 
-        config = self._ensure_config()
-        shared = self._ensure_shared_components()
         strategy_cfg = STRATEGY_CONFIGS[strategy_name]
+        base_strategy = strategy_cfg.get('base_strategy')
+        base_strategy = base_strategy or strategy_cfg.get('baseline_key')
+        if not base_strategy and strategy_cfg.get('class') == 'HybridRetriever':
+            base_strategy = 'hybrid'
+        needs_dense = base_strategy in {'naive_rag', 'hyde', 'hybrid'}
+        needs_reranker = base_strategy == 'hybrid'
+        shared = self._ensure_shared_components(needs_dense, needs_reranker)
+        config = self._ensure_config()
 
         if strategy_cfg.get('use_h2l_unified'):
             from h2l.core import H2LUnifiedRetriever
@@ -871,6 +897,7 @@ class EvaluationRunner:
         top_k: int = 15,
         problem_source: str = "detected",
         case_qrels: Optional[Dict[str, int]] = None,
+        detected_problems: Optional[List[Dict]] = None,
     ) -> Dict:
         """
         Evaluate a single query on a single strategy.
@@ -892,12 +919,14 @@ class EvaluationRunner:
         relevance_keywords = build_relevance_keywords(expected_problems, self.taxonomy)
 
         # Detect problems if strategy needs them
-        detected_problems = []
+        effective_detected_problems = []
         if strategy_cfg['needs_problems']:
             if problem_source == "gold":
-                detected_problems = self.expected_as_h2l_problems(expected_problems)
+                effective_detected_problems = self.expected_as_h2l_problems(expected_problems)
+            elif detected_problems is not None:
+                effective_detected_problems = detected_problems
             else:
-                detected_problems = self.detect_problems(query_text)
+                effective_detected_problems = self.detect_problems(query_text)
 
         # Retrieve
         start_time = time.time()
@@ -906,13 +935,15 @@ class EvaluationRunner:
                 # H2L retrievers accept explicit_problems
                 results = retriever.retrieve(
                     query=query_text,
-                    explicit_problems=detected_problems,
+                    explicit_problems=effective_detected_problems,
                     top_k_override=top_k
                 )
             else:
                 results = retriever.retrieve(query_text, top_k_override=top_k)
-        except TypeError:
+        except TypeError as exc:
             # Some retrievers don't support top_k_override
+            if 'top_k_override' not in str(exc):
+                raise
             try:
                 results = retriever.retrieve(query_text)
             except Exception as e:
@@ -968,14 +999,15 @@ class EvaluationRunner:
             corpus_qrel_grades=corpus_qrel_grades,
         )
         metrics['retrieval_time'] = elapsed
-        metrics['num_detected_problems'] = len(detected_problems)
-        metrics['detected_codes'] = [p.get('code', '') for p in detected_problems]
+        metrics['num_detected_problems'] = len(effective_detected_problems)
+        metrics['detected_codes'] = [p.get('code', '') for p in effective_detected_problems]
         metrics['problem_source'] = problem_source if strategy_cfg['needs_problems'] else 'not_used'
 
         case_row = {
             'metrics': metrics,
             'doc_details': doc_details,
             'relevance_grades': relevance_grades,
+            'detected_problems': effective_detected_problems,
         }
 
         # HyDE degrades silently: if the LLM is unreachable it retrieves with
@@ -1004,6 +1036,7 @@ class EvaluationRunner:
         checkpoint_dir: Optional[str] = None,
         progress_dir: Optional[str] = None,
         qrels_path: Optional[str] = None,
+        detection_snapshot_path: Optional[str] = None,
     ) -> Dict:
         """
         Run full evaluation across all strategies and ground truth cases.
@@ -1022,6 +1055,8 @@ class EvaluationRunner:
         cases = load_test_cases_from_ground_truth(ground_truth_path)
         if max_cases:
             cases = cases[:max_cases]
+        if detection_snapshot_path:
+            self._load_detection_snapshot(detection_snapshot_path, ground_truth_path)
 
         if strategies is None:
             strategies = list(STRATEGY_CONFIGS.keys())
@@ -1045,6 +1080,7 @@ class EvaluationRunner:
         total_cases = len(cases)
         total_strategies = len(strategies)
         evaluation_started_at = time.time()
+        detected_problem_cache: Dict[str, List[Dict]] = {}
 
         if checkpoint_dir:
             loaded = load_checkpoint(
@@ -1056,10 +1092,24 @@ class EvaluationRunner:
             )
             if loaded:
                 loaded_results, loaded_aggs = loaded
-                for strat, strat_results in loaded_results.items():
-                    if strat in strategies:
-                        all_results[strat] = strat_results
-                        aggregate_metrics[strat] = loaded_aggs[strat]
+                checkpoint_has_case_ids = all(
+                    all(
+                        isinstance(metric_data, dict)
+                        and isinstance(metric_data.get('case_ids'), list)
+                        for metric_data in strategy_agg.values()
+                    )
+                    for strategy_agg in loaded_aggs.values()
+                )
+                if checkpoint_has_case_ids:
+                    for strat, strat_results in loaded_results.items():
+                        if strat in strategies:
+                            all_results[strat] = strat_results
+                            aggregate_metrics[strat] = loaded_aggs[strat]
+                else:
+                    logger.warning(
+                        "Ignoring checkpoint without per-metric case_ids; "
+                        "rerunning to preserve valid paired statistics."
+                    )
 
         completed_so_far = len(all_results)
         if progress_dir:
@@ -1128,6 +1178,20 @@ class EvaluationRunner:
                         "latest_checkpoint": str(Path(checkpoint_dir) / CHECKPOINT_ARTIFACT_BASENAMES['summary']) if checkpoint_dir else None,
                     })
 
+                case_detected_problems = None
+                if (
+                    problem_source == 'detected'
+                    and STRATEGY_CONFIGS[strategy]['needs_problems']
+                ):
+                    if self._detection_snapshot is not None:
+                        try:
+                            detected_problem_cache[case_id] = self._detection_snapshot['detections'][case_id]
+                        except KeyError as exc:
+                            raise ValueError(f'Detection snapshot is missing case_id={case_id}') from exc
+                    elif case_id not in detected_problem_cache:
+                        detected_problem_cache[case_id] = self.detect_problems(query)
+                    case_detected_problems = detected_problem_cache[case_id]
+
                 result = self.evaluate_single_query(
                     strategy_name=strategy,
                     query_text=query,
@@ -1135,11 +1199,14 @@ class EvaluationRunner:
                     top_k=top_k,
                     problem_source=problem_source,
                     case_qrels=corpus_qrels.get(case_id) if corpus_qrels else None,
+                    detected_problems=case_detected_problems,
                 )
 
                 if 'error' in result:
-                    logger.warning(f"    ❌ Error: {result['error']}")
-                    continue
+                    raise RuntimeError(
+                        f"Evaluation failed for strategy={strategy}, case={case_id}: "
+                        f"{result['error']}"
+                    )
 
                 result['case_id'] = case_id
                 result['complexity'] = case.get('complexity', 'unknown')
@@ -1164,6 +1231,7 @@ class EvaluationRunner:
 
             # Aggregate
             agg = {}
+            strategy_case_ids = [row['case_id'] for row in strategy_results]
             for metric_name, values in metric_lists.items():
                 if values:
                     agg[metric_name] = {
@@ -1174,6 +1242,7 @@ class EvaluationRunner:
                         'max': float(np.max(values)),
                         'n': len(values),
                         'values': values,  # Keep raw values for statistical tests
+                        'case_ids': strategy_case_ids,
                     }
 
             all_results[strategy] = strategy_results
@@ -1191,6 +1260,7 @@ class EvaluationRunner:
                     taxonomy_path=self.taxonomy_path,
                     status='partial',
                     qrels_path=qrels_path,
+                    detection_snapshot_path=detection_snapshot_path,
                 )
                 save_checkpoint(checkpoint_results, checkpoint_dir)
 
@@ -1242,6 +1312,7 @@ class EvaluationRunner:
             taxonomy_path=self.taxonomy_path,
             status='complete',
             qrels_path=qrels_path,
+            detection_snapshot_path=detection_snapshot_path,
         )
         if progress_dir:
             _write_progress(progress_dir, {
@@ -1628,6 +1699,40 @@ def rank_correlation(ranking_a, ranking_b):
 # STATISTICAL COMPARISON
 # ============================================================================
 
+def _paired_metric_values(
+    first_data: Dict,
+    second_data: Dict,
+) -> Tuple[List[float], List[float], str]:
+    """Pair metric observations by case_id, never by result-list position."""
+    first_values = first_data.get('values', [])
+    second_values = second_data.get('values', [])
+    first_ids = first_data.get('case_ids')
+    second_ids = second_data.get('case_ids')
+
+    if isinstance(first_ids, list) and isinstance(second_ids, list):
+        if len(first_ids) != len(first_values) or len(second_ids) != len(second_values):
+            raise ValueError('case_ids and metric values have different lengths')
+        if len(set(first_ids)) != len(first_ids) or len(set(second_ids)) != len(second_ids):
+            raise ValueError('duplicate case_id prevents valid pairing')
+        second_by_id = dict(zip(second_ids, second_values))
+        if set(first_ids) != set(second_ids):
+            raise ValueError(
+                'paired strategies have different case_id sets: '
+                f'first_only={sorted(set(first_ids) - set(second_ids))[:5]}, '
+                f'second_only={sorted(set(second_ids) - set(first_ids))[:5]}'
+            )
+        common_ids = list(first_ids)
+        return (
+            [float(first_values[first_ids.index(case_id)]) for case_id in common_ids],
+            [float(second_by_id[case_id]) for case_id in common_ids],
+            'case_id_intersection',
+        )
+
+    if first_ids is not None or second_ids is not None:
+        raise ValueError('case_ids are required for both strategies')
+
+    raise ValueError('case_ids are required for paired statistical tests')
+
 def run_statistical_tests(aggregates: Dict) -> Dict:
     """
     Run statistical significance tests between strategies.
@@ -1670,9 +1775,10 @@ def run_statistical_tests(aggregates: Dict) -> Dict:
                 v1 = strategy_values[s1]
                 v2 = strategy_values[s2]
 
-                min_len = min(len(v1), len(v2))
-                v1_paired = v1[:min_len]
-                v2_paired = v2[:min_len]
+                v1_paired, v2_paired, pairing = _paired_metric_values(
+                    aggregates[s1][metric], aggregates[s2][metric]
+                )
+                min_len = len(v1_paired)
 
                 if min_len < 3:
                     continue
@@ -1705,6 +1811,7 @@ def run_statistical_tests(aggregates: Dict) -> Dict:
                     ),
                     'mean_diff': float(np.mean(v1_paired) - np.mean(v2_paired)),
                     'n_pairs': min_len,
+                    'pairing': pairing,
                 }
 
         # ── Pass 2: Holm–Bonferroni correction ───────────────────────────
@@ -1808,17 +1915,37 @@ def build_experiment_diagnostics(results: Dict) -> Dict:
     metrics = ['MAP', 'MRR', 'nDCG@5']
     pair_blocks = []
 
+    def diagnostic_label(value):
+        if value is None or value == '':
+            return 'unknown'
+        if isinstance(value, (list, tuple, set)):
+            return ', '.join(str(item) for item in value)
+        if isinstance(value, dict):
+            return json.dumps(value, ensure_ascii=False, sort_keys=True)
+        return str(value)
+
     for pair_id, base_name, h2l_name in _paired_strategy_pairs(strategies):
         base_cases = per_strategy.get(base_name, [])
         h2l_cases = per_strategy.get(h2l_name, [])
-        case_count = min(len(base_cases), len(h2l_cases))
+        base_by_id = {case.get('case_id'): case for case in base_cases}
+        h2l_by_id = {case.get('case_id'): case for case in h2l_cases}
+        if len(base_by_id) != len(base_cases) or len(h2l_by_id) != len(h2l_cases):
+            raise ValueError(f'duplicate case_id in paired results: {base_name}/{h2l_name}')
+        common_case_ids = [case_id for case_id in base_by_id if case_id in h2l_by_id]
+        case_count = len(common_case_ids)
         metric_blocks = []
         category_buckets = defaultdict(lambda: defaultdict(list))
         complexity_buckets = defaultdict(lambda: defaultdict(list))
 
         for metric in metrics:
-            base_values = aggregates.get(base_name, {}).get(metric, {}).get('values', [])
-            h2l_values = aggregates.get(h2l_name, {}).get(metric, {}).get('values', [])
+            base_values = [
+                base_by_id[case_id].get('metrics', {}).get(metric)
+                for case_id in common_case_ids
+            ]
+            h2l_values = [
+                h2l_by_id[case_id].get('metrics', {}).get(metric)
+                for case_id in common_case_ids
+            ]
             paired = [
                 (float(base_value), float(h2l_value))
                 for base_value, h2l_value in zip(base_values, h2l_values)
@@ -1854,11 +1981,15 @@ def build_experiment_diagnostics(results: Dict) -> Dict:
                 'paired_test': paired_test,
             })
 
-        for idx in range(case_count):
-            base_case = base_cases[idx]
-            h2l_case = h2l_cases[idx]
-            category = h2l_case.get('category') or base_case.get('category') or 'unknown'
-            complexity = h2l_case.get('complexity') or base_case.get('complexity') or 'unknown'
+        for case_id in common_case_ids:
+            base_case = base_by_id[case_id]
+            h2l_case = h2l_by_id[case_id]
+            category = diagnostic_label(
+                h2l_case.get('category') or base_case.get('category')
+            )
+            complexity = diagnostic_label(
+                h2l_case.get('complexity') or base_case.get('complexity')
+            )
             for metric in metrics:
                 base_value = base_case.get('metrics', {}).get(metric)
                 h2l_value = h2l_case.get('metrics', {}).get(metric)
@@ -1995,6 +2126,7 @@ def build_results_payload(
     taxonomy_path: str,
     status: str = 'complete',
     qrels_path: Optional[str] = None,
+    detection_snapshot_path: Optional[str] = None,
     repeat_count: int = 1,
 ) -> Dict:
     """Build the canonical results dict with full provenance metadata.
@@ -2041,6 +2173,13 @@ def build_results_payload(
     if qrels_path:
         try:
             qrels_sha = _sha256_file(qrels_path)
+        except Exception:
+            pass
+
+    detection_snapshot_sha: Optional[str] = None
+    if detection_snapshot_path:
+        try:
+            detection_snapshot_sha = _sha256_file(detection_snapshot_path)
         except Exception:
             pass
 
@@ -2109,6 +2248,8 @@ def build_results_payload(
             'corpus_sha256': corpus_sha,
             'qrels_path': str(qrels_path) if qrels_path else None,
             'qrels_sha256': qrels_sha,
+            'detection_snapshot_path': str(detection_snapshot_path) if detection_snapshot_path else None,
+            'detection_snapshot_sha256': detection_snapshot_sha,
             'embedding_model': getattr(config_obj, 'EMBEDDING_MODEL', None),
             'rerank_model': getattr(config_obj, 'RERANK_MODEL', None),
             'use_rerank': getattr(config_obj, 'USE_RERANK', None),
@@ -2260,6 +2401,24 @@ def load_checkpoint(
             cases_data = json.load(f)
 
         meta = summary.get('metadata', {})
+        required_provenance = {
+            'evaluation_code_sha256', 'baselines_code_sha256',
+            'h2l_core_sha256', 'detector_code_sha256', 'retriever_code_sha256',
+        }
+        if not required_provenance.issubset(meta):
+            logger.info("Checkpoint provenance is incomplete; ignoring checkpoint")
+            return None
+        repo_root = Path(__file__).parent.parent
+        current_hashes = {
+            'evaluation_code_sha256': _sha256_file(Path(__file__)),
+            'baselines_code_sha256': _sha256_file(repo_root / 'eval' / 'baselines.py'),
+            'h2l_core_sha256': _sha256_file(repo_root / 'h2l' / 'core.py'),
+            'detector_code_sha256': _sha256_file(repo_root / 'h2l' / 'detector.py'),
+            'retriever_code_sha256': _sha256_file(repo_root / 'h2l' / 'retriever.py'),
+        }
+        if any(meta.get(key) != value for key, value in current_hashes.items()):
+            logger.info("Checkpoint code provenance differs; ignoring checkpoint")
+            return None
         if expected_ground_truth_sha and meta.get('ground_truth_sha256') != expected_ground_truth_sha:
             logger.info("Checkpoint ground truth sha mismatch; ignoring checkpoint")
             return None
@@ -2285,6 +2444,16 @@ def load_checkpoint(
                 agg = {}
                 for metric_name, values in raw_data[strat].items():
                     if values:
+                        case_ids = [
+                            row.get('case_id')
+                            for row in per_strategy_cases[strat]
+                            if isinstance(row.get('metrics', {}).get(metric_name), (int, float))
+                        ]
+                        if len(case_ids) != len(values):
+                            raise ValueError(
+                                f'checkpoint metric {strat}/{metric_name} is not aligned '
+                                'with its per-case rows'
+                            )
                         agg[metric_name] = {
                             'mean': float(np.mean(values)),
                             'std': float(np.std(values)),
@@ -2293,6 +2462,7 @@ def load_checkpoint(
                             'max': float(np.max(values)),
                             'n': len(values),
                             'values': values,
+                            'case_ids': case_ids,
                         }
                 aggregate_metrics[strat] = agg
 
@@ -2496,6 +2666,8 @@ def main():
                            'if ground-truth and taxonomy hashes still match.  '
                            'Example: evaluation_results/corpus_qrels.json'
                        ))
+    parser.add_argument('--detection-snapshot', default=None,
+                       help='Frozen, provenance-checked detected-problems JSON')
 
     args = parser.parse_args()
 
@@ -2517,6 +2689,7 @@ def main():
                 checkpoint_dir=None if args.no_checkpoint else args.output_dir,
                 progress_dir=args.output_dir,
                 qrels_path=args.qrels_path,
+                detection_snapshot_path=args.detection_snapshot,
             )
 
             _write_progress(args.output_dir, {

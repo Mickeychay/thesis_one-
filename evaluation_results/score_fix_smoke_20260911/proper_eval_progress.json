@@ -1,0 +1,19 @@
+{
+  "updated_at": "2026-09-11T00:47:13.241017",
+  "status": "complete",
+  "phase": "complete",
+  "problem_source": "detected",
+  "top_k": 15,
+  "ground_truth_path": "data/expanded_ground_truth.json",
+  "strategies": [
+    "bm25_only"
+  ],
+  "completed_strategy_count": 1,
+  "total_strategy_count": 1,
+  "completed_case_count": 1,
+  "latest_summary": "evaluation_results/score_fix_smoke_20260911/proper_eval_latest_summary.json",
+  "latest_raw": "evaluation_results/score_fix_smoke_20260911/proper_eval_latest_raw.json",
+  "latest_cases": "evaluation_results/score_fix_smoke_20260911/proper_eval_latest_cases.json",
+  "history_limit": 2,
+  "save_history": false
+}

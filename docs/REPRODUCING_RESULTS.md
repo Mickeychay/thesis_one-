@@ -42,7 +42,7 @@ shasum -a 256 data/problem_codes.json           # ต้องเริ่มด
 | 4.6, 4.7, 4.8, 4.16 | Retrieval benchmark 8 กลยุทธ์ | `python eval/evaluate_h2l_proper.py --top-k 15 --problem-source detected` | `evaluation_results/proper_eval_latest_{summary,cases,raw}.json` | **~8 ชั่วโมง** |
 | — | ตารางฉบับเครื่องอ่านได้ของ 4.6–4.8 | `python scripts/build_ch4_retrieval_tables.py` | `evaluation_results/ch4_retrieval_tables.json` | < 1 นาที |
 | 4.9, 4.10 | เปรียบเทียบโมเดล L2 | `python scripts/compare_l2_models.py --repeats 1 --top-k 15` | `evaluation_results/model_comparison/l2_model_comparison_*.json` | ~2 ชั่วโมง |
-| **4.12** | RQ6 Component Ablation | `python eval/ablation_study.py --rq 6 --split test --top-k 15` | `ablation_results/rq6_results.csv`, `rq6_significance.csv` | ~1 ชั่วโมง |
+| **4.12** | RQ6 Component Ablation | `python eval/ablation_study.py --rq 6 --split test --top-k 15` | `evaluation_results/rq6_scorefix_20260912_v3/rq6_results.csv`, `rq6_significance.csv`, `run_metadata.json` | ~40 นาที |
 | **4.13, 4.13ก, 4.13ข** | RQ1 Detection Layer Contribution | `python eval/ablation_study.py --rq 1 --split test --top-k 15` | `ablation_results/rq1_results.csv` | ~3 ชั่วโมง |
 
 > ⚠️ **RQ1 เปลี่ยนจาก 2 แขนเป็น 3 แขน (10 กันยายน 2569)** — ตารางที่ 4.13 ฉบับที่มีอยู่ (`rq1_results.csv` รัน 8 กันยายน) มีเพียง 2 แขนคือ `L1-only detection` และ `L1+L2 detection` จึงตอบได้แค่ *"L2 ช่วย L1 ไหม"* แต่ตอบไม่ได้ว่า *"การตรวจจับปัญหาช่วยการค้นคืนหรือไม่"* ซึ่งเป็นคำถามที่วิทยานิพนธ์ตั้งไว้
@@ -150,13 +150,12 @@ h2l-hybrid     h2l_final_score = final_score  (ตรงกัน — property �
 `h2l-hybrid` ซึ่งคะแนน H2L มีผลจริง แต่คอมโพเนนต์ที่ ablate เป็นฟีเจอร์ per-problem
 จึงไม่เปลี่ยนอันดับด้วยเหตุผลเชิงโครงสร้าง (ดูหัวข้อ 4.5.1 ในบทที่ 4)
 
-**สถานะ: ยังไม่แก้** — การแก้จะเปลี่ยนตัวเลขในตารางที่ 4.6–4.8 อย่างมีนัยสำคัญ และต้องรัน
-benchmark ใหม่ทั้งชุด (~8 ชั่วโมง) จึงควรตัดสินใจพร้อมกับการรันรอบใหม่ ไม่ใช่แก้ทิ้งไว้
-ให้ artifact ที่ commit อยู่บรรยายระบบที่ไม่มีอยู่แล้ว
+**สถานะ: แก้แล้ว** — baseline และ H2L ทุกแขนคืนชนิดผลลัพธ์เดียวกัน และการจัดอันดับใช้
+`final_score` ที่สะท้อน `rerank_score` หลัง H2L scoring แล้ว ผล retrieval ที่อ้างอิงได้จึงต้องใช้
+artifact ชุดใหม่และ qrels กลางใน `evaluation_results/retrieval_qrels_derived_20260912/`
 
 **ตรึงด้วย test แล้ว**: [`tests/test_query_expansion_control_arm.py`](../tests/test_query_expansion_control_arm.py)
-บันทึกว่าแขนใดมีอาการนี้ ถ้าแก้ให้ถูกแล้ว test จะ**ล้มเหลว**เพื่อเตือนว่าต้องรันตารางใหม่
-และเปลี่ยน test เป็นการยืนยันพฤติกรรมที่ถูกต้อง
+บันทึกการควบคุม query expansion และยืนยันว่าคะแนน/อันดับของแขน H2L ใช้คะแนนที่ปรับแล้ว
 
 ### 2.4 แขนควบคุม: การขยายคำค้นเพียงอย่างเดียว (เพิ่ม 10 กันยายน 2569)
 
@@ -253,7 +252,7 @@ python scripts/migrate_legacy_case_schema.py             # แก้จริง
 
 | กลไก | ปัญหาที่ตรวจพบ |
 |:---|:---|
-| Adaptive boundaries | กรองเอกสารด้วย threshold คงที่ในช่วง [0.5, 0.7] แต่คะแนน log-linear **ไม่ได้ถูกจำกัดในช่วง [0, 1]** — จาก `rq6_results.csv` คะแนนเฉลี่ย top-5 อยู่ที่ 1.4688 (Full V6) ถึง 1.6840 ตัวกรองจึงเก็บทุกอย่างไว้ ขณะที่โหมด `product` ให้คะแนน 0.2335 ซึ่งจะตัดทุกอย่างออกจนเหลือแค่ floor 5 ฉบับ |
+| Adaptive boundaries | กรองเอกสารด้วย threshold คงที่ในช่วง [0.5, 0.7] แต่คะแนน log-linear **ไม่ได้ถูกจำกัดในช่วง [0, 1]** — จาก `rq6_results.csv` ของ RQ6 rerun คะแนนเฉลี่ย top-5 อยู่ที่ 0.2333 (Product Feature Mode) ถึง 1.6840 (w/o Bayesian Prior) และ Full V6 = 1.4684 จึงต้องอ่านร่วมกับ diagnostics ของ rank change ไม่ใช่ตีความจาก threshold เพียงอย่างเดียว |
 | Multi-hop retrieval | เพิ่มการเรียก LLM 2 ครั้งและการค้นคืน 2 รอบต่อเคส (จาก ~20 วินาที เป็นประมาณ ~130 วินาที) และ query ที่ LLM เขียนใหม่**ทำซ้ำไม่ได้** เพราะ `LLM_TEMPERATURE` ไม่ถูกอ่านโดยการเรียก LLM ใด |
 
 **สิ่งที่ยังคงอยู่เพื่อไม่ให้กระทบระบบ**: พารามิเตอร์ `enable_adaptive` และ `enable_multihop`

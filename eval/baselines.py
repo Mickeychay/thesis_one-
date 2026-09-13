@@ -25,6 +25,8 @@ from pathlib import Path
 from typing import List, Dict, Optional
 from datetime import datetime
 
+from h2l.retriever import RetrievalResult
+
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
@@ -57,16 +59,16 @@ class NaiveRAGBaseline:
             for doc_id, score in results:
                 doc = self.doc_map.get(doc_id)
                 if doc:
-                    wrapped.append(type('Result', (), {
-                        'doc': doc,
-                        'score': score,
-                        'rerank_score': score,
-                        'final_score': score
-                    })())
+                    wrapped.append(
+                        RetrievalResult(
+                            doc=doc,
+                            score=float(score),
+                            rerank_score=float(score),
+                        )
+                    )
             return wrapped
         except Exception as e:
-            logger.error(f"Naive RAG retrieval failed: {e}")
-            return []
+            raise RuntimeError(f"Naive RAG retrieval failed: {e}") from e
 
 
 class BM25OnlyBaseline:
@@ -96,16 +98,16 @@ class BM25OnlyBaseline:
                     doc = next((d for d in self.all_docs if d.id == doc_id), None)
                     
                 if doc:
-                    results.append(type('Result', (), {
-                        'doc': doc,
-                        'score': float(score),
-                        'rerank_score': float(score),
-                        'final_score': float(score)
-                    })())
+                    results.append(
+                        RetrievalResult(
+                            doc=doc,
+                            score=float(score),
+                            rerank_score=float(score),
+                        )
+                    )
             return results
         except Exception as e:
-            logger.error(f"BM25 retrieval failed: {e}")
-            return []
+            raise RuntimeError(f"BM25 retrieval failed: {e}") from e
 
 
 class QueryExpansionBaseline:
@@ -162,8 +164,7 @@ class QueryExpansionBaseline:
             return self.retriever.retrieve(expanded_query, top_k_override=top_k_override)
             
         except Exception as e:
-            logger.error(f"Query expansion retrieval failed: {e}")
-            return self.retriever.retrieve(query, top_k_override=top_k_override)
+            raise RuntimeError(f"Query expansion retrieval failed: {e}") from e
 
 
 class HyDEBaseline:
@@ -254,17 +255,16 @@ class HyDEBaseline:
             for doc_id, score in results:
                 doc = self.doc_map.get(doc_id)
                 if doc:
-                    wrapped.append(type('Result', (), {
-                        'doc': doc,
-                        'score': score,
-                        'rerank_score': score,
-                        'final_score': score,
-                        'hyde_generation_fallback': self.last_generation_fallback
-                    })())
+                    result = RetrievalResult(
+                        doc=doc,
+                        score=float(score),
+                        rerank_score=float(score),
+                    )
+                    result.hyde_generation_fallback = self.last_generation_fallback
+                    wrapped.append(result)
             return wrapped
         except Exception as e:
-            logger.error(f"HyDE retrieval failed: {e}")
-            return []
+            raise RuntimeError(f"HyDE retrieval failed: {e}") from e
 
 
 # ============================================================================

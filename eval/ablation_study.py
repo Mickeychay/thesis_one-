@@ -42,6 +42,7 @@ import copy
 import hashlib
 import logging
 import argparse
+import sys
 from pathlib import Path
 from typing import List, Dict, Tuple, Optional
 from datetime import datetime
@@ -53,6 +54,10 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib
 matplotlib.use('Agg')  # Non-interactive backend for server
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 try:
     import seaborn as sns
@@ -535,7 +540,11 @@ class AblationRunner:
 
         runner = self._ensure_runner()
         config = runner._ensure_config()
-        shared = runner._ensure_shared_components()
+        base_strategy = kwargs.get('base_strategy', 'hybrid').lower()
+        shared = runner._ensure_shared_components(
+            needs_dense=base_strategy != 'bm25_only',
+            needs_reranker=base_strategy not in {'bm25_only', 'naive_rag', 'hyde'},
+        )
 
         h2l_cfg = h2l_config or H2LConfigV3()
         if alpha is not None:
@@ -548,7 +557,7 @@ class AblationRunner:
         retriever = H2LUnifiedRetriever(
             config=config,
             shared_components=shared,
-            base_strategy=kwargs.get('base_strategy', 'hybrid'),
+            base_strategy=base_strategy,
             enable_adaptive=kwargs.get('enable_adaptive', False),
             enable_multihop=kwargs.get('enable_multihop', False),
             h2l_config=h2l_cfg,

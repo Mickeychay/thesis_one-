@@ -1,0 +1,33 @@
+{
+  "updated_at": "2026-09-12T15:23:45.800885",
+  "status": "running",
+  "phase": "evaluating",
+  "problem_source": "detected",
+  "top_k": 15,
+  "ground_truth_path": "data/expanded_ground_truth.json",
+  "strategies": [
+    "bm25_only",
+    "naive_rag",
+    "hyde",
+    "basic",
+    "h2l-bm25",
+    "h2l-naive_rag",
+    "h2l-hyde",
+    "h2l-hybrid",
+    "expand-bm25",
+    "expand-naive_rag",
+    "expand-hyde",
+    "expand-hybrid"
+  ],
+  "completed_strategy_count": 0,
+  "total_strategy_count": 12,
+  "completed_case_count": 93,
+  "total_case_count": 1212,
+  "current_strategy": "bm25_only",
+  "current_strategy_index": 1,
+  "current_case_id": "ADV_019",
+  "current_case_index": 94,
+  "strategy_case_count": 101,
+  "elapsed_seconds": 1.88,
+  "latest_checkpoint": "/Users/rischen/Documents/GitHub/thesis_one-/evaluation_results/retrieval_qrels_rerun_20260912/proper_eval_checkpoint_summary.json"
+}

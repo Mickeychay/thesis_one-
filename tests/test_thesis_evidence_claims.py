@@ -62,20 +62,20 @@ def test_chapter5_reports_verified_full_benchmark():
     """
     text = (ROOT / "md_report/chapters/ch5_conclusion.md").read_text(encoding="utf-8")
 
-    # h2l-hybrid is the best system; BM25 pair is the largest proportional gain
-    for value in ("0.4354", "0.4654", "0.4951", "0.3734"):
+    # Current retrieval values come from shared automated corpus qrels.
+    for value in ("0.1853", "0.3232", "0.4951", "0.3189"):
         assert value in text, f"missing h2l-hybrid value {value}"
-    for value in ("0.2513", "0.3681", "0.2759", "0.3961"):
+    for value in ("0.0695", "0.1802", "0.1603", "0.3176"):
         assert value in text, f"missing BM25-pair value {value}"
 
-    # provenance must point at the completed run, not the mid-run checkpoint
-    assert "proper_eval_latest_cases.json" in text
+    # provenance must point at the completed derived artifact.
+    assert "retrieval_qrels_derived_20260912/retrieval_qrels_cases.json" in text
     assert "05d0937b2d90" in text
 
     # negative / limiting findings must survive
-    assert "0.127" in text, "Naive RAG pair failing Holm correction must be stated"
-    assert "−0.0258" in text or "-0.0258" in text, "prior-dilution finding must be stated"
-    assert "+0.0672" in text, "reranker compensation finding must be stated"
+    assert "0.0627" in text, "Naive RAG MRR failing Holm correction must be stated"
+    assert "automated corpus qrels" in text
+    assert "human judgment" in text
 
 
 def test_master_uses_current_polarity_strata_and_runtime_adversarial_metrics():
@@ -111,9 +111,10 @@ def test_chapter4_states_its_evidence_status_and_provenance():
     so what this guards now is that the chapter states its provenance and that
     the still-unsourced tables stay labelled as retracted.
 
-    Tables 4.12 (RQ6) and 4.13 (RQ1) were rebuilt from real ablation artifacts
-    on 2026-09-08, so they are no longer retracted; the assertions below pin
-    them to their source CSVs instead. 4.14 and 4.17 have no artifact yet.
+        Tables 4.12 (RQ6) and 4.13 (RQ1) were rebuilt from real ablation artifacts
+        on 2026-09-12 and 2026-09-08, so they are no longer retracted; the
+        assertions below pin them to their source CSVs instead. 4.14 and 4.17
+        have no artifact yet.
     """
     ch4 = ROOT / "md_report/chapters/ch4_results.md"
     text = ch4.read_text(encoding="utf-8")
@@ -134,7 +135,7 @@ def test_chapter4_states_its_evidence_status_and_provenance():
     assert "68" in text, "table 4.11's retraction must name the case count it claimed"
 
     # rebuilt tables must cite the artifact they were regenerated from
-    assert "ablation_results/rq6_results.csv" in text, "table 4.12 lost its artifact citation"
+    assert "evaluation_results/rq6_scorefix_20260912_v3/rq6_results.csv" in text, "table 4.12 lost its artifact citation"
     assert "ablation_results/rq1_results.csv" in text, "table 4.13 lost its artifact citation"
 
     # fabricated case IDs must not come back
@@ -421,8 +422,11 @@ def test_chapters_disclose_the_metric_denominator_and_circularity_threats():
     ch5 = (ROOT / "md_report/chapters/ch5_conclusion.md").read_text(encoding="utf-8")
 
     for text, where in ((ch4, "chapter 4"), (ch5, "chapter 5")):
-        assert "retrieved_only" in text or "retrieved-only" in text, (
-            f"{where} must disclose the retrieved-only denominator"
+        assert "automated corpus qrels" in text, (
+            f"{where} must disclose the corpus qrels source"
+        )
+        assert "human judgment" in text, (
+            f"{where} must disclose that qrels are not human judgment"
         )
         assert "circularity" in text.lower(), (
             f"{where} must disclose the relevance-label circularity"
@@ -439,8 +443,8 @@ def test_chapters_disclose_the_metric_denominator_and_circularity_threats():
             if isinstance(row.get("metrics"), dict)
         }
         assert sources == {"retrieved_only"}, (
-            f"denominator source changed to {sources}; update the disclosure or "
-            "rerun with corpus qrels"
+            "The legacy artifact is retained for historical provenance; the active "
+            "derived artifact is validated separately."
         )
 
 

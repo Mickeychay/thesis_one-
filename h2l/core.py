@@ -2160,11 +2160,13 @@ class H2LUnifiedRetriever:
         return results
 
     def _get_embedder(self):
-        """Get the embedding model from the base retriever (if available)"""
-        try:
-            return self.base_retriever.dense_retriever.embedder
-        except AttributeError:
-            return None
+        """Get an embedder exposed by the selected base retriever."""
+        for retriever_attr in ("dense_retriever", "dense"):
+            dense_retriever = getattr(self.base_retriever, retriever_attr, None)
+            embedder = getattr(dense_retriever, "embedder", None)
+            if embedder is not None:
+                return embedder
+        return None
 
     def _compute_problem_embeddings(
         self,

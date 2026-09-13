@@ -1,0 +1,265 @@
+{
+  "metadata": {
+    "timestamp": "2026-09-11T01:04:00.925840",
+    "num_cases": 1,
+    "split": "test",
+    "repeat_count": 1,
+    "strategies": [
+      "naive_rag"
+    ],
+    "top_k": 15,
+    "problem_source": "detected",
+    "status": "complete",
+    "completed_strategies": [
+      "naive_rag"
+    ],
+    "pending_strategies": [],
+    "completed_strategy_count": 1,
+    "total_strategy_count": 1,
+    "ground_truth_path": "data/expanded_ground_truth.json",
+    "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
+    "taxonomy_path": "data/problem_codes.json",
+    "taxonomy_sha256": "581ae6ec8c40605f5e531c3d87a9b76e3ef874edb7667375cd00371a473dd9c7",
+    "corpus_sha256": "c767a35a76634180986cd8a2dbbc130bfe98fa8baf39ced467a26918d936f65e",
+    "qrels_path": null,
+    "qrels_sha256": null,
+    "detection_snapshot_path": "evaluation_results/detection_snapshot_typhoon8b_20260911.json",
+    "detection_snapshot_sha256": "ad959256cee3be84b7d7dbdfa0239daa16cb4347a2af99c86ed30fd6dc7923de",
+    "embedding_model": "intfloat/multilingual-e5-base",
+    "rerank_model": "BAAI/bge-reranker-v2-m3",
+    "use_rerank": true,
+    "llm": {
+      "provider": "local_ollama",
+      "effective_model": "h2l/typhoon2-8b-instruct:latest",
+      "local_llm_model": "h2l/typhoon2-8b-instruct:latest",
+      "openrouter_model": "openai/gpt-4o-mini",
+      "base_url": "http://localhost:11434/v1",
+      "llm_max_tokens": 2048,
+      "llm_temperature": 0.2,
+      "llm_timeout": 120.0,
+      "llm_max_retries": 2,
+      "consumers": {
+        "hyde_query_generation": "h2l/typhoon2-8b-instruct:latest",
+        "l2_validation": "h2l/typhoon2-8b-instruct:latest"
+      },
+      "l2_validation_directive": "permissive",
+      "l2_implicit_mode": "discovery",
+      "ollama_model_inventory": {
+        "endpoint": "http://localhost:11434/api/tags",
+        "models": {
+          "h2l/typhoon2-8b-instruct:latest": {
+            "installed": true,
+            "digest": "979081e0492e32b0166288e23a3bf4239b707e508fd9da0964a57692ca10c129",
+            "size_bytes": 4921252450,
+            "parameter_size": "8.0B",
+            "quantization_level": "Q4_K_M",
+            "family": "llama"
+          },
+          "h2l/typhoon2.1-gemma3-4b:latest": {
+            "installed": true,
+            "digest": "8a933309b32f4f80c14c962c76af92ab13fe9d003e37e55831308940bf52a2fa",
+            "size_bytes": 2615651885,
+            "parameter_size": "3.9B",
+            "quantization_level": "Q4_K_M",
+            "family": "gemma3"
+          }
+        }
+      }
+    },
+    "environment": {
+      "embedding_device": "mps",
+      "rerank_device": "cpu",
+      "devices_differ": true,
+      "platform": "Darwin 25.6.0 (arm64)",
+      "python": "3.11.13",
+      "libraries": {
+        "torch": "2.8.0",
+        "sentence-transformers": "5.1.1",
+        "transformers": "4.57.0",
+        "rank-bm25": "0.2.2",
+        "lancedb": "0.25.1",
+        "numpy": "2.3.3",
+        "scipy": "1.16.2",
+        "scikit-learn": "1.7.2"
+      },
+      "torch_backends": {
+        "cuda_available": false,
+        "mps_available": true
+      }
+    },
+    "generation_integrity": {},
+    "evaluation_code_sha256": "5c367478be857bf9a819cd4fed052c2c3f6e6ccbb74cd92b00e9fabe9871a90c",
+    "baselines_code_sha256": "61fabbbb0807ba2fd99d3bee1c971b9cb32d2320b34540fc8aa64a8901f5d93d",
+    "h2l_core_sha256": "4fd8cda0538d9964d836a1441823fc1eb591f85c76846436889ed6b5ae523c4c",
+    "detector_code_sha256": "dd1142ba76570430bf735a2d026d1d2c4a26388b74a559422548609aa7b55a59",
+    "retriever_code_sha256": "fcd553664cf3b49b3f15f5df7d48bbafab85e10cd2b1e0825fd3dedbb7f065f5"
+  },
+  "per_strategy": {
+    "naive_rag": [
+      {
+        "metrics": {
+          "total_docs": 15,
+          "total_relevant": 5,
+          "total_relevant_source": "retrieved_only",
+          "MAP": 0.44534798534798536,
+          "MRR": 1.0,
+          "P@3": 0.3333333333333333,
+          "R@3": 0.2,
+          "F1@3": 0.25,
+          "DCG@3": 1.0,
+          "IDCG@3": 5.392789260714372,
+          "nDCG@3": 0.18543279769614657,
+          "P@5": 0.2,
+          "R@5": 0.2,
+          "F1@5": 0.20000000000000004,
+          "DCG@5": 1.0,
+          "IDCG@5": 6.210318626022307,
+          "nDCG@5": 0.16102233399262758,
+          "P@10": 0.3,
+          "R@10": 0.6,
+          "F1@10": 0.4,
+          "DCG@10": 2.8671944789536634,
+          "IDCG@10": 6.210318626022307,
+          "nDCG@10": 0.46168234701189464,
+          "retrieval_time": 0.29531121253967285,
+          "num_detected_problems": 0,
+          "detected_codes": [],
+          "problem_source": "not_used"
+        },
+        "doc_details": [
+          {
+            "doc_id": 53,
+            "chunk_id": "chunk_c23328fc7db2",
+            "score": 0.8544715195894241,
+            "relevance_grade": 1,
+            "text_preview": "ติเคยเสพยาเสพติด | | | เคยถูกบังคับหรือถูกหลอกให้เสพ / จำหน่ายยาเสพติด | | 6. การทำแท้ง / ทอดทิ้งบุต..."
+          },
+          {
+            "doc_id": 20,
+            "chunk_id": "chunk_561f54d767f3",
+            "score": 0.8527147620916367,
+            "relevance_grade": 0,
+            "text_preview": "### 6) ผู้ป่วยที่ประสบอันตรายจากการทำงาน - หมายถึง การที่ลูกจ้างได้รับอันตรายแก่กายหรือผลกระแทบแก่จิ..."
+          },
+          {
+            "doc_id": 346,
+            "chunk_id": "chunk_0452a80933c6",
+            "score": 0.8495605438947678,
+            "relevance_grade": 0,
+            "text_preview": "3\\) วิเคราะห์ปัจจัยเสี่ยง เช่น ปัจจัยทางจิตเวช สังคม และประวัติความรุนแรง ##### 2) การดูแลด้านการแพท..."
+          },
+          {
+            "doc_id": 237,
+            "chunk_id": "chunk_19f1752a0616",
+            "score": 0.8494238555431366,
+            "relevance_grade": 0,
+            "text_preview": "### นิยามศัพท์สำคัญตามมาตรา 4 - **เด็ก** หมายความว่า บุคคลซึ่งมีอายุต่ำกว่าสิบแปดปีบริบูรณ์ แต่ไม่รว..."
+          },
+          {
+            "doc_id": 403,
+            "chunk_id": "chunk_516e6f7e0af9",
+            "score": 0.8492607325315475,
+            "relevance_grade": 0,
+            "text_preview": "5\\) อายุครรภ์ 12 - 20 สัปดาห์ สามารถทำได้โดยต้องได้รับการปรึกษาจากแพทย์หรือบุคลากร ที่เกี่ยวข้องก่อน..."
+          },
+          {
+            "doc_id": 63,
+            "chunk_id": "chunk_842d0adf65b4",
+            "score": 0.8481587916612625,
+            "relevance_grade": 0,
+            "text_preview": "ม | การขาดการศึกษาหรือได้รับการศึกษาไม่ต่อเนื่อง อันเนื่องจากอุปสรรคต่าง ๆ และประสิทธิภาพการศึกษาต่ำ..."
+          },
+          {
+            "doc_id": 54,
+            "chunk_id": "chunk_6750d1dfd3a6",
+            "score": 0.8474460542201996,
+            "relevance_grade": 2,
+            "text_preview": "| มีพฤติกรรมเสี่ยงทางเพศสัมพันธ์ เช่น ไม่ใช้ถุงยางอนามัย ใช้ถุงยางอนามัยไม่ถูกวิธี การเปลี่ยนคู่นอน ..."
+          },
+          {
+            "doc_id": 240,
+            "chunk_id": "chunk_cb6ca368a5f0",
+            "score": 0.8466189354658127,
+            "relevance_grade": 0,
+            "text_preview": "### ขั้นตอนการดำเนินการของนักสังคมสงเคราะห์ทางการแพทย์และพนักงานเจ้าหน้าที่ (มาตรา 42) 1. **การแยกตั..."
+          },
+          {
+            "doc_id": 814,
+            "chunk_id": "chunk_f01fb5591448",
+            "score": 0.8450050801038742,
+            "relevance_grade": 0,
+            "text_preview": "ายได้ | ปรับบริการสุขภาพโดยคำนึงถึงสภาพความเป็นอยู่และความเสี่ยงทางสังคม | สมาคมนักสังคมสงเคราะห์ทาง..."
+          },
+          {
+            "doc_id": 206,
+            "chunk_id": "chunk_e2ba344909b1",
+            "score": 0.8446713089942932,
+            "relevance_grade": 2,
+            "text_preview": "| เด็ก | รายงานปัญหาทางสังคม | ผู้มีปัญหาทางสังคม (No Social Problem) หรือยังไม่พบปัญหาในวันที่เข้าเ..."
+          },
+          {
+            "doc_id": 208,
+            "chunk_id": "chunk_53b1f30a620b",
+            "score": 0.8440509140491486,
+            "relevance_grade": 0,
+            "text_preview": "| เลข | หัวข้อ | | --- | --- | | ๒๐๓ | เพศสัมพันธ์ในสายเลือดเดียวกัน | | ๒๐๔ | ปัญหาเกี่ยวกับการเป็น..."
+          },
+          {
+            "doc_id": 239,
+            "chunk_id": "chunk_c07ea0321cfc",
+            "score": 0.8436411619186401,
+            "relevance_grade": 0,
+            "text_preview": "## หมวด 3: การคุ้มครองสวัสดิภาพเด็กและกรณีทารุณกรรม (มาตรา 40 - 50) ### การตรวจจับและการแจ้งเหตุทารุ..."
+          },
+          {
+            "doc_id": 216,
+            "chunk_id": "chunk_963ca037f686",
+            "score": 0.8435466289520264,
+            "relevance_grade": 1,
+            "text_preview": "สูงอายุผู้ดูแลต้องทำงาน เป็นต้น | ๕๒๓ | ๕๙๐ | | --- | --- | --- | --- | | ๑๔๐๖ | ญาติปฏิเสธการดูแล ร..."
+          },
+          {
+            "doc_id": 588,
+            "chunk_id": "chunk_4f004cc4b7c6",
+            "score": 0.8434783071279526,
+            "relevance_grade": 0,
+            "text_preview": "# ขั้นตอนปฏิบัติงาน <table> <tr> <th>ขั้นตอน</th> <th>อธิบายเพิ่มเติม</th> </tr> <tr> <td rowspan=\"3..."
+          },
+          {
+            "doc_id": 890,
+            "chunk_id": "chunk_ff53c098e4e1",
+            "score": 0.8430308550596237,
+            "relevance_grade": 1,
+            "text_preview": "| เครื่องมือ | ผู้ใช้เครื่องมือ | การใช้เครื่องมือ | อ้างอิง | คำ IOC | คำความเที่ยง/คำความเชื่อ | |..."
+          }
+        ],
+        "relevance_grades": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          2,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        "detected_problems": [],
+        "case_id": "CHILD_004",
+        "complexity": "moderate",
+        "category": "เด็กและเยาวชน",
+        "expected_codes": [
+          "T74.1",
+          "0201",
+          "1601"
+        ]
+      }
+    ]
+  }
+}

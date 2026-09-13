@@ -35,7 +35,6 @@ setup_model() {
     fi
 }
 
-setup_model "qwen2.5:7b" "h2l/qwen2.5:7b"
 setup_model "scb10x/llama3.1-typhoon2-8b-instruct:latest" "h2l/typhoon2-8b-instruct:latest"
 setup_model "scb10x/typhoon2.1-gemma3-4b:latest" "h2l/typhoon2.1-gemma3-4b:latest"
 
