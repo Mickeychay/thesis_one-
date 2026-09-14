@@ -236,6 +236,25 @@ flowchart LR
     L --> M[Top-K Results]
 ```
 
+**ภาพที่ 3.1ก: สัญญาข้อมูลระหว่างโมดูล**
+
+```mermaid
+flowchart TB
+    Q[ข้อความเคส q] --> L1[L1 detector]
+    TAX[(Taxonomy 202 codes)] --> L1
+    L1 --> C[Candidate objects]
+    C -->|code, confidence, spans, context_valid| T{ต้องทบทวนหรือไม่}
+    T -->|ไม่ต้อง| P[Problem set]
+    T -->|ต้องทบทวน| L2[L2 semantic validator]
+    L2 -->|validated / rejected / unadjudicated| P
+    P --> E[Expanded query q']
+    E --> R[Retrieval results]
+    R --> S[Scored results]
+    S --> O[Top-15 documents + score breakdown]
+```
+
+แผนภาพนี้แสดง data contract ระหว่างโมดูล: ตัวตรวจจับส่งรหัสพร้อมหลักฐานและสถานะการทบทวน, retrieval ส่งรายการเอกสารพร้อมคะแนนฐาน และ H2L เพิ่ม `h2l_breakdown` เพื่อให้ตรวจสอบคะแนนรายเอกสารได้
+
 ### 3.3.2 Data Flow ตัวอย่าง
 
 **Input:**
@@ -318,6 +337,25 @@ flowchart TD
 3. **use_l2 && ambiguous?** — เปิดใช้ L2 และมีความกำกวม
 4. **L2 valid?** — L2 ยืนยันว่าเป็นปัญหาจริง
 5. **severity≥4 และ context_valid และ conf≥0.50?** — เงื่อนไข safety net เมื่อ L2 ไม่ยืนยัน
+
+**ภาพที่ 3.3: ลำดับการตัดสินของ L1**
+
+```mermaid
+flowchart TD
+    A[ข้อความเคส] --> B[ค้น keyword ตามขอบเขตคำ]
+    B --> C{พบ keyword หรือไม่}
+    C -->|ไม่พบ| Z[ไม่มี L1 candidate]
+    C -->|พบ| D[สร้าง matched_spans]
+    D --> E[ตรวจ actor/target, negation, temporal และกฎรหัส]
+    E --> F{context_valid และ multiplier ≥ 0.80?}
+    F -->|ใช่| G[L1]
+    F -->|ไม่ใช่| H[L1-NeedsValidation]
+    G --> I[คำนวณ confidence และ clamp 0.05–0.95]
+    H --> I
+    I --> J[ส่งต่อ L2 ตามเงื่อนไข]
+```
+
+จุดสำคัญคือ confidence ไม่ได้ถูกกำหนดจากคำสำคัญเพียงคำเดียว แต่รวมจำนวนคำที่ไม่ซ้ำ ความครอบคลุมของ taxonomy ความจำเพาะของ phrase การปรากฏซ้ำ และ `confidence_multiplier` จาก context rules แล้วจึง clamp ช่วงสุดท้าย
 
 ---
 
@@ -772,6 +810,24 @@ $$\text{RRF}(d) = \sum_{r \in R} \frac{1}{k + \text{rank}_r(d)}$$
 **ผลลัพธ์**: ในแขน Hybrid ระบบรวม candidate สูงสุด 30 รายการ แล้ว rerank เหลือ
 Top-15; แขน baseline เดี่ยวใช้ `top_k=15` ตามการประเมิน
 
+**ภาพที่ 3.5: การรวมผลและการจัดอันดับ**
+
+```mermaid
+flowchart LR
+    Q[Expanded query q'] --> B[BM25 top-25]
+    Q --> D[Dense top-25]
+    B --> R[RRF, k=60]
+    D --> R
+    R --> C[Candidate สูงสุด 30]
+    C --> X[Cross-encoder reranker]
+    X --> T[Top-15]
+    T --> H[H2L score per document]
+    H --> O[เรียงตาม S_final]
+```
+
+สำหรับเอกสาร $d$ ที่อยู่ในผลของหลายเส้นทาง อันดับจะถูกรวมด้วย
+$\mathrm{RRF}(d)=\sum_r 1/(60+\mathrm{rank}_r(d))$; เอกสารที่ไม่อยู่ในเส้นทางใดเส้นทางหนึ่งจะไม่มีพจน์ของเส้นทางนั้น
+
 ---
 
 ## 3.9 กรอบการให้คะแนน H2L
@@ -869,6 +925,60 @@ S_final         คะแนนสุดท้ายที่ใช้จัด�
 > และการเป็น prior หลังปรับเรียบแบบ Dirichlet ($P_{smoothed}$) ไม่ใช่พจน์ที่บวกเพิ่มแยก
 > ส่วน specificity คือ IDF ที่มีน้ำหนัก 0.10 ในการรวมฟีเจอร์ และ **temporal factor ไม่มีอยู่ในระบบเลย**
 
+### 3.9.4 ตัวอย่างการคำนวณจากเคสจริง `CHILD_004`
+
+ตัวอย่างนี้ใช้ข้อความและผลตรวจจับจาก [`detection_snapshot_typhoon8b_20260911.json`](../../evaluation_results/detection_snapshot_typhoon8b_20260911.json) และค่า retrieval จาก automated corpus-qrels artifact เพื่อแสดง arithmetic ตามฟังก์ชันจริง จึงเป็นตัวอย่างเชิงกลไกที่ทำซ้ำได้ ไม่ใช่ผล human judgment
+
+ข้อความเคสโดยย่อคือ เด็กชายอายุ 12 ปีถูกบิดาเลี้ยงทำร้าย มีรอยช้ำ ถูกตีบ่อยครั้ง และบิดาเลี้ยงมีประวัติดื่มสุรา Gold labels คือ `T74.1`, `0201`, `1601` ขณะที่ machine snapshot ตรวจได้ `1601`, `0206`, `T74`:
+
+| รหัส | ความเชื่อมั่น | ระดับ | หลักฐาน |
+|:---|---:|:---|:---|
+| `1601` | 0.7457 | L1 | “สุรา”, “ดื่มสุรา” |
+| `0206` | 0.5960 | L1-Validated | “ตี”, “ทารุณกรรม” |
+| `T74` | 0.2537 | L1-L2Unadjudicated | “ถูกตี”, “ทารุณกรรม” |
+
+ระบบนำ candidate ทั้งสามไปเรียงตาม prior แล้วสร้าง query expansion โดยเติมชื่อปัญหาและ keywords สูงสุดตามคอนฟิก จากนั้นส่ง query เดียวกันเข้าสู่เส้นทาง retrieval
+
+ตัวอย่างการคำนวณเอกสารจาก artifact `h2l-bm25`:
+
+| ค่า | `chunk_c07ea0321cfc` |
+|:---|---:|
+| $S_{rerank}$ (BM25 base) | 76.267914 |
+| $\sum w_i\Phi_i$ | 1.291494 |
+| $|P|$ | 3 |
+| $\mathrm{mean}(w_i\Phi_i)$ | 0.430498 |
+| $\alpha_{eff}$ | 1.9852 |
+| exponent | 0.854640 |
+| boost $=e^{exponent}$ | 2.3505 |
+| $P(rel\mid profile)$ | 0.7659 |
+| **$S_{final}$** | **137.304047** |
+
+การแตกองค์ประกอบต่อรหัสในเอกสารนี้คือ `1601: P(d|p)=0, \Phi=0.444624`,
+`0206: P(d|p)=0.3333, \Phi=0.474342` และ `T74: P(d|p)=0.3333, \Phi=0.372527`.
+ดังนั้น arithmetic ตามสูตรคือ
+
+$$S_{final}\approx76.267914\times e^{1.9852\times(1.291494/3)}\times0.7659\approx137.30$$
+
+เมื่อใช้ค่าความละเอียดเต็มที่เก็บใน artifact จะได้ `137.304047` ตามตาราง
+
+ค่า base `76.267914` ตรวจได้จากรายการ `expand-bm25` และค่า final
+`137.304047` ตรวจได้จากรายการ `h2l-bm25` ของเคสเดียวกันใน
+[`retrieval_qrels_cases.json`](../../evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json)
+ส่วนค่า feature และ prior คำนวณซ้ำจากสูตรและคอนฟิกของการรันรอบเดียวกัน
+เมื่อแทนค่าจะได้ final score ตรงกับ artifact จึงยืนยันว่าคะแนน H2L ใช้คะแนน BM25
+เป็นฐาน แล้วปรับด้วยหลักฐานของปัญหาที่ตรวจพบ
+
+### 3.9.5 ตัวอย่างผลของการตรวจจับมากเกินไป `FAMILY_001`
+
+เคสนี้มี gold labels 4 รหัส แต่ snapshot ตรวจได้ 17 รหัส การส่งรหัสทั้งหมดเข้าสู่ prior ทำให้เกิด prior dilution ใน automated qrels:
+
+| แขนการค้นคืน | MAP | nDCG@10 | จำนวนรหัสที่ตรวจได้ |
+|:---|---:|---:|---:|
+| `basic` | 0.1200 | 0.3049 | 0 |
+| `h2l-hybrid` | 0.0820 | 0.2058 | 17 |
+
+กรณีนี้ใช้เพื่ออธิบาย failure mode ของวิธีการ และไม่ควรตีความเป็นผลจาก human relevance judgment
+
 ## 3.10 Contextual Polarity Gates
 
 Polarity gate ในการประเมินผลจริงคำนวณเป็นผลคูณสามองค์ประกอบต่อปัญหา:
@@ -907,6 +1017,22 @@ $$G_{len} = \min\left(1, \log_{10}\left(\frac{L}{10}+1\right)+0.5\right)$$
 จึงไม่ควรนับเป็น “7-gate architecture” หรืออ้างว่า H2L สร้าง care plan/HIS output
 ในระเบียบวิธีการทดลองนี้
 
+### 3.10.5 ตัวอย่างการคำนวณ Polarity Gate จากเคสจริง `NEG_SH_NEG`
+
+ข้อความคือ “ผู้ป่วยไม่มีอาการซึมเศร้า ไม่เคยคิดทำร้ายตัวเอง ไม่เคยพยายามฆ่าตัวตาย สุขภาพจิตปกติดี” และมี `expected_problems = []` ในชุดทดสอบ
+
+| รหัสที่พบใน polarity analysis | $G_{neg}$ | $G_{len}$ | $G_{sub}$ | $G_{polarity}$ |
+|:---|---:|---:|---:|---:|
+| `X60-X84` | 0.40 | 1.00 | 1.00 | **0.40** |
+| `F32` | 0.40 | 1.00 | 1.00 | **0.40** |
+
+เนื่องจาก `neg_ratio=1.0` สำหรับทั้งสองรหัส:
+
+$$G_{neg}=1-0.6\times1.0=0.40$$
+$$G_{polarity}=0.40\times1.00\times1.00=0.40$$
+
+ค่าตรงกับ `g_full_details` ใน [`evaluation_results/sentence_polarity_latest.json`](../../evaluation_results/sentence_polarity_latest.json) และแสดงความแตกต่างระหว่างการพบ keyword กับการยืนยันว่าเป็นปัญหา: keyword ยังคงปรากฏ แต่ gate ลดน้ำหนักเพราะบริบทปฏิเสธ
+
 ---
 
 ## 3.11 รูปแบบผลลัพธ์การตรวจจับ
@@ -917,6 +1043,41 @@ $$G_{len} = \min\left(1, \log_{10}\left(\frac{L}{10}+1\right)+0.5\right)$$
 [`evaluation_results/detection_snapshot_typhoon8b_20260911.json`](../../evaluation_results/detection_snapshot_typhoon8b_20260911.json)
 ซึ่งมี 101 เคสและระบุชัดว่าเป็น machine output (`human_judgment: false`)
 จึงไม่ควรสร้างตัวเลขตัวอย่างใหม่ในบทนี้แล้วเรียกว่าเป็นผลการรันจริง
+
+### 3.11.1 ตัวอย่างผลลัพธ์แบบราย candidate
+
+ตัวอย่างจาก `CHILD_004` แสดง schema ที่ส่งต่อให้ retrieval:
+
+```json
+{
+  "code": "1601",
+  "confidence": 0.7457,
+  "matched_keywords": ["สุรา", "ดื่มสุรา"],
+  "matched_spans": [{"keyword": "ดื่มสุรา", "start": 262, "end": 270}],
+  "context_valid": true,
+  "detection_level": "L1",
+  "review_status": "confirmed",
+  "review_action": "keep"
+}
+```
+
+candidate `T74` ของเคสเดียวกันมี `confidence=0.2537` และ `detection_level=L1-L2Unadjudicated` จึงยังเป็น candidate ที่ต้องทบทวน ไม่ใช่คำตอบที่ยืนยันแล้ว
+
+**ภาพที่ 3.6: จุดตรวจสอบย้อนกลับของผลลัพธ์**
+
+```mermaid
+flowchart LR
+    A[case_id] --> B[detection snapshot]
+    B --> C[detected_codes + confidence]
+    C --> D[expanded query]
+    D --> E[retrieval artifact]
+    E --> F[doc_id/chunk_id + base score]
+    F --> G[h2l_breakdown]
+    G --> H[final rank + metric]
+    H --> I[automated qrels หรือ human qrels]
+```
+
+สายนี้ช่วยแยกสาเหตุของผลลัพธ์เป็นสามชั้น ได้แก่ การตรวจจับปัญหา การค้นคืน/จัดอันดับ และวิธีสร้าง qrels หากชั้นใดเปลี่ยนต้องระบุ artifact และ provenance ของชั้นนั้นใหม่
 
 ---
 
