@@ -119,6 +119,7 @@ class AblationRunner:
     def __init__(self, ground_truth_path: str = "data/expanded_ground_truth.json",
                  max_cases: int = None, top_k: int = 15,
                  split: str = "all",
+                 qrels_path: str = None,
                  detected_problems_cache_path: str = None,
                  detected_problems_model: str = "h2l/typhoon2-8b-instruct:latest",
                  detected_problems_repeat: int = 1):
@@ -126,6 +127,7 @@ class AblationRunner:
         self.max_cases = max_cases
         self.top_k = top_k
         self.split = split
+        self.qrels_path = qrels_path
         self.detected_problems_cache_path = detected_problems_cache_path
         self.detected_problems_model = detected_problems_model
         self.detected_problems_repeat = detected_problems_repeat
@@ -133,6 +135,8 @@ class AblationRunner:
         self._gt_data = None
         self._detected_problems_cache = None
         self._detected_problems_cache_payload = None
+        self._corpus_qrels = None
+        self._corpus_qrels_payload = None
         # (case_id, error) for cases where retrieve() fell back to
         # problem-free retrieval, i.e. H2L scoring did not run.
         self._retrieve_fallbacks = []
@@ -159,6 +163,86 @@ class AblationRunner:
         if self.max_cases:
             cases = cases[:self.max_cases]
         return cases
+
+    def _load_corpus_qrels(self) -> Dict[str, Dict[str, int]]:
+        """Load corpus qrels and reject stale or incomplete provenance."""
+        if self._corpus_qrels is not None:
+            return self._corpus_qrels
+        if not self.qrels_path:
+            self._corpus_qrels = {}
+            return self._corpus_qrels
+
+        qrels_file = Path(self.qrels_path)
+        if not qrels_file.is_file():
+            raise FileNotFoundError(f"Corpus qrels file does not exist: {qrels_file}")
+        with qrels_file.open("r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        qrels = payload.get("qrels")
+        metadata = payload.get("metadata", {})
+        if not isinstance(qrels, dict):
+            raise ValueError(f"Corpus qrels has no valid 'qrels' mapping: {qrels_file}")
+
+        ground_truth_file = Path(self.ground_truth_path)
+        expected_gt_sha = file_sha256(ground_truth_file)
+        taxonomy_file = ROOT / "data" / "problem_codes.json"
+        expected_taxonomy_sha = file_sha256(taxonomy_file)
+        if metadata.get("ground_truth_sha256") != expected_gt_sha:
+            raise ValueError(
+                "Corpus qrels ground-truth hash does not match the selected "
+                f"ground truth: qrels={metadata.get('ground_truth_sha256')}, "
+                f"current={expected_gt_sha}"
+            )
+        if metadata.get("taxonomy_sha256") != expected_taxonomy_sha:
+            raise ValueError(
+                "Corpus qrels taxonomy hash does not match the current taxonomy: "
+                f"qrels={metadata.get('taxonomy_sha256')}, current={expected_taxonomy_sha}"
+            )
+
+        selected_ids = [str(case.get("case_id", "")) for case in self._load_cases()]
+        missing_ids = sorted(set(selected_ids) - set(qrels))
+        if missing_ids:
+            raise ValueError(
+                "Corpus qrels is missing selected case_id(s): "
+                f"{missing_ids[:10]}"
+            )
+        if metadata.get("num_queries") is not None and int(metadata["num_queries"]) < len(qrels):
+            raise ValueError("Corpus qrels metadata num_queries is smaller than its qrels mapping")
+
+        normalized = {}
+        for case_id, case_qrels in qrels.items():
+            if not isinstance(case_qrels, dict):
+                raise ValueError(f"Corpus qrels for case {case_id!r} is not a mapping")
+            normalized[str(case_id)] = {
+                str(chunk_id): int(grade) for chunk_id, grade in case_qrels.items()
+            }
+        self._corpus_qrels_payload = payload
+        self._corpus_qrels = normalized
+        logger.info(
+            "Loaded corpus qrels from %s (%d cases, sha256=%s)",
+            qrels_file,
+            len(normalized),
+            file_sha256(qrels_file),
+        )
+        return self._corpus_qrels
+
+    def corpus_qrels_provenance(self) -> Dict:
+        """Return the qrels provenance recorded in the run metadata."""
+        if not self.qrels_path:
+            return {"enabled": False}
+        qrels = self._load_corpus_qrels()
+        metadata = (self._corpus_qrels_payload or {}).get("metadata", {})
+        return {
+            "enabled": True,
+            "path": repository_path(Path(self.qrels_path)),
+            "sha256": file_sha256(Path(self.qrels_path)),
+            "judgment_method": metadata.get("judgment_method"),
+            "evaluation_unit": metadata.get("evaluation_unit"),
+            "relevant_threshold": metadata.get("relevant_threshold"),
+            "num_queries": len(qrels),
+            "num_corpus_chunks": metadata.get("num_corpus_chunks"),
+            "ground_truth_sha256": metadata.get("ground_truth_sha256"),
+            "taxonomy_sha256": metadata.get("taxonomy_sha256"),
+        }
 
     def _load_detected_problems_cache(self) -> Dict[str, List[Dict]]:
         if self._detected_problems_cache is not None:
@@ -337,6 +421,7 @@ class AblationRunner:
         runner = self._ensure_runner()
         if cases is None:
             cases = self._load_cases()
+        corpus_qrels = self._load_corpus_qrels()
 
         # Reset per-call so callers can assert an ablation arm ran H2L scoring.
         self._retrieve_fallbacks = []
@@ -407,16 +492,37 @@ class AblationRunner:
                     continue
             elapsed = time.time() - start_time
 
-            # Judge relevance
+            # Judge relevance. Corpus qrels are the sole source for the
+            # conventional corpus-level metrics when explicitly supplied.
             relevance_grades = []
             for r in results:
                 doc = r.doc if hasattr(r, 'doc') else r
                 doc_text = getattr(doc, 'text', '')
-                grade = judge_relevance(doc_text, relevance_keywords, expected)
+                chunk_id = (
+                    doc.meta.get('chunk_id', str(doc.id))
+                    if hasattr(doc, 'meta') and isinstance(doc.meta, dict)
+                    else str(getattr(doc, 'id', ''))
+                )
+                if corpus_qrels:
+                    case_qrels = corpus_qrels.get(str(case_id), {})
+                    grade = case_qrels.get(str(chunk_id), 0)
+                else:
+                    grade = judge_relevance(doc_text, relevance_keywords, expected)
                 relevance_grades.append(grade)
 
             # Compute metrics
-            metrics = compute_all_metrics(relevance_grades, k_values=[3, 5, 10])
+            case_qrels = corpus_qrels.get(str(case_id), {}) if corpus_qrels else None
+            corpus_total_relevant = (
+                sum(1 for grade in case_qrels.values() if grade >= 1)
+                if case_qrels is not None else None
+            )
+            corpus_qrel_grades = list(case_qrels.values()) if case_qrels is not None else None
+            metrics = compute_all_metrics(
+                relevance_grades,
+                k_values=[3, 5, 10],
+                corpus_total_relevant=corpus_total_relevant,
+                corpus_qrel_grades=corpus_qrel_grades,
+            )
             metrics['retrieval_time'] = elapsed
 
             strategy_results.append({
@@ -2716,6 +2822,7 @@ def run_full_ablation_study(output_dir: str = "ablation_results",
                             split: str = "all",
                             ground_truth_path: str = "data/expanded_ground_truth.json",
                             top_k: int = 15,
+                            qrels_path: str = None,
                             detected_problems_cache_path: str = None,
                             detected_problems_model: str = "h2l/typhoon2-8b-instruct:latest",
                             detected_problems_repeat: int = 1):
@@ -2751,6 +2858,7 @@ def run_full_ablation_study(output_dir: str = "ablation_results",
         max_cases=max_cases,
         top_k=top_k,
         split=split,
+        qrels_path=qrels_path,
         detected_problems_cache_path=detected_problems_cache_path,
         detected_problems_model=detected_problems_model,
         detected_problems_repeat=detected_problems_repeat,
@@ -2805,6 +2913,7 @@ def run_full_ablation_study(output_dir: str = "ablation_results",
         'max_cases': max_cases,
         'top_k': top_k,
         'candidate_pool_k': max(top_k * 3, 30),
+        'corpus_qrels': ablation.corpus_qrels_provenance(),
         'rq_filter': rq_filter,
         'skip_baselines': skip_baselines,
         'detected_problems_cache': cache_provenance,
@@ -2992,6 +3101,12 @@ if __name__ == "__main__":
                         help='Split-annotated ground-truth JSON')
     parser.add_argument('--top-k', type=int, default=15,
                         help='Number of ranked documents retained (default: 15)')
+    parser.add_argument('--qrels-path', default=None,
+                        help=(
+                            'Corpus qrels JSON. When set, Recall, MAP, F1, and '
+                            'IDCG use the corpus-level denominator; provenance '
+                            'hashes are validated before evaluation.'
+                        ))
     parser.add_argument('--detected-problems-cache', default=None,
                         help='L2 matrix JSON containing per-case detected_problems')
     parser.add_argument('--detected-problems-model', default='h2l/typhoon2-8b-instruct:latest',
@@ -3009,6 +3124,7 @@ if __name__ == "__main__":
         split=args.split,
         ground_truth_path=args.ground_truth,
         top_k=args.top_k,
+        qrels_path=args.qrels_path,
         detected_problems_cache_path=args.detected_problems_cache,
         detected_problems_model=args.detected_problems_model,
         detected_problems_repeat=args.detected_problems_repeat,

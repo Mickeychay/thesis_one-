@@ -43,6 +43,19 @@
 
 > **ที่มาของตัวเลข**: [`evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json`](../../evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json) และ [`evaluation_results/retrieval_qrels_derived_20260912/ch4_retrieval_tables.json`](../../evaluation_results/retrieval_qrels_derived_20260912/ch4_retrieval_tables.json); qrels SHA-256 `f6945f525455...`, ground truth SHA-256 `05d0937b2d90...`, taxonomy SHA-256 `581ae6ec8c40...`
 
+**ผล RQ1 ฉบับ 3 แขน:** การทดลองรอบที่ตรวจสอบแล้วใช้ `No detection`, `L1-only detection`
+และ `L1+L2 detection` ครบ 101 เคสต่อแขน รวม 303 แถว และใช้ automated corpus qrels
+เดียวกันทุกแขน ตัวชี้วัดเฉลี่ย MAP เท่ากับ 0.1222, 0.1714 และ 0.1853 ตามลำดับ ส่วน
+nDCG@10 เท่ากับ 0.2291, 0.3042 และ 0.3232 ตามลำดับ
+
+การเปรียบเทียบกับ `No detection` มีนัยสำคัญหลัง Holm–Bonferroni ครบทั้ง 10 metrics
+สำหรับทั้ง `L1-only` และ `L1+L2` แต่การเพิ่ม L2 จาก `L1-only` ไม่พบ metric ใดมีนัยสำคัญ
+หลัง correction แม้ค่าเฉลี่ย L1+L2 สูงกว่าเล็กน้อยทุก metric ดังนั้นหลักฐานสนับสนุน
+บทบาทของการส่งผลตรวจจับเข้าสู่ retrieval ในชุดนี้ แต่ยังไม่ยืนยันว่า L2 เพิ่มประสิทธิภาพ
+เหนือ L1-only ได้อย่างมีนัยสำคัญ และไม่ควรตีความเป็นข้อสรุปทั่วไปหรือเป็น human judgment
+
+> **ที่มาของตัวเลข RQ1**: [`evaluation_results/rq1_3arms_qrels_20260913_182316/rq1_results.csv`](../../evaluation_results/rq1_3arms_qrels_20260913_182316/rq1_results.csv), [`run_metadata.json`](../../evaluation_results/rq1_3arms_qrels_20260913_182316/run_metadata.json) และ [`rq1_pairwise_wilcoxon_holm.json`](../../evaluation_results/rq1_3arms_qrels_20260913_182316/rq1_pairwise_wilcoxon_holm.json) qrels เป็น automated keyword matching; log บันทึก timeout/retry ของ L2 แต่ไม่มี failed experiment และผลครบ 303 แถว
+
 ---
 
 ### **คำถามวิจัยข้อ 2: Context-Aware Sentence Polarity Gate ภายในสถาปัตยกรรม H2L ช่วยลด False Positive จากประโยคปฏิเสธและบริบทลวงได้หรือไม่?**
@@ -168,7 +181,7 @@
 2. **ความซับซ้อนของภาษาถิ่นและคำสแลง:** ระบบยังพึ่งพาการตรวจจับคีย์เวิร์ดและบริบทมาตรฐาน การรับมือกับภาษาพูดที่ไม่เป็นทางการ ภาษาถิ่น หรือคำสแลงในโซเชียลมีเดียยังต้องการการขยายพจนานุกรมบริบทเพิ่มเติม
 3. **ข้อจำกัดด้านเวลาประมวลผล (Latency):** สถาปัตยกรรม H2L-Hybrid ใช้เวลาประมวลผล **เฉลี่ย 25.5 วินาทีต่อเคส** (median 26.1 วินาที, p95 31.4 วินาที) เทียบกับ `basic` hybrid ที่ 19.2 วินาที และ `bm25_only` ที่ 0.003 วินาที เวลาส่วนใหญ่มาจากการเรียก L2 (LLM) ไม่ใช่จาก Cross-Encoder Reranker ด้วยระดับเวลานี้ ระบบ**ยังไม่เหมาะกับการใช้งานแบบเรียลไทม์หรือรองรับผู้ใช้พร้อมกันจำนวนมาก** และต้องออกแบบเป็นการประมวลผลแบบไม่พร้อมกัน (asynchronous) หรือใช้กลไก Selective Triage เรียก L2 เฉพาะเคสที่จำเป็นจริง
    > **แก้ไข (9 กันยายน 2569)**: ฉบับก่อนหน้าระบุค่า "~1.04 วินาทีต่อเคส" ซึ่งคลาดเคลื่อนจากค่าที่วัดได้จริงประมาณ **25 เท่า** ค่าที่ถูกต้องคำนวณจาก [`evaluation_results/proper_eval_latest_cases.json`](../../evaluation_results/proper_eval_latest_cases.json) ฟิลด์ `per_strategy['h2l-hybrid'][].metrics.retrieval_time` (n = 101, ผลรวม 0.72 ชั่วโมง)
-4. **ขอบเขตของข้อสรุปด้าน Retrieval:** benchmark รันครบทั้ง 8 กลยุทธ์แล้ว แต่ผลชี้ว่า **H2L ไม่ได้ยก retrieval backbone ทุกแบบ** — ยก BM25 และ hybrid อย่างมีนัยสำคัญ ยก dense retrieval ล้วนเพียง 3 จาก 4 metric และไม่พบความแตกต่างที่มีนัยสำคัญในคู่ HyDE ข้อสรุปจึงจำกัดอยู่ที่ backbone ที่มีองค์ประกอบ lexical นอกจากนี้ตารางที่ 4.14 และ 4.17 ในบทที่ 4 ยังถูกถอนออกเพราะตรวจสอบย้อนกลับไปยัง artifact ใดไม่ได้ ส่วนตารางที่ 4.12 (RQ6) และ 4.13 (RQ1) สร้างจาก artifact จริงแล้ว และให้ผลเป็น null result ใน metrics ที่ทดสอบ — RQ6 ไม่พบความต่างของ metrics ระหว่าง variant แต่พบการเปลี่ยนคะแนนและอันดับบางเคส จึงไม่ใช่หลักฐานว่าคอมโพเนนต์ไร้ผล ส่วน RQ1 ไม่พบนัยสำคัญในเมทริกซ์ใดเลย ($p \geq 0.055$) การจัดอันดับความสำคัญของ component เชิงปริมาณจึงยังทำไม่ได้
+4. **ขอบเขตของข้อสรุปด้าน Retrieval:** benchmark รันครบทั้ง 8 กลยุทธ์แล้ว แต่ผลชี้ว่า **H2L ไม่ได้ยก retrieval backbone ทุกแบบ** — ยก BM25 และ hybrid อย่างมีนัยสำคัญ ยก dense retrieval ล้วนเพียง 3 จาก 4 metric และไม่พบความแตกต่างที่มีนัยสำคัญในคู่ HyDE ข้อสรุปจึงจำกัดอยู่ที่ backbone ที่มีองค์ประกอบ lexical นอกจากนี้ตารางที่ 4.14 และ 4.17 ในบทที่ 4 ยังถูกถอนออกเพราะตรวจสอบย้อนกลับไปยัง artifact ใดไม่ได้ ส่วนตารางที่ 4.12 (RQ6) และ 4.13 (RQ1) มี artifact จริงที่ตรวจสอบแล้ว โดย RQ1 พบความแตกต่างระหว่าง No detection กับแขนตรวจจับครบ 10 metrics หลัง Holm แต่ยังไม่พบหลักฐานว่า L2 เพิ่มผลเหนือ L1-only อย่างมีนัยสำคัญ ส่วน RQ6 ไม่พบความต่างของ metrics ระหว่าง variant แต่พบการเปลี่ยนคะแนนและอันดับบางเคส จึงไม่ใช่หลักฐานว่าคอมโพเนนต์ไร้ผล และยังไม่ควรจัดอันดับความสำคัญของ component เชิงปริมาณ
 5. **ยังไม่มีการวัด Inter-Annotator Agreement:** งานวิจัยนี้ไม่ได้วัดความสอดคล้องระหว่างผู้เชี่ยวชาญบนชุดข้อมูลนี้ จึงไม่ทราบเพดานประสิทธิภาพของมนุษย์ (human ceiling) และไม่สามารถตีความได้ว่าค่า Exact Match 22.77% หรือ Macro-F1 38.67% ใกล้เคียงระดับผู้เชี่ยวชาญเพียงใด
    > **หมายเหตุ**: ไฟล์ภายใต้ [`human_evaluation/analysis/`](../../human_evaluation/analysis/) มีค่า Cohen's kappa และ Fleiss' kappa อยู่ แต่ค่าเหล่านั้นผลิตจากโหมด `--dry-run` ของ [`scripts/analyze_expert_agreement.py`](../../scripts/analyze_expert_agreement.py) ซึ่งใช้ `make_mock_data()` สร้างข้อมูลสังเคราะห์ด้วย RNG seed 42 **ไม่ใช่คำตัดสินของผู้เชี่ยวชาญจริง** วิทยานิพนธ์นี้จึงไม่อ้างอิงตัวเลขดังกล่าวในบทใดเลย และแพ็กเกจสำหรับผู้เชี่ยวชาญที่ [`expert_review/packet/`](../../expert_review/packet/) ยังไม่มีคำตัดสินที่กรอกกลับมา
 6. **ข้อจำกัดของ qrels**: ตาราง retrieval ใช้ตัวหารระดับคลังจาก automated corpus qrels แล้ว แต่ป้ายความเกี่ยวข้องยังมาจาก keyword matching ของ taxonomy เดียวกับที่ใช้ขยาย query จึงยังมีความเสี่ยงเชิงวงกลม และยังไม่เทียบเท่าการประเมินด้วย human judgment

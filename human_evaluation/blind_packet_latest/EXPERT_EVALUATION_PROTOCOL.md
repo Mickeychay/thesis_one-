@@ -17,13 +17,17 @@ This protocol evaluates whether retrieved evidence is useful for social-work cas
 - `evaluation_cases.json`: case metadata for audit.
 - `blind_mapping.hidden.json`: hidden mapping for analysis only.
 
+ตรวจสอบก่อนแจกแบบฟอร์ม: ช่องเอกสารที่ค้นพบต้องมีข้อความจริงจาก artifact ของการทดลอง
+หากยังเห็นข้อความ `[ใส่ข้อความจากเอกสารที่ ...]` แปลว่าเป็น template ยังไม่พร้อมแจก
+และห้ามนำไปนับเป็นข้อมูล human judgment
+
 ## Scoring Dimensions
 
 Each row receives 1-5 scores for:
 
 1. Relevance: whether the retrieved documents relate to the case problem.
 2. Completeness: whether the documents cover the important dimensions of the case.
-3. Clinical usefulness: whether the documents would help planning, referral, verification, or case discussion.
+3. Usefulness for case consideration: whether the documents would help research, verification, referral, or case discussion.
 
 Free-text comments should identify missing evidence, unsafe evidence, misleading retrieval, or cases where both systems are equally useful.
 
@@ -31,7 +35,7 @@ Free-text comments should identify missing evidence, unsafe evidence, misleading
 
 1. Assign each evaluator a copy of `evaluation_form.csv`.
 2. Ask evaluators to fill only `evaluator_id`, the three score columns, and `comments`.
-3. Do not reveal system identities or expected labels during scoring.
+3. Do not reveal system identities, expected problems, or machine-generated relevance labels during scoring.
 4. Merge completed CSV files into one file after all evaluators finish.
 5. Analyze using:
 

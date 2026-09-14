@@ -1,0 +1,21 @@
+2026-09-13 17:54:49,112 - INFO - 
+======================================================================
+2026-09-13 17:54:49,112 - INFO - H2L V6 ABLATION STUDY — Real Evaluation Pipeline
+2026-09-13 17:54:49,112 - INFO - ======================================================================
+2026-09-13 17:54:49,112 - INFO - Output: /Users/rischen/Documents/GitHub/thesis_one-/evaluation_results/rq1_3arms_qrels_20260913_175448
+2026-09-13 17:54:49,112 - INFO - Timestamp: 2026-09-13 17:54:49
+2026-09-13 17:54:49,112 - INFO - Ground-truth split: test
+2026-09-13 17:54:49,112 - INFO - ======================================================================
+
+2026-09-13 17:54:49,937 - INFO - Loaded corpus qrels from evaluation_results/automated_corpus_qrels_typhoon8b_20260912.json (101 cases, sha256=f6945f5254558a07f6ad8e319399ad5a8896e06dfce3630aa46c9999165753c9)
+2026-09-13 17:54:49,937 - INFO - 
+🔬 Starting RQ1: Detection Layer Contribution
+2026-09-13 17:54:49,937 - INFO - 
+======================================================================
+2026-09-13 17:54:49,937 - INFO - Running RQ1: Detection Layer Contribution
+2026-09-13 17:54:49,937 - INFO - ======================================================================
+
+2026-09-13 17:54:49,937 - INFO - 
+  🔧 Condition: No detection (detection=False, use_l2=False)
+2026-09-13 17:54:49,940 - INFO - 📦 Initializing EvaluationRunner (loading models)...
+2026-09-13 17:54:49,940 - INFO - ✅ EvaluationRunner ready

@@ -43,15 +43,15 @@ shasum -a 256 data/problem_codes.json           # ต้องเริ่มด
 | — | ตารางฉบับเครื่องอ่านได้ของ 4.6–4.8 | `python scripts/build_ch4_retrieval_tables.py` | `evaluation_results/ch4_retrieval_tables.json` | < 1 นาที |
 | 4.9, 4.10 | เปรียบเทียบโมเดล L2 | `python scripts/compare_l2_models.py --repeats 1 --top-k 15` | `evaluation_results/model_comparison/l2_model_comparison_*.json` | ~2 ชั่วโมง |
 | **4.12** | RQ6 Component Ablation | `python eval/ablation_study.py --rq 6 --split test --top-k 15` | `evaluation_results/rq6_scorefix_20260912_v3/rq6_results.csv`, `rq6_significance.csv`, `run_metadata.json` | ~40 นาที |
-| **4.13, 4.13ก, 4.13ข** | RQ1 Detection Layer Contribution | `python eval/ablation_study.py --rq 1 --split test --top-k 15` | `ablation_results/rq1_results.csv` | ~3 ชั่วโมง |
+| **4.13** | RQ1 Detection Layer Contribution (3 แขน) | `python eval/ablation_study.py --rq 1 --skip-baselines --split test --ground-truth data/expanded_ground_truth.json --top-k 15 --qrels-path evaluation_results/automated_corpus_qrels_typhoon8b_20260912.json --output-dir evaluation_results/<new-rq1-dir>` | `evaluation_results/<new-rq1-dir>/rq1_results.csv` | ~3 ชั่วโมง |
 
-> ⚠️ **RQ1 เปลี่ยนจาก 2 แขนเป็น 3 แขน (10 กันยายน 2569)** — ตารางที่ 4.13 ฉบับที่มีอยู่ (`rq1_results.csv` รัน 8 กันยายน) มีเพียง 2 แขนคือ `L1-only detection` และ `L1+L2 detection` จึงตอบได้แค่ *"L2 ช่วย L1 ไหม"* แต่ตอบไม่ได้ว่า *"การตรวจจับปัญหาช่วยการค้นคืนหรือไม่"* ซึ่งเป็นคำถามที่วิทยานิพนธ์ตั้งไว้
+> ✅ **RQ1 ฉบับที่ใช้รายงาน:** ผลที่ตรวจสอบแล้วอยู่ใน `evaluation_results/rq1_3arms_qrels_20260913_182316/` ครบ 3 แขน × 101 เคส และใช้ corpus qrels เดียวกันทุกแขน ค่าในโฟลเดอร์ `evaluation_results/rq1_3arms_20260913_144029_pZn7lK/` ถูกถอน เพราะใช้ตัวหารแบบ retrieved-only สำหรับ AP/Recall/IDCG
 >
 > ได้เพิ่มแขน **`No detection`** ที่ไม่ส่งรหัสปัญหาให้ retriever เลย ทำให้ H2L scoring ไม่ทำงาน เป็นเส้นฐานของการค้นคืนล้วน ๆ โดย**คงค่า backbone, คำค้น และ config ของการให้คะแนนไว้เหมือนกันทั้งสามแขน** ต่างกันเฉพาะสิ่งที่ detector ส่งให้
 >
 > เหตุที่ต้องมีแขนนี้: การเทียบ baseline กับ H2L ในตารางที่ 4.6–4.8 **แยกผลของชั้นตรวจจับออกมาไม่ได้** เพราะการเทียบนั้นเปลี่ยนคำค้นไปด้วย (H2L ขยายคำค้น) แขนนี้จึงเป็นการวัดชั้นตรวจจับที่ควบคุมตัวแปรอื่นได้จริง
 >
-> **ต้องรัน RQ1 ใหม่** เพื่อให้ได้ผลทั้งสามแขน (ไฟล์ปัจจุบันมีแค่ 2 แขน) ห้ามใส่ `--detected-problems-cache` เพราะ cache เก็บรายการที่ผ่าน L2 มาแล้ว จะทำให้ทั้งสองแขนตรวจจับเหมือนกัน — สคริปต์จะ raise error ถ้าใส่
+> **ห้ามใส่ `--detected-problems-cache` ใน RQ1** เพราะ cache เก็บรายการที่ผ่าน L2 มาแล้ว จะทำให้แขน detection ใช้ผลเดียวกัน — สคริปต์จะ raise error ถ้าใส่
 >
 > ผลจากการทดสอบ 3 เคสยืนยันว่ากลไกทำงาน: แขน floor ได้รับ 0 รหัสทุกเคส และให้ผลต่างจาก L1-only จริง (`ELDER_002` floor nDCG@5 = 0.2617 → L1-only = 0.7920 คือดีขึ้นมาก แต่ `CHILD_004` floor 0.0619 → L1-only 0.0537 คือ **แย่ลง**) ซึ่งเป็นข้อมูลที่ RQ1 แบบ 2 แขนมองไม่เห็นเลย
 
@@ -60,17 +60,14 @@ shasum -a 256 data/problem_codes.json           # ต้องเริ่มด
 ค่านัยสำคัญไม่ได้ถูกเขียนลง artifact โดยสคริปต์ ต้องคำนวณจาก artifact ดังนี้:
 
 ```bash
-# ตารางที่ 4.13ก และ 4.13ข — RQ1 (คำนวณจาก rq1_results.csv)
+# RQ1 — pairwise statistics for the completed qrels-corrected artifact
 python3 - <<'PY'
-import pandas as pd
-from scipy.stats import wilcoxon
-d = pd.read_csv('ablation_results/rq1_results.csv')
-a = d[d.variant == 'L1+L2 detection'].set_index('case_id').sort_index()
-b = d[d.variant == 'L1-only detection'].set_index('case_id').sort_index()
-for m in ['P@5','R@5','F1@5','nDCG@5','nDCG@10','P@10','R@10','F1@10','MAP','MRR']:
-    nz = int(((a[m].values - b[m].values) != 0).sum())
-    p = wilcoxon(a[m].values, b[m].values, zero_method='wilcox').pvalue if nz else 1.0
-    print(f'{m:9s} {a[m].mean():.4f} {b[m].mean():.4f} n_nonzero={nz:3d} p={p:.4f}')
+import json
+p = 'evaluation_results/<completed-qrels-rq1-dir>/rq1_pairwise_wilcoxon_holm.json'
+d = json.load(open(p, encoding='utf-8'))
+for r in d['results']:
+    print(r['pair'], r['metric'], f"delta={r['delta']:+.4f}",
+          f"p={r['p']:.4f}", f"p_holm={r['p_holm']:.4f}")
 PY
 
 # ตารางที่ 4.10 — เปรียบเทียบโมเดล L2 (คำนวณจาก per_case[].detector_metrics)

@@ -2,7 +2,7 @@
 
 > **สถานะหลักฐาน (ปรับปรุง 12 กันยายน 2569):** เอกสารนี้เป็นบทที่ 4 ฉบับใช้งานของวิทยานิพนธ์ ตัวเลขทุกตัวในบทนี้ตรวจสอบย้อนกลับได้ถึง artifact จริงบน taxonomy ปัจจุบัน (SHA-256 `581ae6ec8c40...`) และชุดข้อมูล 226 เคส (SHA-256 `05d0937b2d90...`) ตาราง retrieval 4.6–4.8 สร้างจาก benchmark ครบทั้ง **8 กลยุทธ์ × 101 เคส (808 case-evaluations)** และตาราง 4.12 สร้างจาก RQ6 rerun ครบ 8 variants × 101 เคส
 >
-> **ตารางที่เคยถูกถอนออกและได้สร้างขึ้นใหม่แล้ว:** ตารางที่ 4.12 (RQ6 Component Ablation) สร้างใหม่จาก [`evaluation_results/rq6_scorefix_20260912_v3/rq6_results.csv`](../../evaluation_results/rq6_scorefix_20260912_v3/rq6_results.csv) เมื่อ 12 กันยายน 2569 และตารางที่ 4.13 (RQ1 L2 Filtering Impact) สร้างใหม่จาก artifact ที่ระบุในหัวข้อนั้น ทั้งสองตารางรันบน 101 เคส test split
+> **ตารางที่เคยถูกถอนออก:** ตารางที่ 4.12 (RQ6 Component Ablation) สร้างใหม่จาก [`evaluation_results/rq6_scorefix_20260912_v3/rq6_results.csv`](../../evaluation_results/rq6_scorefix_20260912_v3/rq6_results.csv) เมื่อ 12 กันยายน 2569 ส่วนตารางที่ 4.13 (RQ1 L2 Filtering Impact) อยู่ระหว่างการรันใหม่ด้วยตัวหารจาก corpus qrels; ผลรอบก่อนถูกถอนชั่วคราวตามคำอธิบายในหัวข้อ 4.5.2
 >
 > **ตารางที่ยังถูกถอนออก:** ตารางที่ 4.11 (L2 Implicit Discovery — อ้างโมเดล Qwen2.5 ที่ไม่มีในระบบ), 4.14 (Parameter Sensitivity) และ 4.17 ยังหาที่มาไม่ได้ และระบุเหตุผลไว้ในตำแหน่งเดิม
 >
@@ -589,7 +589,49 @@ $$S_{final} = S_{rerank} \times \exp\left(\alpha_{eff} \cdot \overline{w_i \Phi_
 
 ส่วน Adaptive Alpha, Bayesian Prior, IDF Specificity, Margin Activation, KL Penalty และ Product vs. Sum Feature Mode ยัง**ไม่สามารถจัดอันดับความสำคัญเชิงปริมาณได้** ด้วยเหตุผลที่อธิบายข้างต้น — สำหรับ 4 ตัวแรกในกลุ่ม per-problem ข้อจำกัดเป็นเรื่องเชิงโครงสร้างของสูตร ไม่ใช่เรื่องการเลือก backbone
 
-### 4.5.2 L2 Filtering Impact (RQ1)
+### 4.5.2 Detection Layer Contribution (RQ1 — ผล 3 แขนที่ตรวจสอบแล้ว)
+
+การทดลอง RQ1 ฉบับแก้ไขเปรียบเทียบ 3 แขนบน test split 101 เคส โดยใช้ backbone,
+configuration และ corpus qrels เดียวกันทุกแขน และ **ไม่ใช้ detected-problems cache**
+เพื่อให้ `L1-only` และ `L1+L2` เรียก detector คนละเงื่อนไขจริง ๆ การวัดใช้ qrels
+อัตโนมัติที่ตัดสินเอกสารทั้ง 896 chunks ต่อ query จึงใช้ตัวหารระดับคลังร่วมกันได้
+แต่ qrels นี้เป็น automated keyword matching ไม่ใช่ human judgment
+
+| Configuration | P@5 | R@5 | F1@5 | nDCG@5 | nDCG@10 | P@10 | R@10 | F1@10 | MAP | MRR |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| No detection | 0.2337 | 0.1181 | 0.1251 | 0.2157 | 0.2291 | 0.2069 | 0.1949 | 0.1587 | 0.1222 | 0.3836 |
+| L1-only detection | 0.3089 | 0.1586 | 0.1721 | 0.2931 | 0.3042 | 0.2535 | 0.2409 | 0.1977 | 0.1714 | 0.4755 |
+| **L1+L2 detection** | **0.3168** | **0.1635** | **0.1772** | **0.3065** | **0.3232** | **0.2653** | **0.2560** | **0.2095** | **0.1853** | **0.4951** |
+
+ผล manipulation check ยืนยันว่าแขน `No detection` ส่งปัญหาเข้า scoring `0/101` เคส,
+แขน `L1-only` ตรวจพบรวม 534 ปัญหา และแขน `L1+L2` ตรวจพบรวม 507 ปัญหา จำนวนปัญหา
+ระหว่างสองแขนต่างกัน 43/101 เคส (L2 เพิ่ม 28 เคส ลด 15 เคส และเท่าเดิม 58 เคส)
+ดังนั้น L2 switch ทำงานจริง แต่การที่จำนวนรหัสลดลงไม่ควรถูกตีความว่าเป็นการกรองที่ถูกต้อง
+โดยอัตโนมัติ
+
+การทดสอบ Wilcoxon signed-rank แบบ two-sided จับคู่ตาม `case_id` และปรับ Holm–Bonferroni
+ครบ 30 tests ให้ผลดังนี้:
+
+| Pairwise comparison | ผลหลัง Holm |
+|:---|:---|
+| No detection vs L1-only | มีนัยสำคัญครบ 10 metrics; ค่าเฉลี่ย L1-only สูงกว่าในทุก metric |
+| No detection vs L1+L2 | มีนัยสำคัญครบ 10 metrics; ค่าเฉลี่ย L1+L2 สูงกว่าในทุก metric |
+| L1-only vs L1+L2 | **ไม่มี metric ใดมีนัยสำคัญ**; ค่าเฉลี่ย L1+L2 สูงกว่าเล็กน้อยทุก metric |
+
+ข้อสรุปที่รองรับด้วยข้อมูลคือ การเปิดชั้น detection ช่วยเพิ่มผล retrieval เหนือแขนที่ไม่
+ส่งปัญหาในชุดนี้ ขณะที่ยังไม่มีหลักฐานทางสถิติว่า L2 เพิ่มผลเหนือ L1-only หลังการแก้
+ตัวหารและการควบคุม multiple comparisons แม้ค่าเฉลี่ยของ L1+L2 จะสูงกว่า ผลนี้จึงไม่ควร
+สรุปว่า L2 ไม่มีประโยชน์ทั่วไป และไม่ควรสรุปว่าปัญหาที่ L2 ลบออกเป็น false positive
+โดยไม่มี human judgment
+
+> **ที่มาของตัวเลข**: [`evaluation_results/rq1_3arms_qrels_20260913_182316/rq1_results.csv`](../../evaluation_results/rq1_3arms_qrels_20260913_182316/rq1_results.csv), [`run_metadata.json`](../../evaluation_results/rq1_3arms_qrels_20260913_182316/run_metadata.json) และ [`rq1_pairwise_wilcoxon_holm.json`](../../evaluation_results/rq1_3arms_qrels_20260913_182316/rq1_pairwise_wilcoxon_holm.json) ใช้ qrels SHA-256 `f6945f5254558a07f6ad8e319399ad5a8896e06dfce3630aa46c9999165753c9`, ground truth SHA-256 `05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e` และ taxonomy SHA-256 `581ae6ec8c40605f5e531c3d87a9b76e3ef874edb7667375cd00371a473dd9` การรันมี L2 timeout/retry ที่บันทึกใน log แต่ `failed_experiments` ว่างและได้ผลครบ 303 แถว
+
+#### ผล RQ1 แบบ 2 แขนจาก artifact เดิม (ถอนการอ้างอิง)
+
+> ส่วนถัดไปเป็นข้อความและตารางจากการรัน 2 แขนเมื่อ 8 กันยายน 2569 ซึ่งถูก supersede
+> โดยผล 3 แขนด้านบนแล้ว ห้ามใช้ตัวเลขหรือข้อสรุปในส่วนนี้แทนผล RQ1 ฉบับปัจจุบัน
+
+<!-- BEGIN WITHDRAWN_RQ1_TWO_ARM_SECTION
 
 **คำถามวิจัย**: L2 validation layer มีผลต่อประสิทธิภาพการ retrieval อย่างไร?
 
@@ -803,6 +845,8 @@ L2 validation layer มีคุณค่าต่อระบบ H2L:
 สำหรับส่วนที่ตรวจสอบแล้ว**ตรงกันทั้งสองเส้นทาง**: เมื่อป้อนข้อความเดียวกันและปิด L2 จุดเข้าใช้งานทั้งสองแบบ (`detect_problems()` ของเส้นทางประเมินผล และ `detect_with_metadata(baseline_mode=False)` ของหน้าเว็บ) ให้รหัสปัญหาตรงกัน **101/101 เคส** (รวม 534 รหัสเท่ากันทั้งสองฝั่ง) การตรวจสอบนี้ถูกตรึงไว้เป็น regression test ที่ [`tests/test_web_eval_parity.py`](../../tests/test_web_eval_parity.py)
 
 > **หมายเหตุ**: ปุ่ม "Baseline" บนหน้าเว็บ (`baseline_mode=True`) **ไม่ใช่เงื่อนไขเดียวกันกับ "L1-only" ในตารางที่ 4.13** เพราะ baseline mode ตั้งใจดึง candidate ที่ L1 กรองทิ้งกลับเข้ามาและไม่ใช้เกณฑ์ confidence ขั้นต่ำ 0.25 เพื่อแสดงขีดความสามารถดิบของการจับคู่คำสำคัญ ขณะที่ "L1-only" ในตารางยังใช้เกณฑ์ดังกล่าว
+
+END WITHDRAWN_RQ1_TWO_ARM_SECTION -->
 
 ### 4.5.3 Parameter Sensitivity: H2L Scoring Weights
 

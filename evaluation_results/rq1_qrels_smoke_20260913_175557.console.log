@@ -1,0 +1,135 @@
+2026-09-13 17:55:58,226 - INFO - 
+======================================================================
+2026-09-13 17:55:58,226 - INFO - H2L V6 ABLATION STUDY — Real Evaluation Pipeline
+2026-09-13 17:55:58,226 - INFO - ======================================================================
+2026-09-13 17:55:58,226 - INFO - Output: /Users/rischen/Documents/GitHub/thesis_one-/evaluation_results/rq1_qrels_smoke_20260913_175557
+2026-09-13 17:55:58,226 - INFO - Timestamp: 2026-09-13 17:55:58
+2026-09-13 17:55:58,226 - INFO - Ground-truth split: test
+2026-09-13 17:55:58,226 - INFO - Max cases: 1
+2026-09-13 17:55:58,226 - INFO - ======================================================================
+
+2026-09-13 17:55:58,834 - INFO - Loaded corpus qrels from evaluation_results/automated_corpus_qrels_typhoon8b_20260912.json (101 cases, sha256=f6945f5254558a07f6ad8e319399ad5a8896e06dfce3630aa46c9999165753c9)
+2026-09-13 17:55:58,834 - INFO - 
+🔬 Starting RQ1: Detection Layer Contribution
+2026-09-13 17:55:58,834 - INFO - 
+======================================================================
+2026-09-13 17:55:58,834 - INFO - Running RQ1: Detection Layer Contribution
+2026-09-13 17:55:58,834 - INFO - ======================================================================
+
+2026-09-13 17:55:58,834 - INFO - 
+  🔧 Condition: No detection (detection=False, use_l2=False)
+2026-09-13 17:55:58,837 - INFO - 📦 Initializing EvaluationRunner (loading models)...
+2026-09-13 17:55:58,837 - INFO - ✅ EvaluationRunner ready
+2026-09-13 17:55:59,935 - INFO - 📦 Loading shared document components...
+[17:55:59]   [Loader] Loading metadata from                     retriever.py:291
+           'data/vector_db_lancedb/metadata.json'...                            
+  - 🔍 [ThaiBM25] Starting tokenization for 896 docs...
+  - ✅ [ThaiBM25] BM25 index created successfully.
+2026-09-13 17:56:00,548 - INFO - 📦 Loading dense embedding index...
+2026-09-13 17:56:02,159 - INFO - Load pretrained SentenceTransformer: intfloat/multilingual-e5-base
+2026-09-13 17:56:08,800 - INFO - 📦 Loading reranker...
+2026-09-13 17:56:10,731 - INFO - ✅ Shared components ready. 896 docs loaded.
+
+🚀 [HybridRetriever] Initializing...
+[17:56:10]   - Using pre-loaded shared components.              retriever.py:257
+✅ [HybridRetriever] Pipeline ready!
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  4.36it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  4.36it/s]
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:23<00:00, 23.56s/it]Batches: 100%|██████████| 1/1 [00:23<00:00, 23.56s/it]
+2026-09-13 17:56:34,627 - INFO -     P@5:    0.2000 ± 0.0000
+2026-09-13 17:56:34,627 - INFO -     nDCG@5: 0.0565 ± 0.0000
+2026-09-13 17:56:34,627 - INFO - 
+  🔧 Condition: L1-only detection (detection=True, use_l2=False)
+2026-09-13 17:56:34,627 - INFO - ✅ Shared components ready. 896 docs loaded.
+
+🚀 [HybridRetriever] Initializing...
+[17:56:34]   - Using pre-loaded shared components.              retriever.py:257
+✅ [HybridRetriever] Pipeline ready!
+2026-09-13 17:56:34,633 - INFO - ✅ Loaded taxonomy from: data/problem_codes.json
+2026-09-13 17:56:34,644 - INFO - ✅ [L1-ContextAware] Activated taxonomy-declared rules for 2 code(s): 0301, F32-F33
+2026-09-13 17:56:34,644 - INFO - ✅ [L1-ContextAware] Loaded 202 problem codes
+2026-09-13 17:56:34,644 - WARNING - ⚠️ ccsk- key detected but MaxPlus AI models unavailable, falling back to local
+2026-09-13 17:56:34,817 - INFO - ℹ️ Using local Ollama
+2026-09-13 17:56:34,836 - INFO - ✅ [L2-Semantic] Ready with model: h2l/typhoon2-8b-instruct:latest
+2026-09-13 17:56:34,836 - INFO - ✅ [H2LDetectorV3] Initialized (L2: enabled)
+2026-09-13 17:56:34,836 - INFO - ✅ H2L Detector ready.
+2026-09-13 17:56:34,839 - INFO -   🚫 L1-Filtered: [0102] การใช้ความรุนแรงระหว่างคู่สมรส (conf=19%, reason=พบบริบทพ่อแม่-ลูก (บิดา, เด็ก) ไม่ใช่ความสัมพันธ์คู่สมรส สำหรับ การใช้ความรุนแรงระหว่างคู่สมรส)
+2026-09-13 17:56:34,839 - INFO -   🚫 L1-Filtered: [1205] ปัญหาการประกอบอาชีพ อื่นๆ (conf=18%, reason=พบเพียงการเล่าข้อมูลอาชีพหรือการทำงานตามปกติ แต่ยังไม่พบว่าการประกอบอาชีพนั้นเป็นปัญหาโดยตรงสำหรับ ปัญหาการประกอบอาชีพ อื่นๆ)
+2026-09-13 17:56:34,839 - INFO - 
+============================================================
+2026-09-13 17:56:34,839 - INFO - 📋 [H2L-V3] Detection Results
+2026-09-13 17:56:34,839 - INFO - ============================================================
+2026-09-13 17:56:34,839 - INFO - L1 Detected: 3 problems
+2026-09-13 17:56:34,839 - INFO - Needs Validation: 4 codes
+2026-09-13 17:56:34,839 - INFO - Conflicts: {}
+2026-09-13 17:56:34,839 - INFO - 
+✅ Final: 3 problems
+2026-09-13 17:56:34,839 - INFO -   [1601] การใช้สุราและแอลกอฮอล์ (sev:4, conf:75%, level:L1)
+2026-09-13 17:56:34,839 - INFO -   [T74] กลุ่มอาการจากการถูกทารุณกรรม (sev:4, conf:51%, level:L1-NeedsValidation)
+2026-09-13 17:56:34,839 - INFO -   [0206] การกระทำทารุณกรรมต่อบุตร/พ่อแม่ (sev:4, conf:50%, level:L1-NeedsValidation)
+2026-09-13 17:56:34,839 - INFO - ============================================================
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  7.96it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  7.95it/s]
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:22<00:00, 22.76s/it]Batches: 100%|██████████| 1/1 [00:22<00:00, 22.76s/it]
+2026-09-13 17:56:58,549 - INFO - [H2L-Scoring] MATCHING_MODE=soft (embeddings available, P(d|p) uses embeddings) α=1.00
+2026-09-13 17:56:58,560 - INFO -     P@5:    0.2000 ± 0.0000
+2026-09-13 17:56:58,560 - INFO -     nDCG@5: 0.0437 ± 0.0000
+2026-09-13 17:56:58,560 - INFO - 
+  🔧 Condition: L1+L2 detection (detection=True, use_l2=True)
+2026-09-13 17:56:58,560 - INFO - ✅ Shared components ready. 896 docs loaded.
+
+🚀 [HybridRetriever] Initializing...
+[17:56:58]   - Using pre-loaded shared components.              retriever.py:257
+✅ [HybridRetriever] Pipeline ready!
+2026-09-13 17:56:58,568 - INFO -   🚫 L1-Filtered: [0102] การใช้ความรุนแรงระหว่างคู่สมรส (conf=19%, reason=พบบริบทพ่อแม่-ลูก (บิดา, เด็ก) ไม่ใช่ความสัมพันธ์คู่สมรส สำหรับ การใช้ความรุนแรงระหว่างคู่สมรส)
+2026-09-13 17:56:58,568 - INFO -   🚫 L1-Filtered: [1205] ปัญหาการประกอบอาชีพ อื่นๆ (conf=18%, reason=พบเพียงการเล่าข้อมูลอาชีพหรือการทำงานตามปกติ แต่ยังไม่พบว่าการประกอบอาชีพนั้นเป็นปัญหาโดยตรงสำหรับ ปัญหาการประกอบอาชีพ อื่นๆ)
+2026-09-13 17:56:58,568 - INFO - 
+============================================================
+2026-09-13 17:56:58,568 - INFO - 📋 [H2L-V3] Detection Results
+2026-09-13 17:56:58,568 - INFO - ============================================================
+2026-09-13 17:56:58,568 - INFO - L1 Detected: 3 problems
+2026-09-13 17:56:58,568 - INFO - Needs Validation: 4 codes
+2026-09-13 17:56:58,568 - INFO - Conflicts: {}
+2026-09-13 17:56:58,568 - INFO - 
+🔍 Running L2 Validation...
+huggingface/tokenizers: The current process just got forked, after parallelism has already been used. Disabling parallelism to avoid deadlocks...
+To disable this warning, you can either:
+	- Avoid using `tokenizers` before the fork if possible
+	- Explicitly set the environment variable TOKENIZERS_PARALLELISM=(true | false)
+huggingface/tokenizers: The current process just got forked, after parallelism has already been used. Disabling parallelism to avoid deadlocks...
+To disable this warning, you can either:
+	- Avoid using `tokenizers` before the fork if possible
+	- Explicitly set the environment variable TOKENIZERS_PARALLELISM=(true | false)
+2026-09-13 17:57:36,225 - INFO - HTTP Request: POST http://localhost:11434/v1/chat/completions "HTTP/1.1 200 OK"
+2026-09-13 17:57:36,242 - INFO -   ⚠️ No L2 verdict, confidence reduced: [T74] กลุ่มอาการจากการถูกทารุณกรรม
+2026-09-13 17:57:36,242 - INFO -   🚫 L2-Implicit rejected: [0208] evidence is not a quote from the case
+2026-09-13 17:57:36,242 - INFO - L2 Implicit: 0 problems
+2026-09-13 17:57:36,243 - INFO - 
+✅ Final: 3 problems
+2026-09-13 17:57:36,243 - INFO -   [1601] การใช้สุราและแอลกอฮอล์ (sev:4, conf:75%, level:L1)
+2026-09-13 17:57:36,243 - INFO -   [0206] การกระทำทารุณกรรมต่อบุตร/พ่อแม่ (sev:4, conf:60%, level:L1-Validated)
+2026-09-13 17:57:36,243 - INFO -   [T74] กลุ่มอาการจากการถูกทารุณกรรม (sev:4, conf:25%, level:L1-L2Unadjudicated)
+2026-09-13 17:57:36,243 - INFO - ============================================================
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  4.36it/s]Batches: 100%|██████████| 1/1 [00:00<00:00,  4.36it/s]
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:25<00:00, 25.76s/it]Batches: 100%|██████████| 1/1 [00:25<00:00, 25.76s/it]
+2026-09-13 17:58:03,074 - INFO - [H2L-Scoring] MATCHING_MODE=soft (embeddings available, P(d|p) uses embeddings) α=1.00
+2026-09-13 17:58:03,082 - INFO -     P@5:    0.2000 ± 0.0000
+2026-09-13 17:58:03,083 - INFO -     nDCG@5: 0.0437 ± 0.0000
+2026-09-13 17:58:03,108 - INFO -   ✅ Floor arm passed no problems in all 1 cases
+2026-09-13 17:58:03,129 - INFO - 
+  🔎 Manipulation check: detected-problem counts differ in 0/1 cases
+2026-09-13 17:58:03,129 - ERROR -   ❌ RQ1 manipulation check FAILED: the L1-only and L1+L2 arms produced the same number of detected problems on every case. The L2 switch did not take effect — do not report these numbers as evidence about L2.
+2026-09-13 17:58:03,134 - INFO -   💾 Data saved: evaluation_results/rq1_qrels_smoke_20260913_175557/rq1_results.csv (3 rows, 124.3s)
+2026-09-13 17:58:03,415 - INFO - ✅ RQ1 visualization saved
+2026-09-13 17:58:03,423 - INFO - ✅ Report saved: evaluation_results/rq1_qrels_smoke_20260913_175557/ABLATION_STUDY_REPORT.md
+2026-09-13 17:58:03,424 - INFO - 
+======================================================================
+2026-09-13 17:58:03,424 - INFO - ✅ Ablation study completed!
+2026-09-13 17:58:03,424 - INFO - ======================================================================
+2026-09-13 17:58:03,424 - INFO - 
+Results in: /Users/rischen/Documents/GitHub/thesis_one-/evaluation_results/rq1_qrels_smoke_20260913_175557
+2026-09-13 17:58:03,424 - INFO - Files:
+2026-09-13 17:58:03,424 - INFO -   • ABLATION_STUDY_REPORT.md
+2026-09-13 17:58:03,424 - INFO -   • rq1_l2_filtering_impact.png
+2026-09-13 17:58:03,424 - INFO -   • rq1_results.csv
+2026-09-13 17:58:03,424 - INFO -   • run_metadata.json

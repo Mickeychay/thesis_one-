@@ -1,0 +1,27 @@
+2026-09-13 17:59:03,938 - INFO - 
+======================================================================
+2026-09-13 17:59:03,938 - INFO - H2L V6 ABLATION STUDY — Real Evaluation Pipeline
+2026-09-13 17:59:03,938 - INFO - ======================================================================
+2026-09-13 17:59:03,938 - INFO - Output: /Users/rischen/Documents/GitHub/thesis_one-/evaluation_results/rq1_3arms_qrels_20260913_175902
+2026-09-13 17:59:03,938 - INFO - Timestamp: 2026-09-13 17:59:03
+2026-09-13 17:59:03,938 - INFO - Ground-truth split: test
+2026-09-13 17:59:03,938 - INFO - ======================================================================
+
+2026-09-13 17:59:04,763 - INFO - Loaded corpus qrels from evaluation_results/automated_corpus_qrels_typhoon8b_20260912.json (101 cases, sha256=f6945f5254558a07f6ad8e319399ad5a8896e06dfce3630aa46c9999165753c9)
+2026-09-13 17:59:04,763 - INFO - 
+🔬 Starting RQ1: Detection Layer Contribution
+2026-09-13 17:59:04,763 - INFO - 
+======================================================================
+2026-09-13 17:59:04,763 - INFO - Running RQ1: Detection Layer Contribution
+2026-09-13 17:59:04,763 - INFO - ======================================================================
+
+2026-09-13 17:59:04,763 - INFO - 
+  🔧 Condition: No detection (detection=False, use_l2=False)
+2026-09-13 17:59:04,766 - INFO - 📦 Initializing EvaluationRunner (loading models)...
+2026-09-13 17:59:04,766 - INFO - ✅ EvaluationRunner ready
+2026-09-13 17:59:05,848 - INFO - 📦 Loading shared document components...
+[17:59:05]   [Loader] Loading metadata from                     retriever.py:291
+           'data/vector_db_lancedb/metadata.json'...                            
+  - 🔍 [ThaiBM25] Starting tokenization for 896 docs...
+  - ✅ [ThaiBM25] BM25 index created successfully.
+2026-09-13 17:59:06,439 - INFO - 📦 Loading dense embedding index...

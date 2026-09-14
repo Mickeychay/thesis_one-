@@ -9,7 +9,9 @@ previously went unnoticed now raise or log an error.
 """
 
 import json
+import hashlib
 import logging
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -254,6 +256,64 @@ def test_rq1_has_a_retrieval_only_floor_arm():
     assert list(conditions)[0] == floors[0], (
         "the floor arm should come first so results read floor -> +L1 -> +L2"
     )
+
+
+def test_corpus_qrels_are_loaded_with_case_and_chunk_provenance(tmp_path):
+    """RQ1 must use one corpus-level denominator when qrels are supplied."""
+    ground_truth = write_ground_truth(tmp_path, ["CASE_1"])
+    taxonomy = Path("data/problem_codes.json")
+    sha256 = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    qrels = tmp_path / "qrels.json"
+    qrels.write_text(
+        json.dumps({
+            "metadata": {
+                "ground_truth_sha256": sha256(ground_truth),
+                "taxonomy_sha256": sha256(taxonomy),
+                "num_queries": 1,
+                "num_corpus_chunks": 2,
+                "judgment_method": "automated_keyword_matching",
+                "evaluation_unit": "chunk",
+                "relevant_threshold": 1,
+            },
+            "qrels": {"CASE_1": {"chunk_a": 2, "chunk_b": 1}},
+        }),
+        encoding="utf-8",
+    )
+
+    runner = AblationRunner(
+        ground_truth_path=str(ground_truth),
+        split="test",
+        qrels_path=str(qrels),
+    )
+
+    loaded = runner._load_corpus_qrels()
+    assert loaded == {"CASE_1": {"chunk_a": 2, "chunk_b": 1}}
+    provenance = runner.corpus_qrels_provenance()
+    assert provenance["enabled"] is True
+    assert provenance["judgment_method"] == "automated_keyword_matching"
+    assert provenance["num_corpus_chunks"] == 2
+
+
+def test_corpus_qrels_reject_stale_ground_truth(tmp_path):
+    ground_truth = write_ground_truth(tmp_path, ["CASE_1"])
+    taxonomy = Path("data/problem_codes.json")
+    qrels = tmp_path / "qrels.json"
+    qrels.write_text(
+        json.dumps({
+            "metadata": {
+                "ground_truth_sha256": "stale",
+                "taxonomy_sha256": hashlib.sha256(taxonomy.read_bytes()).hexdigest(),
+            },
+            "qrels": {"CASE_1": {}},
+        }),
+        encoding="utf-8",
+    )
+    runner = AblationRunner(
+        ground_truth_path=str(ground_truth), split="test", qrels_path=str(qrels)
+    )
+
+    with pytest.raises(ValueError, match="ground-truth hash"):
+        runner._load_corpus_qrels()
 
 
 def test_evaluate_strategy_accepts_detection_enabled():
