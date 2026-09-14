@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars, no-useless-escape */
 import React, { useEffect, useMemo, useState } from 'react';
 import ClinicalShell from './components/ClinicalShell.jsx';
-import PerformanceLandscape3D from './components/PerformanceLandscape3D.jsx';
+import PerformanceLandscape3D, { CaseComparisonVisuals, CaseOperationalProfile } from './components/PerformanceLandscape3D.jsx';
 
 const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim();
 const API_BASE_URL = (configuredApiBase || (import.meta.env.DEV ? '/api' : '')).replace(/\/$/, '');
@@ -5702,11 +5702,13 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
   const baselineLimitationRows = thesisProtocol.baseline_limitations || [];
   const capacityChecks = thesisProtocol.capacity_checks || [];
 
-  const [evaluationScope, setEvaluationScope] = useState('system'); // 'system' | 'case'
+  const hasCurrentCaseResult = displayResult.status === 'ok' || Boolean(displayResult.case_id);
+  const [evaluationScope, setEvaluationScope] = useState(hasCurrentCaseResult ? 'case' : 'system'); // 'system' | 'case'
   const caseDocs = displayResult.retrieved_docs || [];
   const caseProblems = displayResult.problems || [];
   const caseMetrics = displayResult.metrics || {};
   const caseFiltered = displayResult.filtered_out || [];
+  const caseComparison = displayResult.case_comparison || {};
 
   return (
     <div className="space-y-6">
@@ -5826,14 +5828,14 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
             </div>
           </section>
 
-          {/* 3. 3D Landscape - Hero Visualization */}
+          {/* 3. Multi-metric benchmark comparison */}
           <section className="mt-2">
             <div className="mb-4">
               <h3 className="font-headline text-lg font-bold text-on-surface flex items-center gap-2">
-                <span className="material-symbols-outlined text-teal-600">3d_rotation</span>
-                Performance Landscape 3D
+                <span className="material-symbols-outlined text-teal-600">radar</span>
+                Multi-metric Radar Comparison
               </h3>
-              <p className="text-sm text-on-surface-variant mt-1">ภาพรวมความสัมพันธ์ระหว่าง MAP, MRR, nDCG และ Retrieval Time ของทุก Strategy</p>
+              <p className="text-sm text-on-surface-variant mt-1">เปรียบเทียบ MAP, MRR, nDCG, Precision และ F1 ของทุก Strategy จากผล benchmark เดียวกัน</p>
             </div>
             <PerformanceLandscape3D rows={comparisonTableRows} totalCases={selectedReportRun?.num_cases || proper.num_cases || 100} />
           </section>
@@ -5903,102 +5905,18 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
               </div>
             </div>
 
-            {/* Case Metrics Bar */}
-            {caseMetrics.ground_truth_metrics_available ? (
-              <div className="mt-3.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                {[
-                  {
-                    label: `Precision@${selectedExperimentTopK} (P@${selectedExperimentTopK})`,
-                    value: caseMetrics[`p_at_${selectedExperimentTopK}`] ?? caseMetrics.p_at_10,
-                    hint: `สัดส่วนหลักฐานตรงใน ${selectedExperimentTopK} อันดับแรก`,
-                  },
-                  {
-                    label: `Recall@${selectedExperimentTopK} (R@${selectedExperimentTopK})`,
-                    value: caseMetrics[`r_at_${selectedExperimentTopK}`] ?? caseMetrics.r_at_10,
-                    hint: `ความครอบคลุมหลักฐานที่ ${selectedExperimentTopK} รายการ`,
-                  },
-                  {
-                    label: `nDCG@${selectedExperimentTopK}`,
-                    value: caseMetrics[`ndcg_at_${selectedExperimentTopK}`] ?? caseMetrics.ndcg_at_10,
-                    hint: 'คุณภาพการจัดอันดับเอกสาร',
-                  },
-                  {
-                    label: `F1@${selectedExperimentTopK}`,
-                    value: caseMetrics[`f1_at_${selectedExperimentTopK}`] ?? caseMetrics.f1_at_10,
-                    hint: 'ความสมดุล Precision & Recall',
-                  },
-                  {
-                    label: 'MAP',
-                    value: caseMetrics.map,
-                    hint: 'Mean Average Precision',
-                  },
-                  {
-                    label: 'MRR',
-                    value: caseMetrics.mrr,
-                    hint: 'Mean Reciprocal Rank',
-                  },
-                ].map((m) => (
-                  <div key={m.label} className="rounded-xl bg-surface-container-lowest p-3.5 border border-slate-200/60 dark:border-slate-800">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">{m.label}</div>
-                    <div className="mt-1 font-headline text-xl font-extrabold text-teal-700 dark:text-teal-300">
-                      {typeof m.value === 'number' ? m.value.toFixed(3) : (m.value || '-')}
-                    </div>
-                    <div className="mt-1 text-[11px] text-on-surface-variant">{m.hint}</div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="mt-3.5 space-y-3">
-                <div className="rounded-xl bg-surface-container-lowest p-3.5 border border-slate-200/60 dark:border-slate-800 flex items-start gap-3">
-                  <span className="material-symbols-outlined text-teal-600 text-[20px] mt-0.5">info</span>
-                  <div className="text-xs text-on-surface-variant leading-relaxed">
-                    <strong className="font-bold text-on-surface">โหมดการประเมินเคสจริง (Live Case Intake):</strong> ข้อความนี้ไม่มี Ground Truth ป้ายกำกับล่วงหน้า จึงไม่คำนวณค่า Precision/Recall/MAP/MRR รายเคส (เพื่อความถูกต้องทางวิชาการ) — สถิติการประเมินอย่างเป็นทางการของโมเดลอิงจาก Benchmark <strong>100 เคส</strong> ในมุมมอง <strong>"ระดับระบบ (System Benchmark)"</strong>
-                  </div>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                  {[
-                    {
-                      label: 'ปัญหาที่ตรวจพบ',
-                      value: caseMetrics.problems_found ?? caseProblems.length,
-                      hint: 'Accepted Problems',
-                    },
-                    {
-                      label: 'เอกสารที่ค้นคืนได้',
-                      value: caseMetrics.retrieved_docs_count ?? caseDocs.length,
-                      hint: `ดึง Top-${selectedExperimentTopK} รายการ`,
-                    },
-                    {
-                      label: 'ความมั่นใจเฉลี่ย',
-                      value: typeof caseMetrics.avg_confidence === 'number' ? `${(caseMetrics.avg_confidence * 100).toFixed(1)}%` : '-',
-                      hint: 'Detection Confidence',
-                    },
-                    {
-                      label: 'ตัดออก (Gate)',
-                      value: caseMetrics.filtered_count ?? caseFiltered.length,
-                      hint: 'Negated / Filtered',
-                    },
-                    {
-                      label: 'ความรุนแรงสูงสุด',
-                      value: caseMetrics.max_severity ?? '-',
-                      hint: 'Severity Level (1-5)',
-                    },
-                    {
-                      label: 'คะแนนเฉลี่ย H2L',
-                      value: typeof caseMetrics.avg_retrieval_score === 'number' ? caseMetrics.avg_retrieval_score.toFixed(3) : '-',
-                      hint: 'Avg Retrieval Score',
-                    },
-                  ].map((m) => (
-                    <div key={m.label} className="rounded-xl bg-surface-container-lowest p-3.5 border border-slate-200/60 dark:border-slate-800">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">{m.label}</div>
-                      <div className="mt-1 font-headline text-xl font-extrabold text-teal-700 dark:text-teal-300">
-                        {m.value}
-                      </div>
-                      <div className="mt-1 text-[11px] text-on-surface-variant">{m.hint}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <div className="mt-5">
+              <CaseOperationalProfile
+                caseId={displayResult.case_id}
+                metrics={caseMetrics}
+                retrievedDocsCount={caseMetrics.retrieved_docs_count ?? caseDocs.length}
+                topK={selectedExperimentTopK}
+              />
+            </div>
+
+            <div className="mt-6 border-t border-teal-500/20 pt-5">
+              <CaseComparisonVisuals comparison={caseComparison} topK={selectedExperimentTopK} />
+            </div>
           </section>
 
           {/* Case Retrieved Documents Ranked List (D1 to D15) */}
@@ -7179,6 +7097,7 @@ export default function App() {
       {activeWorkspace === 'evaluation' && (
         <div className="page-enter">
           <EvaluationTab
+            key={hasFreshResult ? result.case_id : 'empty-evaluation'}
             displayResult={hasFreshResult ? result : emptyResult}
             evaluationLastSyncedAt={evaluationLastSyncedAt}
             evaluationSummary={evaluationSummary}

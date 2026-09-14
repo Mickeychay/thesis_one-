@@ -278,6 +278,389 @@ const PRESETS = [
   { id: 'front', label: 'Front View (มุมหน้า)', yaw: 5, pitch: 18, scale: 175 },
 ];
 
+const RADAR_AXES = [
+  { key: 'MAP', label: 'MAP', meaning: 'ความแม่นยำเฉลี่ยตลอดรายการค้นคืน' },
+  { key: 'MRR', label: 'MRR', meaning: 'ความเร็วที่พบหลักฐานที่เกี่ยวข้องชิ้นแรก' },
+  { key: 'nDCG@5', label: 'nDCG@5', meaning: 'คุณภาพการจัดอันดับใน 5 อันดับแรก' },
+  { key: 'nDCG@10', label: 'nDCG@10', meaning: 'คุณภาพการจัดอันดับใน 10 อันดับแรก' },
+  { key: 'P@5', label: 'P@5', meaning: 'สัดส่วนเอกสารที่เกี่ยวข้องใน 5 อันดับแรก' },
+  { key: 'R@5', label: 'R@5', meaning: 'สัดส่วนหลักฐานที่จำเป็นซึ่งพบใน 5 อันดับแรก' },
+  { key: 'F1@5', label: 'F1@5', meaning: 'สมดุลระหว่าง P@5 และ R@5' },
+  { key: 'P@10', label: 'P@10', meaning: 'สัดส่วนเอกสารที่เกี่ยวข้องใน 10 อันดับแรก' },
+  { key: 'R@10', label: 'R@10', meaning: 'สัดส่วนหลักฐานที่จำเป็นซึ่งพบใน 10 อันดับแรก' },
+  { key: 'F1@10', label: 'F1@10', meaning: 'สมดุลระหว่าง P@10 และ R@10' },
+];
+
+const RADAR_COLORS = ['#0f766e', '#2563eb', '#d97706', '#be123c', '#7c3aed', '#475569'];
+
+const RADAR_METRIC_GROUPS = [
+  { id: 'core', label: 'คุณภาพอันดับรวม (MAP/MRR)', axes: ['MAP', 'MRR', 'nDCG@5', 'nDCG@10'] },
+  { id: 'top5', label: 'คุณภาพ Top-5', axes: ['P@5', 'R@5', 'F1@5', 'nDCG@5'] },
+  { id: 'top10', label: 'คุณภาพ Top-10', axes: ['P@10', 'R@10', 'F1@10', 'nDCG@10'] },
+  { id: 'all', label: 'ทุก metric ที่มีข้อมูล', axes: RADAR_AXES.map((axis) => axis.key) },
+];
+
+function radarMetricValue(row, key) {
+  const aliases = {
+    MAP: ['MAP', 'map'],
+    MRR: ['MRR', 'mrr'],
+    'nDCG@5': ['nDCG@5', 'ndcg@5', 'NDCG@5'],
+    'nDCG@10': ['nDCG@10', 'ndcg@10', 'NDCG@10'],
+    'P@5': ['P@5', 'p@5'],
+    'R@5': ['R@5', 'r@5'],
+    'F1@5': ['F1@5', 'f1@5'],
+    'P@10': ['P@10', 'p@10'],
+    'R@10': ['R@10', 'r@10'],
+    'F1@10': ['F1@10', 'f1@10'],
+  };
+  const value = (aliases[key] || [key]).map((alias) => row?.[alias]).find((candidate) => candidate !== null && candidate !== undefined);
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? Math.max(0, Math.min(1, numeric)) : null;
+}
+
+function radarStrategyLabel(row) {
+  return row?.strategy || row?.label || row?.name || 'Strategy';
+}
+
+function RadarBenchmarkView({ rows = [], totalCases = null, isDark }) {
+  const [metricGroupId, setMetricGroupId] = useState('core');
+  const [strategyScope, setStrategyScope] = useState('paired');
+  const metricGroup = RADAR_METRIC_GROUPS.find((group) => group.id === metricGroupId) || RADAR_METRIC_GROUPS[0];
+  const visibleAxes = metricGroup.axes
+    .map((key) => RADAR_AXES.find((axis) => axis.key === key))
+    .filter(Boolean)
+    .filter((axis) => (rows || []).some((row) => radarMetricValue(row, axis.key) !== null));
+  const availableRows = useMemo(
+    () => (rows || []).filter((row) => RADAR_AXES.some((axis) => radarMetricValue(row, axis.key) !== null)),
+    [rows],
+  );
+  const pairedRows = useMemo(() => {
+    const preferred = availableRows.filter((row) => ['basic', 'h2l-hybrid'].includes(String(row.strategy)));
+    return preferred.length >= 2 ? preferred : availableRows.slice(0, 2);
+  }, [availableRows]);
+  const chartRows = strategyScope === 'all' ? availableRows.slice(0, 6) : pairedRows;
+  const center = 220;
+  const radius = 155;
+  const angleFor = (index) => (-Math.PI / 2) + (index * 2 * Math.PI) / Math.max(visibleAxes.length, 3);
+  const pointFor = (index, value) => {
+    const angle = angleFor(index);
+    return {
+      x: center + Math.cos(angle) * radius * value,
+      y: center + Math.sin(angle) * radius * value,
+    };
+  };
+  const polygonPoints = (level) => visibleAxes.map((_, index) => {
+    const point = pointFor(index, level);
+    return `${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+  }).join(' ');
+  const rowPoints = (row) => visibleAxes.map((axis, index) => {
+    const point = pointFor(index, radarMetricValue(row, axis.key) ?? 0);
+    return `${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+  }).join(' ');
+
+  return (
+    <div className="p-5 sm:p-7">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
+        <div className={`rounded-2xl border p-3 sm:p-5 ${isDark ? 'border-slate-800 bg-slate-950/60' : 'border-slate-200 bg-white'}`}>
+          {chartRows.length && visibleAxes.length ? (
+            <svg viewBox="0 0 440 440" className="mx-auto block h-auto w-full max-w-[560px]" role="img" aria-label="Radar chart comparing benchmark retrieval metrics">
+              <title>Benchmark radar comparison</title>
+              {[0.2, 0.4, 0.6, 0.8, 1].map((level) => (
+                <polygon key={level} points={polygonPoints(level)} fill="none" stroke={isDark ? '#334155' : '#cbd5e1'} strokeWidth="1" />
+              ))}
+              {visibleAxes.map((axis, index) => {
+                const outer = pointFor(index, 1);
+                const label = pointFor(index, 1.16);
+                return (
+                  <g key={axis.key}>
+                    <line x1={center} y1={center} x2={outer.x} y2={outer.y} stroke={isDark ? '#334155' : '#e2e8f0'} strokeWidth="1" />
+                    <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="middle" fill={isDark ? '#cbd5e1' : '#475569'} fontSize="11" fontWeight="700">{axis.label}</text>
+                  </g>
+                );
+              })}
+              <circle cx={center} cy={center} r="3" fill={isDark ? '#5eead4' : '#0f766e'} />
+              {chartRows.map((row, index) => (
+                <polygon
+                  key={radarStrategyLabel(row)}
+                  points={rowPoints(row)}
+                  fill={RADAR_COLORS[index % RADAR_COLORS.length]}
+                  fillOpacity="0.14"
+                  stroke={RADAR_COLORS[index % RADAR_COLORS.length]}
+                  strokeWidth="2.5"
+                  strokeLinejoin="round"
+                >
+                  <title>{radarStrategyLabel(row)}</title>
+                </polygon>
+              ))}
+              {chartRows.map((row, rowIndex) => visibleAxes.map((axis, axisIndex) => {
+                const value = radarMetricValue(row, axis.key);
+                if (value === null) return null;
+                const point = pointFor(axisIndex, value);
+                return <circle key={`${rowIndex}-${axis.key}`} cx={point.x} cy={point.y} r="3.5" fill={RADAR_COLORS[rowIndex % RADAR_COLORS.length]} stroke={isDark ? '#0f172a' : '#fff'} strokeWidth="1.5" />;
+              }))}
+            </svg>
+          ) : (
+            <div className="flex min-h-[360px] items-center justify-center text-center text-sm text-on-surface-variant">
+              {chartRows.length ? `artifact นี้ไม่มี metric ในกลุ่ม “${metricGroup.label}”` : 'ยังไม่มีข้อมูล benchmark สำหรับแสดง Radar'}
+            </div>
+          )}
+        </div>
+
+        <aside className="space-y-3">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+            <label className="text-[11px] font-bold text-on-surface-variant">
+              กลุ่มตัวชี้วัด
+              <select value={metricGroupId} onChange={(event) => setMetricGroupId(event.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-on-surface focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-700 dark:bg-slate-900">
+                {RADAR_METRIC_GROUPS.map((group) => <option key={group.id} value={group.id}>{group.label}</option>)}
+              </select>
+            </label>
+            <label className="text-[11px] font-bold text-on-surface-variant">
+              ชุด strategy
+              <select value={strategyScope} onChange={(event) => setStrategyScope(event.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-on-surface focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-700 dark:bg-slate-900">
+                <option value="paired">Baseline + H2L</option>
+                <option value="all">ทุก strategy (สูงสุด 6)</option>
+              </select>
+            </label>
+          </div>
+          <div className={`rounded-xl border p-4 ${isDark ? 'border-cyan-900/60 bg-cyan-950/20' : 'border-teal-200 bg-teal-50/70'}`}>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-cyan-300">
+              <span className="material-symbols-outlined text-[18px]">radar</span>
+              <span>อ่านกราฟ Radar</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">พื้นที่ใกล้ขอบนอกหมายถึงคะแนนสูง แกนทั้งหมดใช้สเกล 0–1 เดียวกัน เลือกกลุ่มตัวชี้วัดเพื่ออ่านกราฟทีละชุด</p>
+            {totalCases && <div className="mt-3 text-[11px] font-semibold text-on-surface-variant">Benchmark: {totalCases} เคส · {metricGroup.label} · แสดง {chartRows.length} strategy</div>}
+          </div>
+          <div className="space-y-2">
+            {chartRows.map((row, index) => (
+              <div key={radarStrategyLabel(row)} className="flex items-center gap-2 rounded-lg bg-surface-container-lowest px-3 py-2 text-xs">
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: RADAR_COLORS[index % RADAR_COLORS.length] }} />
+                <span className="truncate font-semibold text-on-surface">{radarStrategyLabel(row)}</span>
+              </div>
+            ))}
+          </div>
+        </aside>
+      </div>
+      <div className="mt-6 grid gap-2 sm:grid-cols-2">
+        {visibleAxes.map((axis) => (
+          <div key={axis.key} className="rounded-lg border border-slate-200/70 bg-surface-container-lowest px-3 py-2.5 dark:border-slate-800">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-xs font-bold text-on-surface">{axis.label}</span>
+              <div className="flex flex-wrap justify-end gap-x-2 gap-y-1 text-[11px] font-mono">
+                {chartRows.map((row, index) => {
+                  const value = radarMetricValue(row, axis.key);
+                  return <span className="font-bold" key={radarStrategyLabel(row)} style={{ color: RADAR_COLORS[index % RADAR_COLORS.length] }}>{radarStrategyLabel(row)} {value === null ? '—' : value.toFixed(3)}</span>;
+                })}
+              </div>
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-on-surface-variant">{axis.meaning}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const CASE_METRIC_DEFINITIONS = [
+  { key: 'avg_retrieval_score', label: 'คะแนนเอกสารเฉลี่ย', bounded: false, meaning: 'คะแนนเฉลี่ยจากเอกสารที่ runtime ค้นคืน ไม่ใช่ relevance score จากผู้ประเมิน' },
+  { key: 'avg_confidence', label: 'ความมั่นใจการตรวจพบ', bounded: true, meaning: 'ความมั่นใจเฉลี่ยของปัญหาที่ระบบตรวจพบจากข้อความเคส' },
+  { key: 'accepted_ratio', label: 'สัดส่วนที่รับไว้', bounded: true, meaning: 'สัดส่วน candidate ที่ผ่านการคัดกรองและถูกนำไปใช้' },
+  { key: 'filtered_ratio', label: 'สัดส่วนที่คัดออก', bounded: true, meaning: 'สัดส่วน candidate ที่ถูก gate หรือ context filter คัดออก' },
+];
+
+export function CaseOperationalProfile({ metrics = {}, retrievedDocsCount = 0, topK = 15, caseId = '' }) {
+  const hasGroundTruth = Boolean(metrics.ground_truth_metrics_available);
+  const requestedTopK = Math.max(1, Number(topK) || 15);
+  const visibleRetrievedDocs = Math.min(Math.max(0, Number(retrievedDocsCount) || 0), requestedTopK);
+  const retrievalCoverage = visibleRetrievedDocs / requestedTopK;
+  const items = CASE_METRIC_DEFINITIONS.map((definition) => ({
+    ...definition,
+    value: metrics[definition.key] === null || metrics[definition.key] === undefined || metrics[definition.key] === ''
+      ? null
+      : Number(metrics[definition.key]),
+  })).filter((item) => Number.isFinite(item.value));
+  const operationalItems = [
+    {
+      label: 'ความครอบคลุมหลักฐาน',
+      value: retrievalCoverage,
+      bounded: true,
+      displayValue: `${visibleRetrievedDocs}/${requestedTopK}`,
+      meaning: `จำนวนเอกสารที่ค้นคืนได้จริงเทียบกับ Top-${requestedTopK} ที่ร้องขอ`,
+    },
+    ...items,
+  ];
+  const topKItems = hasGroundTruth ? [
+    { label: `P@${requestedTopK}`, value: metrics[`p_at_${requestedTopK}`], bounded: true, meaning: `สัดส่วนเอกสารที่เกี่ยวข้องใน ${requestedTopK} อันดับแรกจาก ground truth` },
+    { label: `R@${requestedTopK}`, value: metrics[`r_at_${requestedTopK}`], bounded: true, meaning: `สัดส่วนหลักฐานที่จำเป็นซึ่งพบใน ${requestedTopK} อันดับแรกจาก ground truth` },
+    { label: `nDCG@${requestedTopK}`, value: metrics[`ndcg_at_${requestedTopK}`], bounded: true, meaning: `คุณภาพการจัดอันดับใน ${requestedTopK} อันดับแรกจาก ground truth` },
+    { label: `F1@${requestedTopK}`, value: metrics[`f1_at_${requestedTopK}`], bounded: true, meaning: `สมดุลระหว่าง P@${requestedTopK} และ R@${requestedTopK}` },
+  ].filter((item) => Number.isFinite(Number(item.value))).map((item) => ({ ...item, value: Number(item.value) })) : [];
+  const displayItems = hasGroundTruth ? topKItems : items;
+  const ratio = (value) => Math.max(0, Math.min(1, Number(value) || 0));
+
+  return (
+    <div className="border-t border-teal-500/20 pt-5" aria-labelledby="case-operational-profile-title">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[20px] text-teal-600">insights</span>
+            <h3 className="font-headline text-lg font-bold text-on-surface" id="case-operational-profile-title">ภาพรวมคุณภาพการค้นคืนหลายมิติ · เคสปัจจุบัน</h3>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">{hasGroundTruth ? `ค่าคุณภาพ retrieval ของเคส ${caseId || 'ปัจจุบัน'} ที่ Top-${requestedTopK}` : 'ค่าจาก runtime ของเคสนี้โดยตรง ไม่ใช่ค่า benchmark และไม่ตีความเป็น MAP, MRR, Precision, Recall หรือ nDCG'}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-teal-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Live case</span>
+          <div className="rounded-lg bg-teal-50 px-3 py-2 text-right text-[11px] font-semibold text-teal-800 dark:bg-teal-950/40 dark:text-teal-200">
+            <div>{visibleRetrievedDocs}/{requestedTopK} เอกสาร</div>
+            <div className="mt-0.5 font-normal opacity-80">retrieved / requested</div>
+          </div>
+        </div>
+      </div>
+      {(hasGroundTruth ? displayItems.length : operationalItems.length) ? (
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {(hasGroundTruth ? displayItems : operationalItems).map((item) => {
+            const value = Number(item.value);
+            return (
+              <div className="rounded-lg border border-slate-200/70 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/60" key={item.label}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-bold text-on-surface">{item.label}</span>
+                  <span className="font-mono text-sm font-extrabold text-teal-700 dark:text-teal-300">{item.displayValue || value.toFixed(3)}</span>
+                </div>
+                {item.bounded && (
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="h-full rounded-full bg-teal-600" style={{ width: `${ratio(value) * 100}%` }} />
+                  </div>
+                )}
+                <p className="mt-2 text-[11px] leading-relaxed text-on-surface-variant">{item.meaning}</p>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="mt-4 rounded-lg bg-surface-container-low p-4 text-sm text-on-surface-variant">ยังไม่มี metric ที่เพียงพอสำหรับเคสนี้</div>
+      )}
+    </div>
+  );
+}
+
+const CASE_COMPARISON_AXES = [
+  { key: 'quality', label: 'Relative retrieval quality', meaning: 'คะแนนคุณภาพที่ normalize ภายในคู่ Baseline/H2L นี้เพื่อเทียบรูปทรง Radar อย่างเป็นธรรม' },
+  { key: 'confidence', label: 'Detection confidence', meaning: 'ความมั่นใจเฉลี่ยของประเด็นที่ตรวจพบ' },
+  { key: 'coverage', label: 'Evidence coverage', meaning: 'เอกสารที่ได้จริงเทียบกับ Top-K ที่ร้องขอ' },
+  { key: 'accepted', label: 'Accepted ratio', meaning: 'สัดส่วน candidate ที่ผ่านการคัดกรอง' },
+  { key: 'precision_proxy', label: 'Top-K score', meaning: 'ค่าเฉลี่ยคะแนนในชุดเอกสาร Top-K ของเคสนี้' },
+];
+
+const CASE_COMPARISON_COLORS = ['#64748b', '#0f766e'];
+
+function caseRowValue(row, key) {
+  const aliases = {
+    quality: ['quality_relative', 'quality', 'avg_retrieval_score', 'retrieval_quality', 'score'],
+    confidence: ['confidence', 'avg_confidence', 'avg_detection_confidence'],
+    coverage: ['coverage', 'evidence_coverage', 'retrieval_coverage'],
+    accepted: ['accepted', 'accepted_ratio'],
+    precision_proxy: ['precision_proxy', 'top_k_score_relative', 'quality_relative', 'top_k_score', 'avg_top_k_score', 'avg_retrieval_score'],
+  };
+  const source = row?.radar_metrics || row?.radar || row || {};
+  const value = (aliases[key] || [key]).map((alias) => source[alias]).find((item) => item !== null && item !== undefined);
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
+function caseRowLabel(row) {
+  return row?.label || row?.group || (String(row?.strategy || '').startsWith('h2l') ? 'H2L-enhanced' : 'Baseline');
+}
+
+function caseTimeMs(row) {
+  const value = row?.retrieval_time_ms ?? row?.retrieval_ms ?? row?.retrieval_time;
+  return Number.isFinite(Number(value)) ? Number(value) : null;
+}
+
+function CaseRadar({ rows, axes, colors }) {
+  const center = 180;
+  const radius = 122;
+  const angleFor = (index) => -Math.PI / 2 + (index * 2 * Math.PI) / Math.max(axes.length, 3);
+  const pointFor = (index, value) => {
+    const angle = angleFor(index);
+    return { x: center + Math.cos(angle) * radius * Math.max(0, Math.min(1, value ?? 0)), y: center + Math.sin(angle) * radius * Math.max(0, Math.min(1, value ?? 0)) };
+  };
+  const points = (row) => axes.map((axis, index) => {
+    const point = pointFor(index, caseRowValue(row, axis.key));
+    return `${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+  }).join(' ');
+  const outerPoint = (index) => pointFor(index, 1);
+
+  return (
+    <svg viewBox="0 0 360 360" className="mx-auto block h-auto w-full max-w-[430px]" role="img" aria-label="Radar comparison for the current case">
+      <title>Current case operational radar comparison</title>
+      {[0.25, 0.5, 0.75, 1].map((level) => <polygon key={level} points={axes.map((_, index) => { const point = pointFor(index, level); return `${point.x},${point.y}`; }).join(' ')} fill="none" stroke="#cbd5e1" strokeWidth="1" />)}
+      {axes.map((axis, index) => {
+        const outer = outerPoint(index);
+        const label = pointFor(index, 1.2);
+        return <g key={axis.key}><line x1={center} y1={center} x2={outer.x} y2={outer.y} stroke="#cbd5e1" strokeWidth="1" /><text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="middle" fill="#475569" fontSize="9" fontWeight="700">{axis.label}</text></g>;
+      })}
+      {rows.map((row, index) => <polygon key={`${caseRowLabel(row)}-polygon`} points={points(row)} fill={colors[index]} fillOpacity="0.16" stroke={colors[index]} strokeWidth="2.5" strokeLinejoin="round"><title>{caseRowLabel(row)}</title></polygon>)}
+      <circle cx={center} cy={center} r="3" fill="#0f766e" />
+    </svg>
+  );
+}
+
+export function CaseComparisonVisuals({ comparison = {}, topK = 15 }) {
+  const rows = Array.isArray(comparison?.rows) ? comparison.rows.filter((row) => row && row.status !== 'unavailable') : [];
+  const [metricGroup, setMetricGroup] = useState('quality');
+  const [headMetric, setHeadMetric] = useState('quality');
+  const metricAxes = metricGroup === 'quality'
+    ? CASE_COMPARISON_AXES.slice(0, 3)
+    : metricGroup === 'pipeline'
+      ? CASE_COMPARISON_AXES.slice(2)
+      : CASE_COMPARISON_AXES;
+  const headAxis = CASE_COMPARISON_AXES.find((axis) => axis.key === headMetric) || CASE_COMPARISON_AXES[0];
+  const maxHead = Math.max(0.000001, ...rows.map((row) => caseRowValue(row, headAxis.key) || 0));
+  const times = rows.map(caseTimeMs).filter((value) => value !== null);
+  const maxTime = Math.max(1, ...times);
+  const qualityRows = rows.filter((row) => caseRowValue(row, 'quality') !== null && caseTimeMs(row) !== null);
+  const qualityPoint = (row) => ({
+    x: 34 + (caseRowValue(row, 'quality') || 0) * 232,
+    y: 28 + ((caseTimeMs(row) || 0) / maxTime) * 112,
+  });
+
+  if (!rows.length) {
+    return <div className="rounded-xl border border-slate-200/70 bg-surface-container-low p-5 text-sm text-on-surface-variant dark:border-slate-800">ยังไม่มีผลเปรียบเทียบ Baseline กับ H2L สำหรับเคสนี้</div>;
+  }
+
+  return (
+    <section className="space-y-4" aria-labelledby="case-comparison-visuals-title">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 id="case-comparison-visuals-title" className="font-headline text-lg font-bold text-on-surface">Case Comparison · Baseline vs H2L</h3>
+          <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">ใช้ผลรันจริงของเคสเดียวกันและปัญหาชุดเดียวกัน · Top-{topK} · ค่าคุณภาพด้านล่างเป็น operational score เพราะเคสนี้ไม่มี ground truth</p>
+        </div>
+        <span className="rounded-full bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">MAP / MRR / nDCG / P@K: unavailable</span>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="rounded-xl border border-slate-200/70 bg-surface-container-lowest p-4 dark:border-slate-800">
+          <div className="flex flex-wrap items-start justify-between gap-2"><div><div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Multi-metric Radar Comparison</div><h4 className="mt-0.5 font-bold text-on-surface">ภาพรวมคุณภาพการค้นคืนหลายมิติ</h4></div><label className="text-[10px] font-bold text-on-surface-variant">กลุ่ม metric<select value={metricGroup} onChange={(event) => setMetricGroup(event.target.value)} className="mt-1 block min-h-9 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-on-surface dark:border-slate-700 dark:bg-slate-900"><option value="quality">Quality & detection</option><option value="pipeline">Coverage & filtering</option><option value="all">ทุก metric</option></select></label></div>
+          <CaseRadar rows={rows} axes={metricAxes} colors={CASE_COMPARISON_COLORS} />
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">{metricAxes.map((axis) => <div key={axis.key} className="rounded-lg border border-slate-200/70 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900/60"><div className="flex items-center justify-between gap-2 text-xs font-bold text-on-surface"><span>{axis.label}</span>{rows.map((row, index) => <span key={`${axis.key}-${caseRowLabel(row)}`} className="font-mono" style={{ color: CASE_COMPARISON_COLORS[index] }}>{caseRowValue(row, axis.key) === null ? '—' : caseRowValue(row, axis.key).toFixed(3)}</span>)}</div><p className="mt-1 text-[10px] leading-relaxed text-on-surface-variant">{axis.meaning}</p></div>)}</div>
+          <div className="mt-3 flex flex-wrap gap-3 text-[11px] font-semibold text-on-surface-variant">{rows.map((row, index) => <span key={caseRowLabel(row)} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CASE_COMPARISON_COLORS[index] }} />{caseRowLabel(row)}</span>)}</div>
+        </div>
+
+        <div className="rounded-xl border border-slate-200/70 bg-surface-container-lowest p-4 dark:border-slate-800">
+          <div><div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Quality vs Retrieval Time</div><h4 className="mt-0.5 font-bold text-on-surface">คุณภาพ operational เทียบเวลาค้นคืน</h4><p className="mt-1 text-[11px] text-on-surface-variant">แกน X = quality score แบบ normalize ภายในคู่นี้ · แกน Y = เวลา retrieval จริง (ms) · ยิ่งขวาบนยิ่งคุณภาพสูงและเร็ว</p></div>
+          {qualityRows.length > 0 && <div className="mt-3 rounded-lg border border-slate-200/70 bg-slate-50/70 p-2 dark:border-slate-800 dark:bg-slate-950/40"><svg viewBox="0 0 300 175" className="w-full" role="img" aria-label="Current case quality versus retrieval time scatter plot"><title>Current case quality versus retrieval time</title><rect x="34" y="16" width="232" height="124" rx="8" fill="none" stroke="#cbd5e1" /><line x1="34" x2="266" y1="140" y2="140" stroke="#94a3b8" /><line x1="34" x2="34" y1="16" y2="140" stroke="#94a3b8" /><text x="150" y="164" textAnchor="middle" fill="#64748b" fontSize="9" fontWeight="700">Relative quality (higher →)</text><text x="10" y="80" textAnchor="middle" transform="rotate(-90 10 80)" fill="#64748b" fontSize="9" fontWeight="700">Retrieval time (lower ↑)</text><text x="36" y="151" fill="#94a3b8" fontSize="8">0</text><text x="258" y="151" textAnchor="end" fill="#94a3b8" fontSize="8">1</text>{qualityRows.map((row, index) => { const point = qualityPoint(row); return <g key={`case-scatter-${caseRowLabel(row)}`}><circle cx={point.x} cy={point.y} r="6" fill={CASE_COMPARISON_COLORS[index]} stroke="white" strokeWidth="2"><title>{`${caseRowLabel(row)} · quality ${caseRowValue(row, 'quality').toFixed(3)} · ${caseTimeMs(row).toFixed(1)} ms`}</title></circle><text x={point.x} y={point.y - 9} textAnchor="middle" fill={CASE_COMPARISON_COLORS[index]} fontSize="9" fontWeight="700">{caseRowLabel(row)}</text></g>; })}</svg></div>}
+          <div className="mt-4 space-y-3">{qualityRows.map((row, index) => { const quality = caseRowValue(row, 'quality') || 0; const time = caseTimeMs(row) || 0; return <div key={caseRowLabel(row)} className="rounded-lg border border-slate-200/70 p-3 dark:border-slate-800"><div className="flex items-center justify-between gap-2 text-xs font-bold text-on-surface"><span>{caseRowLabel(row)}</span><span className="font-mono">{time.toFixed(1)} ms</span></div><div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2"><div className="h-3 rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full rounded-full" style={{ width: `${Math.max(5, Math.min(100, quality * 100))}%`, backgroundColor: CASE_COMPARISON_COLORS[index] }} /></div><span className="font-mono text-xs font-bold text-on-surface">{quality.toFixed(3)}</span></div><div className="mt-1 text-[10px] text-on-surface-variant">เวลาสัมพัทธ์: {(time / maxTime * 100).toFixed(0)}% ของค่าช้าที่สุด · raw score {Number(row.avg_retrieval_score ?? 0).toFixed(4)}</div></div>; })}</div>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-200/70 bg-surface-container-lowest p-4 dark:border-slate-800">
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Baseline vs H2L Head-to-Head</div><h4 className="mt-0.5 font-bold text-on-surface">เทียบค่าจริงของเคสปัจจุบัน</h4></div><label className="text-[10px] font-bold text-on-surface-variant">ตัวชี้วัด<select value={headMetric} onChange={(event) => setHeadMetric(event.target.value)} className="mt-1 block min-h-9 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-on-surface dark:border-slate-700 dark:bg-slate-900">{CASE_COMPARISON_AXES.map((axis) => <option key={axis.key} value={axis.key}>{axis.label}</option>)}</select></label></div>
+        <p className="mt-2 text-[11px] leading-relaxed text-on-surface-variant">{headAxis.meaning} · แถบใช้สเกลสัมพัทธ์เพื่อเห็นความต่าง ส่วนค่าจริงแสดงด้านขวา</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">{rows.map((row, index) => { const value = caseRowValue(row, headAxis.key); return <div key={caseRowLabel(row)} className="rounded-lg border border-slate-200/70 p-3 dark:border-slate-800"><div className="flex items-center justify-between gap-2 text-xs font-bold text-on-surface"><span>{caseRowLabel(row)}</span><span className="font-mono">{value === null ? '—' : value.toFixed(4)}</span></div><div className="mt-2 h-2.5 rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full rounded-full" style={{ width: `${value === null ? 0 : Math.max(5, (value / maxHead) * 100)}%`, backgroundColor: CASE_COMPARISON_COLORS[index] }} /></div><div className="mt-2 text-[10px] text-on-surface-variant">{row.strategy || caseRowLabel(row)} · retrieval {caseTimeMs(row) === null ? '—' : `${caseTimeMs(row).toFixed(1)} ms`}</div></div>; })}</div>
+      </div>
+    </section>
+  );
+}
+
 // Color mapping from height (0.30 -> 0.95)
 function getHeightColor(val, isDark = true, minVal = 0.30, maxVal = 0.95) {
   const norm = Math.max(0, Math.min(1, (val - minVal) / (maxVal - minVal)));
@@ -328,7 +711,7 @@ export default function PerformanceLandscape3D({ rows = [], totalCases = null })
   const [selectedGroupId, setSelectedGroupId] = useState('ndcg');
   const [metricId, setMetricId] = useState('NDCG5');
   const [paramPair, setParamPair] = useState('alpha_thresh');
-  const [viewMode, setViewMode] = useState('3d'); // '3d' | 'heatmap' | 'simulator'
+  const [viewMode, setViewMode] = useState('radar'); // 'radar' | 'heatmap' | 'simulator'
   const [camera, setCamera] = useState({ yaw: 45, pitch: 26, scale: 180 });
   const [canvasTheme, setCanvasTheme] = useState('auto');
   const [hoveredPoint, setHoveredPoint] = useState(null);
@@ -770,29 +1153,34 @@ export default function PerformanceLandscape3D({ rows = [], totalCases = null })
           <div className="flex items-center gap-2">
             <span className={`h-2.5 w-2.5 rounded-full animate-pulse ${isDark ? 'bg-cyan-400' : 'bg-teal-600'}`} />
             <span className={`text-[11px] font-bold uppercase tracking-widest ${isDark ? 'text-cyan-400' : 'text-teal-700'}`}>
-              แบบจำลองการตอบสนองเชิงพารามิเตอร์ 3 มิติ (Parametric Response Surface Simulator) · {pair.rqTag}
+              {viewMode === 'radar' ? 'ผล benchmark จริง · Multi-metric Comparison' : `Parametric Response Surface · ${pair.rqTag}`}
             </span>
           </div>
           <h2 className={`mt-1 font-headline text-lg sm:text-xl font-extrabold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            ภูมิทัศน์ความไวต่อพารามิเตอร์ ({pair.zName} × {pair.xName})
+            {viewMode === 'radar' ? 'ภาพรวมคุณภาพการค้นคืนหลายมิติ' : `ภูมิทัศน์ความไวต่อพารามิเตอร์ (${pair.zName} × ${pair.xName})`}
           </h2>
           {/* Conceptual illustration notice */}
-          <div className={`mt-1.5 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 border text-[10px] font-bold uppercase tracking-wider ${isDark ? 'bg-amber-950/40 border-amber-700/50 text-amber-300' : 'bg-amber-50 border-amber-300 text-amber-800'}`}>
-            <span className="material-symbols-outlined text-[13px]">info</span>
-            ภาพประกอบแนวคิด (Conceptual Illustration) — พื้นผิวสร้างจากสูตรจำลองทางทฤษฎี ไม่ใช่ผลการ sweep จริง
-          </div>
+          {viewMode !== 'radar' && (
+            <div className={`mt-1.5 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 border text-[10px] font-bold uppercase tracking-wider ${isDark ? 'bg-amber-950/40 border-amber-700/50 text-amber-300' : 'bg-amber-50 border-amber-300 text-amber-800'}`}>
+              <span className="material-symbols-outlined text-[13px]">info</span>
+              ภาพประกอบแนวคิด (Conceptual Illustration) — พื้นผิวสร้างจากสูตรจำลองทางทฤษฎี ไม่ใช่ผลการ sweep จริง
+            </div>
+          )}
           <div className={`mt-2 inline-flex items-center gap-2 rounded-xl px-3 py-1.5 border text-xs leading-relaxed max-w-2xl ${isDark ? 'bg-cyan-950/30 border-cyan-900/50 text-cyan-200' : 'bg-teal-50 border-teal-200 text-teal-950'}`}>
             <span className="material-symbols-outlined text-[16px] text-teal-600 dark:text-cyan-400 flex-shrink-0">help</span>
             <div>
-              <strong>สิ่งที่ใช้วัด ({currentGroup.name}):</strong> {currentGroup.measurement}
-              <span className="mx-1.5 opacity-60">·</span>
-              <strong>{metric.fullLabel || metric.label}:</strong> {metric.desc}
+              {viewMode === 'radar' ? (
+                <><strong>แกน Radar:</strong> MAP, MRR, nDCG@5, nDCG@10, P@5 และ F1@5 ใช้สเกล 0–1 จากผล benchmark จริง</>
+              ) : (
+                <><strong>สิ่งที่ใช้วัด ({currentGroup.name}):</strong> {currentGroup.measurement}<span className="mx-1.5 opacity-60">·</span><strong>{metric.fullLabel || metric.label}:</strong> {metric.desc}</>
+              )}
             </div>
           </div>
         </div>
 
         {/* Metric Group Dropdown + Scale Scrolling Strip + Theme Controls */}
         <div className="flex flex-wrap items-center justify-end gap-3 max-w-2xl">
+          {viewMode !== 'radar' && <>
           {/* Dropdown: Metric Group */}
           <div className="flex items-center gap-2">
             <label htmlFor="metric-group-select" className={`text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${isDark ? 'text-cyan-400' : 'text-teal-700'}`}>
@@ -865,6 +1253,7 @@ export default function PerformanceLandscape3D({ rows = [], totalCases = null })
               </div>
             )}
           </div>
+          </>}
 
           {/* Canvas Theme Selector */}
           <div className={`flex items-center rounded-lg border p-0.5 text-[11px] font-semibold flex-shrink-0 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-200/80 border-slate-300'}`}>
@@ -898,7 +1287,7 @@ export default function PerformanceLandscape3D({ rows = [], totalCases = null })
 
       {/* Parameter Pair Selector & View Mode Switcher */}
       <div className={`relative z-10 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-5 text-xs ${isDark ? 'border-slate-800/80 bg-slate-950/40' : 'border-slate-200 bg-white/50'}`}>
-        <div className="flex flex-wrap items-center gap-2 max-w-full">
+        {viewMode !== 'radar' ? <div className="flex flex-wrap items-center gap-2 max-w-full">
           <label htmlFor="param-pair-select" className={`font-bold uppercase tracking-wider text-[10px] whitespace-nowrap ${isDark ? 'text-cyan-400' : 'text-teal-800'}`}>
             คู่แกนพารามิเตอร์:
           </label>
@@ -943,15 +1332,15 @@ export default function PerformanceLandscape3D({ rows = [], totalCases = null })
               );
             })}
           </div>
-        </div>
+        </div> : <div className="text-[11px] font-semibold text-on-surface-variant">แสดงผลจากข้อมูล benchmark จริง · เลือก Heatmap หรือ Simulator เพื่อสำรวจพารามิเตอร์</div>}
 
-        {/* View Mode Switcher (3D vs 2D Heatmap vs Simulator) */}
+        {/* View Mode Switcher (Radar vs 2D Heatmap vs Simulator) */}
         <div className={`flex items-center rounded-xl p-1 border shadow-sm ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-200/80 border-slate-300'}`}>
           <button
             type="button"
-            onClick={() => setViewMode('3d')}
+            onClick={() => setViewMode('radar')}
             className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-              viewMode === '3d'
+              viewMode === 'radar'
                 ? isDark
                   ? 'bg-cyan-600 text-white shadow-md'
                   : 'bg-teal-700 text-white shadow-sm'
@@ -960,8 +1349,8 @@ export default function PerformanceLandscape3D({ rows = [], totalCases = null })
                   : 'text-slate-700 hover:text-slate-950'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]">3d_rotation</span>
-            <span>3D Surface</span>
+            <span className="material-symbols-outlined text-[15px]">radar</span>
+            <span>Radar Comparison</span>
           </button>
           <button
             type="button"
@@ -1046,7 +1435,7 @@ export default function PerformanceLandscape3D({ rows = [], totalCases = null })
       )}
 
       {/* Axis Objectives & Interpretation Guide Card (รายละเอียดวัตถุประสงค์แต่ละแกนและวิธีอ่านแปรผล) */}
-      <div className={`relative z-10 border-b p-4 sm:p-5 text-xs ${isDark ? 'border-slate-800/80 bg-slate-950/70' : 'border-slate-200 bg-white/90'}`}>
+      {viewMode !== 'radar' && <div className={`relative z-10 border-b p-4 sm:p-5 text-xs ${isDark ? 'border-slate-800/80 bg-slate-950/70' : 'border-slate-200 bg-white/90'}`}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {/* Col 1: Axis Objectives */}
           <div className={`rounded-xl p-3 border ${isDark ? 'bg-slate-900/80 border-slate-800 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`}>
@@ -1098,12 +1487,15 @@ export default function PerformanceLandscape3D({ rows = [], totalCases = null })
             </p>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* ========================================================================= */}
-      {/* VIEW MODE 1: 3D LANDSCAPE SURFACE VIEW                                    */}
+      {/* VIEW MODE 1: RADAR BENCHMARK COMPARISON                                   */}
       {/* ========================================================================= */}
-      {viewMode === '3d' && (
+      {viewMode === 'radar' && <RadarBenchmarkView rows={rows} totalCases={totalCases} isDark={isDark} />}
+
+      {/* Keep the existing parameter surface implementation for internal compatibility. */}
+      {viewMode === 'surface' && (
         <div
           className="relative select-none cursor-grab active:cursor-grabbing"
           onMouseDown={handleMouseDown}
@@ -1801,7 +2193,7 @@ export default function PerformanceLandscape3D({ rows = [], totalCases = null })
       <div className={`flex flex-wrap items-center justify-between gap-3 border-t px-5 py-2.5 text-xs ${isDark ? 'border-slate-800/80 bg-slate-950/70 text-slate-400' : 'border-slate-200 bg-white/70 text-slate-600'}`}>
         <div className="flex items-center gap-2">
           <span className={`material-symbols-outlined text-[16px] ${isDark ? 'text-cyan-400' : 'text-teal-700'}`}>touch_app</span>
-          <span>สลับมุมมองได้ที่ปุ่ม 3D Surface / 2D Heatmap / Simulator ด้านบนขวา</span>
+          <span>สลับมุมมองได้ที่ปุ่ม Radar / 2D Heatmap / Simulator ด้านบนขวา</span>
         </div>
         <div className="flex items-center gap-2 font-mono text-[11px]">
           <span>Current View: {viewMode.toUpperCase()}</span>
@@ -1811,4 +2203,3 @@ export default function PerformanceLandscape3D({ rows = [], totalCases = null })
     </div>
   );
 }
-

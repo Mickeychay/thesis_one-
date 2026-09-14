@@ -3396,6 +3396,133 @@ def _h2l_scoring_trace(retrieved_docs: List[Dict[str, Any]]) -> List[Dict[str, A
     return trace
 
 
+def _case_comparison_payload(
+    *,
+    case_description: str,
+    problems: List[Dict[str, Any]],
+    filtered_out: List[Dict[str, Any]],
+    top_k: int,
+    pair: Dict[str, str],
+    initial_strategy: str,
+    initial_docs: List[Dict[str, Any]],
+    initial_retrieval_ms: float,
+    initial_errors: List[str],
+) -> Dict[str, Any]:
+    """Run the paired baseline/H2L retrievers on this exact case.
+
+    This deliberately reports operational retrieval scores and latency only.
+    IR metrics need per-case relevance judgments and are therefore left null.
+    """
+    rows: List[Dict[str, Any]] = []
+    run_errors: List[Dict[str, str]] = []
+    strategies = (
+        (pair["baseline"], "Baseline"),
+        (pair["enhanced"], "H2L-enhanced"),
+    )
+    for strategy, group in strategies:
+        if strategy == initial_strategy:
+            docs = list(initial_docs or [])
+            elapsed_ms = float(initial_retrieval_ms or 0.0)
+            errors = list(initial_errors or [])
+        else:
+            docs = []
+            errors = []
+            started = time.perf_counter()
+            try:
+                retriever = runtime_manager.get_retriever(strategy)
+                try:
+                    retrieval_results = retriever.retrieve(
+                        query=case_description,
+                        explicit_problems=problems,
+                        top_k_override=top_k,
+                    )
+                except TypeError:
+                    retrieval_results = retriever.retrieve(
+                        query=case_description,
+                        top_k_override=top_k,
+                    )
+                docs = _serialize_retrieved_docs(retrieval_results[:top_k], problems)
+            except Exception as exc:
+                logger.exception("Case comparison retrieval failed for %s", strategy)
+                errors.append(str(exc))
+            elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+
+        if errors:
+            run_errors.append({"strategy": strategy, "errors": errors})
+        operational = _calculate_metrics(problems, filtered_out, docs)
+        retrieval_coverage = min(1.0, len(docs) / max(1, top_k))
+        scores = [
+            float(doc.get("h2l_final_score"))
+            for doc in docs
+            if isinstance(doc.get("h2l_final_score"), (int, float))
+            and math.isfinite(float(doc.get("h2l_final_score")))
+        ]
+        rows.append({
+            "strategy": strategy,
+            "group": group,
+            "label": strategy,
+            "family": pair.get("family", "hybrid"),
+            "retrieval_time_ms": elapsed_ms,
+            "retrieval_time_s": round(elapsed_ms / 1000, 3),
+            "retrieval_time": round(elapsed_ms / 1000, 3),
+            "docs_returned": len(docs),
+            "avg_retrieval_score": operational.get("avg_retrieval_score"),
+            "max_retrieval_score": operational.get("max_retrieval_score"),
+            "top_k_score": sum(scores) / len(scores) if scores else None,
+            "top_k_scores": scores,
+            "quality_proxy": operational.get("avg_retrieval_score"),
+            "avg_confidence": operational.get("avg_confidence"),
+            "accepted_ratio": operational.get("accepted_ratio"),
+            "filtered_ratio": operational.get("filtered_ratio"),
+            "evidence_coverage": retrieval_coverage,
+            "coverage": retrieval_coverage,
+            "MAP": None,
+            "MRR": None,
+            "nDCG@5": None,
+            "nDCG@10": None,
+            "P@5": None,
+            "R@5": None,
+            "F1@5": None,
+            "errors": errors,
+        })
+
+    available_rows = [row for row in rows if not row["errors"]]
+    quality_values = [
+        float(row["quality_proxy"])
+        for row in available_rows
+        if isinstance(row.get("quality_proxy"), (int, float))
+        and math.isfinite(float(row["quality_proxy"]))
+        and float(row["quality_proxy"]) >= 0
+    ]
+    quality_max = max(quality_values, default=0.0)
+    for row in rows:
+        raw_quality = row.get("quality_proxy")
+        raw_top_k = row.get("top_k_score")
+        row["quality_relative"] = (
+            round(float(raw_quality) / quality_max, 4)
+            if quality_max > 0 and isinstance(raw_quality, (int, float))
+            else None
+        )
+        row["top_k_score_relative"] = (
+            round(float(raw_top_k) / quality_max, 4)
+            if quality_max > 0 and isinstance(raw_top_k, (int, float))
+            else None
+        )
+    return {
+        "status": "ready" if len(available_rows) == len(rows) else "partial" if available_rows else "unavailable",
+        "source": "live runtime retrieval on current case",
+        "family": pair.get("family", "hybrid"),
+        "baseline_strategy": pair["baseline"],
+        "enhanced_strategy": pair["enhanced"],
+        "problem_source": "detected",
+        "top_k": top_k,
+        "rows": rows,
+        "errors": run_errors,
+        "ground_truth_metrics_available": False,
+        "limitations": "ไม่มี ground truth ต่อเคส จึงไม่คำนวณ MAP/MRR/nDCG/P@K/R@K/F1@K; quality proxy คือคะแนน retrieval ที่ runtime รายงาน และ quality_relative ใช้สเกลสัมพัทธ์ภายในคู่เท่านั้น เพราะแต่ละ strategy อาจมีสเกลคะแนนต่างกัน",
+    }
+
+
 def _latest_json(pattern: str) -> tuple[Path | None, Dict]:
     preferred_alias = _preferred_artifact_alias(pattern)
     if preferred_alias and preferred_alias.exists():
@@ -5450,6 +5577,21 @@ def analyze_case(req: CaseRequest):
     retrieved_docs = _serialize_retrieved_docs(retrieval_results[:requested_top_k], problems)
     retrieval_ms = round((time.perf_counter() - retrieval_started_perf) * 1000, 2)
     metrics = _calculate_metrics(problems, filtered_out, retrieved_docs)
+    comparison_pair = next(
+        (item for item in STRATEGY_PAIRS if effective_strategy in (item["baseline"], item["enhanced"])),
+        next((item for item in STRATEGY_PAIRS if item["family"] == "hybrid"), STRATEGY_PAIRS[0]),
+    )
+    case_comparison = _case_comparison_payload(
+        case_description=case_description,
+        problems=problems,
+        filtered_out=filtered_out,
+        top_k=requested_top_k,
+        pair=comparison_pair,
+        initial_strategy=effective_strategy,
+        initial_docs=retrieved_docs,
+        initial_retrieval_ms=retrieval_ms,
+        initial_errors=retrieval_errors,
+    )
 
     execution_time = time.time() - start_time
     case_id = _new_case_id()
@@ -5511,6 +5653,7 @@ def analyze_case(req: CaseRequest):
         "care_plan": _build_social_work_care_plan(problems, filtered_out, case_description, retrieved_docs),
         "severity_level": _determine_severity(problems),
         "metrics": metrics,
+        "case_comparison": case_comparison,
         "score_components": _score_components(problems, filtered_out, retrieved_docs),
         "keyword_analysis": _keyword_analysis(problems, filtered_out),
         "review_summary": review_summary,
