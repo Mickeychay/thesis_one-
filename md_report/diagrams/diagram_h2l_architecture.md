@@ -1,82 +1,67 @@
-# แผนภาพ Mermaid: ภาพรวมสถาปัตยกรรมระบบ H2L ฉบับสมบูรณ์
+# แผนภาพ Mermaid: ภาพรวมสถาปัตยกรรม H2L ที่ใช้ใน benchmark
 
-**ภาพที่ 3.2 ภาพรวมสถาปัตยกรรมระบบ H2L (Three-Tier Hierarchical RAG with 7-Gate Context Engine & Clinical Care Plan Synthesis)**
+**ภาพที่ 3.2 ภาพรวม pipeline H2L สำหรับการตรวจจับปัญหาและค้นคืนเอกสาร**
 
 ```mermaid
 flowchart TB
-    IN["1) ข้อความกรณีศึกษาทางคลินิก (Clinical Case Text)<br/>Unstructured Thai Narrative"] --> L1
+    IN["ข้อความกรณีศึกษา q<br/>Unstructured Thai Narrative"] --> L1
 
-    subgraph KB["ฐานความรู้มาตรฐาน 896 เอกสารย่อย — Standard Knowledge Base"]
-        TAX["Problem Taxonomy<br/>34 กลุ่ม · 202 รหัสย่อย"]
-        DOCS["คลังแนวปฏิบัติและกฎหมาย 896 Chunks<br/>• พ.ร.บ. สุขภาพจิต 2551/2562 (ม.22)<br/>• ประมวลกฎหมายยาเสพติด 2564 (CBTx)<br/>• พ.ร.บ. คุ้มครองเด็ก 2546 / วัยรุ่น 2559<br/>• ระเบียบ พม. เงินสงเคราะห์ 2560<br/>• เครื่องมือ ADL / CSI / 2Q-9Q / D-METHOD"]
-        IDX["LanceDB Vector Store (768d)<br/>intfloat/multilingual-e5-base"]
-        BM25_IDX["BM25 Inverted Index<br/>PyThaiNLP Tokenizer (newmm)"]
+    subgraph KB["ฐานความรู้ที่ใช้จริง"]
+        TAX["Problem Taxonomy<br/>34 กลุ่ม · 202 รหัส"]
+        DOCS["คลังเอกสาร 896 chunks<br/>จากเอกสารต้นทาง 14 ฉบับ"]
+        IDX["LanceDB<br/>multilingual-e5-base · 768d"]
+        BM25_IDX["BM25 index<br/>PyThaiNLP newmm"]
         DOCS --> IDX
         DOCS --> BM25_IDX
     end
 
-    subgraph TIER1["Tier 1: การตรวจจับและคัดกรองสัญญาณรบกวน (Latency: 1.9 ms)"]
-        L1["L1 Context-Aware Lexical Detector<br/>Rule-based Keyword & Context Matching"]
+    subgraph DET["Problem detection"]
+        L1["L1 lexical detector<br/>keyword matching + context rules"]
         TAX -.-> L1
-        L1 --> CAND["Candidate Problems (Confidence Baseline)"]
-        
-        subgraph GATE_ENGINE["7-Gate Context Engine (Noise Reduction: 36.35%)"]
-            direction TB
-            G_ACT["G_actor: Role & Target Boundary Gate (46.2%)"]
-            G_SPEC["G_spec: Taxonomic Redundancy & Specificity (28.5%)"]
-            G_NEG["G_neg: Morphological Polarity & Negation (10.8%)"]
-            G_TEMP["G_temp: Temporal Past-Resolved Gate (6.2%)"]
-            G_OTHER["G_other: Clinical Threshold & Impact (5.2%)"]
-            G_COEV["G_coev: Co-evidence Suffix Protection (3.0%)"]
-            G_COUNT["G_counter: Counterfactual Condition Gate"]
-        end
-        CAND --> GATE_ENGINE
-        GATE_ENGINE --> GATED_SET["Context-Gated Problem Set<br/>(Macro-P: 35.81%, FPs: -39.6%)"]
+        CAND["Candidate problems<br/>confidence + evidence spans"]
+        L1 --> CAND
+        TRIAGE{"ต้องตรวจเชิงความหมายหรือไม่?"}
+        CAND --> TRIAGE
+        L2["L2 selective validation<br/>Typhoon 2 8B / Gemma 3 4B"]
+        TRIAGE -->|"ไม่ต้อง / ผ่าน L1"| PROB["Problem set"]
+        TRIAGE -->|"คลุมเครือ / conflict / implicit scan"| L2
+        L2 --> PROB
     end
 
-    subgraph TIER2["Tier 2: การวินิจฉัยเชิงลึกแบบเลือกเฉพาะ (Selective L2 Semantic Validation)"]
-        TRIAGE{"Triage Decision<br/>(ความขัดแย้ง/คลุมเครือ?)"}
-        GATED_SET --> TRIAGE
-        TRIAGE -->|"ชัดเจน (Clear Conf ≥ 0.80)"| CONFIRMED["Confirmed Problems"]
-        TRIAGE -->|"คลุมเครือ / ขัดแย้ง"| L2_LLM["L2 Local LLM (Typhoon2-8B / Gemma3-4B)<br/>Few-shot Semantic Reasoning<br/>& Implicit Problem Mining"]
-        L2_LLM --> CONFIRMED
+    PROB --> QE["Query expansion<br/>q' = q + ชื่อปัญหา + keywords"]
+
+    subgraph RET["Retrieval and ranking"]
+        QE --> B["BM25 top-25"]
+        QE --> D["Dense top-25"]
+        QE -.-> H["HyDE (optional baseline)"]
+        BM25_IDX --> B
+        IDX --> D
+        IDX --> H
+        B --> RRF["RRF fusion, k=60<br/>candidate สูงสุด 30"]
+        D --> RRF
+        RRF --> RR["Cross-encoder reranker<br/>bge-reranker-v2-m3"]
+        RR --> SCORE["H2L scoring<br/>problem features + polarity gate"]
+        PROB --> SCORE
+        SCORE --> OUT["Top-15 documents<br/>score breakdown + provenance"]
     end
 
-    subgraph TIER3["Tier 3: การสืบค้นเอกสารหลักฐานและการให้คะแนน (Hybrid Retrieval & Gated Scoring)"]
-        QE["Query Expansion<br/>q' = q ⊕ รหัสและชื่อปัญหาที่ผ่านการคัดกรอง"]
-        CONFIRMED --> QE
-        QE --> DENSE["Dense Retrieval<br/>Cosine Sim (K=25)"]
-        QE --> BM25["ThaiBM25 Retrieval<br/>Term Overlap (K=25)"]
-        IDX --> DENSE
-        BM25_IDX --> BM25
-        DENSE --> RRF["Reciprocal Rank Fusion (k=60)<br/>Top-30 Candidate Documents"]
-        BM25 --> RRF
-        RRF --> RERANK["Cross-Encoder Reranker<br/>bge-reranker-v2-m3 → Top-15"]
-        
-        H2L_SCORE["H2L Problem-Gated Scoring<br/>Score = F(Relevance, Problem_Prior, G_neg)"]
-        RERANK --> H2L_SCORE
-        CONFIRMED --> H2L_SCORE
-    end
-
-    subgraph OUT_TIER["Tier 4: การสังเคราะห์แผนการช่วยเหลือและส่งออกข้อมูล (Care Plan & HIS Export)"]
-        CARE_PLAN["Social Work Care Plan Generator<br/>• การวินิจฉัยและระดับความเสี่ยง (Crisis/High/Medium)<br/>• แผนระยะสั้น (0–3 เดือน: Safety Plan, OSCC, พมจ.)<br/>• แผนระยะยาว (6–12 เดือน: กองทุน, ฝึกอาชีพ, D-METHOD)<br/>• สหวิชาชีพ MDT Matrix 5 มิติ"]
-        HIS["HIS / EMR Integration<br/>Standard JSON Schema Export"]
-        H2L_SCORE --> CARE_PLAN
-        CONFIRMED --> CARE_PLAN
-        CARE_PLAN --> HIS
+    subgraph EVAL["การประเมินแยกจาก runtime"]
+        OUT --> AUTO["Automated corpus qrels<br/>ใช้ benchmark หลัก"]
+        OUT --> HUMAN["Human consensus qrels<br/>100/5,497 คู่; ใช้ตรวจสอบความสอดคล้อง"]
     end
 
     classDef io fill:#e8f0fe,stroke:#1a73e8,color:#174ea6,stroke-width:2px;
-    classDef gate fill:#fce8e6,stroke:#ea4335,color:#a50e0e,stroke-width:1px;
     classDef keep fill:#e6f4ea,stroke:#34a853,color:#0b6b2f,stroke-width:2px;
     classDef llm fill:#fef7e0,stroke:#f9ab00,color:#7a5900,stroke-width:2px;
     classDef kb fill:#f3e8fd,stroke:#9334e8,color:#581c87,stroke-width:1px;
-
-    class IN,HIS io;
-    class G_ACT,G_SPEC,G_NEG,G_TEMP,G_OTHER,G_COEV,G_COUNT gate;
-    class CONFIRMED,CARE_PLAN keep;
-    class L2_LLM,TRIAGE llm;
+    class IN,OUT io;
+    class PROB,SCORE keep;
+    class L2,TRIAGE llm;
     class TAX,DOCS,IDX,BM25_IDX kb;
 ```
 
-**คำบรรยายภาพ:** แผนภาพแสดงสถาปัตยกรรม 3 ระดับ (3-Tier) ของ H2L เชื่อมโยงตั้งแต่ (1) Tier 1: L1 Context-Aware Detector ร่วมกับ 7-Gate Context Engine ซึ่งทำหน้าที่กรองคำลวงและสัญญาณรบกวนออก 36.35% ด้วยความเร็ว 1.9 ms (2) Tier 2: การคัดกรองส่งต่อ L2 Semantic LLM เฉพาะเคสที่ซับซ้อน (Triage Paradigm) (3) Tier 3: การค้นคืนเอกสารแบบผสม (Sequential Dual-Path Dense + BM25) ผสานด้วย RRF และ Cross-Encoder Reranker ก่อนปรับคะแนนด้วย H2L Gated Scoring และ (4) Tier 4: การสังเคราะห์แผนการช่วยเหลือทางสังคมสงเคราะห์ 4 มิติ พร้อมส่งออกข้อมูลมาตรฐาน HIS JSON Schema เข้าสู่ระบบเวชระเบียนโรงพยาบาล
+**คำบรรยายภาพ:** แผนภาพแสดง pipeline ที่ใช้จริง ตั้งแต่ L1 lexical detector และ context rules,
+การส่งเฉพาะกรณีคลุมเครือไปยัง L2, การขยายคำค้น, การค้นคืน BM25/dense/HyDE,
+การรวมผลด้วย RRF, การ rerank และ H2L scoring จนได้เอกสาร Top-15 พร้อม breakdown
+การประเมิน human relevance เป็นแขนตรวจสอบแยกต่างหาก ไม่ใช่ขั้นตอน runtime และไม่ใช่ care-plan หรือ HIS export
+ในขอบเขต benchmark นี้

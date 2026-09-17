@@ -46,6 +46,22 @@
 | §3.12 การประเมินผล | ชุดข้อมูล, metrics, baselines, ablation | ขั้นตอนที่ 6 |
 | §3.13 สรุปบท | สรุปพารามิเตอร์และค่าที่ใช้ | สรุป |
 
+**ตารางที่ 3.1ก: ตำแหน่งแนะนำสำหรับแผนภาพใน `md_report/diagrams/`**
+
+| ไฟล์แผนภาพ | ตำแหน่งในเนื้อหาหลัก | วิธีใช้ในเล่ม |
+|:---|:---|:---|
+| `diagram_h2l_architecture.md` | บทที่ 3 §3.3.1 หลังย่อหน้าอธิบาย Modular Pipeline | ภาพสถาปัตยกรรมหลัก ตั้งแต่ input ถึงผลลัพธ์ |
+| `diagram_L1_L2.md` (ภาพ L1) | บทที่ 3 §3.6 หลัง §3.6.4 | เส้นทาง keyword, context gate และการส่งต่อ |
+| `diagram_L1_L2.md` (ภาพ L2) | บทที่ 3 §3.7.1 หลังเงื่อนไขเรียก L2 | selective validation, safety net และ implicit scan |
+| `diagram_context_multiplier_fixed.md` (ภาพ 1–4) | บทที่ 3 §3.6.2 | กฎ self-reference, passive และ distress แยกตามชนิด |
+| `diagram_context_multiplier_fixed.md` (ภาพ 5, 9–10) | บทที่ 3 §3.6.3–§3.6.4 | confidence calculation และ detection level |
+| `diagram_context_multiplier_fixed.md` (ภาพ 6–8) | บทที่ 3 §3.6.5 | กรณี valid, wrong actor และ missing actor |
+| `diagram_6_cases_context_multiplier.md` (overview) | บทที่ 3 §3.6.5 ก่อนกรณีรายข้อ | เปรียบเทียบทั้งหกกรณีในภาพเดียว |
+| `diagram_6_cases_context_multiplier.md` (รายละเอียดทั้งหมด) | ภาคผนวก ก | เก็บตัวอย่างเชิงสอนที่ยาวเกินเนื้อหาหลัก |
+
+ไฟล์ [`md_report/diagrams/PLACEMENT.md`](../diagrams/PLACEMENT.md) ระบุจุดแทรกและเหตุผลของแต่ละส่วนย่อยแบบเต็ม
+เพื่อให้การจัดหน้า DOCX/LaTeX ใช้ตำแหน่งเดียวกัน
+
 ---
 
 ## 3.2 วิธีดำเนินการวิจัย
@@ -189,7 +205,7 @@ $$G_{polarity} = G_{neg} \times G_{len} \times G_{sub}$$
 4. คำนวณ nDCG@15, MAP@15, MRR
 5. ทดสอบ polarity gate แยกต่างหาก
 6. Ablation study (ปิด component ทีละตัว)
-7. เตรียม human relevance judgment 100 คู่ + 5 คู่ซ้ำ สำหรับผู้ประเมิน 3 คน (ยังรอผลกรอกจริง)
+7. เตรียม human relevance judgment 100 คู่ + 5 คู่ซ้ำ สำหรับผู้ประเมิน 3 คน
 
 **ผลลัพธ์**:
 - ตาราง paired comparison
@@ -632,6 +648,28 @@ candidate เดียวกันอยู่ในสถานะ `L1`, `L1-Ne
 
 ---
 
+### 3.6.5 ตัวอย่างผลการตรวจจับจากเคสจริงหลายรูปแบบ
+
+ตารางต่อไปนี้อ่านจาก `detection_snapshot_typhoon8b_20260911.json` โดยตรง
+เพื่อแสดงความแตกต่างระหว่างเคสที่ตรวจพบปัญหาชัดเจน เคสที่ตรวจพบมากเกินไป
+และเคสที่ไม่มี candidate จาก L1:
+
+| เคส | ผลที่ตรวจพบจริง | ค่าความเชื่อมั่น/สถานะที่ควรสังเกต | การตีความ |
+|:---|:---|:---|:---|
+| `CHILD_004` | `1601`, `0206`, `T74` (3 รหัส) | 0.7457 (L1), 0.5960 (L1-Validated), 0.2537 (L1-L2Unadjudicated) | มีหลักฐานสุราและการถูกทำร้าย แต่สองรหัสหลังยังต้องทบทวน |
+| `FAMILY_001` | 17 รหัส | สูงสุด `0206` = 0.8108 (L1) | keyword กว้างทำให้เกิด prior dilution แม้เคสมี gold 4 รหัส |
+| `MENTAL_006` | `F50.0` (1 รหัส) | 0.9317 (L1) | explicit phrase “Anorexia Nervosa” และบริบทสอดคล้อง |
+| `ADV_003` | `1204` (1 รหัส) | 0.6580 (L1) | ตรวจพบปัญหาการประกอบอาชีพจากข้อความเลิกจ้าง ไม่ใช่คำอธิบาย adversarial เดิมที่ถูกถอน |
+| `NEG_SH_NEG` | ไม่ส่ง candidate จาก L1 | `G_neg=0.40` สำหรับ `X60-X84` และ `F32` | คำสำคัญอยู่ในประโยคปฏิเสธ จึงไม่สร้าง positive problem |
+
+ตัวอย่าง `CHILD_004` แสดงการไหลของข้อมูลแบบครบถ้วน: L1 เก็บ `matched_keywords`
+และ `evidence_spans`, กำหนด `review_status`, แล้วส่งชุดปัญหาไป query expansion
+ส่วน `NEG_SH_NEG` แสดงกรณีที่ polarity analysis ยังตรวจพบรูปแบบคำ แต่ gate ลดน้ำหนัก
+และผลลัพธ์สุดท้ายไม่มีปัญหาบวก ทั้งสองกรณีจึงไม่ควรสรุปจากจำนวน keyword เพียงอย่างเดียว
+
+> **ที่มา**: [`evaluation_results/detection_snapshot_typhoon8b_20260911.json`](../../evaluation_results/detection_snapshot_typhoon8b_20260911.json)
+> และ [`evaluation_results/sentence_polarity_latest.json`](../../evaluation_results/sentence_polarity_latest.json)
+
 ## 3.7 กลไก L2 Validation และ Implicit Problem Detection
 
 L2 ใช้ Open-Source Local LLM ที่เชี่ยวชาญภาษาไทย (SCB 10X Typhoon 2 8B Instruct หรือ Typhoon 2.1 Gemma 3 4B) ตรวจสอบ 2 กรณี:
@@ -979,6 +1017,28 @@ $$S_{final}\approx76.267914\times e^{1.9852\times(1.291494/3)}\times0.7659\appro
 
 กรณีนี้ใช้เพื่ออธิบาย failure mode ของวิธีการ และไม่ควรตีความเป็นผลจาก human relevance judgment
 
+### 3.9.6 ตัวอย่างการคำนวณ metric จากผลการจัดอันดับจริง
+
+เพื่อแสดงการคำนวณระดับผลลัพธ์ ให้ใช้เคส `FAMILY_001` จาก artifact
+`retrieval_qrels_cases.json` ซึ่งมีเกรดความเกี่ยวข้อง 0/1/2 ของ 10 อันดับแรกดังนี้:
+
+| กลยุทธ์ | เกรด 10 อันดับแรก | DCG@10 | IDCG@10 | nDCG@10 |
+|:---|:---|---:|---:|---:|
+| `basic` | 0, 0, 2, 0, 1, 2, 1, 0, 0, 2 | 4.156002 | 13.630678 | 0.304901 |
+| `h2l-hybrid` | 0, 0, 0, 0, 2, 1, 2, 0, 2, 1 | 2.805830 | 13.630678 | 0.205847 |
+
+คำนวณด้วย
+
+$$DCG@10=\sum_{r=1}^{10}\frac{2^{rel_r}-1}{\log_2(r+1)},
+\qquad nDCG@10=\frac{DCG@10}{IDCG@10}$$
+
+ดังนั้นในเคสนี้ `h2l-hybrid` มีค่า nDCG ต่ำกว่า `basic` (0.205847 เทียบกับ 0.304901)
+แม้ระบบตรวจพบ 17 รหัส ผลนี้เป็นตัวอย่างของ prior dilution และยืนยันว่าการเพิ่มชั้น scoring
+ไม่ได้ทำให้ดีขึ้นทุกเคส ตัวเลขทั้งหมดมาจาก artifact จริงและใช้ automated qrels
+จึงไม่ใช่ข้อสรุปจาก human qrels
+
+> **ที่มา**: [`evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json`](../../evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json)
+
 ## 3.10 Contextual Polarity Gates
 
 Polarity gate ในการประเมินผลจริงคำนวณเป็นผลคูณสามองค์ประกอบต่อปัญหา:
@@ -1168,8 +1228,7 @@ Ablations:
 
 ### 3.12.6 Expert Evaluation
 
-การประเมินโดยผู้เชี่ยวชาญเป็นงานที่เตรียมแบบฟอร์มไว้ แต่ยังรอคำตัดสินที่กรอกจริง
-จึงยังไม่เป็นผลการทดลองในฉบับนี้ แบบฟอร์ม relevance judgment ปัจจุบันสุ่ม 100 คู่
+การประเมินโดยผู้เชี่ยวชาญใช้แบบฟอร์ม relevance judgment ที่สุ่ม 100 คู่
 จาก pool 5,497 คู่ และเพิ่มคู่ซ้ำ 5 คู่เพื่อวัดความสม่ำเสมอ รวม 105 แถวต่อผู้ประเมิน
 สำหรับผู้ประเมิน 3 คน (A, B, C) ตาม manifest ใน
 [`human_evaluation/relevance_judgment/_sample_manifest.json`](../../human_evaluation/relevance_judgment/_sample_manifest.json)
@@ -1180,8 +1239,44 @@ Ablations:
 3. รวมผลด้วย majority vote; กรณี 0, 1, 2 ต่างกันใช้ median
 4. คำนวณ Fleiss' kappa และ Cohen's kappa รายคู่หลังได้รับแบบฟอร์มครบทั้งสามชุด
 
-ณ วันที่ตรวจสอบ **14 กันยายน 2569** สถานะของทั้งสามไฟล์คือ **ยังไม่มีคะแนนกรอก** (คอลัมน์คะแนนว่างทั้งหมด)
-ดังนั้นยังไม่มี human qrels, ค่า kappa, หรือข้อสรุปว่าโมเดลใดดีกว่าจากผู้เชี่ยวชาญ
+ผลที่ได้รับเมื่อ **17 กันยายน 2569** มีคะแนนครบทั้ง 105 แถวจากผู้ประเมินแต่ละคน
+จึงคำนวณ agreement และ consensus ได้แล้ว ผลหลักคือ Fleiss' $\kappa=0.284$,
+ความเห็นตรงกันทั้งสามคน 36/100 คู่ และ Cohen's kappa แบบถ่วงน้ำหนักเชิงเส้น
+รายคู่ A--B = 0.2612, A--C = 0.3646 และ B--C = 0.4720 รายละเอียดอยู่ใน
+[`evaluation_results/relevance_judgment_agreement.json`](../../evaluation_results/relevance_judgment_agreement.json)
+
+สคริปต์สร้าง human qrels จาก consensus 100 คู่ไว้ที่
+[`evaluation_results/corpus_qrels_human.json`](../../evaluation_results/corpus_qrels_human.json)
+แต่ qrels นี้ครอบคลุมเพียง 100/5,497 คู่ (1.82%) และมี 51 เคสที่มี chunk เกี่ยวข้องอย่างน้อยหนึ่งรายการ
+จึงใช้สำหรับรายงานความสอดคล้องและการตรวจสอบความเป็นอิสระของป้ายกำกับเท่านั้น
+ยังไม่ใช้แทน qrels อัตโนมัติในการคำนวณ metric ของ benchmark ทั้ง 101 เคส
+
+ตัวอย่างการรวมผลจากคู่ `NEG_LH_POS_V2::chunk_e2ba344909b1` คือผู้ประเมิน A, B และ C
+ให้คะแนน 0, 1 และ 2 ตามลำดับ จึงใช้ค่ามัธยฐานเป็น consensus = 1 ตามกติกาที่กำหนดไว้ล่วงหน้า
+ส่วน coverage คำนวณจาก $100/5{,}497=0.0182$ หรือ 1.82% ของคู่ทั้งหมด ไม่ตีความคู่ที่ไม่ได้สุ่ม
+ว่าเป็นคะแนน 0
+
+**ภาพที่ 3.7: ขั้นตอนการสร้าง human consensus qrels**
+
+```mermaid
+flowchart LR
+    P["Pool 5,497 คู่<br/>case-chunk"] --> S["Stratified sample<br/>100 คู่ไม่ซ้ำ + 5 คู่ซ้ำ"]
+    S --> A["ผู้ประเมิน A<br/>0 / 1 / 2"]
+    S --> B["ผู้ประเมิน B<br/>0 / 1 / 2"]
+    S --> C["ผู้ประเมิน C<br/>0 / 1 / 2"]
+    A --> Q{"ครบ 3 คะแนน<br/>ต่อคู่หรือไม่?"}
+    B --> Q
+    C --> Q
+    Q -->|"เสียงข้างมาก"| M["Consensus grade"]
+    Q -->|"0, 1, 2 ต่างกัน"| D["Median grade"]
+    D --> M
+    M --> K["Fleiss kappa<br/>pairwise Cohen kappa"]
+    M --> H["Human qrels เฉพาะ 100 คู่<br/>coverage = 1.82%"]
+    H -.-> X["ไม่ใช้แทน automated qrels<br/>ของ benchmark ทั้งคลัง"]
+```
+
+แผนภาพนี้แสดงว่าคู่ซ้ำใช้วัดความสม่ำเสมอภายในผู้ประเมิน แต่ไม่เพิ่มน้ำหนักของผู้ประเมิน
+ในการรวมคะแนน โดยสคริปต์ใช้คะแนนครั้งแรกของคู่ที่ซ้ำสำหรับ agreement และ consensus
 
 **Inclusion criteria สำหรับผู้เชี่ยวชาญ**:
 - นักสังคมสงเคราะห์ หรือ
@@ -1224,8 +1319,9 @@ Ablations:
 | | Adaptive window | 20–32 อักขระ | balanced; fallback 30 อักขระ |
 | | Subject gate | 0.85 / 0.70 | third-party / reported framing |
 
-**ผล retrieval ที่มีอยู่ในบทที่ 4** อ้างอิง automated corpus qrels จาก keyword matching
-และต้องแยกออกจาก human judgment จนกว่าจะมีแบบฟอร์มที่กรอกและตรวจสอบแล้ว
+**ผล retrieval ที่มีอยู่ในบทที่ 4** ยังคงอ้างอิง automated corpus qrels จาก keyword matching
+เพราะ human qrels ครอบคลุมเฉพาะตัวอย่าง 100 คู่ ผู้ประเมินช่วยตรวจสอบความสอดคล้องและ
+ความแตกต่างจาก keyword judge ได้ แต่ยังไม่เพียงพอสำหรับการแทนที่ป้ายกำกับทั้งคลัง
 
 บทถัดไปจะนำเสนอผลการทดลองจริงและการวิเคราะห์เชิงลึก โดยระบุแหล่ง qrels และสถานะ
 human judgment แยกกันอย่างชัดเจน

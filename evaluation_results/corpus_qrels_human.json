@@ -1,0 +1,238 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "evaluation_unit": "chunk",
+    "relevant_threshold": 1,
+    "judgment_method": "human_expert_consensus",
+    "judgment_scale": {
+      "0": "not_relevant",
+      "1": "partially_relevant",
+      "2": "highly_relevant"
+    },
+    "judgment_criterion": "Is this document about a problem that appears in this case? Judged on problem-relevance, NOT on whether the document prescribes an action.",
+    "annotators": [
+      "A",
+      "B",
+      "C"
+    ],
+    "annotator_qualification": "social workers",
+    "aggregation": {
+      "rule": "majority_vote",
+      "tie_rule": "median",
+      "note": "Pre-specified before any sheet was returned. With three raters the final label is arithmetic, so no single judge — including the researcher, who is one of the three — decides a contested pair. Recorded here so the rule cannot be chosen after seeing the data."
+    },
+    "fleiss_kappa": 0.284,
+    "num_queries": 101,
+    "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
+    "taxonomy_sha256": "581ae6ec8c40605f5e531c3d87a9b76e3ef874edb7667375cd00371a473dd9c7",
+    "queries_with_relevant_chunk": 51,
+    "judged_pairs": 100,
+    "pool_size": 5497,
+    "coverage_note": "Covers 100 of 5497 pooled pairs (stratified sample). Pairs outside this set carry NO human judgement — do not treat a missing entry here as a judged 0 when reporting coverage.",
+    "sampling": {
+      "stratum_plan": {
+        "0": 45,
+        "1": 28,
+        "2": 27
+      },
+      "stratum_weights": {
+        "0": {
+          "pool_size": 4970,
+          "pool_share": 0.90413,
+          "sampled": 45,
+          "weight_per_sampled_pair": 110.4444
+        },
+        "1": {
+          "pool_size": 307,
+          "pool_share": 0.055849,
+          "sampled": 28,
+          "weight_per_sampled_pair": 10.9643
+        },
+        "2": {
+          "pool_size": 220,
+          "pool_share": 0.040022,
+          "sampled": 27,
+          "weight_per_sampled_pair": 8.1481
+        }
+      },
+      "random_seed": 20260910
+    }
+  },
+  "qrels": {
+    "ADV_003": {
+      "chunk_3ee6b3382799": 2
+    },
+    "ADV_005": {
+      "chunk_8e44c75c2087": 2
+    },
+    "ADV_007": {
+      "chunk_2bcc1b3ec9aa": 2,
+      "chunk_a38fa5b76146": 1
+    },
+    "ADV_010": {
+      "chunk_09bd26264d1c": 2
+    },
+    "ADV_012": {
+      "chunk_de6e90079a03": 2
+    },
+    "ADV_013": {
+      "chunk_6750d1dfd3a6": 2
+    },
+    "ADV_015": {
+      "chunk_3ccecca6eda8": 2
+    },
+    "ADV_019": {
+      "chunk_3cf4ac8dc65d": 2
+    },
+    "ADV_020": {
+      "chunk_afbdb2017c80": 1
+    },
+    "BEDRIDDEN_003": {
+      "chunk_faa75e7a0b4a": 2
+    },
+    "BEDRIDDEN_004": {
+      "chunk_84e676244670": 2
+    },
+    "BEDRIDDEN_008": {
+      "chunk_62c4ac3f9309": 2
+    },
+    "CHILD_004": {
+      "chunk_1c35fc5ea740": 2
+    },
+    "CHILD_004_PAR_01": {
+      "chunk_6750d1dfd3a6": 2
+    },
+    "DISABLED_004_PAR_01": {
+      "chunk_2ba828664afe": 1,
+      "chunk_3a5ddc452fc5": 1
+    },
+    "DISABLED_006": {
+      "chunk_2ad3eefafffa": 2,
+      "chunk_99c60ac26716": 1
+    },
+    "DISABLED_006_PAR_01": {
+      "chunk_84e676244670": 2
+    },
+    "ELDER_009": {
+      "chunk_2ad3eefafffa": 2,
+      "chunk_84e676244670": 2,
+      "chunk_a2f3492a5b54": 1
+    },
+    "FAMILY_001": {
+      "chunk_de6e90079a03": 1
+    },
+    "FAMILY_001_PAR_01": {
+      "chunk_963ca037f686": 1
+    },
+    "HOMELESS_003": {
+      "chunk_2ba828664afe": 2,
+      "chunk_72e2dede70a4": 2,
+      "chunk_faa75e7a0b4a": 2
+    },
+    "HOMELESS_003_ESC_01": {
+      "chunk_44a444c4ce32": 2
+    },
+    "IMPLICIT_0372C0": {
+      "chunk_de6e90079a03": 2
+    },
+    "IMPLICIT_051F27": {
+      "chunk_e1d18a177c27": 2
+    },
+    "IMPLICIT_C6497F": {
+      "chunk_06b6e9a2c572": 2,
+      "chunk_3ccecca6eda8": 2
+    },
+    "MENTAL_006": {
+      "chunk_6750d1dfd3a6": 1,
+      "chunk_ddd529e162eb": 2
+    },
+    "MENTAL_008": {
+      "chunk_91db38edb83e": 1
+    },
+    "NCD_004": {
+      "chunk_59c6cc8670b6": 2
+    },
+    "NEG_LH_POS_V2": {
+      "chunk_0f21aaaab674": 1,
+      "chunk_6713433a1b5c": 1,
+      "chunk_e2ba344909b1": 1
+    },
+    "NEG_LL_NEG": {
+      "chunk_faa75e7a0b4a": 2
+    },
+    "NEG_LL_NEG_V2": {
+      "chunk_8eaf56a417db": 1
+    },
+    "NEG_LL_POS_V2": {
+      "chunk_87d346aeffc3": 2,
+      "chunk_ee13314e5956": 1
+    },
+    "NEG_LM_POS": {
+      "chunk_0006606b3353": 1,
+      "chunk_a38fa5b76146": 2
+    },
+    "NEG_MH_NEG_V2": {
+      "chunk_de6e90079a03": 1
+    },
+    "NEG_MH_POS": {
+      "chunk_6750d1dfd3a6": 2
+    },
+    "NEG_ML_POS_V2": {
+      "chunk_73f2b427b18e": 2
+    },
+    "NEG_MM_POS": {
+      "chunk_4853b98cb098": 1
+    },
+    "NEG_MM_POS_V2": {
+      "chunk_a38fa5b76146": 2
+    },
+    "NEG_SH_POS_V2": {
+      "chunk_88044998b20c": 2
+    },
+    "NEG_SL_NEG": {
+      "chunk_caed9dbda173": 2
+    },
+    "NEG_SL_POS_V2": {
+      "chunk_963ca037f686": 1,
+      "chunk_caed9dbda173": 1
+    },
+    "NEG_SM_NEG_V2": {
+      "chunk_798cf7381af2": 2
+    },
+    "NEG_SM_POS_V2": {
+      "chunk_0d1b9ad60f49": 1,
+      "chunk_1c35fc5ea740": 2
+    },
+    "SHORT_ABUSE_01": {
+      "chunk_4853b98cb098": 2,
+      "chunk_a6b749bfdcdd": 2
+    },
+    "SHORT_CHILD_01": {
+      "chunk_21b7645f9eb3": 1,
+      "chunk_6713433a1b5c": 2,
+      "chunk_84e676244670": 2,
+      "chunk_a9cd500809bf": 1,
+      "chunk_f204d4fa2439": 2
+    },
+    "SHORT_ELDER_01": {
+      "chunk_c0f866234dea": 2
+    },
+    "SHORT_HOMELESS_01": {
+      "chunk_84e676244670": 2
+    },
+    "SUBSTANCE_003": {
+      "chunk_2ad3eefafffa": 2,
+      "chunk_7b4bdcc6b011": 1
+    },
+    "SUBSTANCE_003_PAR_01": {
+      "chunk_1c35fc5ea740": 2
+    },
+    "TINY_ABUSE_01": {
+      "chunk_7b4bdcc6b011": 2,
+      "chunk_acd781e20888": 2
+    },
+    "TINY_MENTAL_01": {
+      "chunk_4f004cc4b7c6": 2
+    }
+  }
+}

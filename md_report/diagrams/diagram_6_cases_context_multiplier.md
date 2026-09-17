@@ -1,5 +1,8 @@
 # Mermaid Flowchart: 6 กรณีของ Context Multiplier
 
+ชุดนี้เป็นตัวอย่างเชิงกลไกของ context multiplier สำหรับใช้สอนการอ่านกฎ
+ไม่ใช่ผลการทดลองที่สรุปจาก 101 เคส; ผลจริงให้ยึด snapshot และ artifact ที่อ้างในบทที่ 3 และ 4
+
 ## Overview: 6 กรณีตัวอย่างการใช้งาน Context Multiplier
 
 ```mermaid

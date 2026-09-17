@@ -1,5 +1,9 @@
 # Mermaid Diagrams: กลไก Context Multiplier (Fixed)
 
+แผนภาพชุดนี้เป็น schematic ของกฎใน `h2l/detector.py` เพื่ออธิบายลำดับการตัดสินใจ
+ตัวเลข `raw` และ `final` ในกรณีตัวอย่างเป็นค่าประกอบการอธิบาย ไม่ใช่ผลเฉลี่ยจาก benchmark
+ผลรายเคสที่ใช้รายงานให้ยึด detection snapshot ในบทที่ 3 §3.11
+
 ## Diagram 1: Overview Flow ของ Context Multiplier
 
 ```mermaid

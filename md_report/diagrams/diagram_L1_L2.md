@@ -1,14 +1,14 @@
-# แผนภาพ Mermaid: กลไกการตรวจจับปัญหา L1, 7-Gate Context Engine และ L2
+# แผนภาพ Mermaid: กลไกการตรวจจับปัญหา L1, Context Rules และ L2
 
-## ภาพที่ 3.5 — Flow การตัดสินใจของชั้น L1 และ 7-Gate Context Engine
+## ภาพที่ 3.5 — Flow การตัดสินใจของชั้น L1 และ Context Rules
 
 ```mermaid
 flowchart TD
     A["ข้อความกรณีศึกษาทางคลินิก<br/>(Clinical Case Narrative)"] --> B["Keyword Extraction & Pattern Matching<br/>(34 กลุ่ม · 202 รหัสย่อย)"]
     B --> C["คำนวณ Raw Confidence<br/>0.50 + S_match + S_cov + S_spec + S_phase + S_rep"]
-    C --> D["ส่งเข้า 7-Gate Context Engine<br/>(Noise Reduction: 36.35%)"]
+    C --> D["ส่งเข้า Context Rules<br/>(actor, specificity, negation, temporal, subject, co-evidence, counterfactual)"]
 
-    subgraph GATES["7-Gate Context Engine (Deterministic Verification)"]
+    subgraph GATES["Context Rules (Deterministic Verification)"]
         G1["G_actor: ตรวจสอบความสัมพันธ์ผู้กระทำ-ผู้ถูกกระทำ"]
         G2["G_spec: ตัดรหัสกว้างซ้ำซ้อนเมื่อพบรหัสเฉพาะ"]
         G3["G_neg: กรองประโยคปฏิเสธ (ยกเว้น Tone Exceptions)"]

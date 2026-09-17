@@ -1,0 +1,92 @@
+{
+  "metadata": {
+    "annotators": [
+      "A",
+      "B",
+      "C"
+    ],
+    "pairs_judged_by_all": 100,
+    "pool_size": 5497,
+    "coverage_fraction": 0.0182,
+    "aggregation": {
+      "rule": "majority_vote",
+      "tie_rule": "median",
+      "note": "Pre-specified before any sheet was returned. With three raters the final label is arithmetic, so no single judge — including the researcher, who is one of the three — decides a contested pair. Recorded here so the rule cannot be chosen after seeing the data."
+    },
+    "kappa_weights": {
+      "fleiss": "unweighted",
+      "cohen_pairwise": "linear (ordered 0/1/2 scale)"
+    }
+  },
+  "inter_annotator": {
+    "fleiss_kappa": 0.284,
+    "pairwise": {
+      "A-B": {
+        "cohen_kappa_linear": 0.2612,
+        "raw_agreement": 0.46
+      },
+      "A-C": {
+        "cohen_kappa_linear": 0.3646,
+        "raw_agreement": 0.56
+      },
+      "B-C": {
+        "cohen_kappa_linear": 0.472,
+        "raw_agreement": 0.61
+      }
+    },
+    "unanimous_pairs": 36,
+    "unanimous_rate": 0.36
+  },
+  "intra_annotator": {
+    "A": {
+      "repeated_pairs": 5,
+      "self_consistent": 3,
+      "rate": 0.6
+    },
+    "B": {
+      "repeated_pairs": 5,
+      "self_consistent": 3,
+      "rate": 0.6
+    },
+    "C": {
+      "repeated_pairs": 5,
+      "self_consistent": 5,
+      "rate": 1.0
+    }
+  },
+  "consensus": {
+    "rules_used": {
+      "majority": 91,
+      "median_three_way_split": 9
+    },
+    "distribution": {
+      "0": 27,
+      "2": 49,
+      "1": 24
+    }
+  },
+  "human_vs_keyword_judge": {
+    "pairs_compared": 100,
+    "raw_agreement": 0.34,
+    "cohen_kappa_linear": 0.0333,
+    "per_stratum": {
+      "0": {
+        "pairs": 45,
+        "agreement": 0.3556,
+        "weight": 110.4444
+      },
+      "1": {
+        "pairs": 28,
+        "agreement": 0.25,
+        "weight": 10.9643
+      },
+      "2": {
+        "pairs": 27,
+        "agreement": 0.4074,
+        "weight": 8.1481
+      }
+    },
+    "pool_weighted_agreement": 0.3518,
+    "note": "Disagreement here is the point of the exercise: it quantifies how far the keyword judge — which shares its dictionary with the query expander — departs from professional judgement."
+  }
+}

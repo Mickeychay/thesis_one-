@@ -19,20 +19,21 @@ What it produces
 
 Why the weighting matters
 -------------------------
-The sample was stratified (90/55/55 across keyword grades 0/1/2) because 90.4% of
+The 100-pair sample was stratified (45/28/27 across keyword grades 0/1/2) because 90.4% of
 the pool is grade 0 and a uniform draw would have said almost nothing about the
 boundary. Raw sample agreement therefore over-represents the rare strata. Both
 figures are reported: unweighted (what the annotators actually saw) and
 weight-corrected (what it implies for the 5,497-pair pool). Reporting only one
 would misstate the result in one direction or the other.
 
-Kappa uses linear weights, not unweighted agreement: on an ordered 0/1/2 scale,
-confusing 0 with 2 is a worse error than confusing 1 with 2, and unweighted kappa
-treats them identically.
+Pairwise Cohen's kappa uses linear weights: on an ordered 0/1/2 scale, confusing
+0 with 2 is a worse error than confusing 1 with 2. Fleiss' kappa is the standard
+unweighted multi-rater statistic because this implementation receives category
+counts rather than an ordered distance matrix.
 
 Coverage limit
 --------------
-Human labels cover 200 of 5,497 pairs (3.6%). This script emits qrels for exactly
+Human labels cover 100 of 5,497 pairs (1.8%). This script emits qrels for exactly
 those pairs and records the coverage in the metadata; it does not extrapolate.
 Filling the rest is a separate step, and whatever fills it must be reported as
 such rather than folded in silently.
@@ -338,7 +339,10 @@ def main() -> int:
                 if manifest.get("pool_size") else None
             ),
             "aggregation": manifest.get("label_aggregation"),
-            "kappa_weights": "linear (ordered 0/1/2 scale)",
+            "kappa_weights": {
+                "fleiss": "unweighted",
+                "cohen_pairwise": "linear (ordered 0/1/2 scale)",
+            },
         },
         "inter_annotator": {
             "fleiss_kappa": round(fleiss, 4) if fleiss is not None else None,
