@@ -7,50 +7,50 @@ flowchart TB
     IN["ข้อความเคสภาษาไทย"] --> L1
 
     subgraph KB["ข้อมูลที่ระบบใช้"]
-        TAX["taxonomy\n34 กลุ่ม · 202 รหัส"]
-        DOCS["คลังเอกสาร\n896 chunks จาก 14 เอกสาร"]
+        TAX["taxonomy<br/>34 กลุ่ม · 202 รหัส"]
+        DOCS["คลังเอกสาร<br/>896 chunks จาก 14 เอกสาร"]
         BM25IDX["ดัชนี BM25"]
-        DENSEIDX["ดัชนีเวกเตอร์\nmultilingual-e5-base"]
+        DENSEIDX["ดัชนีเวกเตอร์<br/>multilingual-e5-base"]
         DOCS --> BM25IDX
         DOCS --> DENSEIDX
     end
 
     subgraph DET["1. ตรวจหาปัญหา"]
-        L1["L1: จับคำสำคัญ\nและตรวจบริบท"]
+        L1["L1: จับคำสำคัญ<br/>และตรวจบริบท"]
         L1 --> CHECK{"บริบทชัดหรือไม่?"}
         CHECK -->|"ชัด"| PROB["ชุดปัญหาที่ตรวจพบ"]
-        CHECK -->|"กำกวม / ขัดแย้ง / ต้องหา implicit"| L2["L2: ให้ LLM ช่วยตรวจ\nเมื่อจำเป็น"]
+        CHECK -->|"กำกวม / ขัดแย้ง / ต้องหา implicit"| L2["L2: ให้ LLM ช่วยตรวจ<br/>เมื่อจำเป็น"]
         L2 --> PROB
     end
     TAX -.-> L1
 
-    PROB --> EXPAND["ขยายคำค้น\nข้อความเคส + ชื่อปัญหา + keywords"]
+    PROB --> EXPAND["ขยายคำค้น<br/>ข้อความเคส + ชื่อปัญหา + keywords"]
 
     subgraph RET["2. ค้นคืนและจัดอันดับ"]
         EXPAND --> STRAT{"เลือก strategy"}
         STRAT --> BM25["BM25"]
         STRAT --> DENSE["Dense retrieval"]
-        STRAT --> HYDE["HyDE\nเฉพาะแขนที่กำหนด"]
-        STRAT --> HYBRID["Hybrid\nBM25 + Dense"]
+        STRAT --> HYDE["HyDE<br/>เฉพาะแขนที่กำหนด"]
+        STRAT --> HYBRID["Hybrid<br/>BM25 + Dense"]
         BM25IDX --> BM25
         DENSEIDX --> DENSE
         BM25IDX --> HYBRID
         DENSEIDX --> HYBRID
-        HYBRID --> RRF["รวมอันดับด้วย RRF\nแล้ว rerank เมื่อ strategy เปิดใช้"]
+        HYBRID --> RRF["รวมอันดับด้วย RRF<br/>แล้ว rerank เมื่อ strategy เปิดใช้"]
         RRF --> BASE["คะแนนจัดอันดับฐาน"]
         BM25 --> BASE
         DENSE --> BASE
         HYDE --> BASE
         BASE --> H2L{"เป็นแขน H2L หรือไม่?"}
         H2L -->|"ไม่"| TOP["ผลลัพธ์ Top-k"]
-        H2L -->|"ใช่"| SCORE["H2L scoring\nproblem features + polarity"]
+        H2L -->|"ใช่"| SCORE["H2L scoring<br/>problem features + polarity"]
         PROB --> SCORE
         SCORE --> TOP
     end
 
     subgraph EVAL["3. การประเมินแยกจากการทำงานของระบบ"]
-        TOP --> AUTO["automated qrels\nใช้ benchmark หลัก"]
-        TOP -.-> HUMAN["human consensus qrels\n100/5,497 คู่\nใช้ตรวจสอบความสอดคล้อง"]
+        TOP --> AUTO["automated qrels<br/>ใช้ benchmark หลัก"]
+        TOP -.-> HUMAN["human consensus qrels<br/>100/5,497 คู่<br/>ใช้ตรวจสอบความสอดคล้อง"]
     end
 
     classDef io fill:#e8f0fe,stroke:#1a73e8,color:#174ea6,stroke-width:2px;

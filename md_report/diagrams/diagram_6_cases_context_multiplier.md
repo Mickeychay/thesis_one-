@@ -7,48 +7,48 @@
 
 ```mermaid
 flowchart TD
-    A["Context multiplier: ตัวอย่างตามกฎจริง"] --> B["0102\nพบคู่สมรส + ความรุนแรง\nผ่าน 1.0"]
-    A --> C["0102\nไม่พบความสัมพันธ์คู่สมรส\nไม่ผ่าน 0.30"]
-    A --> D["T74\nพบ ถูก/โดน\nผ่าน 1.0"]
-    A --> E["T74\nไม่มี ถูก/โดน\nไม่ผ่าน 0.40"]
-    A --> F["X60-X84\nคิดจะฆ่าตัวตาย\nผ่าน 1.0"]
-    A --> G["F43.2\nเครียดอย่างเดียว\nไม่ผ่าน 0.35"]
+    A["Context multiplier: ตัวอย่างตามกฎจริง"] --> B["0102<br/>พบคู่สมรส + ความรุนแรง<br/>ผ่าน 1.0"]
+    A --> C["0102<br/>ไม่พบความสัมพันธ์คู่สมรส<br/>ไม่ผ่าน 0.30"]
+    A --> D["T74<br/>พบ ถูก/โดน<br/>ผ่าน 1.0"]
+    A --> E["T74<br/>ไม่มี ถูก/โดน<br/>ไม่ผ่าน 0.40"]
+    A --> F["X60-X84<br/>คิดจะฆ่าตัวตาย<br/>ผ่าน 1.0"]
+    A --> G["F43.2<br/>เครียดอย่างเดียว<br/>ไม่ผ่าน 0.35"]
 ```
 
 ## กรณีที่ 1–2: รหัส 0102 ความรุนแรงระหว่างคู่สมรส
 
 ```mermaid
-flowchart LR
-    A["ข้อความเคส"] --> B{"พบคำคู่สมรส\nในบริบทใกล้เคียงหรือไม่?"}
-    B -->|"พบ"| C["เช่น สามีทำร้ายร่างกาย\nตรวจพบ spouse + violence\ncontext multiplier = 1.0\nมีโอกาสเป็น L1"]
-    B -->|"ไม่พบ"| D["เช่น ถูกทำร้าย\nกฎไม่ยืนยันว่าเป็นคู่สมรส\ncontext multiplier = 0.30\nL1-NeedsValidation หรือคะแนนต่ำ"]
+flowchart TB
+    A["ข้อความเคส"] --> B{"พบคำคู่สมรส<br/>ในบริบทใกล้เคียงหรือไม่?"}
+    B -->|"พบ"| C["เช่น สามีทำร้ายร่างกาย<br/>ตรวจพบ spouse + violence<br/>context multiplier = 1.0<br/>มีโอกาสเป็น L1"]
+    B -->|"ไม่พบ"| D["เช่น ถูกทำร้าย<br/>กฎไม่ยืนยันว่าเป็นคู่สมรส<br/>context multiplier = 0.30<br/>L1-NeedsValidation หรือคะแนนต่ำ"]
 ```
 
 ## กรณีที่ 3–4: รหัส T74 ต้องเป็นการถูกกระทำ
 
 ```mermaid
-flowchart LR
-    A["ข้อความเคส"] --> B{"พบ passive indicator\nถูก / โดน / ถูกทำร้าย หรือไม่?"}
-    B -->|"พบ"| C["ถูกทำร้ายโดยเพื่อนบ้าน\ncontext multiplier = 1.0\nผ่านกฎ T74"]
-    B -->|"ไม่พบ"| D["ทำร้ายร่างกาย\ncontext multiplier = 0.40\nส่งทบทวนหรือถูกกรองตามคะแนน"]
+flowchart TB
+    A["ข้อความเคส"] --> B{"พบ passive indicator<br/>ถูก / โดน / ถูกทำร้าย หรือไม่?"}
+    B -->|"พบ"| C["ถูกทำร้ายโดยเพื่อนบ้าน<br/>context multiplier = 1.0<br/>ผ่านกฎ T74"]
+    B -->|"ไม่พบ"| D["ทำร้ายร่างกาย<br/>context multiplier = 0.40<br/>ส่งทบทวนหรือถูกกรองตามคะแนน"]
 ```
 
 ## กรณีที่ 5: รหัส X60-X84 การทำร้ายตนเอง
 
 ```mermaid
-flowchart LR
-    A["คิดจะฆ่าตัวตาย"] --> B["วลีนี้อยู่ใน suicide_keywords\nจึงเป็นหลักฐานการทำร้ายตนเองโดยนัย"]
-    B --> C["context multiplier = 1.0\nผ่านกฎ self-reference\nจากนั้นตรวจ negation และ temporal context ต่อ"]
+flowchart TB
+    A["คิดจะฆ่าตัวตาย"] --> B["วลีนี้อยู่ใน suicide_keywords<br/>จึงเป็นหลักฐานการทำร้ายตนเองโดยนัย"]
+    B --> C["context multiplier = 1.0<br/>ผ่านกฎ self-reference<br/>จากนั้นตรวจ negation และ temporal context ต่อ"]
 ```
 
 ## กรณีที่ 6: รหัส F43.2 ความเครียด/การปรับตัว
 
 ```mermaid
-flowchart LR
-    A["รู้สึกเครียด"] --> B{"มี impact หรือ\nstressor/severity สนับสนุนหรือไม่?"}
-    B -->|"ไม่มี"| C["signal_count ไม่ถึงเกณฑ์\ncontext multiplier = 0.35\nL1-NeedsValidation"]
-    B -->|"มี impact"| D["เครียดจนทำงานไม่ได้\nผ่านทันที\ncontext multiplier = 1.0"]
-    B -->|"มี stressor + severity"| E["มีเหตุเครียดและระดับความรุนแรง\nผ่านด้วย multiplier = 0.85"]
+flowchart TB
+    A["รู้สึกเครียด"] --> B{"มี impact หรือ<br/>stressor/severity สนับสนุนหรือไม่?"}
+    B -->|"ไม่มี"| C["signal_count ไม่ถึงเกณฑ์<br/>context multiplier = 0.35<br/>L1-NeedsValidation"]
+    B -->|"มี impact"| D["เครียดจนทำงานไม่ได้<br/>ผ่านทันที<br/>context multiplier = 1.0"]
+    B -->|"มี stressor + severity"| E["มีเหตุเครียดและระดับความรุนแรง<br/>ผ่านด้วย multiplier = 0.85"]
 ```
 
 ## การอ่านผลหลังคูณคะแนน

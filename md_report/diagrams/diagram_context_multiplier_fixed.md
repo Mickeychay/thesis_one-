@@ -9,16 +9,16 @@
 ```mermaid
 flowchart TD
     A["ข้อความเคส"] --> B["จับคำสำคัญจาก taxonomy"]
-    B --> C["เก็บข้อความรอบคำที่พบ\nและขอบเขตประโยค"]
-    C --> D["เลือกกฎเฉพาะรหัส\nหรือกฎของหมวดปัญหา"]
-    D --> E["ตรวจบริบท\nผู้กระทำ ความสัมพันธ์ การปฏิเสธ เวลา"]
+    B --> C["เก็บข้อความรอบคำที่พบ<br/>และขอบเขตประโยค"]
+    C --> D["เลือกกฎเฉพาะรหัส<br/>หรือกฎของหมวดปัญหา"]
+    D --> E["ตรวจบริบท<br/>ผู้กระทำ ความสัมพันธ์ การปฏิเสธ เวลา"]
     E --> F["ได้ is_valid และ context multiplier"]
-    F --> G["คำนวณ raw confidence\nจากจำนวนคำ ความครอบคลุม ความจำเพาะ\nวลี และการกล่าวซ้ำ"]
-    G --> H["final confidence\n= raw confidence × multiplier\nแล้วจำกัดให้อยู่ระหว่าง 0.05–0.95"]
+    F --> G["คำนวณ raw confidence<br/>จากจำนวนคำ ความครอบคลุม ความจำเพาะ<br/>วลี และการกล่าวซ้ำ"]
+    G --> H["final confidence<br/>= raw confidence × multiplier<br/>แล้วจำกัดให้อยู่ระหว่าง 0.05–0.95"]
     H --> I{"ผล L1"}
-    I -->|"บริบทผ่าน และ multiplier ≥ 0.8"| J["L1\nเก็บไว้โดยตรง"]
-    I -->|"กำกวม หรือบริบทไม่ครบ"| K["L1-NeedsValidation\nส่ง L2 เมื่อระบบพร้อม"]
-    I -->|"บริบทไม่ผ่าน และ confidence < 0.30"| L["L1-filtered\nเก็บเหตุผลไว้ใน filtered_out"]
+    I -->|"บริบทผ่าน และ multiplier ≥ 0.8"| J["L1<br/>เก็บไว้โดยตรง"]
+    I -->|"กำกวม หรือบริบทไม่ครบ"| K["L1-NeedsValidation<br/>ส่ง L2 เมื่อระบบพร้อม"]
+    I -->|"บริบทไม่ผ่าน และ confidence < 0.30"| L["L1-filtered<br/>เก็บเหตุผลไว้ใน filtered_out"]
 ```
 
 `is_valid = False` ไม่ได้แปลว่าจะถูกลบทันทีทุกกรณี ระบบ L1 จะกรองทันทีเมื่อคะแนนต่ำกว่า 0.30
@@ -27,15 +27,15 @@ flowchart TD
 ## กฎเฉพาะรหัสที่ใช้จริง
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["คำสำคัญตรงกับรหัส"] --> B{"รหัสมี context rule หรือไม่?"}
     B -->|"มี"| C["ตรวจ rule ของรหัสนั้น"]
-    B -->|"ไม่มี"| D["ใช้กฎของหมวด\nและ polarity/temporal ที่เกี่ยวข้อง"]
+    B -->|"ไม่มี"| D["ใช้กฎของหมวด<br/>และ polarity/temporal ที่เกี่ยวข้อง"]
 
-    C --> E["0102: ต้องพบความสัมพันธ์คู่สมรส\nเช่น สามี/ภรรยา/แฟน\nและตรวจคำความรุนแรง"]
-    C --> F["T74: ต้องพบรูปแบบถูกกระทำ\nเช่น ถูก/โดน/ถูกทำร้าย"]
-    C --> G["X60-X84: ต้องสื่อการทำร้ายตนเอง\nวลี ฆ่าตัวตาย/คิดจะฆ่าตัวตาย\nถือเป็นหลักฐานในตัวเอง"]
-    C --> H["F43.2: ต้องมีความเครียด\nพร้อม impact หรือ stressor/severity\nอย่างน้อยตาม minimum_signal_count"]
+    C --> E["0102: ต้องพบความสัมพันธ์คู่สมรส<br/>เช่น สามี/ภรรยา/แฟน<br/>และตรวจคำความรุนแรง"]
+    C --> F["T74: ต้องพบรูปแบบถูกกระทำ<br/>เช่น ถูก/โดน/ถูกทำร้าย"]
+    C --> G["X60-X84: ต้องสื่อการทำร้ายตนเอง<br/>วลี ฆ่าตัวตาย/คิดจะฆ่าตัวตาย<br/>ถือเป็นหลักฐานในตัวเอง"]
+    C --> H["F43.2: ต้องมีความเครียด<br/>พร้อม impact หรือ stressor/severity<br/>อย่างน้อยตาม minimum_signal_count"]
 
     E --> I["is_valid + multiplier"]
     F --> I
@@ -50,27 +50,27 @@ flowchart LR
 flowchart TD
     A["ตัวอย่างข้อความ"] --> B{"กฎที่ตรงกับรหัส"}
 
-    B -->|"0102"| C["สามีทำร้ายร่างกาย\nพบ spouse + violence\nผ่าน: multiplier = 1.0"]
-    B -->|"0102"| D["ถูกทำร้าย\nไม่พบ spouse ในบริบทใกล้เคียง\nไม่ผ่าน: multiplier = 0.30\nส่ง L2/ลดคะแนน"]
+    B -->|"0102"| C["สามีทำร้ายร่างกาย<br/>พบ spouse + violence<br/>ผ่าน: multiplier = 1.0"]
+    B -->|"0102"| D["ถูกทำร้าย<br/>ไม่พบ spouse ในบริบทใกล้เคียง<br/>ไม่ผ่าน: multiplier = 0.30<br/>ส่ง L2/ลดคะแนน"]
 
-    B -->|"T74"| E["ถูกทำร้ายโดยเพื่อนบ้าน\nพบ passive indicator\nผ่าน: multiplier = 1.0"]
-    B -->|"T74"| F["ทำร้ายร่างกาย\nไม่พบ ถูก/โดน\nไม่ผ่าน: multiplier = 0.40"]
+    B -->|"T74"| E["ถูกทำร้ายโดยเพื่อนบ้าน<br/>พบ passive indicator<br/>ผ่าน: multiplier = 1.0"]
+    B -->|"T74"| F["ทำร้ายร่างกาย<br/>ไม่พบ ถูก/โดน<br/>ไม่ผ่าน: multiplier = 0.40"]
 
-    B -->|"X60-X84"| G["คิดจะฆ่าตัวตาย\nวลีระบุการทำร้ายตนเองโดยนัย\nผ่าน: multiplier = 1.0"]
-    B -->|"F43.2"| H["รู้สึกเครียด\nไม่มีผลกระทบ เหตุเครียด หรือระดับความรุนแรง\nไม่ผ่าน: multiplier = 0.35"]
-    B -->|"F43.2"| I["เครียดจนทำงานไม่ได้\nพบ impact\nผ่าน: multiplier = 1.0"]
+    B -->|"X60-X84"| G["คิดจะฆ่าตัวตาย<br/>วลีระบุการทำร้ายตนเองโดยนัย<br/>ผ่าน: multiplier = 1.0"]
+    B -->|"F43.2"| H["รู้สึกเครียด<br/>ไม่มีผลกระทบ เหตุเครียด หรือระดับความรุนแรง<br/>ไม่ผ่าน: multiplier = 0.35"]
+    B -->|"F43.2"| I["เครียดจนทำงานไม่ได้<br/>พบ impact<br/>ผ่าน: multiplier = 1.0"]
 ```
 
 ## สูตรคะแนนที่ใช้ในโค้ด
 
 ```mermaid
-flowchart LR
-    A["matched keywords\nหลังตัดคำที่ถูกปฏิเสธ"] --> B["match_count_score\nสูงสุด 0.24"]
-    A --> C["coverage_score\nสูงสุด 0.10"]
-    A --> D["specificity_score\nสูงสุด 0.12"]
-    A --> E["phrase bonus\n0.04 เมื่อเป็นวลียาว"]
-    A --> F["repetition score\nสูงสุด 0.06"]
-    G["base = 0.50"] --> H["raw confidence\nbase + คะแนนย่อย"]
+flowchart TB
+    A["matched keywords<br/>หลังตัดคำที่ถูกปฏิเสธ"] --> B["match_count_score<br/>สูงสุด 0.24"]
+    A --> C["coverage_score<br/>สูงสุด 0.10"]
+    A --> D["specificity_score<br/>สูงสุด 0.12"]
+    A --> E["phrase bonus<br/>0.04 เมื่อเป็นวลียาว"]
+    A --> F["repetition score<br/>สูงสุด 0.06"]
+    G["base = 0.50"] --> H["raw confidence<br/>base + คะแนนย่อย"]
     B --> H
     C --> H
     D --> H
@@ -78,7 +78,7 @@ flowchart LR
     F --> H
     I["context multiplier"] --> J["raw × multiplier"]
     H --> J
-    J --> K["clamp เป็น 0.05–0.95\n= final confidence"]
+    J --> K["clamp เป็น 0.05–0.95<br/>= final confidence"]
 ```
 
 ## หลัง L1: L2 และเกณฑ์ผลสุดท้าย
@@ -86,11 +86,11 @@ flowchart LR
 ```mermaid
 flowchart TD
     A["L1-NeedsValidation"] --> B{"L2 พร้อมหรือไม่?"}
-    B -->|"ไม่พร้อม/timeout"| C["ใช้ fallback ของ L1\nและบันทึกสถานะ degraded"]
+    B -->|"ไม่พร้อม/timeout"| C["ใช้ fallback ของ L1<br/>และบันทึกสถานะ degraded"]
     B -->|"พร้อม"| D{"ผล L2"}
-    D -->|"ยืนยัน"| E["L1-Validated\nถ้า L1 ไม่ผ่านบริบท จะ cap confidence ≤ 0.40"]
-    D -->|"ไม่ยืนยัน แต่ L1 มีบริบทถูกต้อง\nและไม่มี hard exclusion"| F["L1-L2Disagreed\nเก็บไว้ให้ทบทวน"]
-    D -->|"พบ hard exclusion\nเช่น ปฏิเสธชัด/อดีตที่จบแล้ว"| G["กรองออก"]
+    D -->|"ยืนยัน"| E["L1-Validated<br/>ถ้า L1 ไม่ผ่านบริบท จะ cap confidence ≤ 0.40"]
+    D -->|"ไม่ยืนยัน แต่ L1 มีบริบทถูกต้อง<br/>และไม่มี hard exclusion"| F["L1-L2Disagreed<br/>เก็บไว้ให้ทบทวน"]
+    D -->|"พบ hard exclusion<br/>เช่น ปฏิเสธชัด/อดีตที่จบแล้ว"| G["กรองออก"]
     C --> H{"confidence ≥ 0.25 ?"}
     E --> H
     F --> H
