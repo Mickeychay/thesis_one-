@@ -1,67 +1,66 @@
-# แผนภาพ Mermaid: ภาพรวมสถาปัตยกรรม H2L ที่ใช้ใน benchmark
+# แผนภาพ: ภาพรวม H2L ที่ใช้จริง
 
-**ภาพที่ 3.2 ภาพรวม pipeline H2L สำหรับการตรวจจับปัญหาและค้นคืนเอกสาร**
+**ภาพที่ 3.2 ภาพรวมขั้นตอนตั้งแต่ข้อความเคสจนถึงเอกสารที่ค้นคืน**
 
 ```mermaid
 flowchart TB
-    IN["ข้อความกรณีศึกษา q<br/>Unstructured Thai Narrative"] --> L1
+    IN["ข้อความเคสภาษาไทย"] --> L1
 
-    subgraph KB["ฐานความรู้ที่ใช้จริง"]
-        TAX["Problem Taxonomy<br/>34 กลุ่ม · 202 รหัส"]
-        DOCS["คลังเอกสาร 896 chunks<br/>จากเอกสารต้นทาง 14 ฉบับ"]
-        IDX["LanceDB<br/>multilingual-e5-base · 768d"]
-        BM25_IDX["BM25 index<br/>PyThaiNLP newmm"]
-        DOCS --> IDX
-        DOCS --> BM25_IDX
+    subgraph KB["ข้อมูลที่ระบบใช้"]
+        TAX["taxonomy\n34 กลุ่ม · 202 รหัส"]
+        DOCS["คลังเอกสาร\n896 chunks จาก 14 เอกสาร"]
+        BM25IDX["ดัชนี BM25"]
+        DENSEIDX["ดัชนีเวกเตอร์\nmultilingual-e5-base"]
+        DOCS --> BM25IDX
+        DOCS --> DENSEIDX
     end
 
-    subgraph DET["Problem detection"]
-        L1["L1 lexical detector<br/>keyword matching + context rules"]
-        TAX -.-> L1
-        CAND["Candidate problems<br/>confidence + evidence spans"]
-        L1 --> CAND
-        TRIAGE{"ต้องตรวจเชิงความหมายหรือไม่?"}
-        CAND --> TRIAGE
-        L2["L2 selective validation<br/>Typhoon 2 8B / Gemma 3 4B"]
-        TRIAGE -->|"ไม่ต้อง / ผ่าน L1"| PROB["Problem set"]
-        TRIAGE -->|"คลุมเครือ / conflict / implicit scan"| L2
+    subgraph DET["1. ตรวจหาปัญหา"]
+        L1["L1: จับคำสำคัญ\nและตรวจบริบท"]
+        L1 --> CHECK{"บริบทชัดหรือไม่?"}
+        CHECK -->|"ชัด"| PROB["ชุดปัญหาที่ตรวจพบ"]
+        CHECK -->|"กำกวม / ขัดแย้ง / ต้องหา implicit"| L2["L2: ให้ LLM ช่วยตรวจ\nเมื่อจำเป็น"]
         L2 --> PROB
     end
+    TAX -.-> L1
 
-    PROB --> QE["Query expansion<br/>q' = q + ชื่อปัญหา + keywords"]
+    PROB --> EXPAND["ขยายคำค้น\nข้อความเคส + ชื่อปัญหา + keywords"]
 
-    subgraph RET["Retrieval and ranking"]
-        QE --> B["BM25 top-25"]
-        QE --> D["Dense top-25"]
-        QE -.-> H["HyDE (optional baseline)"]
-        BM25_IDX --> B
-        IDX --> D
-        IDX --> H
-        B --> RRF["RRF fusion, k=60<br/>candidate สูงสุด 30"]
-        D --> RRF
-        RRF --> RR["Cross-encoder reranker<br/>bge-reranker-v2-m3"]
-        RR --> SCORE["H2L scoring<br/>problem features + polarity gate"]
+    subgraph RET["2. ค้นคืนและจัดอันดับ"]
+        EXPAND --> STRAT{"เลือก strategy"}
+        STRAT --> BM25["BM25"]
+        STRAT --> DENSE["Dense retrieval"]
+        STRAT --> HYDE["HyDE\nเฉพาะแขนที่กำหนด"]
+        STRAT --> HYBRID["Hybrid\nBM25 + Dense"]
+        BM25IDX --> BM25
+        DENSEIDX --> DENSE
+        BM25IDX --> HYBRID
+        DENSEIDX --> HYBRID
+        HYBRID --> RRF["รวมอันดับด้วย RRF\nแล้ว rerank เมื่อ strategy เปิดใช้"]
+        RRF --> BASE["คะแนนจัดอันดับฐาน"]
+        BM25 --> BASE
+        DENSE --> BASE
+        HYDE --> BASE
+        BASE --> H2L{"เป็นแขน H2L หรือไม่?"}
+        H2L -->|"ไม่"| TOP["ผลลัพธ์ Top-k"]
+        H2L -->|"ใช่"| SCORE["H2L scoring\nproblem features + polarity"]
         PROB --> SCORE
-        SCORE --> OUT["Top-15 documents<br/>score breakdown + provenance"]
+        SCORE --> TOP
     end
 
-    subgraph EVAL["การประเมินแยกจาก runtime"]
-        OUT --> AUTO["Automated corpus qrels<br/>ใช้ benchmark หลัก"]
-        OUT --> HUMAN["Human consensus qrels<br/>100/5,497 คู่; ใช้ตรวจสอบความสอดคล้อง"]
+    subgraph EVAL["3. การประเมินแยกจากการทำงานของระบบ"]
+        TOP --> AUTO["automated qrels\nใช้ benchmark หลัก"]
+        TOP -.-> HUMAN["human consensus qrels\n100/5,497 คู่\nใช้ตรวจสอบความสอดคล้อง"]
     end
 
     classDef io fill:#e8f0fe,stroke:#1a73e8,color:#174ea6,stroke-width:2px;
     classDef keep fill:#e6f4ea,stroke:#34a853,color:#0b6b2f,stroke-width:2px;
     classDef llm fill:#fef7e0,stroke:#f9ab00,color:#7a5900,stroke-width:2px;
     classDef kb fill:#f3e8fd,stroke:#9334e8,color:#581c87,stroke-width:1px;
-    class IN,OUT io;
+    class IN,TOP io;
     class PROB,SCORE keep;
-    class L2,TRIAGE llm;
-    class TAX,DOCS,IDX,BM25_IDX kb;
+    class L2,CHECK,H2L llm;
+    class TAX,DOCS,BM25IDX,DENSEIDX kb;
 ```
 
-**คำบรรยายภาพ:** แผนภาพแสดง pipeline ที่ใช้จริง ตั้งแต่ L1 lexical detector และ context rules,
-การส่งเฉพาะกรณีคลุมเครือไปยัง L2, การขยายคำค้น, การค้นคืน BM25/dense/HyDE,
-การรวมผลด้วย RRF, การ rerank และ H2L scoring จนได้เอกสาร Top-15 พร้อม breakdown
-การประเมิน human relevance เป็นแขนตรวจสอบแยกต่างหาก ไม่ใช่ขั้นตอน runtime และไม่ใช่ care-plan หรือ HIS export
-ในขอบเขต benchmark นี้
+**คำบรรยายภาพ:** L1 ตรวจคำสำคัญและบริบทก่อน L2 จะถูกเรียกเฉพาะเมื่อจำเป็น จากนั้นชุดปัญหาจะใช้ขยายคำค้นและส่งเข้า strategy ที่เลือกไว้ ส่วน H2L scoring ใช้เฉพาะแขน H2L ไม่ใช่ทุก baseline. Human qrels เป็นการประเมินแยก ไม่ใช่ขั้นตอน runtime และไม่ใช่การสร้าง care plan หรือส่งข้อมูลเข้า HIS

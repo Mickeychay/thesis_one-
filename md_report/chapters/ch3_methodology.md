@@ -53,9 +53,9 @@
 | `diagram_h2l_architecture.md` | บทที่ 3 §3.3.1 หลังย่อหน้าอธิบาย Modular Pipeline | ภาพสถาปัตยกรรมหลัก ตั้งแต่ input ถึงผลลัพธ์ |
 | `diagram_L1_L2.md` (ภาพ L1) | บทที่ 3 §3.6 หลัง §3.6.4 | เส้นทาง keyword, context gate และการส่งต่อ |
 | `diagram_L1_L2.md` (ภาพ L2) | บทที่ 3 §3.7.1 หลังเงื่อนไขเรียก L2 | selective validation, safety net และ implicit scan |
-| `diagram_context_multiplier_fixed.md` (ภาพ 1–4) | บทที่ 3 §3.6.2 | กฎ self-reference, passive และ distress แยกตามชนิด |
-| `diagram_context_multiplier_fixed.md` (ภาพ 5, 9–10) | บทที่ 3 §3.6.3–§3.6.4 | confidence calculation และ detection level |
-| `diagram_context_multiplier_fixed.md` (ภาพ 6–8) | บทที่ 3 §3.6.5 | กรณี valid, wrong actor และ missing actor |
+| `diagram_context_multiplier_fixed.md` (ภาพรวมและกฎเฉพาะรหัส) | บทที่ 3 §3.6.2 | การดูบริบทและกฎของ 0102, T74, X60-X84 และ F43.2 |
+| `diagram_context_multiplier_fixed.md` (สูตรคะแนนและตัวอย่าง) | บทที่ 3 §3.6.3–§3.6.4 | confidence calculation และ detection level |
+| `diagram_context_multiplier_fixed.md` (ภาพหลัง L1) | บทที่ 3 §3.7.1 | fallback, L2 review และเกณฑ์ confidence สุดท้าย |
 | `diagram_6_cases_context_multiplier.md` (overview) | บทที่ 3 §3.6.5 ก่อนกรณีรายข้อ | เปรียบเทียบทั้งหกกรณีในภาพเดียว |
 | `diagram_6_cases_context_multiplier.md` (รายละเอียดทั้งหมด) | ภาคผนวก ก | เก็บตัวอย่างเชิงสอนที่ยาวเกินเนื้อหาหลัก |
 
