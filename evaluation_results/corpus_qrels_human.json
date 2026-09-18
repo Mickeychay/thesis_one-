@@ -21,7 +21,7 @@
       "tie_rule": "median",
       "note": "Pre-specified before any sheet was returned. With three raters the final label is arithmetic, so no single judge — including the researcher, who is one of the three — decides a contested pair. Recorded here so the rule cannot be chosen after seeing the data."
     },
-    "fleiss_kappa": 0.284,
+    "fleiss_kappa": 0.5089,
     "num_queries": 101,
     "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
     "taxonomy_sha256": "581ae6ec8c40605f5e531c3d87a9b76e3ef874edb7667375cd00371a473dd9c7",
@@ -104,7 +104,7 @@
     },
     "DISABLED_004_PAR_01": {
       "chunk_2ba828664afe": 1,
-      "chunk_3a5ddc452fc5": 1
+      "chunk_3a5ddc452fc5": 2
     },
     "DISABLED_006": {
       "chunk_2ad3eefafffa": 2,
@@ -153,8 +153,6 @@
       "chunk_59c6cc8670b6": 2
     },
     "NEG_LH_POS_V2": {
-      "chunk_0f21aaaab674": 1,
-      "chunk_6713433a1b5c": 1,
       "chunk_e2ba344909b1": 1
     },
     "NEG_LL_NEG": {
@@ -208,7 +206,7 @@
       "chunk_a6b749bfdcdd": 2
     },
     "SHORT_CHILD_01": {
-      "chunk_21b7645f9eb3": 1,
+      "chunk_21b7645f9eb3": 2,
       "chunk_6713433a1b5c": 2,
       "chunk_84e676244670": 2,
       "chunk_a9cd500809bf": 1,

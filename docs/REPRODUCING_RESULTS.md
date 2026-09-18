@@ -109,7 +109,7 @@ print(f'mean={sum(t)/len(t):.1f}s  n={len(t)}')
 | 4.15 | ยังไม่ได้รัน | ต้องใช้ `python eval/ablation_study.py --rq 3` |
 | 4.17 | **ถูกถอนออก** | อ้างเคสที่ไม่มีอยู่ในชุดข้อมูล |
 | Exact Match ในตารางที่ 4.2 แถว (1) และ (2) | **ค่าฮาร์ดโค้ด** | `summarize_thesis_master_results.py` ฝังค่า 0.099 / 0.228 ไว้ในโค้ด ไม่ได้อ่านจาก artifact — `evaluate_l1_variants.py` ยังไม่คำนวณ exact match ออกมา |
-| Inter-annotator agreement | **มีข้อมูลจริง** | รัน `python scripts/analyze_relevance_judgments.py` จาก sheets A/B/C ที่กรอกแล้ว ได้ Fleiss' κ (unweighted) = 0.2840, Cohen's κ (linear weighted) = 0.2612–0.4720 และ consensus qrels 100 คู่ใน `evaluation_results/relevance_judgment_agreement.json` / `corpus_qrels_human.json`; ครอบคลุมเพียง 100/5,497 คู่ จึงยังไม่แทน qrels อัตโนมัติทั้งคลัง |
+| Inter-annotator agreement | **มีข้อมูลจริง** | รัน `python scripts/analyze_relevance_judgments.py` จาก sheets A/B/C ที่กรอกแล้ว ได้ Fleiss' κ (unweighted) = 0.5089, Cohen's κ (linear weighted) = 0.4941–0.6729 และ consensus qrels 100 คู่ใน `evaluation_results/relevance_judgment_agreement.json` / `corpus_qrels_human.json`; ครอบคลุมเพียง 100/5,497 คู่ จึงยังไม่แทน qrels อัตโนมัติทั้งคลัง |
 | กลยุทธ์ `h2l-full` (adaptive boundaries + multi-hop) | **ถูกลบออกจากระบบ** | ไม่เคยถูกประเมิน — ไม่ปรากฏใน `STRATEGY_CONFIGS`, ตาราง หรือ artifact ใดเลย รายละเอียดในหัวข้อ 2.1 |
 | เคส `ADV_TEMPORAL_ACTOR_001` | **gold label มองไม่เห็นจากทุกสคริปต์ประเมินผล** | ใช้ field layout เก่า รายละเอียดในหัวข้อ 2.2 |
 | ตารางที่ 4.6–4.8 แถว `h2l-bm25`, `h2l-naive_rag`, `h2l-hyde` | **คะแนน H2L ถูกคำนวณแต่ไม่ถูกใช้จัดอันดับ** | รายละเอียดในหัวข้อ 2.3 |

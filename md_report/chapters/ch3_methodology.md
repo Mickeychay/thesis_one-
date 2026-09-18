@@ -1240,9 +1240,9 @@ Ablations:
 4. คำนวณ Fleiss' kappa และ Cohen's kappa รายคู่หลังได้รับแบบฟอร์มครบทั้งสามชุด
 
 ผลที่ได้รับเมื่อ **17 กันยายน 2569** มีคะแนนครบทั้ง 105 แถวจากผู้ประเมินแต่ละคน
-จึงคำนวณ agreement และ consensus ได้แล้ว ผลหลักคือ Fleiss' $\kappa=0.284$,
-ความเห็นตรงกันทั้งสามคน 36/100 คู่ และ Cohen's kappa แบบถ่วงน้ำหนักเชิงเส้น
-รายคู่ A--B = 0.2612, A--C = 0.3646 และ B--C = 0.4720 รายละเอียดอยู่ใน
+จึงคำนวณ agreement และ consensus ได้แล้ว ผลหลักคือ Fleiss' κ = 0.5089,
+ความเห็นตรงกันทั้งสามคน 56/100 คู่ และ Cohen's kappa แบบถ่วงน้ำหนักเชิงเส้น
+รายคู่ A--B = 0.4941, A--C = 0.5491 และ B--C = 0.6729 รายละเอียดอยู่ใน
 [`evaluation_results/relevance_judgment_agreement.json`](../../evaluation_results/relevance_judgment_agreement.json)
 
 สคริปต์สร้าง human qrels จาก consensus 100 คู่ไว้ที่

@@ -206,10 +206,17 @@ class TestSampleIntegritySurvivedTheRewrite:
             ]
             assert leaked == [], f"sheet {letter} exposes machine fields: {leaked}"
 
-    def test_score_column_is_empty_and_ready(self, sheets):
+    def test_score_column_is_empty_or_complete_after_return(self, sheets):
         for letter, rows in sheets.items():
-            filled = [row["ลำดับ"] for row in rows if row[SCORE_COLUMN].strip()]
-            assert filled == [], f"sheet {letter} arrives pre-filled at rows {filled[:5]}"
+            filled = [row for row in rows if row[SCORE_COLUMN].strip()]
+            assert len(filled) in (0, len(rows)), (
+                f"sheet {letter} is partially scored ({len(filled)}/{len(rows)} rows)"
+            )
+            invalid = [
+                row["ลำดับ"] for row in filled
+                if row[SCORE_COLUMN].strip() not in {"0", "1", "2"}
+            ]
+            assert invalid == [], f"sheet {letter} has invalid scores at rows {invalid[:5]}"
 
     def test_case_narrative_is_present_for_every_row(self, sheets):
         for letter, rows in sheets.items():
@@ -374,4 +381,3 @@ class TestTheReaderIsToldWhereTheTextCameFrom:
                 assert junk not in source, (
                     f"sheet {letter} shows a raw filename to the annotator: {source!r}"
                 )
-
