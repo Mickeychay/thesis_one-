@@ -170,25 +170,19 @@ Rerank → Top 15
 
 **วัตถุประสงค์**: ปรับคะแนนเอกสารด้วย problem features และกรองประโยคปฏิเสธ
 
-**H2L Scoring Formula** (ดูรายละเอียดในหัวข้อ 3.9):
+ดำเนินการเป็นลำดับดังนี้:
+1. รับคะแนนฐานจาก retrieval และ reranker
+2. สร้างรายการปัญหาที่ตรวจพบพร้อม confidence, severity และหลักฐาน
+3. ประเมินฟีเจอร์ 5 กลุ่ม ได้แก่ detection confidence, document-problem match, Bayesian prior, IDF specificity และ polarity gate
+4. รวมฟีเจอร์ด้วยน้ำหนัก 0.35, 0.30, 0.15, 0.10 และ 0.10 ตามลำดับในรูปแบบ log-linear
+5. ปรับความแรงของการให้คะแนนตามจำนวนปัญหาและ confidence เฉลี่ย แล้วคูณด้วย relevance prior ของเคส
+6. จัดอันดับเอกสารด้วยคะแนนสุดท้าย และเก็บ breakdown ไว้ตรวจสอบย้อนกลับ
+7. ใช้ polarity gate ที่รวมผลการปฏิเสธ ความยาวข้อความ และประธานของปัญหา ก่อนส่งค่ากลับเข้าสู่ scoring
 
-$$S_{final} = S_{rerank} \times \exp\left(\alpha_{eff} \cdot \overline{w_i \Phi_i}\right) \times P(rel \mid profile)$$
-
-เป็นสูตรแบบ **log-linear** โดย $\Phi_i$ รวมฟีเจอร์ 5 ตัวแบบถ่วงน้ำหนัก คือ detection confidence (0.35), document-problem match (0.30), Bayesian prior (0.15), IDF specificity (0.10) และ polarity gate (0.10)
-
-**Polarity Gate** — เป็นการคูณสามมิติ ไม่ใช่การเลือกค่าจากตาราง:
-
-$$G_{polarity} = G_{neg} \times G_{len} \times G_{sub}$$
-
-| มิติ | สูตรที่ใช้จริง | พารามิเตอร์ |
-|:---|:---|:---|
-| $G_{neg}$ (การปฏิเสธ) | $1 - \lambda_{neg} \cdot \text{neg\_score}(p, q)$ | `NEG_LAMBDA` = 0.6 |
-| $G_{len}$ (ความยาว) | $\min\left(1,\ \log_{10}\!\left(\frac{L}{10} + 1\right) + 0.5\right)$ โดย $L$ = จำนวนอักขระ | — |
-| $G_{sub}$ (ประธาน) | ลดค่าเมื่อปัญหาเป็นของบุคคลอื่นหรือมาจากการบอกเล่า | `SUB_LAMBDA` = 0.85, `SUB_REPORTED_LAMBDA` = 0.7 |
-
-ขอบเขตการมองหาคำปฏิเสธเป็นแบบปรับตามความยาวประโยค (`ADAPTIVE_WINDOW_MODE = 'balanced'`) โดยมีค่าคงที่สำรอง `NEG_WINDOW_CHARS` = 30 อักขระ
-
-> ⚠️ **แก้ไข (9 กันยายน 2569)**: ฉบับก่อนหน้าระบุสูตรแบบบวก `baseline_score × (1 + problem_boost + severity_weight + specificity_bonus + temporal_factor) × polarity_penalty` และตาราง `polarity_penalty` แบบ 4 ระดับ (0.30 / 0.50 / 0.70 / 1.00) **ทั้งสองอย่างไม่มีอยู่ในระบบที่ใช้สร้างผลในบทที่ 4** — ค้นทั้งคลังโค้ดไม่พบชื่อพจน์เหล่านั้นเลย และ polarity gate ที่ใช้จริงเป็นค่าต่อเนื่องจากการคูณสามมิติ ไม่ใช่การเลือกค่าคงที่ตามเงื่อนไข
+รายละเอียดสมการเต็ม ค่ากลาง และตัวอย่างการแทนค่าจัดเก็บไว้ใน
+[`md_report/diagrams/diagram_h2l_architecture.md`](../diagrams/diagram_h2l_architecture.md)
+และ [`md_report/diagrams/diagram_context_multiplier_fixed.md`](../diagrams/diagram_context_multiplier_fixed.md)
+สำหรับการอ้างอิงในภาคผนวก
 
 **ผลลัพธ์**:
 - H2L scoring layer พร้อม 5 features ที่มีน้ำหนักกำหนดใน `FEATURE_WEIGHTS`
@@ -626,11 +620,18 @@ find_actors() returns:
 
 ### 3.6.3 Confidence Scoring
 
-**สูตรที่ใช้จริง**: หลังผ่าน context rules ระบบใช้ `_calculate_confidence()` ใน
-`h2l/detector.py` โดยรวม base 0.50, จำนวน keyword ที่ไม่ซ้ำ (สูงสุด 0.24),
-coverage (สูงสุด 0.10), ความยาว keyword (สูงสุด 0.12), phrase bonus 0.04
-และ repetition (สูงสุด 0.06) แล้วคูณ `confidence_multiplier` จาก context rules
-และ clamp ผลลัพธ์ไว้ที่ 0.05–0.95
+ระบบคำนวณ confidence หลังจากตรวจสอบบริบทแล้วเป็นขั้นตอนต่อเนื่อง:
+
+1. รวม keyword ที่ไม่ซ้ำและตรวจจำนวนหลักฐานที่พบ
+2. ประเมิน coverage ของ taxonomy ความจำเพาะและความยาวของ keyword การเป็นวลี
+   และการปรากฏซ้ำในข้อความ
+3. รวมหลักฐานกับค่าเริ่มต้นของ detector (`base confidence = 0.50`)
+4. คูณด้วย `confidence_multiplier` จาก context rules
+5. จำกัดผลลัพธ์ให้อยู่ในช่วง `0.05–0.95` ก่อนกำหนด detection level
+
+จึงไม่ใช้ค่าความเชื่อมั่นคงที่จากจำนวน keyword เพียงอย่างเดียว รายละเอียดสูตรเต็ม
+และตัวอย่างการคำนวณดูได้จาก
+[`diagram_context_multiplier_fixed.md`](../diagrams/diagram_context_multiplier_fixed.md)
 
 ### 3.6.4 L1 Detection Levels
 
@@ -834,11 +835,12 @@ hyde_results = dense_index.search(hypo_doc, top_k=15)
 
 ### 3.8.3 Reciprocal Rank Fusion (RRF)
 
-รวมผลจากหลาย retrievers:
+รวมผลจากหลาย retrievers เป็นขั้นตอนดังนี้:
 
-$$\text{RRF}(d) = \sum_{r \in R} \frac{1}{k + \text{rank}_r(d)}$$
-
-เมื่อ $k = 60$ (ค่า default ที่ทำงานได้ดี)
+1. รวบรวมอันดับของเอกสารจาก BM25, Dense และเส้นทางที่เปิดใช้
+2. ให้ contribution ตามอันดับของเอกสารในแต่ละเส้นทาง โดยใช้ `RRF k = 60`
+3. รวม contribution ของเอกสารเดียวกันและเรียงจากคะแนนรวมสูงไปต่ำ
+4. เก็บ candidate สูงสุด 30 รายการก่อนส่งให้ reranker
 
 อันดับจริงและคะแนนจริงขึ้นกับ query และ artifact ของแต่ละ strategy
 จึงไม่ใส่ตัวอย่างเอกสารหรือคะแนนสมมติในบทวิธี
@@ -863,235 +865,129 @@ flowchart LR
     H --> O[เรียงตาม S_final]
 ```
 
-สำหรับเอกสาร $d$ ที่อยู่ในผลของหลายเส้นทาง อันดับจะถูกรวมด้วย
-$\mathrm{RRF}(d)=\sum_r 1/(60+\mathrm{rank}_r(d))$; เอกสารที่ไม่อยู่ในเส้นทางใดเส้นทางหนึ่งจะไม่มีพจน์ของเส้นทางนั้น
+เอกสารที่ปรากฏในหลายเส้นทางจะสะสม contribution จากทุกอันดับ ส่วนเอกสารที่ไม่ปรากฏ
+ในเส้นทางใดจะไม่มี contribution จากเส้นทางนั้น
 
 ---
 
 ## 3.9 กรอบการให้คะแนน H2L
 
-> ⚠️ **แก้ไขสูตรที่ไม่ตรงกับระบบที่ใช้ประเมิน (9 กันยายน 2569)**
->
-> หัวข้อนี้ฉบับก่อนหน้าอธิบายสูตรแบบ **additive** ที่ประกอบด้วย `problem_boost + severity_weight + specificity_bonus + temporal_factor` คูณด้วย `polarity_penalty` แบบตาราง 4 ระดับ (0.30 / 0.50 / 0.70 / 1.00) **สูตรนั้นไม่มีอยู่ในระบบที่ใช้สร้างผลในบทที่ 4** — ตรวจสอบทั้งคลังโค้ดแล้วไม่พบชื่อพจน์ใดเลยแม้แต่ครั้งเดียว (`problem_boost`, `severity_weight`, `specificity_bonus`, `temporal_factor`, `polarity_penalty` = 0 การอ้างอิงใน `h2l/`, `eval/`, `api/`) โดยเฉพาะ **`temporal_factor` ไม่มีการ implement ในรูปแบบใดเลย** จึงไม่ใช่คอมโพเนนต์ของระบบ
->
-> หัวข้อนี้ได้รับการเขียนใหม่ให้ตรงกับ [`h2l/core.py`](../../h2l/core.py) ฟังก์ชัน `calculate_final_score_probabilistic()` ซึ่งเป็นสิ่งที่รันจริงในทุกตารางของบทที่ 4 ส่วนสูตรเดิมยังปรากฏในตารางที่ 4.14 ฉบับที่ถูกถอนออก (Feature Importance) ซึ่งเป็นเหตุผลหนึ่งที่ตารางนั้นตรวจสอบย้อนกลับไม่ได้
+H2L scoring ใช้การรวมคะแนนแบบ **log-linear** ตามฟังก์ชัน
+`calculate_final_score_probabilistic()` ใน [`h2l/core.py`](../../h2l/core.py)
+โดยนำคะแนน reranker มาปรับด้วยหลักฐานของปัญหาที่ตรวจพบและ relevance prior ของเคส
+ระบบที่ใช้ในการทดลองไม่ใช้สูตร additive หรือ polarity penalty แบบแบ่งระดับที่เคยปรากฏ
+ในฉบับก่อนหน้า
 
-H2L scoring ปรับคะแนนจาก baseline ด้วยสูตร **log-linear** ไม่ใช่ additive:
+กระบวนการคำนวณมีลำดับดังนี้:
 
-$$S_{final} = S_{rerank} \times \exp\left(\alpha_{eff} \cdot \frac{1}{|P|}\sum_{i} w_i \cdot \Phi_i\right) \times P(rel \mid profile)$$
+1. รับคะแนน `S_rerank` และรายการปัญหาจาก L1/L2
+2. สร้าง prior ของปัญหาและคำนวณค่า adaptive strength จากจำนวนปัญหา confidence เฉลี่ย
+   entropy และ KL penalty
+3. คำนวณฟีเจอร์ต่อปัญหา 5 กลุ่ม ได้แก่ detection confidence, document-problem match,
+   Bayesian prior, document specificity และ polarity gate
+4. รวมฟีเจอร์ด้วยน้ำหนัก `0.35 / 0.30 / 0.15 / 0.10 / 0.10` ตามลำดับ และถ่วงด้วย
+   co-occurrence เมื่อมีปัญหาหลายรหัสร่วมกัน
+5. เฉลี่ย contribution ของปัญหาทั้งหมดเพื่อสร้าง log-linear boost แล้วคูณ relevance prior
+6. บันทึกค่าระหว่างทางใน `h2l_breakdown` และใช้คะแนนสุดท้ายจัดอันดับเอกสาร
 
-โดยที่ $\Phi_i$ คือการรวมฟีเจอร์ 5 ตัวแบบถ่วงน้ำหนัก (`FEATURE_MODE = 'weighted_sum'`):
+ฟีเจอร์ที่เป็นต่อเอกสารโดยตรงคือ document-problem match ส่วน prior, IDF, polarity
+และตัวปรับ regularization เป็นค่าต่อปัญหาที่ช่วยปรับน้ำหนักของเคสเดียวกัน การแยกบทบาทนี้
+ทำให้การตีความผลการจัดอันดับในบทที่ 4 ตรวจสอบย้อนกลับได้
 
-| ฟีเจอร์ | สัญลักษณ์ | น้ำหนัก | ความหมาย |
-|:---|:---|---:|:---|
-| Detection confidence | $C(p\mid q) = P(p\mid q)^{1/T_i}$ | **0.35** | ความเชื่อมั่นจาก L1+L2 ปรับเทียบด้วย severity (Platt-inspired) |
-| Document-problem match | $P(d\mid p)$ | **0.30** | ความคล้ายเอกสาร-ปัญหาตาม `MATCHING_MODE` |
-| Bayesian prior | $P_{smoothed}(p) = \frac{sev + \mu P_{bg}}{\sum sev + \mu}$ | **0.15** | prior จาก severity ปรับเรียบแบบ Dirichlet |
-| Document specificity | $\text{IDF}(p) = \log\!\left(1 + \frac{N}{1 + DF(p)}\right)$ | **0.10** | ความจำเพาะของคำในคลังเอกสาร |
-| Polarity gate | $G_{polarity}(p) = G_{neg} \times G_{len} \times G_{sub}$ | **0.10** | การปฏิเสธ / ความยาว / ประธานของประโยค |
+ค่าที่ประกาศไว้แต่ไม่ได้อ่านระหว่างการรัน เช่น `L1_WEIGHT_BETA`, `EPSILON`,
+`PROBLEM_RELEVANCE_WEIGHT` และ `IDF_CORPUS_SIZE` ไม่นำมาอธิบายเป็นพารามิเตอร์ของการทดลอง
 
-และค่าประกอบอื่น:
+### 3.9.1 Detection Confidence
 
-- $w_i = 1 + \gamma \cdot \text{CoOccur}(p_i, P \setminus \{p_i\})$ — โบนัสเมื่อปัญหาปรากฏร่วมกัน
-- $\alpha_{eff} = \alpha_0 \cdot (1 + \delta H_{severity}) \cdot (1 - \kappa \cdot KL_{penalty})$ — ปรับความแรงของ boost ตามเอนโทรปีของ severity และการกระจุกตัวของ prior
-- $\alpha_0 = \alpha(C)$ จาก adaptive alpha ซึ่งขึ้นกับจำนวนปัญหาและ confidence เฉลี่ย
-
-**ข้อสังเกตเชิงโครงสร้างที่สำคัญ**: ฟีเจอร์ Bayesian prior, IDF specificity, polarity gate และ KL penalty เป็นค่า **ต่อปัญหา (per-problem)** ไม่ใช่ต่อเอกสาร ในเคสหนึ่ง ๆ ค่าเหล่านี้จึงเท่ากันสำหรับทุกเอกสารใน candidate pool และมีผลเป็นการคูณคะแนนของทุกเอกสารด้วยค่าคงที่เดียวกัน **ซึ่งไม่เปลี่ยนลำดับการจัดอันดับ** ฟีเจอร์ที่เป็นต่อเอกสารคือ $P(d\mid p)$ ข้อนี้อธิบายผลของตารางที่ 4.12 (RQ6) โดยตรง และเป็นข้อจำกัดที่ต้องแก้ที่การออกแบบฟีเจอร์ ไม่ใช่ที่การเลือก backbone
-
-**ค่าพารามิเตอร์ที่ประกาศไว้แต่ไม่มีผล** — ต้องระบุเพื่อไม่ให้ถูกนำไปทำ sensitivity analysis:
-
-| พารามิเตอร์ | สถานะ |
-|:---|:---|
-| `L1_WEIGHT_BETA` ($\beta$ ใน $S_{detect} = \beta S_{L1} + (1-\beta) S_{L2}$) | **ไม่มีการ implement** — ไม่มีจุดใดในโค้ดอ่านค่านี้ และ $S_{L1}$ / $S_{L2}$ ไม่ได้ถูกคำนวณแยกกัน ค่า confidence มาจาก detector แบบรวมแล้ว |
-| `EPSILON` | ประกาศไว้แต่ไม่มีใครอ่าน (ทุกจุดใช้ค่าคงที่ในบรรทัด) |
-| `PROBLEM_RELEVANCE_WEIGHT` | ค่าตกทอดจาก V2 ไม่มีการใช้ใน V6 |
-| `IDF_CORPUS_SIZE` | ค่าคงที่ 500 ไม่ได้อัปเดตขณะรันตามที่ comment เดิมระบุ และไม่มีผลต่อคะแนนเพราะ IDF อิ่มตัวที่ค่าสูงสุดใน 120 จาก 202 รหัส |
-
-### 3.9.1 Detection Confidence: $C(p \mid q)$
-
-**แนวคิด**: ความเชื่อมั่นจากชั้นตรวจจับถูกปรับเทียบด้วย severity ก่อนเข้าสูตร เพื่อให้ปัญหารุนแรงมีอิทธิพลชัดเจนขึ้นแม้ confidence ปานกลาง
-
-$$C(p\mid q) = P(p\mid q)^{1/T_i}, \qquad T_i = f(\text{severity})$$
-
-severity สูง → $T_i$ ต่ำ → ยกกำลังส่วนกลับที่มากขึ้น → ขยายค่า confidence
-severity ต่ำ → $T_i$ สูง → ลดทอนค่า confidence
-
-**ที่มาของ $P(p\mid q)$**: อ่านตรงจากฟิลด์ `confidence` ของปัญหาที่ผ่านชั้น detection มาแล้ว ([`h2l/core.py`](../../h2l/core.py) ฟังก์ชัน `calculate_detection_probability`) ซึ่งค่านี้ถูกปรับโดย L2 มาก่อนหน้า (เช่น คูณ 1.2 เมื่อ L2 ยืนยัน, คูณ 0.5 เมื่อ L2 ไม่ตอบ) รายละเอียดในบทที่ 4 หัวข้อ 4.5.2
+ระบบนำ confidence จาก detector ซึ่งผ่านการปรับผลจาก L2 แล้วมาปรับเทียบตาม severity
+ก่อนรวมกับฟีเจอร์อื่น ปัญหาที่มี severity สูงจะได้รับการขยายอิทธิพลของหลักฐานมากขึ้น
+ส่วนปัญหาที่มี severity ต่ำจะถูกปรับให้นุ่มลง รายละเอียดการแปลงค่าและช่วงค่าดูได้จาก
+`calculate_detection_probability()` และแผนภาพ H2L ในภาคผนวก
 
 ### 3.9.2 การคำนวณความคล้ายเอกสาร-ปัญหา
 
-> ตัวอย่างการคำนวณ `problem_boost = (0.95 × 0.20) + (0.90 × 0.10)` และการให้คะแนน `relevance()` แบบบวกทีละ 0.10/0.15/0.20 ที่ปรากฏในฉบับก่อนหน้า **ไม่ตรงกับโค้ดที่รันจริง** — ฟังก์ชัน `relevance(document, problem)` ในรูปแบบนั้นไม่มีอยู่ในคลังโค้ด การคำนวณความคล้ายเอกสาร-ปัญหาที่ใช้จริงคือ $P(d\mid p)$ โดยโหมด `soft` ใช้ gated fusion และ margin activation ส่วนโหมด `keyword_soft`/`hard` ใช้สัญญาณจาก keyword ตามค่า `MATCHING_MODE` ตัวอย่างตัวเลขทั้งชุดจึงถูกถอนออกแทนที่จะแก้ เพราะการสร้างตัวอย่างขึ้นใหม่ต้องรัน embedding จริงและควรอ้างจาก artifact
->
-> ผู้ที่ต้องการตรวจสอบการคำนวณรายเอกสารสามารถอ่าน breakdown ที่ระบบบันทึกไว้จริงได้จากฟิลด์ `h2l_breakdown` ที่ `_apply_h2l_scoring()` แนบไว้กับทุกผลลัพธ์ ซึ่งมีค่า `C(p|q)`, `P(d|p)`, `P(p)`, `IDF`, `G_neg`, `w_i`, `Φ_i`, `α_eff` และ `S_final` ต่อรหัสปัญหา
+ระบบคำนวณค่า document-problem match เป็นขั้นตอนดังนี้:
 
-**การคำนวณความคล้ายเอกสาร-ปัญหาที่ใช้จริง**
+1. เลือก `MATCHING_MODE` ของการทดลอง
+2. โหมด `soft` รวมสัญญาณ semantic และ keyword แล้วใช้ margin activation เมื่อมี embedding
+3. โหมด `keyword_soft` ใช้สัดส่วน keyword และโหมด `hard` ใช้การพบหรือไม่พบ keyword
+4. ส่งค่า match ต่อเอกสารเข้าสู่การรวมฟีเจอร์ของ H2L
 
-โหมดการจับคู่กำหนดด้วย `MATCHING_MODE` ใน `H2LConfigV3`:
-
-| โหมด | การคำนวณ $P(d\mid p)$ | ใช้เมื่อ |
-|:---|:---|:---|
-| `soft` (ค่าเริ่มต้น) | ใช้ gated fusion ของ semantic+keyword และใช้ค่าใหญ่สุดกับ margin activation $\Omega=\sigma((\cos(e_d,e_p)-m)/\tau_\Omega)$ เมื่อมี embedding | มี embedding พร้อมใช้ |
-| `keyword_soft` | สัดส่วนคีย์เวิร์ดของรหัสปัญหาที่ปรากฏในเอกสาร | ปิดการใช้ embedding (RQ3) |
-| `hard` | 1.0 เมื่อพบคีย์เวิร์ดใด ๆ, 0.0 เมื่อไม่พบ | เงื่อนไขเปรียบเทียบใน RQ3 |
-
-โดย $m$ = `MARGIN_M` (0.3) และ $\tau_\Omega$ = `MARGIN_TAU` (0.15) ในแขน `soft` การใช้ sigmoid แบบ margin-aware
-ทำให้เอกสารที่ความคล้ายต่ำกว่า margin ถูกกดคะแนนลงอย่างรวดเร็ว แทนที่จะลดลงเป็นเส้นตรง
+ค่า margin และสมการของแต่ละโหมดเก็บไว้ในไดอะแกรมและโค้ดต้นฉบับเพื่อให้ตรวจสอบซ้ำได้
+โดยไม่ใส่ตัวอย่างเลขคำนวณซ้ำในเนื้อหาหลัก
 
 ### 3.9.3 โครงสร้าง breakdown ที่บันทึกจากการรัน
 
-ระบบบันทึกค่าต่อเอกสารไว้ในฟิลด์ `h2l_breakdown` เพื่อให้ตรวจสอบย้อนกลับได้
-โครงสร้างที่บันทึกประกอบด้วย:
+ระบบบันทึก `h2l_breakdown` ต่อเอกสารเพื่อให้ตรวจสอบย้อนกลับได้ โดยประกอบด้วย
+คะแนน reranker, ค่า adaptive strength, prior และ regularization, ค่า feature ต่อรหัสปัญหา,
+ค่า boost และคะแนนสุดท้าย `S_final` ค่าที่รายงานในบทที่ 4 จึงต้องอ่านจาก artifact ของ
+การรันรอบนั้นโดยตรง
 
-```
-S_rerank        คะแนนจาก backbone ก่อนปรับ
-α₀ / α_adaptive / α_eff   ความแรงของ boost (ฐาน / ปรับตามบริบท / หลังปรับเอนโทรปีและ KL)
-H_severity      เอนโทรปีของ severity ในเคสนั้น
-KL_penalty      การกระจุกตัวของ prior
-factors[]       ต่อรหัสปัญหา: C(p|q), P(d|p), P(p), IDF, G_neg, gate_len, gate_sub, w_i, Φ_i, w·Φ
-Σ(w·Φ) / mean(w·Φ) / exponent / boost
-P(rel|profile)  Bayesian prior ของเคส
-S_final         คะแนนสุดท้ายที่ใช้จัดอันดับ
-```
-
-ค่าที่รายงานในบทที่ 4 ต้องอ่านจาก artifact ของการรันรอบนั้น โดยไม่สร้างตัวเลขตัวอย่างใหม่ในบทวิธี
-
-> **หมายเหตุ**: ฉบับก่อนหน้ามีหัวข้อย่อย 3.9.2 Severity Weight, 3.9.3 Specificity Bonus,
-> 3.9.4 Temporal Factor และ 3.9.5 ตัวอย่างการคำนวณ ซึ่งอธิบายสูตรแบบบวก
-> ($\text{severity\_weight} = \max_p (\text{severity}_p/10 \times \text{relevance})$ เป็นต้น)
-> พร้อมตัวอย่างตัวเลข ทั้งหมดถูกถอนออกเพราะ **ไม่มีสูตรใดในกลุ่มนั้นอยู่ในระบบที่ใช้ประเมิน**
-> บทบาทของ severity ในระบบจริงอยู่ในสองที่ คือการปรับเทียบ confidence ($T_i = f(\text{severity})$)
-> และการเป็น prior หลังปรับเรียบแบบ Dirichlet ($P_{smoothed}$) ไม่ใช่พจน์ที่บวกเพิ่มแยก
-> ส่วน specificity คือ IDF ที่มีน้ำหนัก 0.10 ในการรวมฟีเจอร์ และ **temporal factor ไม่มีอยู่ในระบบเลย**
+severity มีบทบาทเฉพาะในการปรับเทียบ confidence และสร้าง prior แบบปรับเรียบ ส่วน
+specificity ใช้เป็น IDF และเป็นฟีเจอร์แยกจากการปรับ severity
 
 ### 3.9.4 ตัวอย่างการคำนวณจากเคสจริง `CHILD_004`
 
-ตัวอย่างนี้ใช้ข้อความและผลตรวจจับจาก [`detection_snapshot_typhoon8b_20260911.json`](../../evaluation_results/detection_snapshot_typhoon8b_20260911.json) และค่า retrieval จาก automated corpus-qrels artifact เพื่อแสดง arithmetic ตามฟังก์ชันจริง จึงเป็นตัวอย่างเชิงกลไกที่ทำซ้ำได้ ไม่ใช่ผล human judgment
-
-ข้อความเคสโดยย่อคือ เด็กชายอายุ 12 ปีถูกบิดาเลี้ยงทำร้าย มีรอยช้ำ ถูกตีบ่อยครั้ง และบิดาเลี้ยงมีประวัติดื่มสุรา Gold labels คือ `T74.1`, `0201`, `1601` ขณะที่ machine snapshot ตรวจได้ `1601`, `0206`, `T74`:
-
-| รหัส | ความเชื่อมั่น | ระดับ | หลักฐาน |
-|:---|---:|:---|:---|
-| `1601` | 0.7457 | L1 | “สุรา”, “ดื่มสุรา” |
-| `0206` | 0.5960 | L1-Validated | “ตี”, “ทารุณกรรม” |
-| `T74` | 0.2537 | L1-L2Unadjudicated | “ถูกตี”, “ทารุณกรรม” |
-
-ระบบนำ candidate ทั้งสามไปเรียงตาม prior แล้วสร้าง query expansion โดยเติมชื่อปัญหาและ keywords สูงสุดตามคอนฟิก จากนั้นส่ง query เดียวกันเข้าสู่เส้นทาง retrieval
-
-ตัวอย่างการคำนวณเอกสารจาก artifact `h2l-bm25`:
-
-| ค่า | `chunk_c07ea0321cfc` |
-|:---|---:|
-| $S_{rerank}$ (BM25 base) | 76.267914 |
-| $\sum w_i\Phi_i$ | 1.291494 |
-| $|P|$ | 3 |
-| $\mathrm{mean}(w_i\Phi_i)$ | 0.430498 |
-| $\alpha_{eff}$ | 1.9852 |
-| exponent | 0.854640 |
-| boost $=e^{exponent}$ | 2.3505 |
-| $P(rel\mid profile)$ | 0.7659 |
-| **$S_{final}$** | **137.304047** |
-
-การแตกองค์ประกอบต่อรหัสในเอกสารนี้คือ `1601: P(d|p)=0, \Phi=0.444624`,
-`0206: P(d|p)=0.3333, \Phi=0.474342` และ `T74: P(d|p)=0.3333, \Phi=0.372527`.
-ดังนั้น arithmetic ตามสูตรคือ
-
-$$S_{final}\approx76.267914\times e^{1.9852\times(1.291494/3)}\times0.7659\approx137.30$$
-
-เมื่อใช้ค่าความละเอียดเต็มที่เก็บใน artifact จะได้ `137.304047` ตามตาราง
-
-ค่า base `76.267914` ตรวจได้จากรายการ `expand-bm25` และค่า final
-`137.304047` ตรวจได้จากรายการ `h2l-bm25` ของเคสเดียวกันใน
-[`retrieval_qrels_cases.json`](../../evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json)
-ส่วนค่า feature และ prior คำนวณซ้ำจากสูตรและคอนฟิกของการรันรอบเดียวกัน
-เมื่อแทนค่าจะได้ final score ตรงกับ artifact จึงยืนยันว่าคะแนน H2L ใช้คะแนน BM25
-เป็นฐาน แล้วปรับด้วยหลักฐานของปัญหาที่ตรวจพบ
+ตัวอย่าง `CHILD_004` ใช้ snapshot machine output และ automated qrels เพื่อแสดงลำดับ
+การทำงานจริง: detector ส่ง candidate พร้อม evidence และ confidence, query expansion
+เติมชื่อปัญหาและ keyword, retrieval สร้าง candidate pool, จากนั้น H2L คำนวณ feature ต่อ
+รหัสและจัดอันดับเอกสารด้วย `S_final` ผลตัวเลขรายเอกสารให้อ่านจาก artifact ที่อ้างถึงใน
+หัวข้อ 3.11 และ [`retrieval_qrels_cases.json`](../../evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json)
+ไม่คำนวณซ้ำในเนื้อหาหลัก
 
 ### 3.9.5 ตัวอย่างผลของการตรวจจับมากเกินไป `FAMILY_001`
 
-เคสนี้มี gold labels 4 รหัส แต่ snapshot ตรวจได้ 17 รหัส การส่งรหัสทั้งหมดเข้าสู่ prior ทำให้เกิด prior dilution ใน automated qrels:
-
-| แขนการค้นคืน | MAP | nDCG@10 | จำนวนรหัสที่ตรวจได้ |
-|:---|---:|---:|---:|
-| `basic` | 0.1200 | 0.3049 | 0 |
-| `h2l-hybrid` | 0.0820 | 0.2058 | 17 |
-
-กรณีนี้ใช้เพื่ออธิบาย failure mode ของวิธีการ และไม่ควรตีความเป็นผลจาก human relevance judgment
+เคสนี้มี gold labels 4 รหัส แต่ snapshot ตรวจได้ 17 รหัส การส่งรหัสทั้งหมดเข้าสู่ prior
+ทำให้ prior กระจายและลดอิทธิพลของรหัสที่เกี่ยวข้องจริง ขั้นตอนนี้ใช้เป็นตัวอย่าง failure
+mode ของวิธีการ และตัวเลขผลลัพธ์ต้องอ้างจาก automated qrels ไม่ใช่ human relevance judgment
 
 ### 3.9.6 ตัวอย่างการคำนวณ metric จากผลการจัดอันดับจริง
 
-เพื่อแสดงการคำนวณระดับผลลัพธ์ ให้ใช้เคส `FAMILY_001` จาก artifact
-`retrieval_qrels_cases.json` ซึ่งมีเกรดความเกี่ยวข้อง 0/1/2 ของ 10 อันดับแรกดังนี้:
-
-| กลยุทธ์ | เกรด 10 อันดับแรก | DCG@10 | IDCG@10 | nDCG@10 |
-|:---|:---|---:|---:|---:|
-| `basic` | 0, 0, 2, 0, 1, 2, 1, 0, 0, 2 | 4.156002 | 13.630678 | 0.304901 |
-| `h2l-hybrid` | 0, 0, 0, 0, 2, 1, 2, 0, 2, 1 | 2.805830 | 13.630678 | 0.205847 |
-
-คำนวณด้วย
-
-$$DCG@10=\sum_{r=1}^{10}\frac{2^{rel_r}-1}{\log_2(r+1)},
-\qquad nDCG@10=\frac{DCG@10}{IDCG@10}$$
-
-ดังนั้นในเคสนี้ `h2l-hybrid` มีค่า nDCG ต่ำกว่า `basic` (0.205847 เทียบกับ 0.304901)
-แม้ระบบตรวจพบ 17 รหัส ผลนี้เป็นตัวอย่างของ prior dilution และยืนยันว่าการเพิ่มชั้น scoring
-ไม่ได้ทำให้ดีขึ้นทุกเคส ตัวเลขทั้งหมดมาจาก artifact จริงและใช้ automated qrels
-จึงไม่ใช่ข้อสรุปจาก human qrels
+การประเมินระดับผลลัพธ์ทำตามลำดับ: สร้าง relevance grades จาก qrels, คำนวณ metric
+ของแต่ละอันดับ, เปรียบเทียบ baseline กับ H2L และตรวจสอบผลกับ artifact เดียวกัน กรณี
+`FAMILY_001` แสดงว่าการเพิ่ม scoring ไม่ได้ทำให้ดีขึ้นทุกเคสเมื่อ detector ส่งรหัสเกินจริง
+จึงรายงานเป็น failure mode แยกจากข้อสรุปของ human qrels
 
 > **ที่มา**: [`evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json`](../../evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json)
 
 ## 3.10 Contextual Polarity Gates
 
-Polarity gate ในการประเมินผลจริงคำนวณเป็นผลคูณสามองค์ประกอบต่อปัญหา:
-
-$$G_{polarity} = G_{neg} \times G_{len} \times G_{sub}$$
+Polarity gate เป็นขั้นตอนปรับน้ำหนักต่อปัญหาก่อนส่งค่าเข้าสู่ H2L scoring โดยรวมผลจาก
+การปฏิเสธ ความยาวข้อความ และประธานของปัญหาเป็นค่าเดียว รายละเอียดสมการเต็มอยู่ใน
+[`diagram_h2l_architecture.md`](../diagrams/diagram_h2l_architecture.md)
 
 ### 3.10.1 Negation gate
 
-`G_neg` ตรวจคำปฏิเสธของ keyword หรือชื่อปัญหาในหน้าต่างย้อนกลับแบบปรับตามความยาวข้อความ
-และตัดหน้าต่างที่ข้ามขอบเขตอนุประโยค (`CLAUSE_BOUNDARY_ENABLE`) ค่าเริ่มต้นคือ
-`NEG_LAMBDA = 0.6`, `ADAPTIVE_WINDOW_MODE = 'balanced'`, ช่วงหน้าต่าง 20–32 อักขระ
-และ fallback 30 อักขระ เมื่อปิด adaptive window
-
-$$G_{neg} = \max(0.1, 1 - \lambda_{neg} \cdot \text{neg\_ratio})$$
-
-`neg_ratio` คือสัดส่วนของ keyword/name ที่พบในข้อความและถูกคำปฏิเสธครอบไว้
+1. ระบุ span ของ keyword หรือชื่อปัญหา
+2. ตรวจคำปฏิเสธย้อนหลังภายในขอบเขต clause ที่เกี่ยวข้อง
+3. ใช้หน้าต่างแบบปรับตามข้อความในโหมด `balanced` (20–32 อักขระ)
+4. แปลงสัดส่วนหลักฐานที่ถูกปฏิเสธเป็น `G_neg` ด้วย `NEG_LAMBDA = 0.6`
+5. ใช้หน้าต่างสำรอง 30 อักขระเมื่อปิด adaptive window
 
 ### 3.10.2 Length gate
 
-`G_len` ไม่ได้ใช้เกณฑ์จำนวนคำตายตัว แต่ใช้ความยาวอักขระแบบ logarithmic smoothing:
-
-$$G_{len} = \min\left(1, \log_{10}\left(\frac{L}{10}+1\right)+0.5\right)$$
-
-โดย $L$ คือจำนวนอักขระของข้อความ query หลังตัดช่องว่างต้นท้าย
+ระบบวัดความยาวข้อความ query หลังตัดช่องว่าง แล้วปรับเป็น `G_len` แบบ logarithmic
+เพื่อไม่ให้ข้อความสั้นหรือยาวผิดปกติมีอิทธิพลมากเกินไป ไม่ใช้เกณฑ์จำนวนคำตายตัว
 
 ### 3.10.3 Subject gate
 
-`G_sub` ลดน้ำหนักเมื่อปัญหารุนแรงเป็นปัญหาของบุคคลอื่นหรืออยู่ในกรอบคำบอกเล่า
-โดยใช้ `SUB_LAMBDA = 0.85`, `SUB_REPORTED_LAMBDA = 0.70` และใช้เฉพาะ severity ตั้งแต่ 3 ขึ้นไป
-ถ้าพบ subject ของผู้รับบริการเองจะไม่ลด gate นี้
+ระบบตรวจว่า problem subject เป็นผู้รับบริการเอง บุคคลอื่น หรือเป็นกรอบคำบอกเล่า
+ถ้าเป็นบุคคลอื่นจะลดน้ำหนักด้วย `SUB_LAMBDA = 0.85` และถ้าเป็น reported framing
+ใช้ `SUB_REPORTED_LAMBDA = 0.70` โดยใช้กฎนี้กับ severity ตั้งแต่ 3 ขึ้นไป
 
 ### 3.10.4 ขอบเขตของกลไก
 
-การตรวจ actor/target, temporal context, counterfactual และการตัดรหัสซ้ำเป็นกฎของ L1 detector
-และ context filters ใน `h2l/detector.py` ไม่ใช่ gate เพิ่มเติมในสูตร `G_polarity`.
-จึงไม่ควรนับเป็น “7-gate architecture” หรืออ้างว่า H2L สร้าง care plan/HIS output
-ในระเบียบวิธีการทดลองนี้
+การตรวจ actor/target, temporal context, counterfactual และการตัดรหัสซ้ำเป็นกฎของ
+L1 detector และ context filters ใน `h2l/detector.py` ส่วน polarity gate มีเพียงสาม
+องค์ประกอบข้างต้น จึงไม่ควรนับเป็น “7-gate architecture” หรืออ้างว่า H2L สร้าง
+care plan/HIS output ในระเบียบวิธีการทดลองนี้
 
 ### 3.10.5 ตัวอย่างการคำนวณ Polarity Gate จากเคสจริง `NEG_SH_NEG`
 
-ข้อความคือ “ผู้ป่วยไม่มีอาการซึมเศร้า ไม่เคยคิดทำร้ายตัวเอง ไม่เคยพยายามฆ่าตัวตาย สุขภาพจิตปกติดี” และมี `expected_problems = []` ในชุดทดสอบ
-
-| รหัสที่พบใน polarity analysis | $G_{neg}$ | $G_{len}$ | $G_{sub}$ | $G_{polarity}$ |
-|:---|---:|---:|---:|---:|
-| `X60-X84` | 0.40 | 1.00 | 1.00 | **0.40** |
-| `F32` | 0.40 | 1.00 | 1.00 | **0.40** |
-
-เนื่องจาก `neg_ratio=1.0` สำหรับทั้งสองรหัส:
-
-$$G_{neg}=1-0.6\times1.0=0.40$$
-$$G_{polarity}=0.40\times1.00\times1.00=0.40$$
-
-ค่าตรงกับ `g_full_details` ใน [`evaluation_results/sentence_polarity_latest.json`](../../evaluation_results/sentence_polarity_latest.json) และแสดงความแตกต่างระหว่างการพบ keyword กับการยืนยันว่าเป็นปัญหา: keyword ยังคงปรากฏ แต่ gate ลดน้ำหนักเพราะบริบทปฏิเสธ
+เคส `NEG_SH_NEG` มี keyword ของ `X60-X84` และ `F32` อยู่ในประโยคปฏิเสธ
+ระบบจึงคงหลักฐานไว้สำหรับการตรวจสอบ แต่ลดน้ำหนัก polarity ก่อนคำนวณคะแนนสุดท้าย
+ผล `g_full_details` ที่ใช้ตรวจสอบได้อยู่ใน
+[`evaluation_results/sentence_polarity_latest.json`](../../evaluation_results/sentence_polarity_latest.json)
 
 ---
 
@@ -1251,9 +1147,14 @@ Ablations:
 จึงใช้สำหรับรายงานความสอดคล้องและการตรวจสอบความเป็นอิสระของป้ายกำกับเท่านั้น
 ยังไม่ใช้แทน qrels อัตโนมัติในการคำนวณ metric ของ benchmark ทั้ง 101 เคส
 
+ดังนั้น human qrels จึงเป็น **offline evaluation lane** แยกจาก runtime: ใช้ตรวจว่าการให้
+คะแนนของผู้ประเมินมีความสอดคล้องกันเพียงใด และใช้เปรียบเทียบกับ automated qrels โดยไม่ทำให้
+การประมวลผลจริงต้องรอมนุษย์หรือรับป้ายกำกับจากผลการจัดอันดับเดียวกัน ซึ่งช่วยรักษา
+ความสามารถในการทำซ้ำและแยก provenance ของการตรวจสอบออกจากผลการทดลองหลัก
+
 ตัวอย่างการรวมผลจากคู่ `NEG_LH_POS_V2::chunk_e2ba344909b1` คือผู้ประเมิน A, B และ C
 ให้คะแนน 0, 1 และ 2 ตามลำดับ จึงใช้ค่ามัธยฐานเป็น consensus = 1 ตามกติกาที่กำหนดไว้ล่วงหน้า
-ส่วน coverage คำนวณจาก $100/5{,}497=0.0182$ หรือ 1.82% ของคู่ทั้งหมด ไม่ตีความคู่ที่ไม่ได้สุ่ม
+ส่วน coverage เท่ากับ 1.82% ของคู่ทั้งหมด ไม่ตีความคู่ที่ไม่ได้สุ่ม
 ว่าเป็นคะแนน 0
 
 **ภาพที่ 3.7: ขั้นตอนการสร้าง human consensus qrels**
