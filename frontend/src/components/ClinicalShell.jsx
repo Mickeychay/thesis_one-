@@ -93,6 +93,7 @@ export default function ClinicalShell({
   caseStatusLabel,
   caseStatusTone = 'neutral',
   children,
+  headerExtras,
   navItems,
   onNavigate,
   onToggleTheme,
@@ -222,6 +223,7 @@ export default function ClinicalShell({
             }`}>
               {caseStatusLabel}
             </div>
+            {headerExtras}
           </div>
         </div>
       </header>

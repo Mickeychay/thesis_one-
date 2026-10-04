@@ -2,6 +2,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import ClinicalShell from './components/ClinicalShell.jsx';
 import PerformanceLandscape3D, { CaseComparisonVisuals, CaseOperationalProfile } from './components/PerformanceLandscape3D.jsx';
+import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
+import { AuthRouter } from './auth/AuthRouter.jsx';
+import { UserMenu } from './auth/components/UserMenu.jsx';
 
 const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim();
 const API_BASE_URL = (configuredApiBase || (import.meta.env.DEV ? '/api' : '')).replace(/\/$/, '');
@@ -6251,7 +6254,7 @@ function WorkspaceEmptyState({ actionLabel, disabled, icon = 'clinical_notes', m
   );
 }
 
-export default function App() {
+function App() {
   const [caseDescription, setCaseDescription] = useState('');
   const [analyzedCase, setAnalyzedCase] = useState('');
   const [userAdjustedSpans, setUserAdjustedSpans] = useState([]);
@@ -6825,6 +6828,7 @@ export default function App() {
       activeTab={activeWorkspace}
       caseStatusLabel={dataLabel}
       caseStatusTone={dataTone}
+      headerExtras={<UserMenu />}
       navItems={navItems}
       onNavigate={navigateWorkspace}
       onToggleTheme={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
@@ -7109,5 +7113,39 @@ export default function App() {
         </div>
       )}
     </ClinicalShell>
+  );
+}
+
+// Auth-aware shell: shows the auth flow until the user signs in, then renders
+// the full clinical workspace. Wraps everything in <AuthProvider> so context
+// (session, login, logout) is available to both the auth pages and the
+// header's <UserMenu />.
+function AuthedShell() {
+  const { isAuthenticated, loading } = useAuth();
+  const [, setAuthTick] = useState(0);
+
+  // Re-render the workspace once authenticated so theme/localStorage changes
+  // from the auth pages (e.g. dark mode selection) take effect immediately.
+  if (loading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-background text-on-surface">
+        <div className="flex items-center gap-3 text-sm font-semibold text-on-surface-variant">
+          <span aria-hidden="true" className="material-symbols-outlined text-[22px] animate-spin">progress_activity</span>
+          กำลังเตรียมระบบ...
+        </div>
+      </div>
+    );
+  }
+  if (!isAuthenticated) {
+    return <AuthRouter onAuthenticated={() => setAuthTick((tick) => tick + 1)} />;
+  }
+  return <App />;
+}
+
+export default function Root() {
+  return (
+    <AuthProvider>
+      <AuthedShell />
+    </AuthProvider>
   );
 }

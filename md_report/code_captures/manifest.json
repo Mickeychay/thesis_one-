@@ -1,0 +1,58 @@
+[
+  {
+    "file": "01_ingest_chunking.png",
+    "type": "pseudocode",
+    "stage": "STAGE 1 | การเตรียมเอกสารและแบ่ง chunk",
+    "implementation_basis": "h2l/ingest.py:138-181, 223-264",
+    "placement": "บทที่ 3 §3.4.3 หลังย่อหน้าพารามิเตอร์การแบ่ง chunks",
+    "caption": "ภาพที่ 3.x Pseudocode ขั้นตอนทำความสะอาด แบ่งข้อความแบบ recursive และคัดเลือก chunk ที่ผ่านเกณฑ์"
+  },
+  {
+    "file": "02_l1_detection.png",
+    "type": "pseudocode",
+    "stage": "STAGE 2 | L1 keyword + context detection",
+    "implementation_basis": "h2l/detector.py:3333-3449",
+    "placement": "บทที่ 3 §3.6.1–§3.6.4 หลังคำอธิบาย L1 detection levels",
+    "caption": "ภาพที่ 3.x Pseudocode ของ L1 ตั้งแต่ keyword matching, negation filter, context validation จนถึง detection level"
+  },
+  {
+    "file": "03_l2_validation.png",
+    "type": "pseudocode",
+    "stage": "STAGE 3 | L2 semantic validation",
+    "implementation_basis": "h2l/detector.py:3829-4045",
+    "placement": "บทที่ 3 §3.7.1–§3.7.3 หลังเงื่อนไขเรียก L2 และรูปแบบ JSON",
+    "caption": "ภาพที่ 3.x Pseudocode การส่ง candidate ให้ LLM ตรวจสอบ การค้นหาปัญหาแฝง และการใช้ fallback เมื่อไม่มี verdict"
+  },
+  {
+    "file": "04_hybrid_retrieval.png",
+    "type": "pseudocode",
+    "stage": "STAGE 4 | Retrieval pipeline",
+    "implementation_basis": "h2l/retriever.py:49-58, 306-340",
+    "placement": "บทที่ 3 §3.8.2–§3.8.3 หลังคำอธิบาย dual-path retrieval",
+    "caption": "ภาพที่ 3.x Pseudocode การค้นคืนสองเส้นทาง การรวมอันดับด้วย RRF และการจัดอันดับซ้ำด้วย cross-encoder"
+  },
+  {
+    "file": "05_h2l_scoring.png",
+    "type": "pseudocode",
+    "stage": "STAGE 5 | H2L scoring",
+    "implementation_basis": "h2l/core.py:1358-1438, 1525-1593",
+    "placement": "บทที่ 3 §3.9.1–§3.9.3 ก่อนตัวอย่าง breakdown",
+    "caption": "ภาพที่ 3.x Pseudocode การรวม feature ต่อปัญหา การคำนวณ boost และคะแนนสุดท้ายของเอกสาร"
+  },
+  {
+    "file": "06_polarity_gate.png",
+    "type": "pseudocode",
+    "stage": "STAGE 5 | Contextual polarity gates",
+    "implementation_basis": "h2l/core.py:995-1120",
+    "placement": "บทที่ 3 §3.10.1–§3.10.3 หลังคำอธิบาย G_neg, G_len และ G_sub",
+    "caption": "ภาพที่ 3.x Pseudocode การคำนวณ polarity gates จากการปฏิเสธ ความยาวข้อความ และ subject/actor"
+  },
+  {
+    "file": "07_evaluation.png",
+    "type": "pseudocode",
+    "stage": "STAGE 6 | Evaluation",
+    "implementation_basis": "eval/run_benchmark.py:353-380, 964-1045",
+    "placement": "บทที่ 3 §3.12.3–§3.12.5 หลัง metrics และ paired comparison",
+    "caption": "ภาพที่ 3.x Pseudocode การคำนวณ metrics และการประเมิน baseline เทียบกับ H2L ในรูปแบบ post-filter"
+  }
+]
