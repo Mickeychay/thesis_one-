@@ -1,0 +1,14 @@
+{
+  "updated_at": "2026-10-08T02:51:25.146435",
+  "status": "error",
+  "phase": "failed",
+  "problem_source": "detected",
+  "top_k": 15,
+  "ground_truth_path": "data/expanded_ground_truth.json",
+  "strategies": [
+    "h2l-hybrid",
+    "dense",
+    "bm25"
+  ],
+  "error": "[Errno 32] Broken pipe"
+}

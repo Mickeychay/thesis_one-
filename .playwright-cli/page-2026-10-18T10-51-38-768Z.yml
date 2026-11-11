@@ -1,0 +1,336 @@
+- generic [ref=f4e3]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=f4e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary [ref=f4e5]:
+    - generic [ref=f4e7]:
+      - generic [aria-hidden] [ref=f4e9]: health_and_safety
+      - generic [ref=f4e10]:
+        - generic [ref=f4e11]: H2L Clinical Social Work
+        - generic [ref=f4e12]: Health decision support
+    - navigation "เมนูหลัก" [ref=f4e14]:
+      - generic [ref=f4e15]:
+        - generic [ref=f4e16]: งานสังคมสงเคราะห์คลินิก
+        - button "ทบทวนเคส Case review and professional assessment" [ref=f4e18] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f4e19]: clinical_notes
+          - generic [ref=f4e20]:
+            - generic [ref=f4e21]: ทบทวนเคส
+            - generic [ref=f4e22]: Case review and professional assessment
+      - generic [ref=f4e23]:
+        - generic [ref=f4e24]: ความโปร่งใสและการตรวจสอบ
+        - button "เหตุผลของระบบ Language, evidence map and processing trace" [ref=f4e26] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f4e27]: manage_search
+          - generic [ref=f4e28]:
+            - generic [ref=f4e29]: เหตุผลของระบบ
+            - generic [ref=f4e30]: Language, evidence map and processing trace
+      - generic [ref=f4e31]:
+        - generic [ref=f4e32]: คุณภาพและงานวิจัย
+        - generic [ref=f4e33]:
+          - button "หลักฐานงานวิจัย Benchmark, statistics and provenance" [ref=f4e34] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f4e35]: query_stats
+            - generic [ref=f4e36]:
+              - generic [ref=f4e37]: หลักฐานงานวิจัย
+              - generic [ref=f4e38]: Benchmark, statistics and provenance
+          - button "Visualize · อ่านค่าผลประเมิน กราฟ ค่าจริง และที่มาของผลการประเมิน" [ref=f4e39] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f4e40]: insert_chart
+            - generic [ref=f4e41]:
+              - generic [ref=f4e42]: Visualize · อ่านค่าผลประเมิน
+              - generic [ref=f4e43]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+    - generic [ref=f4e44]:
+      - button "ตรวจสอบระบบ" [ref=f4e45] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f4e46]: monitor_heart
+        - text: ตรวจสอบระบบ
+      - generic [ref=f4e47]:
+        - generic [aria-hidden] [ref=f4e48]: shield_person
+        - generic [ref=f4e49]: ใช้ข้อมูลที่ลดการระบุตัวบุคคล และให้ผู้เชี่ยวชาญทบทวนก่อนตัดสินใจเสมอ
+  - banner [ref=f4e50]:
+    - generic [ref=f4e51]:
+      - generic [ref=f4e53]:
+        - generic [ref=f4e54]: Visualize · อ่านค่าผลประเมิน
+        - generic [ref=f4e55]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+      - generic [ref=f4e56]:
+        - 'button "สถานะระบบ: ระบบพร้อม. กดเพื่อตรวจสอบอีกครั้ง" [ref=f4e57] [cursor=pointer]':
+          - generic [ref=f4e59]: ระบบพร้อม
+        - button "เปลี่ยนเป็นโหมดมืด" [ref=f4e60] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f4e61]: dark_mode
+        - generic [ref=f4e62]: ยังไม่ได้ประเมิน
+        - 'button "เมนูผู้ใช้งาน: นพ. สมชาย ใจดี" [ref=f4e64] [cursor=pointer]':
+          - generic [aria-hidden] [ref=f4e65]: นใ
+          - generic [ref=f4e66]:
+            - generic [ref=f4e67]: นพ. สมชาย ใจดี
+            - generic [ref=f4e68]: นักสังคมสงเคราะห์
+          - generic [aria-hidden] [ref=f4e69]: expand_more
+  - main [ref=f4e70]:
+    - generic [ref=f4e73]:
+      - generic [ref=f4e74]:
+        - generic [ref=f4e75]:
+          - paragraph [ref=f4e76]: H2L / VISUAL ANALYTICS
+          - heading "Clinical Analytics" [level=1] [ref=f4e77]
+          - paragraph [ref=f4e78]: เลือกดูผลของเคสที่เพิ่งประเมิน หรือเปรียบเทียบ Baseline กับ H2L จากชุดทดสอบทั้งหมด พร้อมตรวจสอบค่าจริงและวิธีอ่านผล
+        - generic [ref=f4e79]:
+          - generic [aria-hidden] [ref=f4e80]: analytics
+          - text: Recorded Results
+      - group "ขอบเขตผลการประเมิน" [ref=f4e81]:
+        - button "Current Case ประเมินรายเคส · ยังไม่มีผลครั้งนี้" [ref=f4e82] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f4e83]: clinical_notes
+          - generic [ref=f4e84]:
+            - text: Current Case
+            - generic [ref=f4e85]: ประเมินรายเคส · ยังไม่มีผลครั้งนี้
+        - button "Overall Evaluation ผลรวมจากข้อมูลที่ทดสอบ" [pressed] [ref=f4e86] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f4e87]: monitoring
+          - generic [ref=f4e88]:
+            - text: Overall Evaluation
+            - generic [ref=f4e89]: ผลรวมจากข้อมูลที่ทดสอบ
+      - generic [ref=f4e90]:
+        - generic [ref=f4e91]:
+          - text: COMPLETE TEST SET
+          - heading "Baseline vs H2L" [level=2] [ref=f4e92]
+          - paragraph [ref=f4e93]: แสดงผลการทดสอบที่บันทึกไว้ของ 4 คู่โมเดล แยกจากผลเคสที่กำลังประเมิน แต่ละกราฟใช้ค่าจากชุดข้อมูลและขอบเขตที่ระบุ
+        - group "รูปแบบการอ่านผลภาพรวม" [ref=f4e94]:
+          - button "Model Comparison" [active] [pressed] [ref=f4e95] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f4e96]: compare_arrows
+            - text: Model Comparison
+          - button "Metric Explorer" [ref=f4e97] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f4e98]: query_stats
+            - text: Metric Explorer
+      - region "Overall Baseline vs H2L Retrieval Benchmark" [ref=f4e289]:
+        - generic [ref=f4e290]:
+          - generic [ref=f4e291]: ผลทดสอบ 4 คู่ Baseline/H2L ที่บันทึกไว้ · ใช้ชุดคำตอบอ้างอิงความเกี่ยวข้องอัตโนมัติชุดเดียวกัน
+          - link "เปิดเต็มหน้า ↗" [ref=f4e292] [cursor=pointer]:
+            - /url: /clinical-dashboard.html
+          - link "ดาวน์โหลด HTML" [ref=f4e293] [cursor=pointer]:
+            - /url: /clinical-dashboard.html
+        - iframe [ref=f4e294]:
+          - generic [ref=f5e1]:
+            - link "ข้ามไปยังผลประเมิน" [ref=f5e2] [cursor=pointer]:
+              - /url: "#main"
+            - generic [ref=f5e3]:
+              - banner [ref=f5e4]:
+                - generic [ref=f5e9]:
+                  - strong [ref=f5e10]: H2L / Evidence Studio
+                  - generic [ref=f5e11]: Overall Evaluation · Recorded Test Results
+                - button "Download Charts" [ref=f5e12] [cursor=pointer]
+              - main [ref=f5e15]:
+                - generic [ref=f5e16]:
+                  - generic [ref=f5e17]:
+                    - generic [ref=f5e18]: BASELINE × H2L · FOUR PAIRED COMPARISONS
+                    - heading "Model Comparison" [level=1] [ref=f5e19]
+                    - paragraph [ref=f5e20]: เปรียบเทียบ Baseline กับ H2L บนวิธีค้นคืนเดียวกันทั้ง 4 คู่ โดยใช้ผลทดสอบที่บันทึกไว้และชุดเอกสารอ้างอิงร่วมกัน
+                  - generic [ref=f5e21]:
+                    - generic [ref=f5e22]:
+                      - strong [ref=f5e23]: "101"
+                      - text: test records
+                    - generic [ref=f5e24]:
+                      - strong [ref=f5e25]: "4"
+                      - text: model pairs
+                    - generic [ref=f5e26]:
+                      - strong [ref=f5e27]: "15"
+                      - text: retrieved per record
+                - region "ตัวเลือกผลประเมินรวม" [ref=f5e28]:
+                  - generic [ref=f5e29]:
+                    - text: Model Pair
+                    - combobox "Model Pair" [ref=f5e30]:
+                      - option "All 4 Pairs · แสดงแยกทุกคู่"
+                      - option "1. BM25 · Baseline vs H2L"
+                      - option "2. Dense / Naive RAG · Baseline vs H2L"
+                      - option "3. HyDE · Baseline vs H2L"
+                      - option "4. Hybrid · Baseline vs H2L" [selected]
+                  - generic [ref=f5e31]:
+                    - text: Reference Category
+                    - combobox "Reference Category" [ref=f5e32]:
+                      - option "All Categories · ทุกรายการทดสอบ" [selected]
+                      - option "10XX ปัญหาการเงิน · 29 records"
+                      - option "14XX ปัญหาที่เป็นอุปสรรคต่อการดูแลสุขภาพ · 22 records"
+                      - option "01XX ปัญหาคู่สมรสและการครองเรือน · 10 records"
+                      - option "07XX ปัญหาภาระในการดูแลผู้เจ็บป่วย/ผู้พิการ/ผู้สูงอายุ · 9 records"
+                      - option "08XX ปัญหาที่อยู่อาศัย/สภาพแวดล้อม · 9 records"
+                      - option "11XX ปัญหาการศึกษา · 9 records"
+                      - option "02XX ปัญหาระหว่างบิดา มารดา บุตร · 8 records"
+                      - option "03XX ปัญหาความแตกแยกในครอบครัว · 7 records"
+                      - option "12XX ปัญหาการประกอบอาชีพ · 6 records"
+                      - option "05XX ปัญหาความรัก · 3 records"
+                      - option "16XX ปัญหาสารเสพติด · 3 records"
+                      - option "04XX ปัญหาความสัมพันธ์ระหว่างเครือญาติ · 1 records"
+                      - option "09XX ปัญหาที่เกิดจากบุคคลอื่นนอกครอบครัว · 1 records"
+                      - option "13XX ปัญหาทางกฎหมาย · 1 records"
+                - generic [ref=f5e33]:
+                  - generic [ref=f5e34]: Hybrid · Baseline vs H2L · 101 รายการทดสอบ
+                  - link "Data Sources & Methods" [ref=f5e35] [cursor=pointer]:
+                    - /url: "#provenance"
+                - region "ตัวชี้วัดจากผลค้นคืนจริง" [ref=f5e36]:
+                  - article [ref=f5e37]:
+                    - generic [ref=f5e38]: Micro Precision
+                    - generic [ref=f5e42]: 23%
+                    - generic [ref=f5e43]: +26.5% เทียบ Baseline
+                    - generic [ref=f5e44]: Baseline 18.2% → H2L 23%
+                  - article [ref=f5e45]:
+                    - generic [ref=f5e46]: Micro F1 Score
+                    - generic [ref=f5e50]: "0.247"
+                    - generic [ref=f5e51]: +26.5% เทียบ Baseline
+                    - generic [ref=f5e52]: Baseline 0.195 → H2L 0.247
+                  - article [ref=f5e53]:
+                    - generic [ref=f5e54]: Non-relevant Documents
+                    - generic [ref=f5e58]: 1,167
+                    - generic [ref=f5e59]: "-5.9% เทียบ Baseline"
+                    - generic [ref=f5e60]: Baseline 1,240 → H2L 1,167
+                  - article [ref=f5e61]:
+                    - generic [ref=f5e62]: FP / TP
+                    - generic [ref=f5e66]: 3.35 FP / TP
+                    - generic [ref=f5e67]: "-25.6% เทียบ Baseline"
+                    - generic [ref=f5e68]: Baseline 4.51 → H2L 3.35
+                - paragraph [ref=f5e69]: "Micro Precision / Recall / F1: aggregated document counts. Macro nDCG: mean across test records."
+                - paragraph [ref=f5e73]: TP = เอกสารที่เกี่ยวข้อง, FP = เอกสารที่ไม่เกี่ยวข้อง, FN = เอกสารอ้างอิงที่ไม่ถูกค้นคืน ใน 15 อันดับแรก โดยใช้ relevance ที่คำนวณอัตโนมัติร่วมกันทุกระบบ ตัวเลขเหล่านี้ประเมินการค้นคืนเอกสาร ไม่ใช่ความถูกต้องของการวินิจฉัย
+                - navigation "ไปยังกราฟ" [ref=f5e74]:
+                  - link "01 · Precision & Recall" [ref=f5e75] [cursor=pointer]:
+                    - /url: "#panel-matrix"
+                  - link "02 · Case Distribution" [ref=f5e76] [cursor=pointer]:
+                    - /url: "#panel-rain"
+                  - link "03 · Evidence Flow" [ref=f5e77] [cursor=pointer]:
+                    - /url: "#panel-sankey"
+                  - link "04 · Problem Combinations" [ref=f5e78] [cursor=pointer]:
+                    - /url: "#panel-upset"
+                  - link "05 · Category Performance" [ref=f5e79] [cursor=pointer]:
+                    - /url: "#panel-rose"
+                - generic [ref=f5e80]:
+                  - generic [ref=f5e81]:
+                    - generic [ref=f5e82]:
+                      - generic [ref=f5e83]:
+                        - generic [ref=f5e84]: 01 / RETRIEVAL QUALITY
+                        - heading "Precision–Recall Matrix" [level=2] [ref=f5e85]
+                        - paragraph [ref=f5e86]: ลูกศรเชื่อม Baseline กับ H2L ของวิธีเดียวกัน จุดที่สูงขึ้นค้นคืนแม่นยำขึ้น จุดที่เลื่อนไปทางขวาค้นคืนเอกสารอ้างอิงได้ครอบคลุมขึ้น
+                      - generic [ref=f5e87]:
+                        - button "ดาวน์โหลด matrix เป็น PNG" [ref=f5e88] [cursor=pointer]
+                        - button "ขยาย matrix" [ref=f5e91] [cursor=pointer]
+                    - generic [ref=f5e94]:
+                      - generic [ref=f5e95]:
+                        - generic [ref=f5e96]: Baseline
+                        - generic [ref=f5e98]: H2L
+                      - generic [ref=f5e100]:
+                        - checkbox "Full scale · 0–100%" [ref=f5e101]
+                        - text: Full scale · 0–100%
+                    - img [ref=f5e102]
+                    - generic [ref=f5e105]:
+                      - strong [ref=f5e106]: Interpretation
+                      - paragraph [ref=f5e107]: "Hybrid: Precision 18.2% → 23%; Recall 21.2% → 26.8%. เอกสารที่ค้นคืนมีสัดส่วนที่เกี่ยวข้องเพิ่มขึ้น"
+                    - group [ref=f5e108]:
+                      - generic "View Metrics & Confidence Intervals" [ref=f5e109] [cursor=pointer]
+                  - generic [ref=f5e110]:
+                    - generic [ref=f5e111]:
+                      - generic [ref=f5e112]:
+                        - generic [ref=f5e113]: 02 / PAIRED TEST RECORDS
+                        - heading "Case Distribution" [level=2] [ref=f5e114]
+                        - paragraph [ref=f5e115]: จุดแต่ละจุดคือรายการหนึ่งในชุดทดสอบ เมฆแสดงการกระจายและกล่องแสดงค่ากลาง เลือกจุดเพื่อเปรียบเทียบผลสองระบบของรายการเดียวกัน
+                      - generic [ref=f5e116]:
+                        - button "ดาวน์โหลด rain เป็น PNG" [ref=f5e117] [cursor=pointer]
+                        - button "ขยาย rain" [ref=f5e120] [cursor=pointer]
+                    - generic [ref=f5e123]:
+                      - group "มาตรวัดการกระจาย" [ref=f5e124]:
+                        - button "FP · ไม่เกี่ยวข้อง" [pressed] [ref=f5e125] [cursor=pointer]
+                        - button "TP · เกี่ยวข้อง" [ref=f5e126] [cursor=pointer]
+                        - button "FN · ค้นไม่พบ" [ref=f5e127] [cursor=pointer]
+                        - button "nDCG@10" [ref=f5e128] [cursor=pointer]
+                      - button "Explore Case Dots" [ref=f5e129] [cursor=pointer]
+                    - img [ref=f5e132]
+                    - generic [ref=f5e135]: เลือกจุด หรือกด Explore Case Dots เพื่อขยายและอ่านรายละเอียด
+                    - generic [ref=f5e136]:
+                      - strong [ref=f5e137]: Interpretation
+                      - paragraph [ref=f5e138]: "Hybrid: มัธยฐาน FP 13 → 12 จาก 101 รายการ · FP ต่ำลงหมายถึงค้นคืนเอกสารที่ไม่เกี่ยวข้องน้อยลง"
+                    - group [ref=f5e139]:
+                      - generic "View Recorded Test Results" [ref=f5e140] [cursor=pointer]
+                  - generic [ref=f5e141]:
+                    - generic [ref=f5e142]:
+                      - generic [ref=f5e143]:
+                        - generic [ref=f5e144]: 03 / OBSERVED DOCUMENT TRANSITIONS
+                        - heading "Evidence Flow" [level=2] [ref=f5e145]
+                        - paragraph [ref=f5e146]: Follow shared and system-specific documents through the same relevance reference, with each model pair shown separately.
+                      - generic [ref=f5e147]:
+                        - button "ดาวน์โหลด sankey เป็น PNG" [ref=f5e148] [cursor=pointer]
+                        - button "ขยาย sankey" [ref=f5e151] [cursor=pointer]
+                    - 'img "This is a chart with type Sankey diagram named Hybrid.The data is as follows: the data for b:nonrelevant is 1240, the data for retained is 1033, the data for h:nonrelevant is 1167, the data for baseline_only is 482, the data for h:absent is 482, the data for b:absent is 482, the data for h2l_only is 482, the data for h:relevant is 348, the data for b:relevant is 275." [ref=f5e155]'
+                    - paragraph [ref=f5e158]: "หน่วยนับ: คู่รายการทดสอบ–เอกสาร จากเอกสารที่พบในระบบใดระบบหนึ่ง รวม 1,997 รายการ · แสดงแต่ละคู่แยกกัน · Not retrieved หมายถึงระบบนั้นไม่ได้ค้นคืนเอกสารดังกล่าวใน 15 อันดับแรก"
+                    - generic [ref=f5e159]: เลือกโหนดหรือเส้นเชื่อมเพื่ออ่านจำนวนเอกสาร
+                    - generic [ref=f5e160]:
+                      - strong [ref=f5e161]: Interpretation
+                      - paragraph [ref=f5e162]: Shared documents คือเอกสารที่ทั้งสองระบบค้นพบ ส่วน Baseline only และ H2L only คือเอกสารที่พบเฉพาะระบบนั้น Relevant และ Non-relevant อ้างอิงเกรดความเกี่ยวข้องเดียวกันทุกระบบ เส้นเชื่อมติดตามรายการเอกสาร ไม่ได้ยืนยันสาเหตุหรือผลทางคลินิก
+                    - group [ref=f5e163]:
+                      - generic "View Document Transitions" [ref=f5e164] [cursor=pointer]
+                  - generic [ref=f5e165]:
+                    - generic [ref=f5e166]:
+                      - generic [ref=f5e167]:
+                        - generic [ref=f5e168]: 04 / GOLD CATEGORY SETS
+                        - heading "Problem Combinations" [level=2] [ref=f5e169]
+                        - paragraph [ref=f5e170]: แต่ละแถวเป็นชุดหมวดปัญหาที่ปรากฏร่วมกันตามข้อมูลอ้างอิง เปรียบเทียบคุณภาพการค้นคืนโดยไม่ต้องอ่านตารางจุดหรือเส้นเชื่อม
+                      - generic [ref=f5e171]:
+                        - button "ดาวน์โหลด upset เป็น PNG" [ref=f5e172] [cursor=pointer]
+                        - button "ขยาย upset" [ref=f5e175] [cursor=pointer]
+                    - generic [ref=f5e178]:
+                      - generic [ref=f5e179]:
+                        - generic [ref=f5e180]:
+                          - text: Problem Group
+                          - combobox "Problem Group" [ref=f5e181]:
+                            - option "All Groups" [selected]
+                            - option "Single · 1 หมวด"
+                            - option "Dual · 2 หมวด"
+                            - option "Multiple · ≥3 หมวด"
+                            - option "No SOCIAL Gold"
+                        - generic [ref=f5e182]:
+                          - text: Measure
+                          - combobox "Measure" [ref=f5e183]:
+                            - option "Precision" [selected]
+                            - option "Recall"
+                            - option "F1 Score"
+                            - option "nDCG@10"
+                            - option "TP Documents"
+                            - option "FP Documents"
+                      - generic [ref=f5e184]:
+                        - generic [ref=f5e185]: Baseline
+                        - generic [ref=f5e187]: H2L
+                    - generic [ref=f5e189]:
+                      - generic [ref=f5e190]: Single · 1 หมวด · 50 records
+                      - generic [ref=f5e191]: Dual · 2 หมวด · 25 records
+                      - generic [ref=f5e192]: Multiple · ≥3 หมวด · 6 records
+                      - generic [ref=f5e193]: No SOCIAL Gold · 20 records
+                    - img [ref=f5e194]
+                    - generic [ref=f5e197]: เลือกแท่งเพื่ออ่านชื่อหมวด จำนวนรายการ และค่าของสองระบบ
+                    - generic [ref=f5e198]:
+                      - strong [ref=f5e199]: Interpretation
+                      - paragraph [ref=f5e200]: แต่ละรายการอยู่ในชุดหมวดอ้างอิงเพียงชุดเดียว เช่น 01XX + 10XX หมายถึงมีทั้งปัญหาคู่สมรสและเศรษฐกิจ แท่งแสดงผลค้นคืนในกลุ่มนั้น ไม่ได้หมายถึงระบบตรวจพบหมวดดังกล่าวถูกต้องทั้งหมด แสดง 10 ชุดที่มีรายการมากที่สุด และมีทุกชุดในตารางด้านล่าง
+                    - group [ref=f5e201]:
+                      - generic "View All Problem Groups" [ref=f5e202] [cursor=pointer]
+                  - generic [ref=f5e203]:
+                    - generic [ref=f5e204]:
+                      - generic [ref=f5e205]:
+                        - generic [ref=f5e206]: 05 / REFERENCE CATEGORY SLICES
+                        - heading "Category Performance" [level=2] [ref=f5e207]
+                        - paragraph [ref=f5e208]: เปรียบเทียบผลค้นคืนในกลุ่มรายการที่มีหมวดอ้างอิงเดียวกัน หนึ่งรายการอาจอยู่ได้หลายหมวด จึงไม่ควรบวกจำนวนข้ามหมวด
+                      - generic [ref=f5e209]:
+                        - button "ดาวน์โหลด rose เป็น PNG" [ref=f5e210] [cursor=pointer]
+                        - button "ขยาย rose" [ref=f5e213] [cursor=pointer]
+                    - generic [ref=f5e216]:
+                      - group "รูปแบบกราฟรายหมวด" [ref=f5e217]:
+                        - button "Nightingale" [pressed] [ref=f5e218] [cursor=pointer]
+                        - button "Heatmap" [ref=f5e219] [cursor=pointer]
+                      - generic [ref=f5e220]:
+                        - text: Measure
+                        - combobox "Measure" [ref=f5e221]:
+                          - option "Precision" [selected]
+                          - option "Recall"
+                          - option "F1 Score"
+                          - option "nDCG@10"
+                    - generic [ref=f5e222]:
+                      - generic [ref=f5e223]: Baseline
+                      - generic [ref=f5e225]: H2L
+                    - img [ref=f5e227]
+                    - generic [ref=f5e230]: เลือกหมวดเพื่ออ่านค่าและจำนวนรายการ
+                    - generic [ref=f5e231]:
+                      - strong [ref=f5e232]: Interpretation
+                      - paragraph [ref=f5e233]: Precision คือสัดส่วนเอกสารที่เกี่ยวข้องในผลค้นคืน · หมวดคือกลุ่มรายการทดสอบตาม gold ไม่ใช่คะแนนความถูกต้องของการตรวจรหัสปัญหา หมวดที่มีข้อมูลน้อยควรอ่านพร้อมจำนวนรายการ
+                    - group [ref=f5e234]:
+                      - generic "View Category Metrics" [ref=f5e235] [cursor=pointer]
+                - group [ref=f5e236]:
+                  - generic "Data Sources & Evaluation Methods" [ref=f5e237] [cursor=pointer]
+                - generic [ref=f5e238]:
+                  - generic [ref=f5e239]: Recorded research evaluation · BM25 / Dense / HyDE / Hybrid
+                  - generic [ref=f5e240]: Current Assessment แสดงผลเฉพาะการประเมินครั้งปัจจุบันใน Visualize
+      - generic [ref=f4e286]:
+        - generic [ref=f4e287]: "แหล่งข้อมูล: ผลการทดสอบที่บันทึกไว้ · รายละเอียดแหล่งอ้างอิงอยู่ในแต่ละมุมมอง"
+        - generic [ref=f4e288]: ข้อมูลที่ไม่มีแสดงเป็น —

@@ -67,7 +67,7 @@ class TestRerankerTuningDefaultsPreserveReportedBehaviour(unittest.TestCase):
 
     def test_every_reranker_construction_site_passes_config(self):
         """A site that omits config silently ignores the tuning knobs."""
-        import re
+        import ast
 
         offenders = []
         for relative in (
@@ -80,11 +80,18 @@ class TestRerankerTuningDefaultsPreserveReportedBehaviour(unittest.TestCase):
             path = ROOT / relative
             if not path.exists():
                 continue
-            for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                if not re.search(r"(?<!class )Reranker\(", line):
+            source = path.read_text(encoding="utf-8")
+            for call in ast.walk(ast.parse(source)):
+                if not isinstance(call, ast.Call):
                     continue
-                if "config.DEVICE, config" not in line:
-                    offenders.append(f"{relative}:{line_number}: {line.strip()}")
+                if not isinstance(call.func, ast.Name) or call.func.id != "Reranker":
+                    continue
+                config_arg = call.args[2] if len(call.args) > 2 else next(
+                    (keyword.value for keyword in call.keywords if keyword.arg == "config"),
+                    None,
+                )
+                if not isinstance(config_arg, ast.Name) or config_arg.id != "config":
+                    offenders.append(f"{relative}:{call.lineno}: {ast.get_source_segment(source, call)}")
         self.assertEqual(
             offenders,
             [],

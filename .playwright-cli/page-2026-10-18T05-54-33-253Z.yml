@@ -1,0 +1,276 @@
+- generic [ref=f15e3]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=f15e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary [ref=f15e5]:
+    - generic [ref=f15e7]:
+      - generic [aria-hidden] [ref=f15e9]: health_and_safety
+      - generic [ref=f15e10]:
+        - generic [ref=f15e11]: H2L Clinical Social Work
+        - generic [ref=f15e12]: Health decision support
+    - navigation "เมนูหลัก" [ref=f15e14]:
+      - generic [ref=f15e15]:
+        - generic [ref=f15e16]: งานสังคมสงเคราะห์คลินิก
+        - button "ทบทวนเคส Case review and professional assessment" [ref=f15e18] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f15e19]: clinical_notes
+          - generic [ref=f15e20]:
+            - generic [ref=f15e21]: ทบทวนเคส
+            - generic [ref=f15e22]: Case review and professional assessment
+      - generic [ref=f15e23]:
+        - generic [ref=f15e24]: ความโปร่งใสและการตรวจสอบ
+        - button "เหตุผลของระบบ Language, evidence map and processing trace" [ref=f15e26] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f15e27]: manage_search
+          - generic [ref=f15e28]:
+            - generic [ref=f15e29]: เหตุผลของระบบ
+            - generic [ref=f15e30]: Language, evidence map and processing trace
+      - generic [ref=f15e31]:
+        - generic [ref=f15e32]: คุณภาพและงานวิจัย
+        - generic [ref=f15e33]:
+          - button "หลักฐานงานวิจัย Benchmark, statistics and provenance" [ref=f15e34] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f15e35]: query_stats
+            - generic [ref=f15e36]:
+              - generic [ref=f15e37]: หลักฐานงานวิจัย
+              - generic [ref=f15e38]: Benchmark, statistics and provenance
+          - button "Visualize · อ่านค่าผลประเมิน กราฟ ค่าจริง และที่มาของผลการประเมิน" [ref=f15e39] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f15e40]: insert_chart
+            - generic [ref=f15e41]:
+              - generic [ref=f15e42]: Visualize · อ่านค่าผลประเมิน
+              - generic [ref=f15e43]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+    - generic [ref=f15e44]:
+      - button "ตรวจสอบระบบ" [ref=f15e45] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f15e46]: monitor_heart
+        - text: ตรวจสอบระบบ
+      - generic [ref=f15e47]:
+        - generic [aria-hidden] [ref=f15e48]: shield_person
+        - generic [ref=f15e49]: ใช้ข้อมูลที่ลดการระบุตัวบุคคล และให้ผู้เชี่ยวชาญทบทวนก่อนตัดสินใจเสมอ
+  - banner [ref=f15e50]:
+    - generic [ref=f15e51]:
+      - generic [ref=f15e53]:
+        - generic [ref=f15e54]: Visualize · อ่านค่าผลประเมิน
+        - generic [ref=f15e55]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+      - generic [ref=f15e56]:
+        - 'button "สถานะระบบ: ระบบขัดข้อง. กดเพื่อตรวจสอบอีกครั้ง" [ref=f15e57] [cursor=pointer]':
+          - generic [ref=f15e59]: ระบบขัดข้อง
+        - button "เปลี่ยนเป็นโหมดมืด" [ref=f15e60] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f15e61]: dark_mode
+        - generic [ref=f15e62]: ระบบไม่พร้อม
+        - 'button "เมนูผู้ใช้งาน: นพ. สมชาย ใจดี" [ref=f15e64] [cursor=pointer]':
+          - generic [aria-hidden] [ref=f15e65]: นใ
+          - generic [ref=f15e66]:
+            - generic [ref=f15e67]: นพ. สมชาย ใจดี
+            - generic [ref=f15e68]: นักสังคมสงเคราะห์
+          - generic [aria-hidden] [ref=f15e69]: expand_more
+  - main [ref=f15e70]:
+    - generic [ref=f15e71]:
+      - region "สถานะระบบวิเคราะห์" [ref=f15e72]:
+        - generic [ref=f15e73]:
+          - generic [ref=f15e74]:
+            - generic [aria-hidden] [ref=f15e76]: error
+            - generic [ref=f15e77]:
+              - generic [ref=f15e78]:
+                - heading "ไม่สามารถเชื่อมต่อระบบวิเคราะห์" [level=2] [ref=f15e79]
+                - generic [ref=f15e80]: L2 ไม่พร้อม
+              - paragraph [ref=f15e81]: ตรวจสอบ backend หรือกดตรวจสอบระบบอีกครั้ง
+          - generic [ref=f15e82]:
+            - button "ตรวจสอบสถานะระบบอีกครั้ง" [ref=f15e83] [cursor=pointer]:
+              - generic [aria-hidden] [ref=f15e84]: sync
+              - generic [ref=f15e85]: ตรวจสอบอีกครั้ง
+            - button "ซ่อนรายละเอียดระบบ" [expanded] [ref=f15e86] [cursor=pointer]:
+              - generic [aria-hidden] [ref=f15e87]: expand_more
+        - generic [ref=f15e89]:
+          - generic [ref=f15e90]: ยังไม่ได้รับรายละเอียดองค์ประกอบจาก runtime
+          - generic [ref=f15e92]:
+            - generic [ref=f15e93]:
+              - text: "Stage:"
+              - strong [ref=f15e94]: runtime/status unavailable
+            - generic [ref=f15e95]: พร้อม 0/0 องค์ประกอบ
+          - alert [ref=f15e96]:
+            - generic [ref=f15e97]: รายละเอียดที่ต้องตรวจสอบ
+            - list [ref=f15e98]:
+              - listitem [ref=f15e99]:
+                - strong [ref=f15e100]: "api:"
+                - text: API returned 502
+      - generic [ref=f15e102]:
+        - generic [ref=f15e104]:
+          - paragraph [ref=f15e105]: H2L / VISUAL ANALYTICS
+          - heading "ภาพรวมผลการประเมิน" [level=1] [ref=f15e106]
+        - group "ชุดข้อมูลที่ต้องการดู" [ref=f15e107]:
+          - button "วิจัยการตรวจจับ Detection" [pressed] [ref=f15e108] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f15e109]: monitoring
+            - text: วิจัยการตรวจจับ
+            - generic [ref=f15e110]: Detection
+          - button "ผลการทดสอบระบบ Benchmark" [ref=f15e111] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f15e112]: science
+            - text: ผลการทดสอบระบบ
+            - generic [ref=f15e113]: Benchmark
+          - button "ผลเคสปัจจุบัน ยังไม่มีผลเคส" [ref=f15e114] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f15e115]: clinical_notes
+            - text: ผลเคสปัจจุบัน
+            - generic [ref=f15e116]: ยังไม่มีผลเคส
+        - region "แดชบอร์ดงานวิจัยการตรวจจับปัญหา" [ref=f15e117]:
+          - generic [ref=f15e118]:
+            - generic [ref=f15e119]: ข้อมูลวิจัยฝังในไฟล์ · ใช้งานได้โดยไม่รอ API ประเมินเคส
+            - link "เปิดเต็มหน้า ↗" [ref=f15e120] [cursor=pointer]:
+              - /url: /clinical-dashboard.html
+            - link "ดาวน์โหลด HTML" [ref=f15e121] [cursor=pointer]:
+              - /url: /clinical-dashboard.html
+          - status [ref=f15e122]: กำลังเปิดแดชบอร์ดและอ่านข้อมูลที่ตรวจสอบแล้ว…
+          - iframe [ref=f15e123]:
+            - generic [ref=f16e1]:
+              - link "ข้ามไปยังผลการวิจัย" [ref=f16e2] [cursor=pointer]:
+                - /url: "#main"
+              - generic [ref=f16e3]:
+                - banner [ref=f16e4]:
+                  - generic [ref=f16e9]:
+                    - strong [ref=f16e10]: H2L / Evidence Studio
+                    - generic [ref=f16e11]: Social Work · Clinical Research
+                  - generic [ref=f16e12]:
+                    - generic [ref=f16e13]: ผลจากข้อมูลที่บันทึกจริง
+                    - button "ดาวน์โหลดกราฟ" [ref=f16e15] [cursor=pointer]
+                - main [ref=f16e18]:
+                  - generic [ref=f16e19]:
+                    - generic [ref=f16e20]:
+                      - generic [ref=f16e21]: CLINICAL DECISION SUPPORT · DETECTION AUDIT
+                      - heading "เห็นผลที่ดีขึ้น เข้าใจสิ่งที่ยังพลาด" [level=1] [ref=f16e22]: เห็นผลที่ดีขึ้นเข้าใจสิ่งที่ยังพลาด
+                      - paragraph [ref=f16e23]: สำรวจความแม่นยำและภาระการเตือนของระบบตรวจจับปัญหาสังคมสงเคราะห์จากข้อความภาษาไทย พร้อมหลักฐานรายเคสและขอบเขตการแปลผล
+                    - generic [ref=f16e24]:
+                      - strong [ref=f16e25]: —
+                      - generic [ref=f16e26]: เคสในชุดทดสอบเดียวกัน
+                      - generic [ref=f16e27]: 01XX–19XX · SOCIAL PROBLEMS
+                  - region "ควบคุมการแสดงผล" [ref=f16e28]:
+                    - generic [ref=f16e29]:
+                      - generic [ref=f16e30]: เลือกการเปรียบเทียบ · รุ่นของ detector ที่มีบันทึกจริง
+                      - group "ขั้นตอนที่เปรียบเทียบ" [ref=f16e31]
+                    - generic [ref=f16e32]:
+                      - generic [ref=f16e33]: ขอบเขตหมวดปัญหา
+                      - combobox "ขอบเขตหมวดปัญหา" [ref=f16e34]:
+                        - option "ทุกหมวด · 01XX–19XX" [selected]
+                  - generic [ref=f16e35]:
+                    - generic [ref=f16e36]: "หน่วยวิเคราะห์: คู่เคส–รหัสปัญหา"
+                    - generic [ref=f16e37]: ·
+                    - generic [ref=f16e38]: กำลังอ่านข้อมูล…
+                    - link "ตรวจสอบที่มาและวิธีคำนวณ" [ref=f16e39] [cursor=pointer]:
+                      - /url: "#provenance"
+                  - region "ตัวชี้วัดจากการเปรียบเทียบที่เลือก" [ref=f16e42]:
+                    - article [ref=f16e43]:
+                      - generic [ref=f16e44]: Precision · ความแม่นยำ
+                      - generic [ref=f16e48]: —
+                      - generic [ref=f16e49]: รอค่าที่บันทึก
+                    - article [ref=f16e50]:
+                      - generic [ref=f16e51]: F1 Score · สมดุล P–R
+                      - generic [ref=f16e55]: —
+                      - generic [ref=f16e56]: รอค่าที่บันทึก
+                    - article [ref=f16e57]:
+                      - generic [ref=f16e58]: False Positives · เตือนผิด
+                      - generic [ref=f16e62]: —
+                      - generic [ref=f16e63]: รอค่าที่บันทึก
+                    - article [ref=f16e64]:
+                      - generic [ref=f16e65]: ภาระการเตือนผิด / TP
+                      - generic [ref=f16e69]: —
+                      - generic [ref=f16e70]: รอค่าที่บันทึก
+                  - generic [ref=f16e74]:
+                    - strong [ref=f16e75]: อ่านผลบนเกณฑ์เดียวกัน
+                    - text: กำลังตรวจสอบขอบเขต… การลด FP เป็นตัวชี้วัดภาระเตือน ยังไม่มีการวัด alert fatigue ในบุคลากรโดยตรง
+                  - generic [ref=f16e76]:
+                    - generic [ref=f16e77]:
+                      - heading "จากภาพรวม สู่หลักฐานรายเคส" [level=2] [ref=f16e78]
+                      - paragraph
+                    - navigation "ไปยังกราฟ" [ref=f16e79]:
+                      - link "01 ประสิทธิภาพ" [ref=f16e80] [cursor=pointer]:
+                        - /url: "#matrix-panel"
+                      - link "02 รายเคส" [ref=f16e81] [cursor=pointer]:
+                        - /url: "#rain-panel"
+                      - link "03 การคัดกรอง" [ref=f16e82] [cursor=pointer]:
+                        - /url: "#sankey-panel"
+                      - link "04 ปัญหาซ้อนทับ" [ref=f16e83] [cursor=pointer]:
+                        - /url: "#upset-panel"
+                      - link "05 รายหมวด" [ref=f16e84] [cursor=pointer]:
+                        - /url: "#rose-panel"
+                  - generic [ref=f16e85]:
+                    - generic [ref=f16e86]:
+                      - generic [ref=f16e88]:
+                        - generic [ref=f16e89]: 01 / PERFORMANCE LANDSCAPE
+                        - heading "แม่นยำขึ้น แลกกับอะไร?" [level=2] [ref=f16e90]
+                        - paragraph [ref=f16e91]: Precision–Recall matrix · ลูกศรจากรุ่นก่อนสู่รุ่นหลัง
+                      - generic [ref=f16e92]:
+                        - generic [ref=f16e93]:
+                          - generic [ref=f16e94]: ก่อนปรับ
+                          - generic [ref=f16e96]: หลังปรับ
+                          - generic [ref=f16e98]: เส้นประ = Iso-F1
+                        - generic [ref=f16e99]:
+                          - checkbox "แสดงเกณฑ์สำรวจ P ≥ 40%, R ≥ 40%" [ref=f16e100]
+                          - text: แสดงเกณฑ์สำรวจ P ≥ 40%, R ≥ 40%
+                      - img "Precision เทียบ Recall ของรุ่นก่อนและหลัง เส้นลูกศรแสดงทิศทางการเปลี่ยนแปลง" [ref=f16e101]
+                      - paragraph [ref=f16e102]: ขนาดจุด ∝ จำนวนเคสที่มี gold ในหมวดที่เลือก · เกณฑ์สำรวจยังไม่ใช่เกณฑ์ยอมรับทางคลินิก · CI จากการสุ่มซ้ำระดับเคส
+                      - group [ref=f16e104]:
+                        - generic "ดูค่าจริงและช่วงความเชื่อมั่น" [ref=f16e105] [cursor=pointer]
+                    - generic [ref=f16e106]:
+                      - generic [ref=f16e108]:
+                        - generic [ref=f16e109]: 02 / CASE-LEVEL DISTRIBUTION
+                        - heading "การเตือนผิดกระจุกที่เคสใด" [level=2] [ref=f16e110]
+                        - paragraph [ref=f16e111]: Paired raincloud · หนึ่งจุดคือหนึ่งเคสที่บันทึกจริง
+                      - generic [ref=f16e112]:
+                        - group "มาตรวัดรายเคส" [ref=f16e113]:
+                          - button "FP · เตือนผิด" [pressed] [ref=f16e114] [cursor=pointer]
+                          - button "TP · ตรวจพบถูก" [ref=f16e115] [cursor=pointer]
+                          - button "FN · ตรวจไม่พบ" [ref=f16e116] [cursor=pointer]
+                        - combobox "อ่านผลรายเคส" [ref=f16e117]:
+                          - option "เลือกอ่านเคส…" [selected]
+                      - img "Half violin จุดรายเคส และ boxplot ของรุ่นก่อนและหลัง" [ref=f16e118]
+                      - generic [ref=f16e119]: คลิกจุด หรือเลือกเคส เพื่ออ่าน TP, FP, FN และรหัสที่ตรวจพบ
+                      - group [ref=f16e121]:
+                        - generic "ดูตารางผลทุกเคส" [ref=f16e122] [cursor=pointer]
+                    - generic [ref=f16e123]:
+                      - generic [ref=f16e125]:
+                        - generic [ref=f16e126]: 03 / OBSERVED FILTERING FLOW
+                        - heading "คำที่พบ ไหลไปสู่ผลตรวจแบบใด" [level=2] [ref=f16e127]
+                        - paragraph [ref=f16e128]: 3-stage Sankey · ความเชื่อมโยงจากบันทึกการตรวจจับ ไม่ใช่ความสัมพันธ์เชิงเหตุและผล
+                      - generic [ref=f16e129]:
+                        - img "การไหลจากคำที่บันทึกสู่หมวดและผลคัดกรอง" [ref=f16e131]
+                        - complementary [ref=f16e132]:
+                          - text: FOLLOW THE EVIDENCE
+                          - generic [ref=f16e133]: —
+                          - paragraph
+                          - generic [ref=f16e134]: คลิกโหนดหรือสายเชื่อมเพื่ออ่านจำนวนรายการ
+                          - paragraph [ref=f16e135]: คำที่ไม่บันทึกแยกแสดงชัดเจน แต่ละรายการนับครั้งเดียวตามกติกาที่ระบุในที่มา
+                      - group [ref=f16e137]:
+                        - generic "ดูจำนวนในสายเชื่อม" [ref=f16e138] [cursor=pointer]
+                    - generic [ref=f16e139]:
+                      - generic [ref=f16e141]:
+                        - generic [ref=f16e142]: 04 / PROBLEM INTERSECTIONS
+                        - heading "เมื่อปัญหาเกิดร่วมกัน" [level=2] [ref=f16e143]
+                        - paragraph [ref=f16e144]: UpSet · กลุ่มของหมวด gold ที่ปรากฏร่วมในเคสเดียวกัน
+                      - generic [ref=f16e145]:
+                        - group "มาตรวัดปัญหาร่วม" [ref=f16e146]:
+                          - button "TP · ตรวจพบถูก" [pressed] [ref=f16e147] [cursor=pointer]
+                          - button "FP · เตือนผิด" [ref=f16e148] [cursor=pointer]
+                        - generic [ref=f16e149]: แสดง 8 กลุ่มที่มีเคสมากสุด
+                      - img "แท่งจำนวน TP หรือ FP ก่อนหลัง และเมทริกซ์จุดของชุดหมวดปัญหาร่วม" [ref=f16e150]
+                      - generic [ref=f16e151]: เลือกกลุ่มจากกราฟ หรืออ่านตารางด้านล่าง
+                      - group [ref=f16e153]:
+                        - generic "ดูทุกกลุ่มและจำนวนเคส" [ref=f16e154] [cursor=pointer]
+                    - generic [ref=f16e155]:
+                      - generic [ref=f16e157]:
+                        - generic [ref=f16e158]: 05 / CATEGORY PROFILE
+                        - heading "หมวดใดยังต้องทบทวน" [level=2] [ref=f16e159]
+                        - paragraph [ref=f16e160]: Radial profile · เปรียบเทียบหมวดปัญหาด้วยสเกลเดียวกัน
+                      - generic [ref=f16e161]:
+                        - group "รูปแบบกราฟรายหมวด" [ref=f16e162]:
+                          - button "Nightingale" [pressed] [ref=f16e163] [cursor=pointer]
+                          - button "Heatmap" [ref=f16e164] [cursor=pointer]
+                        - generic [ref=f16e165]: มาตรวัดรายหมวด
+                        - combobox "มาตรวัดรายหมวด" [ref=f16e166]:
+                          - option "Precision" [selected]
+                          - option "Recall"
+                          - option "F1 Score"
+                      - img "ค่ารายหมวดก่อนหลัง เลือกดูเป็นกราฟวงกลมหรือ heatmap" [ref=f16e167]
+                      - generic [ref=f16e168]: คลิกหมวดเพื่ออ่านค่า หรือดูตารางที่มีตัวหารจริง
+                      - group [ref=f16e170]:
+                        - generic "ดูค่ารายหมวดและจำนวน gold cases" [ref=f16e171] [cursor=pointer]
+                  - group [ref=f16e172]:
+                    - generic "แหล่งข้อมูล วิธีคำนวณ และขอบเขตการใช้ผล" [ref=f16e173] [cursor=pointer]
+                  - generic [ref=f16e174]:
+                    - generic [ref=f16e175]: H2L · Evidence Studio / Research evaluation
+                    - generic [ref=f16e176]: Historical detector audit · ไม่มีคะแนนแบบวัดทางคลินิกที่สร้างแทนคำตอบจริง
+        - generic [ref=f15e124]:
+          - generic [ref=f15e125]: ผลการค้นคืนเอกสารและข้อมูลการทำงานของระบบ
+          - generic [ref=f15e126]: ไม่มีการเติมคะแนนแทนข้อมูลที่ขาด

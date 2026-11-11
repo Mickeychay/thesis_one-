@@ -4,6 +4,7 @@
 
 import sys
 import unittest
+from copy import deepcopy
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -15,15 +16,30 @@ class TestContextRulesExpansion(unittest.TestCase):
     def setUp(self):
         self.detector = H2LDetectorV3(enable_l2=False)
 
+    def _detector_with_candidate_keyword(self, code, keyword):
+        taxonomy = deepcopy(self.detector.get_taxonomy())
+        taxonomy[code]["keywords"].append(keyword)
+        return H2LDetectorV3(taxonomy=taxonomy, enable_l2=False)
+
     def test_education_history_does_not_trigger_generic_education_problem(self):
         text = "มารดาจบชั้นประถมศึกษา 4 และบุตรกำลังเรียนอยู่ชั้นมัธยมศึกษาปีที่ 2"
 
         result = self.detector.detect_with_metadata(text, use_l2=True)
         codes = {problem["code"] for problem in result["problems"]}
-        filtered_codes = {problem["code"] for problem in result["filtered_out"]}
-
         self.assertNotIn("1106", codes)
-        self.assertIn("1106", filtered_codes)
+
+        # The production taxonomy no longer includes neutral education terms.
+        # Force a weak lexical candidate to exercise the context gate itself.
+        detector = self._detector_with_candidate_keyword("1106", "เรียน")
+        baseline = detector.detect_with_metadata(text, use_l2=False, baseline_mode=True)
+        self.assertIn("1106", {problem["code"] for problem in baseline["problems"]})
+
+        gated = detector.detect_with_metadata(text, use_l2=True, baseline_mode=False)
+        self.assertNotIn("1106", {problem["code"] for problem in gated["problems"]})
+        filtered = {problem["code"]: problem for problem in gated["filtered_out"]}
+        self.assertIn("1106", filtered)
+        self.assertFalse(filtered["1106"]["context_valid"])
+        self.assertIn("ประวัติการเรียน", filtered["1106"]["reasoning"])
 
     def test_simple_caregiving_role_does_not_trigger_burden_other(self):
         text = "บุตรสาวเป็นผู้ดูแลมารดาอยู่ที่บ้านและช่วยพาไปโรงพยาบาลตามนัด"
@@ -79,10 +95,19 @@ class TestContextRulesExpansion(unittest.TestCase):
 
         result = self.detector.detect_with_metadata(text, use_l2=True)
         codes = {problem["code"] for problem in result["problems"]}
-        filtered_codes = {problem["code"] for problem in result["filtered_out"]}
-
         self.assertNotIn("1102", codes)
-        self.assertIn("1102", filtered_codes)
+
+        # An accident alone is no longer curated evidence for this code.
+        detector = self._detector_with_candidate_keyword("1102", "อุบัติเหตุ")
+        baseline = detector.detect_with_metadata(text, use_l2=False, baseline_mode=True)
+        self.assertIn("1102", {problem["code"] for problem in baseline["problems"]})
+
+        gated = detector.detect_with_metadata(text, use_l2=True, baseline_mode=False)
+        self.assertNotIn("1102", {problem["code"] for problem in gated["problems"]})
+        filtered = {problem["code"]: problem for problem in gated["filtered_out"]}
+        self.assertIn("1102", filtered)
+        self.assertFalse(filtered["1102"]["context_valid"])
+        self.assertIn("กระทบการเรียน", filtered["1102"]["reasoning"])
 
     def test_kin_mentions_without_conflict_do_not_trigger_kin_relationship_problem(self):
         text = "ญาติพี่น้องเดินทางมาเยี่ยมผู้ป่วยที่โรงพยาบาลและช่วยกันดูแล"

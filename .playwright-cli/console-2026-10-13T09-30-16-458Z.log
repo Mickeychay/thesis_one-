@@ -1,0 +1,22 @@
+[    1516ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:14336
+[  125240ms] Error: Element type is invalid: expected a string (for built-in components) or a class/function (for composite components) but got: undefined. You likely forgot to export your component from the file it's defined in, or you might have mixed up default and named imports.
+
+Check the render method of `ParameterSlider`.
+    at createFiberFromTypeAndProps (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:2816:21)
+    at createFiberFromElement (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:2827:11)
+    at createChild (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:3630:47)
+    at reconcileChildrenArray (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:3736:63)
+    at reconcileChildFibersImpl (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:3841:106)
+    at http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:3868:28
+    at reconcileChildren (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:5385:46)
+    at beginWork (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:6199:1569)
+    at runWithFiberInDEV (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:850:66)
+    at performUnitOfWork (http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:8428:92)
+[  125239ms] [WARNING] %s
+
+%s
+ An error occurred in the <div> component. Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries. @ http://127.0.0.1:5173/@vite/client:509
+[  130282ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=c6b907d3:14336
+[  285538ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://127.0.0.1:5173/src/App.jsx?t=1791884101970:0
+[  285539ms] [ERROR] [vite] Failed to reload /src/App.jsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://127.0.0.1:5173/@vite/client:509

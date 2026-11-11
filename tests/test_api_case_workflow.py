@@ -69,6 +69,27 @@ class TestFinalizeSelections(unittest.TestCase):
         self.assertEqual(summary["selected_findings"], ["F32", "Z63"])
         self.assertIn("Selected findings: F32, Z63", summary["export_markdown"])
 
+    def test_finalization_does_not_invent_review_attestations(self):
+        CASE_CACHE[self.case_id]["retrieved_docs"] = [{"rank": 1, "title": "Evidence"}]
+        summary = finalize_case(FinalizeRequest(case_id=self.case_id))
+        checklist = {item["item"]: item["done"] for item in summary["checklist"]}
+        self.assertIsNone(checklist["Reviewed accepted problem codes"])
+        self.assertIsNone(checklist["Reviewed rejected/filter reasons"])
+        self.assertIsNone(checklist["Reviewed evidence retrieval ranks"])
+        self.assertIsNone(checklist["Reviewed polarity actor/target/action notes"])
+
+    def test_export_preserves_recorded_assessment_provenance(self):
+        provenance = {
+            "source": "runtime_narrative_detection",
+            "clinical_scale_results_available": False,
+            "severity_basis": "taxonomy_prior_not_patient_risk_score",
+            "diagnosis_confirmed": False,
+            "clinical_coding_warnings": [{"code": "F91", "message": "Requires code review"}],
+        }
+        CASE_CACHE[self.case_id]["assessment_provenance"] = provenance
+        summary = finalize_case(FinalizeRequest(case_id=self.case_id))
+        self.assertEqual(summary["export_json"]["assessment_provenance"], provenance)
+
     def test_finding_review_states_remain_distinct_and_consistent(self):
         summary = finalize_case(FinalizeRequest(
             case_id=self.case_id,

@@ -7,7 +7,7 @@ const HIGHLIGHTS = [
   {
     icon: 'rule',
     title: 'กฎบริบทและ Negation Gate',
-    description: 'กรองคำปฏิเสธ อดีต และบริบทที่ไม่ใช่ผู้รับบริการด้วย L1 + L2 โดยไม่บวก false positive',
+    description: 'ช่วยตรวจคำปฏิเสธ อดีต และบริบทที่ไม่ใช่ผู้รับบริการด้วย L1 + L2 พร้อมหลักฐานให้ผู้ปฏิบัติงานทบทวน',
   },
   {
     icon: 'clinical_notes',
@@ -47,20 +47,9 @@ export function AuthSidePanel() {
         ))}
       </ul>
 
-      <div className="grid grid-cols-3 gap-3 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur">
-        <Stat label="เคสที่ผ่านการประเมิน" value="2,148" tone="text-teal-200" />
-        <Stat label="ความแม่นยำเฉลี่ย" value="0.91" tone="text-emerald-300" />
-        <Stat label="หน่วยงานที่ใช้งาน" value="38" tone="text-sky-300" />
-      </div>
-    </div>
-  );
-}
-
-function Stat({ label, value, tone }) {
-  return (
-    <div className="text-center">
-      <div className={`font-headline text-2xl font-bold ${tone}`}>{value}</div>
-      <div className="mt-1 text-[11px] uppercase tracking-wider text-teal-100/70">{label}</div>
+      <p className="border-t border-white/10 pt-4 text-sm leading-relaxed text-teal-100">
+        ดูค่าประสิทธิภาพ ชุดข้อมูล และวันที่ประเมินจริงได้ในหน้าหลักฐานงานวิจัยและ Visualize หลังเข้าสู่ระบบ
+      </p>
     </div>
   );
 }

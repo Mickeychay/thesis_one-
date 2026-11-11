@@ -1,0 +1,8 @@
+﻿Category,Name,Codes,Keywords_Before_Est,Keywords_After,Reduction,Avg_Per_Code_After
+01XX,Marital,7,119,80,33%,11.4
+06XX,Sexual,5,35,15,57%,3.0
+08XX,Housing,8,120,49,59%,6.1
+11XX,Education,6,72,31,57%,5.2
+14XX,Healthcare,8,120,49,59%,6.1
+16XX,Substance,6,126,51,60%,8.5
+17XX,Social Phenomena,9,81,33,59%,3.7

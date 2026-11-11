@@ -73,6 +73,7 @@ def main():
     # Configuration
     root_dir = Path(__file__).resolve().parent.parent
     frontend_dir = root_dir / "frontend"
+    viz_dir = root_dir / "viz-prototype"
     is_dev = "--dev" in sys.argv or os.environ.get("H2L_MODE") == "dev"
     is_public = "--public" in sys.argv or os.environ.get("H2L_PUBLIC") == "true"
     host = "0.0.0.0" if is_public else os.environ.get("HOST", "127.0.0.1")
@@ -80,7 +81,7 @@ def main():
 
     print("\n🚀 H2L Thesis System Startup")
     print("=============================")
-    
+
     # Try to cleanup the configured port to prevent 'Address already in use'.
     print(f"🧹 Ensuring port {port} is free...")
     kill_port(port)
@@ -97,6 +98,29 @@ def main():
     processes = []
 
     try:
+        # Build viz-prototype if it exists and hasn't been built
+        if viz_dir.exists() and (viz_dir / "package.json").exists():
+            viz_dist = viz_dir / "dist"
+            if not viz_dist.exists() or not (viz_dist / "index.html").exists():
+                print("📊 Building viz-prototype visualizations...")
+                try:
+                    subprocess.run(
+                        ["npm", "install"],
+                        cwd=viz_dir,
+                        check=True,
+                        capture_output=True
+                    )
+                    subprocess.run(
+                        ["npm", "run", "build"],
+                        cwd=viz_dir,
+                        check=True,
+                        capture_output=True
+                    )
+                    print("   ✓ Visualizations built successfully")
+                except subprocess.CalledProcessError as e:
+                    print(f"   ⚠️  Warning: Could not build visualizations: {e}")
+                    print("   Visualizations will not be available at /viz")
+
         # Start Frontend Dev Server if requested
         if is_dev:
             print("🌐 Starting Frontend Dev Server (Port 5173)...")
@@ -118,12 +142,13 @@ def main():
         
         print("\n✅ Access Links:")
         print(f"   ➜  Local:   http://{local_ip}:{port}/")
+        print(f"   ➜  Visualizations: http://{local_ip}:{port}/viz")
         if network_ip and network_ip != "Unknown":
             print(f"   ➜  Network: http://{network_ip}:{port}/")
             print("   ⚠️  SECURITY NOTICE: Public network access is enabled. Do not expose confidential case data on untrusted networks!")
         else:
             print("   🔒 Localhost Only Mode (Secure for confidential clinical data)")
-        
+
         if is_dev:
             print(f"   ➜  UI Dev:  http://{local_ip}:5173/ (with Hot Reload)")
 

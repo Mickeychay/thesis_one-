@@ -1,0 +1,111 @@
+- generic [ref=e3]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary [ref=e5]:
+    - generic [ref=e7]:
+      - generic [aria-hidden] [ref=e9]: health_and_safety
+      - generic [ref=e10]:
+        - generic [ref=e11]: H2L Clinical Social Work
+        - generic [ref=e12]: Health decision support
+    - navigation "เมนูหลัก" [ref=e14]:
+      - generic [ref=e15]:
+        - generic [ref=e16]: งานสังคมสงเคราะห์คลินิก
+        - button "ทบทวนเคส Case review and professional assessment" [ref=e18] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e19]: clinical_notes
+          - generic [ref=e20]:
+            - generic [ref=e21]: ทบทวนเคส
+            - generic [ref=e22]: Case review and professional assessment
+      - generic [ref=e23]:
+        - generic [ref=e24]: ความโปร่งใสและการตรวจสอบ
+        - button "เหตุผลของระบบ Language, evidence map and processing trace" [ref=e26] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e27]: manage_search
+          - generic [ref=e28]:
+            - generic [ref=e29]: เหตุผลของระบบ
+            - generic [ref=e30]: Language, evidence map and processing trace
+      - generic [ref=e31]:
+        - generic [ref=e32]: คุณภาพและงานวิจัย
+        - generic [ref=e33]:
+          - button "หลักฐานงานวิจัย Benchmark, statistics and provenance" [ref=e34] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e35]: query_stats
+            - generic [ref=e36]:
+              - generic [ref=e37]: หลักฐานงานวิจัย
+              - generic [ref=e38]: Benchmark, statistics and provenance
+          - button "Visualize · อ่านค่าผลประเมิน กราฟ ค่าจริง และที่มาของผลการประเมิน" [ref=e39] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e40]: insert_chart
+            - generic [ref=e41]:
+              - generic [ref=e42]: Visualize · อ่านค่าผลประเมิน
+              - generic [ref=e43]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+    - generic [ref=e44]:
+      - button "ตรวจสอบระบบ" [ref=e45] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e46]: monitor_heart
+        - text: ตรวจสอบระบบ
+      - generic [ref=e47]:
+        - generic [aria-hidden] [ref=e48]: shield_person
+        - generic [ref=e49]: ใช้ข้อมูลที่ลดการระบุตัวบุคคล และให้ผู้เชี่ยวชาญทบทวนก่อนตัดสินใจเสมอ
+  - banner [ref=e50]:
+    - generic [ref=e51]:
+      - generic [ref=e53]:
+        - generic [ref=e54]: ทบทวนเคส
+        - generic [ref=e55]: Case review and professional assessment
+      - generic [ref=e56]:
+        - 'button "สถานะระบบ: กำลังเตรียมระบบ. กดเพื่อตรวจสอบอีกครั้ง" [ref=e57] [cursor=pointer]':
+          - generic [ref=e59]: กำลังเตรียมระบบ
+        - button "เปลี่ยนเป็นโหมดมืด" [ref=e60] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e61]: dark_mode
+        - generic [ref=e62]: กำลังเตรียมระบบ
+        - 'button "เมนูผู้ใช้งาน: นพ. สมชาย ใจดี" [ref=e64] [cursor=pointer]':
+          - generic [aria-hidden] [ref=e65]: นใ
+          - generic [ref=e66]:
+            - generic [ref=e67]: นพ. สมชาย ใจดี
+            - generic [ref=e68]: นักสังคมสงเคราะห์
+          - generic [aria-hidden] [ref=e69]: expand_more
+  - main [ref=e70]:
+    - generic [ref=e71]:
+      - region "สถานะระบบวิเคราะห์" [ref=e72]:
+        - generic [ref=e73]:
+          - generic [ref=e74]:
+            - generic [aria-hidden] [ref=e76]: progress_activity
+            - generic [ref=e77]:
+              - generic [ref=e78]:
+                - heading "กำลังเตรียมระบบวิเคราะห์" [level=2] [ref=e79]
+                - generic [ref=e80]: L2 ไม่พร้อม
+              - paragraph [ref=e81]: กำลังโหลดโมเดลและดัชนีเอกสาร
+          - generic [ref=e82]:
+            - button "ตรวจสอบสถานะระบบอีกครั้ง" [ref=e83] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e84]: sync
+              - generic [ref=e85]: ตรวจสอบอีกครั้ง
+            - button "แสดงรายละเอียดระบบ" [ref=e86] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e87]: expand_more
+      - generic [ref=e90]:
+        - generic [ref=e91]:
+          - generic [ref=e92]:
+            - generic [ref=e93]:
+              - generic [ref=e94]: Clinical case workspace
+              - heading "ประเมินเคสสังคมสงเคราะห์ทางคลินิก" [level=1] [ref=e95]
+              - paragraph [ref=e96]: บันทึกสถานการณ์ทางสังคม สุขภาพ ครอบครัว และความเสี่ยงที่เกี่ยวข้อง เพื่อใช้ประกอบการทบทวนโดยผู้ปฏิบัติงาน
+            - generic [ref=e97]: ยังไม่ได้ประเมิน
+          - generic [ref=e99]:
+            - generic [ref=e100]: รายละเอียดสถานการณ์และบริบทสุขภาพ *
+            - textbox "รายละเอียดสถานการณ์และบริบทสุขภาพ *" [ref=e101]:
+              - /placeholder: ระบุสถานการณ์ ความสัมพันธ์ สภาพครอบครัว ปัจจัยสุขภาพ ความเสี่ยง และสิ่งสนับสนุนที่เกี่ยวข้อง
+            - generic [ref=e102]:
+              - generic [ref=e103]:
+                - generic [aria-hidden] [ref=e104]: shield_person
+                - text: หลีกเลี่ยงชื่อ เลขประจำตัว ที่อยู่ หรือข้อมูลที่ระบุตัวบุคคลได้
+              - button "โหลดเคสตัวอย่าง" [ref=e105] [cursor=pointer]
+          - group [ref=e106]:
+            - generic "การตั้งค่าการวิเคราะห์ขั้นสูง h2l-hybrid · L2 h2l/typhoon2-8b-instruct:latest · Top 15 · ตำแหน่งคำสำคัญ 0" [ref=e107] [cursor=pointer]:
+              - generic [ref=e108]:
+                - generic [aria-hidden] [ref=e109]: tune
+                - generic [ref=e110]:
+                  - generic [ref=e111]: การตั้งค่าการวิเคราะห์ขั้นสูง
+                  - generic [ref=e112]: h2l-hybrid · L2 h2l/typhoon2-8b-instruct:latest · Top 15 · ตำแหน่งคำสำคัญ 0
+              - generic [aria-hidden] [ref=e113]: expand_more
+            - option "Typhoon 2 8B (ค่าเริ่มต้น) - ไม่พร้อม" [disabled] [selected]
+          - generic [ref=e114]:
+            - paragraph [ref=e115]: โมเดล h2l/typhoon2-8b-instruct:latest ไม่พร้อมใน local runtime กรุณาเลือกโมเดลอื่น
+            - button "วิเคราะห์เคสและค้นหาแนวทาง" [disabled] [ref=e116]
+        - generic [ref=e117]:
+          - generic [aria-hidden] [ref=e119]: clinical_notes
+          - heading "ยังไม่มีผลการประเมิน" [level=2] [ref=e120]
+          - paragraph [ref=e121]: กรอกรายละเอียดเคสด้านบน ระบบจะแสดงประเด็นที่ควรทบทวน เครื่องมือประเมิน และหลักฐานที่เกี่ยวข้องโดยไม่สรุปแทนผู้ปฏิบัติงาน

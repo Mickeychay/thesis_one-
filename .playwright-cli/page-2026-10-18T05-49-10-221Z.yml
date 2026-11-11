@@ -1,0 +1,98 @@
+- generic [ref=e4]:
+  - complementary [ref=e5]:
+    - generic [ref=e6]:
+      - link "H2L Clinical Social Work ระบบสนับสนุนการประเมินทางคลินิก" [ref=e7] [cursor=pointer]:
+        - /url: /
+        - generic [aria-hidden] [ref=e9]: health_and_safety
+        - generic [ref=e10]:
+          - generic [ref=e11]: H2L Clinical Social Work
+          - generic [ref=e12]: ระบบสนับสนุนการประเมินทางคลินิก
+      - generic [ref=e14]:
+        - generic [ref=e15]:
+          - generic [ref=e16]:
+            - generic [aria-hidden] [ref=e17]: verified
+            - text: สำหรับงานสังคมสงเคราะห์คลินิก
+          - heading "เข้าถึงการวิเคราะห์เคสด้วย H2L แบบโปร่งใสและตรวจสอบได้" [level=1] [ref=e18]: เข้าถึงการวิเคราะห์เคสด้วย H2Lแบบโปร่งใสและตรวจสอบได้
+          - paragraph [ref=e19]: แดชบอร์ดนี้ออกแบบมาเพื่อนักสังคมสงเคราะห์และผู้ควบคุมงาน เพื่อทบทวนผลการประเมิน เหตุผลเชิงลึก และหลักฐานสนับสนุนทุกรายการก่อนส่งต่อผู้เชี่ยวชาญ
+        - list [ref=e20]:
+          - listitem [ref=e21]:
+            - generic [ref=e23]: auto_awesome
+            - generic [ref=e24]:
+              - paragraph [ref=e25]: H2L Scoring แบบเรียลไทม์
+              - paragraph [ref=e26]: ติดตามสมการ S_final = S_rerank × exp(α_eff × mean(w·Φ)) × P(rel|profile) พร้อมแผนที่หลักฐานเชิงความหมาย
+          - listitem [ref=e27]:
+            - generic [ref=e29]: rule
+            - generic [ref=e30]:
+              - paragraph [ref=e31]: กฎบริบทและ Negation Gate
+              - paragraph [ref=e32]: ช่วยตรวจคำปฏิเสธ อดีต และบริบทที่ไม่ใช่ผู้รับบริการด้วย L1 + L2 พร้อมหลักฐานให้ผู้ปฏิบัติงานทบทวน
+          - listitem [ref=e33]:
+            - generic [ref=e35]: clinical_notes
+            - generic [ref=e36]:
+              - paragraph [ref=e37]: แผนการช่วยเหลือและสหวิชาชีพ
+              - paragraph [ref=e38]: ส่งออกแผนระยะสั้น/ระยะยาว พร้อม JSON สำหรับ HIS ตามกรอบสังคมสงเคราะห์ทางคลินิก
+        - paragraph [ref=e39]: ดูค่าประสิทธิภาพ ชุดข้อมูล และวันที่ประเมินจริงได้ในหน้าหลักฐานงานวิจัยและ Visualize หลังเข้าสู่ระบบ
+      - generic [ref=e40]:
+        - generic [ref=e41]:
+          - generic [aria-hidden] [ref=e42]: shield_person
+          - text: นโยบายการใช้งาน
+        - paragraph [ref=e43]: ระบบนี้เป็นเครื่องมือสนับสนุนการตัดสินใจ (decision support) ไม่ใช่คำวินิจฉัยสุดท้าย ผู้ปฏิบัติงานต้องทบทวนหลักฐานและใช้วิจารณญาณทางวิชาชีพก่อนสรุปทุกครั้ง
+  - main [ref=e44]:
+    - generic [ref=e46]:
+      - text: ต้องการความช่วยเหลือ?
+      - link "support@h2l.clinic" [ref=e47] [cursor=pointer]:
+        - /url: mailto:support@h2l.clinic
+    - generic [ref=e49]:
+      - generic [ref=e50]:
+        - heading "เข้าสู่ระบบ" [level=2] [ref=e51]
+        - paragraph [ref=e52]: ยินดีต้อนรับกลับมา กรอกข้อมูลของคุณเพื่อเข้าถึงแดชบอร์ดการประเมิน
+      - generic [ref=e53]:
+        - generic [ref=e54]:
+          - generic [ref=e55]: อีเมลองค์กร*
+          - generic [ref=e56]:
+            - generic [aria-hidden] [ref=e57]: mail
+            - textbox "อีเมลองค์กร" [active] [ref=e58]:
+              - /placeholder: name@hospital.go.th
+              - text: demo@h2l.clinic
+        - generic [ref=e59]:
+          - generic [ref=e60]:
+            - generic [ref=e61]: รหัสผ่าน*
+            - button "ลืมรหัสผ่าน?" [ref=e62] [cursor=pointer]
+          - generic [ref=e63]:
+            - generic [ref=e65]:
+              - generic [aria-hidden] [ref=e66]: lock
+              - textbox "รหัสผ่าน" [ref=e67]:
+                - /placeholder: กรอกรหัสผ่าน
+            - button "แสดงรหัสผ่าน" [ref=e68] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e69]: visibility
+        - generic [ref=e70] [cursor=pointer]:
+          - generic [ref=e71]:
+            - checkbox "จดจำอุปกรณ์นี้ไว้ 30 วัน" [checked] [ref=e72]
+            - generic [aria-hidden]:
+              - generic: check
+          - generic [ref=e74]: จดจำอุปกรณ์นี้ไว้ 30 วัน
+        - button "เข้าสู่ระบบ" [ref=e75] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e76]: login
+      - separator [ref=e78]:
+        - generic [ref=e80]: หรือเข้าสู่ระบบด้วย
+      - generic [ref=e82]:
+        - button "เข้าสู่ระบบด้วย Google Workspace" [ref=e83] [cursor=pointer]
+        - button "เข้าสู่ระบบผ่าน SSO โรงพยาบาล" [ref=e90] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e91]: local_hospital
+      - generic [ref=e94]:
+        - generic [ref=e95]:
+          - generic [aria-hidden] [ref=e96]: science
+          - generic [ref=e97]:
+            - paragraph [ref=e98]: บัญชีทดสอบสำหรับ Demo
+            - paragraph [ref=e99]: ใช้สำหรับทดสอบระบบ ไม่ใช่ข้อมูลจริง
+        - button "ดูบัญชี" [ref=e100] [cursor=pointer]
+      - paragraph [ref=e101]:
+        - text: ยังไม่มีบัญชี?
+        - button "สมัครสมาชิก" [ref=e102] [cursor=pointer]
+      - paragraph [ref=e103]:
+        - text: การเข้าสู่ระบบถือว่าคุณยอมรับ
+        - link "ข้อกำหนดการใช้งาน" [ref=e104] [cursor=pointer]:
+          - /url: /terms
+        - text: และ
+        - link "นโยบายความเป็นส่วนตัว" [ref=e105] [cursor=pointer]:
+          - /url: /privacy
+    - generic [ref=e106]: © 2026 H2L Clinical Social Work · สงวนลิขสิทธิ์ตามกฎหมาย

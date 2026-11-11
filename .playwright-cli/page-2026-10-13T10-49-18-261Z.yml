@@ -1,0 +1,184 @@
+- generic [ref=e3]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary [ref=e5]:
+    - generic [ref=e7]:
+      - generic [aria-hidden] [ref=e9]: health_and_safety
+      - generic [ref=e10]:
+        - generic [ref=e11]: H2L Clinical Social Work
+        - generic [ref=e12]: Health decision support
+    - navigation "เมนูหลัก" [ref=e14]:
+      - generic [ref=e15]:
+        - generic [ref=e16]: งานสังคมสงเคราะห์คลินิก
+        - button "ทบทวนเคส Case review and professional assessment" [ref=e18] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e19]: clinical_notes
+          - generic [ref=e20]:
+            - generic [ref=e21]: ทบทวนเคส
+            - generic [ref=e22]: Case review and professional assessment
+      - generic [ref=e23]:
+        - generic [ref=e24]: ความโปร่งใสและการตรวจสอบ
+        - button "เหตุผลของระบบ Language, evidence map and processing trace" [ref=e26] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e27]: manage_search
+          - generic [ref=e28]:
+            - generic [ref=e29]: เหตุผลของระบบ
+            - generic [ref=e30]: Language, evidence map and processing trace
+      - generic [ref=e31]:
+        - generic [ref=e32]: คุณภาพและงานวิจัย
+        - generic [ref=e33]:
+          - button "หลักฐานงานวิจัย Benchmark, statistics and provenance" [ref=e34] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e35]: query_stats
+            - generic [ref=e36]:
+              - generic [ref=e37]: หลักฐานงานวิจัย
+              - generic [ref=e38]: Benchmark, statistics and provenance
+          - button "Visualize · อ่านค่าผลประเมิน กราฟ ค่าจริง และที่มาของผลการประเมิน" [ref=e39] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e40]: insert_chart
+            - generic [ref=e41]:
+              - generic [ref=e42]: Visualize · อ่านค่าผลประเมิน
+              - generic [ref=e43]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+    - generic [ref=e44]:
+      - button "ตรวจสอบระบบ" [ref=e45] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e46]: monitor_heart
+        - text: ตรวจสอบระบบ
+      - generic [ref=e47]:
+        - generic [aria-hidden] [ref=e48]: shield_person
+        - generic [ref=e49]: ใช้ข้อมูลที่ลดการระบุตัวบุคคล และให้ผู้เชี่ยวชาญทบทวนก่อนตัดสินใจเสมอ
+  - banner [ref=e50]:
+    - generic [ref=e51]:
+      - generic [ref=e53]:
+        - generic [ref=e54]: ทบทวนเคส
+        - generic [ref=e55]: Case review and professional assessment
+      - generic [ref=e56]:
+        - 'button "สถานะระบบ: ระบบจำกัด. กดเพื่อตรวจสอบอีกครั้ง" [ref=e122] [cursor=pointer]':
+          - generic [ref=e59]: ระบบจำกัด
+        - button "เปลี่ยนเป็นโหมดมืด" [ref=e60] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e61]: dark_mode
+        - generic [ref=e62]: ระบบจำกัด
+        - 'button "เมนูผู้ใช้งาน: นพ. สมชาย ใจดี" [ref=e64] [cursor=pointer]':
+          - generic [aria-hidden] [ref=e65]: นใ
+          - generic [ref=e66]:
+            - generic [ref=e67]: นพ. สมชาย ใจดี
+            - generic [ref=e68]: นักสังคมสงเคราะห์
+          - generic [aria-hidden] [ref=e69]: expand_more
+  - main [ref=e70]:
+    - generic [ref=e71]:
+      - region "สถานะระบบวิเคราะห์" [ref=e72]:
+        - generic [ref=e73]:
+          - generic [ref=e74]:
+            - generic [aria-hidden] [ref=e76]: warning
+            - generic [ref=e77]:
+              - generic [ref=e78]:
+                - heading "ระบบทำงานในโหมดจำกัด" [level=2] [ref=e123]
+                - generic [ref=e80]: L2 พร้อม
+              - paragraph [ref=e81]: บางองค์ประกอบไม่พร้อม ระบบจะระบุวิธีที่ใช้จริงในผลลัพธ์
+          - generic [ref=e82]:
+            - button "ตรวจสอบสถานะระบบอีกครั้ง" [ref=e83] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e84]: sync
+              - generic [ref=e85]: ตรวจสอบอีกครั้ง
+            - button "แสดงรายละเอียดระบบ" [ref=e86] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e87]: expand_more
+      - generic [ref=e90]:
+        - generic [ref=e91]:
+          - generic [ref=e92]:
+            - generic [ref=e93]:
+              - generic [ref=e94]: Clinical case workspace
+              - heading "ประเมินเคสสังคมสงเคราะห์ทางคลินิก" [level=1] [ref=e95]
+              - paragraph [ref=e96]: บันทึกสถานการณ์ทางสังคม สุขภาพ ครอบครัว และความเสี่ยงที่เกี่ยวข้อง เพื่อใช้ประกอบการทบทวนโดยผู้ปฏิบัติงาน
+            - generic [ref=e97]: ยังไม่ได้ประเมิน
+          - generic [ref=e99]:
+            - generic [ref=e100]: รายละเอียดสถานการณ์และบริบทสุขภาพ *
+            - textbox "รายละเอียดสถานการณ์และบริบทสุขภาพ *" [ref=e101]:
+              - /placeholder: ระบุสถานการณ์ ความสัมพันธ์ สภาพครอบครัว ปัจจัยสุขภาพ ความเสี่ยง และสิ่งสนับสนุนที่เกี่ยวข้อง
+            - generic [ref=e102]:
+              - generic [ref=e103]:
+                - generic [aria-hidden] [ref=e104]: shield_person
+                - text: หลีกเลี่ยงชื่อ เลขประจำตัว ที่อยู่ หรือข้อมูลที่ระบุตัวบุคคลได้
+              - button "โหลดเคสตัวอย่าง" [ref=e105] [cursor=pointer]
+          - group [ref=e106]:
+            - generic "การตั้งค่าการวิเคราะห์ขั้นสูง h2l-hybrid · L2 h2l/typhoon2-8b-instruct:latest · Top 15 · ตำแหน่งคำสำคัญ 0" [active] [ref=e107] [cursor=pointer]:
+              - generic [ref=e108]:
+                - generic [aria-hidden] [ref=e109]: tune
+                - generic [ref=e110]:
+                  - generic [ref=e111]: การตั้งค่าการวิเคราะห์ขั้นสูง
+                  - generic [ref=e112]: h2l-hybrid · L2 h2l/typhoon2-8b-instruct:latest · Top 15 · ตำแหน่งคำสำคัญ 0
+              - generic [aria-hidden] [ref=e113]: expand_more
+            - generic [ref=e124]:
+              - generic [ref=e126]:
+                - generic [ref=e127]:
+                  - heading "ตำแหน่งคำหรือวลีสำคัญ" [level=2] [ref=e128]
+                  - paragraph [ref=e129]: เลือกข้อความในช่องเคส แล้วบันทึกตำแหน่งเมื่อคำเดียวกันปรากฏหลายครั้ง
+                - generic [ref=e130]:
+                  - generic [ref=e131]: 0 ตำแหน่ง
+                  - button "บันทึกช่วงที่เลือก" [disabled] [ref=e132]
+                  - button "ล้างทั้งหมด" [disabled] [ref=e133]
+              - group [ref=e134]:
+                - generic [ref=e135]:
+                  - generic [ref=e136]:
+                    - generic [ref=e137]: วิธีค้นคืนข้อมูล
+                    - paragraph [ref=e138]: เลือกเฉพาะเมื่อทำการเปรียบเทียบเชิงวิจัย
+                  - generic [ref=e139]: h2l-hybrid
+                - generic [ref=e140]:
+                  - button "BM25 ค้นจากคำตรงและคำใกล้เคียง เหมาะเป็นฐานเปรียบเทียบ lexical retrieval" [ref=e141] [cursor=pointer]:
+                    - generic [ref=e142]: BM25
+                    - generic [ref=e143]: ค้นจากคำตรงและคำใกล้เคียง เหมาะเป็นฐานเปรียบเทียบ lexical retrieval
+                  - button "Dense / Naive RAG ไม่พร้อมใน runtime ปัจจุบัน" [disabled] [ref=e144]:
+                    - generic [ref=e145]: Dense / Naive RAG
+                    - generic [ref=e146]: ไม่พร้อมใน runtime ปัจจุบัน
+                  - button "HyDE ไม่พร้อมใน runtime ปัจจุบัน" [disabled] [ref=e147]:
+                    - generic [ref=e148]: HyDE
+                    - generic [ref=e149]: ไม่พร้อมใน runtime ปัจจุบัน
+                  - button "Hybrid ไม่พร้อมใน runtime ปัจจุบัน" [disabled] [pressed] [ref=e150]:
+                    - generic [ref=e151]: Hybrid
+                    - generic [ref=e152]: ไม่พร้อมใน runtime ปัจจุบัน
+                - generic [ref=e153]:
+                  - generic [ref=e154]:
+                    - generic [ref=e155]: ระดับการประมวลผล
+                    - group "ระดับการประมวลผล" [ref=e156]:
+                      - button "Baseline (ไม่มี H2L) basic จับคู่คำสำคัญแบบดิบ ไม่ใช่เงื่อนไข L1-only ในตารางที่ 4.13" [disabled] [ref=e157]:
+                        - generic [ref=e158]: Baseline (ไม่มี H2L)
+                        - generic [ref=e159]: basic
+                        - generic [ref=e160]: จับคู่คำสำคัญแบบดิบ ไม่ใช่เงื่อนไข L1-only ในตารางที่ 4.13
+                      - button "H2L Enhanced h2l-hybrid L1 + context gate + H2L scoring (เปิด L2 ได้)" [disabled] [pressed] [ref=e161]:
+                        - generic [ref=e162]: H2L Enhanced
+                        - generic [ref=e163]: h2l-hybrid
+                        - generic [ref=e164]: L1 + context gate + H2L scoring (เปิด L2 ได้)
+                  - generic [ref=e165]:
+                    - generic [ref=e166]:
+                      - generic [aria-hidden] [ref=e167]: verified_user
+                      - generic [ref=e168]:
+                        - generic [ref=e169]: ตรวจสอบเชิงความหมาย L2
+                        - generic [ref=e170]: เพิ่มการตรวจบริบทโดยโมเดลภาษา
+                    - checkbox "เปิดการตรวจสอบเชิงความหมาย L2" [checked] [ref=e172]
+              - region [ref=e174]:
+                - generic [ref=e175]:
+                  - generic [ref=e176]:
+                    - generic [ref=e177]:
+                      - heading "โมเดลอ่านบริบท L2" [level=2] [ref=e178]
+                      - generic [ref=e179]: พร้อมใช้
+                    - paragraph [ref=e180]: เปลี่ยนเฉพาะ semantic validation โดย embedding, reranker และสูตร H2L คงเดิม
+                  - generic [ref=e181]:
+                    - generic [ref=e182]: เลือกโมเดลอ่านบริบท L2
+                    - combobox "เลือกโมเดลอ่านบริบท L2" [ref=e183]:
+                      - option "h2l/Typhoon 2 8B Instruct (ค่าเริ่มต้น)" [selected]
+                      - option "h2l/Typhoon 2.1 Gemma 3 4B"
+                    - paragraph [ref=e184]: 8.0B · 4.58 GiB · Thai-focused local model
+              - generic [ref=e186]:
+                - generic [ref=e187]:
+                  - generic [ref=e188]: จำนวนหลักฐานที่ค้นคืน (Top-K)
+                  - paragraph [ref=e189]: จำนวนเอกสารที่ร้องขอ ไม่ใช่เกณฑ์คัดกรองทางคลินิก
+                - generic [ref=e190]:
+                  - button "Top 5" [ref=e191] [cursor=pointer]
+                  - button "Top 10" [ref=e192] [cursor=pointer]
+                  - button "Top 15" [pressed] [ref=e193] [cursor=pointer]
+                  - button "Top 20" [ref=e194] [cursor=pointer]
+                - generic [ref=e195]:
+                  - generic [ref=e196]: Top 15
+                  - generic [ref=e198]:
+                    - generic [ref=e199]: ขอเอกสารสูงสุด 15 รายการ
+                    - generic [ref=e200]: ใช้กับเคสนี้
+          - generic [ref=e114]:
+            - paragraph [ref=e115]: วิธี h2l-hybrid ไม่พร้อมใน runtime ปัจจุบัน กรุณาเลือกวิธีอื่น
+            - button "วิเคราะห์เคสและค้นหาแนวทาง" [disabled] [ref=e116]
+        - generic [ref=e117]:
+          - generic [aria-hidden] [ref=e119]: clinical_notes
+          - heading "ยังไม่มีผลการประเมิน" [level=2] [ref=e120]
+          - paragraph [ref=e121]: กรอกรายละเอียดเคสด้านบน ระบบจะแสดงประเด็นที่ควรทบทวน เครื่องมือประเมิน และหลักฐานที่เกี่ยวข้องโดยไม่สรุปแทนผู้ปฏิบัติงาน

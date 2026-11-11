@@ -1,0 +1,1338 @@
+{
+  "metadata": {
+    "timestamp": "2026-10-13T10:36:10.485794+00:00",
+    "audit_type": "current_taxonomy_l1_operational_execution",
+    "clinical_validation": false,
+    "quality_metrics_computed": false,
+    "detection_mode": "L1_context_gated",
+    "baseline_mode": false,
+    "enable_l2": false,
+    "taxonomy_sha256": "115882e9d9cf8095b4fda3dbdcce20624fee69d3dc3e843bda2084bb77fba2ca",
+    "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
+    "detector_sha256": "ad2d1c34e5ff8273ea2ad9ab6f6638aa469257f248a04c991b6f5b14de6739fc",
+    "case_count": 101,
+    "legacy_gold_requires_adjudication": [
+      "MENTAL_008",
+      "MENTAL_008_PAR_01"
+    ],
+    "note": "All test narratives were executed with the current taxonomy and deterministic context gating. This operational audit does not measure clinical safety sensitivity, detection accuracy or retrieval quality. The two legacy MENTAL_008 narratives use implicit wording that the L1 layer does not identify as LOCAL_NSSI. Legacy F91 labels denote NSSI and require independent clinical adjudication before a new scored benchmark."
+  },
+  "summary": {
+    "completed_cases": 101,
+    "local_concept_case_count": 0,
+    "filtered_case_count": 76,
+    "detected_code_counts": {
+      "0101": 1,
+      "0102": 4,
+      "0201": 5,
+      "0204": 2,
+      "0206": 9,
+      "0207": 1,
+      "0301": 4,
+      "0303": 1,
+      "0401": 1,
+      "0402": 3,
+      "0601": 3,
+      "0701": 2,
+      "0702": 2,
+      "0801": 2,
+      "0804": 4,
+      "0805": 1,
+      "0807": 2,
+      "0901": 2,
+      "0902": 2,
+      "1001": 15,
+      "1002": 7,
+      "1003": 7,
+      "1101": 3,
+      "1102": 1,
+      "1105": 2,
+      "1201": 4,
+      "1204": 1,
+      "1205": 1,
+      "1301": 1,
+      "1306": 2,
+      "1401": 12,
+      "1402": 1,
+      "1405": 1,
+      "1406": 1,
+      "1501": 1,
+      "1503": 1,
+      "1601": 11,
+      "1602": 5,
+      "1604": 3,
+      "1605": 3,
+      "1701": 1,
+      "1705": 10,
+      "A15": 1,
+      "B20": 1,
+      "C22": 2,
+      "C50": 1,
+      "E11": 1,
+      "E11.5": 1,
+      "E78.0": 1,
+      "F20": 2,
+      "F20-F29": 2,
+      "F31": 1,
+      "F40.0": 1,
+      "F43.0": 3,
+      "F43.2": 7,
+      "F50.0": 2,
+      "F51.0": 1,
+      "F70-F79": 1,
+      "G20": 2,
+      "G80.0": 2,
+      "I10": 1,
+      "I64": 3,
+      "J18": 2,
+      "L89": 4,
+      "S01.0": 2,
+      "T74": 9,
+      "T74.1": 2,
+      "T74.2": 1,
+      "X60-X84": 2,
+      "Z60.2": 2
+    }
+  },
+  "cases": [
+    {
+      "case_id": "CHILD_004",
+      "detected_codes": [
+        "1601",
+        "T74",
+        "0206"
+      ],
+      "filtered_codes": [
+        "0102",
+        "1205"
+      ],
+      "elapsed_ms": 46.05145798996091,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ELDER_002",
+      "detected_codes": [
+        "I64",
+        "L89",
+        "F43.2"
+      ],
+      "filtered_codes": [
+        "X60-X84",
+        "0301",
+        "0303",
+        "0703",
+        "1205"
+      ],
+      "elapsed_ms": 2.2972089936956763,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ELDER_009",
+      "detected_codes": [
+        "F43.0",
+        "G20",
+        "Z60.2"
+      ],
+      "filtered_codes": [
+        "Z63",
+        "F43.2",
+        "0703"
+      ],
+      "elapsed_ms": 1.637208042666316,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "DISABLED_004",
+      "detected_codes": [
+        "L89",
+        "1001",
+        "1205"
+      ],
+      "filtered_codes": [
+        "0303",
+        "0301",
+        "0901",
+        "0703"
+      ],
+      "elapsed_ms": 1.967624993994832,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "DISABLED_006",
+      "detected_codes": [
+        "G80.0",
+        "0301",
+        "J18",
+        "1001"
+      ],
+      "filtered_codes": [
+        "0901",
+        "1205",
+        "0703"
+      ],
+      "elapsed_ms": 2.1074999822303653,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "HOMELESS_003",
+      "detected_codes": [
+        "1001",
+        "1306",
+        "S01.0"
+      ],
+      "filtered_codes": [
+        "0201",
+        "1304",
+        "1302",
+        "0301",
+        "0901"
+      ],
+      "elapsed_ms": 1.720417058095336,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "MENTAL_006",
+      "detected_codes": [
+        "F50.0"
+      ],
+      "filtered_codes": [
+        "0502"
+      ],
+      "elapsed_ms": 1.5379160176962614,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "MENTAL_008",
+      "detected_codes": [
+        "F43.0",
+        "1101",
+        "1105",
+        "F43.2",
+        "0902"
+      ],
+      "filtered_codes": [
+        "0101"
+      ],
+      "elapsed_ms": 1.6024999786168337,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "MENTAL_009",
+      "detected_codes": [
+        "F40.0"
+      ],
+      "filtered_codes": [
+        "F42"
+      ],
+      "elapsed_ms": 1.3991660671308637,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "SUBSTANCE_003",
+      "detected_codes": [
+        "1601"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 1.1325000086799264,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NCD_001",
+      "detected_codes": [
+        "1705",
+        "1401"
+      ],
+      "filtered_codes": [
+        "F43.2",
+        "1304"
+      ],
+      "elapsed_ms": 1.5026250621303916,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NCD_004",
+      "detected_codes": [
+        "I64",
+        "0301",
+        "1402",
+        "1705"
+      ],
+      "filtered_codes": [
+        "1401",
+        "0703"
+      ],
+      "elapsed_ms": 3.4936669981107116,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NCD_008",
+      "detected_codes": [
+        "1401",
+        "1705",
+        "E78.0"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 2.1588749950751662,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "HIV_TB_003",
+      "detected_codes": [
+        "B20"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 0.7116670021787286,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "BEDRIDDEN_003",
+      "detected_codes": [
+        "C22",
+        "0807",
+        "1705"
+      ],
+      "filtered_codes": [
+        "0703"
+      ],
+      "elapsed_ms": 0.9772500488907099,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "BEDRIDDEN_004",
+      "detected_codes": [
+        "L89",
+        "G20",
+        "0804",
+        "1405"
+      ],
+      "filtered_codes": [
+        "X60-X84",
+        "0102",
+        "0902",
+        "0303",
+        "0703"
+      ],
+      "elapsed_ms": 2.879624953493476,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "BEDRIDDEN_008",
+      "detected_codes": [
+        "C50",
+        "1705"
+      ],
+      "filtered_codes": [
+        "F43.2",
+        "0703"
+      ],
+      "elapsed_ms": 1.9847090588882565,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "REHAB_002",
+      "detected_codes": [
+        "F31"
+      ],
+      "filtered_codes": [
+        "1406",
+        "0208",
+        "1205"
+      ],
+      "elapsed_ms": 1.2078339932486415,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "FINANCE_001",
+      "detected_codes": [
+        "1003",
+        "1001",
+        "1002"
+      ],
+      "filtered_codes": [
+        "1304",
+        "1302",
+        "0901"
+      ],
+      "elapsed_ms": 1.679832930676639,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "LOVE_004",
+      "detected_codes": [
+        "1401",
+        "0301"
+      ],
+      "filtered_codes": [
+        "F43.2"
+      ],
+      "elapsed_ms": 1.2702079256996512,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "FAMILY_001",
+      "detected_codes": [
+        "0206",
+        "T74",
+        "1605",
+        "1604",
+        "1601",
+        "1001"
+      ],
+      "filtered_codes": [
+        "0901"
+      ],
+      "elapsed_ms": 2.8025420615449548,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "VIOLENCE_004",
+      "detected_codes": [
+        "T74"
+      ],
+      "filtered_codes": [
+        "F43.2"
+      ],
+      "elapsed_ms": 0.805750023573637,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "CHILD_004_PAR_01",
+      "detected_codes": [
+        "1601",
+        "T74",
+        "0206"
+      ],
+      "filtered_codes": [
+        "0102",
+        "1205"
+      ],
+      "elapsed_ms": 2.729916013777256,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "DISABLED_004_PAR_01",
+      "detected_codes": [
+        "L89",
+        "1001"
+      ],
+      "filtered_codes": [
+        "0303",
+        "0301",
+        "0901",
+        "1205",
+        "0703"
+      ],
+      "elapsed_ms": 2.1201249910518527,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "DISABLED_006_PAR_01",
+      "detected_codes": [
+        "G80.0",
+        "0301",
+        "J18",
+        "1001"
+      ],
+      "filtered_codes": [
+        "0901",
+        "1205",
+        "0703"
+      ],
+      "elapsed_ms": 2.9549169121310115,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "MENTAL_008_PAR_01",
+      "detected_codes": [
+        "F43.0",
+        "1101",
+        "1105",
+        "F43.2",
+        "0902"
+      ],
+      "filtered_codes": [
+        "0101"
+      ],
+      "elapsed_ms": 1.7485409043729305,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "SUBSTANCE_003_PAR_01",
+      "detected_codes": [
+        "1601"
+      ],
+      "filtered_codes": [
+        "1205"
+      ],
+      "elapsed_ms": 1.0422089835628867,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NCD_001_PAR_01",
+      "detected_codes": [
+        "1705",
+        "1401"
+      ],
+      "filtered_codes": [
+        "F43.2",
+        "1304"
+      ],
+      "elapsed_ms": 1.254625036381185,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "FINANCE_001_PAR_01",
+      "detected_codes": [
+        "1003",
+        "1001",
+        "1002"
+      ],
+      "filtered_codes": [
+        "1304",
+        "1302",
+        "0901"
+      ],
+      "elapsed_ms": 1.5248330309987068,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "FAMILY_001_PAR_01",
+      "detected_codes": [
+        "0206",
+        "T74",
+        "1605",
+        "1604",
+        "1601",
+        "1001"
+      ],
+      "filtered_codes": [
+        "0901"
+      ],
+      "elapsed_ms": 2.4730419972911477,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "HOMELESS_003_ESC_01",
+      "detected_codes": [
+        "1001",
+        "1306",
+        "S01.0"
+      ],
+      "filtered_codes": [
+        "0201",
+        "1304",
+        "1302",
+        "0301",
+        "0901"
+      ],
+      "elapsed_ms": 1.9432500703260303,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_001",
+      "detected_codes": [
+        "1003"
+      ],
+      "filtered_codes": [
+        "X60-X84",
+        "0303"
+      ],
+      "elapsed_ms": 1.1047499720007181,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_002",
+      "detected_codes": [
+        "1602",
+        "1001",
+        "0201"
+      ],
+      "filtered_codes": [
+        "0901"
+      ],
+      "elapsed_ms": 1.084707910194993,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_003",
+      "detected_codes": [
+        "1204"
+      ],
+      "filtered_codes": [
+        "1001",
+        "F20-F29",
+        "1205",
+        "0703"
+      ],
+      "elapsed_ms": 1.1081669945269823,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_004",
+      "detected_codes": [
+        "0206"
+      ],
+      "filtered_codes": [
+        "0102"
+      ],
+      "elapsed_ms": 1.0661249980330467,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_005",
+      "detected_codes": [
+        "0206",
+        "1001"
+      ],
+      "filtered_codes": [
+        "0102",
+        "0901"
+      ],
+      "elapsed_ms": 1.739167026244104,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SH_POS",
+      "detected_codes": [
+        "X60-X84"
+      ],
+      "filtered_codes": [
+        "0102",
+        "0303"
+      ],
+      "elapsed_ms": 0.9684170363470912,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SH_NEG",
+      "detected_codes": [],
+      "filtered_codes": [
+        "0208"
+      ],
+      "elapsed_ms": 0.8397500496357679,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SM_POS",
+      "detected_codes": [
+        "1003",
+        "1001"
+      ],
+      "filtered_codes": [
+        "1005",
+        "0901"
+      ],
+      "elapsed_ms": 1.5052090166136622,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SM_NEG",
+      "detected_codes": [],
+      "filtered_codes": [
+        "1003"
+      ],
+      "elapsed_ms": 1.1275410652160645,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SL_POS",
+      "detected_codes": [
+        "1503"
+      ],
+      "filtered_codes": [
+        "1401",
+        "1304",
+        "0207",
+        "0103"
+      ],
+      "elapsed_ms": 2.174750086851418,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SL_NEG",
+      "detected_codes": [],
+      "filtered_codes": [],
+      "elapsed_ms": 0.7323749596253037,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_MH_POS",
+      "detected_codes": [
+        "0206"
+      ],
+      "filtered_codes": [
+        "0102"
+      ],
+      "elapsed_ms": 1.2732920004054904,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_MH_NEG",
+      "detected_codes": [],
+      "filtered_codes": [
+        "0703"
+      ],
+      "elapsed_ms": 5.547667038626969,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_MM_POS",
+      "detected_codes": [
+        "1601",
+        "0102",
+        "F43.2",
+        "0101",
+        "0401"
+      ],
+      "filtered_codes": [
+        "0201"
+      ],
+      "elapsed_ms": 1.9423329504206777,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_MM_NEG",
+      "detected_codes": [
+        "1101"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 1.446500071324408,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_ML_POS",
+      "detected_codes": [
+        "0805",
+        "0901"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 1.6776249976828694,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_ML_NEG",
+      "detected_codes": [
+        "1003",
+        "0901"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 1.1794168967753649,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LH_POS",
+      "detected_codes": [
+        "0102",
+        "T74",
+        "1601",
+        "1001"
+      ],
+      "filtered_codes": [
+        "0206"
+      ],
+      "elapsed_ms": 7.907417020760477,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LH_NEG",
+      "detected_codes": [],
+      "filtered_codes": [],
+      "elapsed_ms": 1.3013749849051237,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LM_POS",
+      "detected_codes": [
+        "F43.2",
+        "0201",
+        "I10",
+        "1002",
+        "F51.0"
+      ],
+      "filtered_codes": [
+        "0101"
+      ],
+      "elapsed_ms": 3.8791659753769636,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LM_NEG",
+      "detected_codes": [],
+      "filtered_codes": [],
+      "elapsed_ms": 0.5680420435965061,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LL_POS",
+      "detected_codes": [
+        "1401",
+        "Z60.2",
+        "0303",
+        "0207"
+      ],
+      "filtered_codes": [
+        "Z63",
+        "0901",
+        "0703"
+      ],
+      "elapsed_ms": 2.785958000458777,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LL_NEG",
+      "detected_codes": [
+        "1501"
+      ],
+      "filtered_codes": [
+        "F50.0",
+        "1401",
+        "1001",
+        "0901",
+        "0703"
+      ],
+      "elapsed_ms": 2.6974580250680447,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SH_POS_V2",
+      "detected_codes": [
+        "X60-X84"
+      ],
+      "filtered_codes": [
+        "0303"
+      ],
+      "elapsed_ms": 0.657375087030232,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SH_NEG_V2",
+      "detected_codes": [],
+      "filtered_codes": [
+        "0303"
+      ],
+      "elapsed_ms": 0.7709170458838344,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SM_POS_V2",
+      "detected_codes": [
+        "1601",
+        "0102"
+      ],
+      "filtered_codes": [
+        "0201"
+      ],
+      "elapsed_ms": 5.029125022701919,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SM_NEG_V2",
+      "detected_codes": [],
+      "filtered_codes": [
+        "0502",
+        "0401",
+        "0101"
+      ],
+      "elapsed_ms": 4.187833983451128,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SL_POS_V2",
+      "detected_codes": [
+        "F50.0"
+      ],
+      "filtered_codes": [
+        "1401"
+      ],
+      "elapsed_ms": 3.0248749535530806,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_SL_NEG_V2",
+      "detected_codes": [
+        "1401"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 6.633874960243702,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_MH_POS_V2",
+      "detected_codes": [
+        "0601",
+        "0204",
+        "0206",
+        "0201"
+      ],
+      "filtered_codes": [
+        "0101"
+      ],
+      "elapsed_ms": 3.4096670569851995,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_MH_NEG_V2",
+      "detected_codes": [
+        "T74.2",
+        "0601",
+        "T74",
+        "0204",
+        "0206",
+        "1001"
+      ],
+      "filtered_codes": [
+        "0901"
+      ],
+      "elapsed_ms": 5.353457992896438,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_MM_POS_V2",
+      "detected_codes": [
+        "1602",
+        "1002",
+        "F43.2",
+        "0201"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 1.9415830029174685,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_MM_NEG_V2",
+      "detected_codes": [],
+      "filtered_codes": [],
+      "elapsed_ms": 1.0329160140827298,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_ML_POS_V2",
+      "detected_codes": [
+        "0804",
+        "1201"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 1.399208907969296,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_ML_NEG_V2",
+      "detected_codes": [],
+      "filtered_codes": [],
+      "elapsed_ms": 2.4360830429941416,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LH_POS_V2",
+      "detected_codes": [
+        "1602",
+        "0402",
+        "1406"
+      ],
+      "filtered_codes": [
+        "0206",
+        "0102",
+        "0201",
+        "0902",
+        "0101"
+      ],
+      "elapsed_ms": 5.658625042997301,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LH_NEG_V2",
+      "detected_codes": [],
+      "filtered_codes": [
+        "1001",
+        "0901",
+        "T74.1",
+        "T74",
+        "0206",
+        "1602",
+        "0102"
+      ],
+      "elapsed_ms": 2.7047910261899233,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LM_POS_V2",
+      "detected_codes": [
+        "1002",
+        "0402",
+        "0201",
+        "F43.2"
+      ],
+      "filtered_codes": [
+        "0102",
+        "0902",
+        "0401",
+        "0101"
+      ],
+      "elapsed_ms": 2.0319169852882624,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LM_NEG_V2",
+      "detected_codes": [
+        "0402"
+      ],
+      "filtered_codes": [
+        "0902",
+        "0102"
+      ],
+      "elapsed_ms": 3.5960000241175294,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LL_POS_V2",
+      "detected_codes": [
+        "0807"
+      ],
+      "filtered_codes": [
+        "X60-X84"
+      ],
+      "elapsed_ms": 2.2363750031217933,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "NEG_LL_NEG_V2",
+      "detected_codes": [],
+      "filtered_codes": [],
+      "elapsed_ms": 3.196291974745691,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "SHORT_ELDER_01",
+      "detected_codes": [
+        "I64",
+        "E11.5",
+        "1705",
+        "1401"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 1.981667010113597,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "SHORT_HOMELESS_01",
+      "detected_codes": [
+        "0801",
+        "1601"
+      ],
+      "filtered_codes": [
+        "Z59",
+        "Z59.0"
+      ],
+      "elapsed_ms": 3.1401250744238496,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "SHORT_MENTAL_01",
+      "detected_codes": [
+        "F20-F29",
+        "F20"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 0.8585839532315731,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "SHORT_CHILD_01",
+      "detected_codes": [
+        "F70-F79",
+        "1102"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 1.657708897255361,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "SHORT_ABUSE_01",
+      "detected_codes": [
+        "T74.1",
+        "T74",
+        "0102"
+      ],
+      "filtered_codes": [
+        "0206"
+      ],
+      "elapsed_ms": 0.9403749136254191,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "TINY_ABUSE_01",
+      "detected_codes": [
+        "T74.1",
+        "T74"
+      ],
+      "filtered_codes": [
+        "0102",
+        "0206"
+      ],
+      "elapsed_ms": 0.6517079891636968,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "TINY_MENTAL_01",
+      "detected_codes": [
+        "F20-F29",
+        "F20"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 0.4842079943045974,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "TINY_HOMELESS_01",
+      "detected_codes": [
+        "0801"
+      ],
+      "filtered_codes": [
+        "Z59",
+        "Z59.0"
+      ],
+      "elapsed_ms": 0.6574579747393727,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_006",
+      "detected_codes": [
+        "1201"
+      ],
+      "filtered_codes": [
+        "X60-X84",
+        "0303",
+        "0901"
+      ],
+      "elapsed_ms": 1.5747920842841268,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_007",
+      "detected_codes": [
+        "1602",
+        "0804"
+      ],
+      "filtered_codes": [
+        "0201"
+      ],
+      "elapsed_ms": 2.3736669681966305,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_008",
+      "detected_codes": [
+        "1201",
+        "0804"
+      ],
+      "filtered_codes": [
+        "F20-F29",
+        "F20",
+        "1205"
+      ],
+      "elapsed_ms": 1.6778749413788319,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_009",
+      "detected_codes": [
+        "1002"
+      ],
+      "filtered_codes": [
+        "0102",
+        "0206"
+      ],
+      "elapsed_ms": 1.69945799279958,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_010",
+      "detected_codes": [
+        "1401"
+      ],
+      "filtered_codes": [
+        "0206",
+        "0102"
+      ],
+      "elapsed_ms": 1.6659579705446959,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_011",
+      "detected_codes": [],
+      "filtered_codes": [
+        "0703"
+      ],
+      "elapsed_ms": 2.118083997629583,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_012",
+      "detected_codes": [
+        "1602",
+        "0702",
+        "0701"
+      ],
+      "filtered_codes": [
+        "F43.2",
+        "0703"
+      ],
+      "elapsed_ms": 1.6253750072792172,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_013",
+      "detected_codes": [
+        "1401"
+      ],
+      "filtered_codes": [
+        "F20-F29"
+      ],
+      "elapsed_ms": 1.3344170292839408,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_014",
+      "detected_codes": [
+        "0601",
+        "1301"
+      ],
+      "filtered_codes": [
+        "0204",
+        "1307"
+      ],
+      "elapsed_ms": 1.1817909544333816,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_015",
+      "detected_codes": [
+        "1003"
+      ],
+      "filtered_codes": [
+        "0206"
+      ],
+      "elapsed_ms": 5.290749948471785,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_016",
+      "detected_codes": [],
+      "filtered_codes": [
+        "0801",
+        "Z59",
+        "Z59.0",
+        "Z65.1"
+      ],
+      "elapsed_ms": 4.250124911777675,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_017",
+      "detected_codes": [
+        "1701",
+        "1003"
+      ],
+      "filtered_codes": [
+        "0901"
+      ],
+      "elapsed_ms": 1.6007910016924143,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_018",
+      "detected_codes": [
+        "0702",
+        "1401",
+        "0701"
+      ],
+      "filtered_codes": [
+        "C34",
+        "1705",
+        "0703"
+      ],
+      "elapsed_ms": 2.89591692853719,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_019",
+      "detected_codes": [
+        "E11",
+        "1002",
+        "1705",
+        "1401"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 1.7232910031452775,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_020",
+      "detected_codes": [
+        "A15",
+        "1705",
+        "1201"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 1.0972500313073397,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "IMPLICIT_3D4917",
+      "detected_codes": [],
+      "filtered_codes": [],
+      "elapsed_ms": 0.3201669314876199,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "IMPLICIT_051F27",
+      "detected_codes": [],
+      "filtered_codes": [],
+      "elapsed_ms": 1.184249995276332,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "IMPLICIT_C852D6",
+      "detected_codes": [],
+      "filtered_codes": [],
+      "elapsed_ms": 4.39004204235971,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "IMPLICIT_C6497F",
+      "detected_codes": [
+        "C22",
+        "1705",
+        "1401"
+      ],
+      "filtered_codes": [],
+      "elapsed_ms": 4.626707988791168,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "IMPLICIT_0372C0",
+      "detected_codes": [
+        "1601",
+        "1605",
+        "1604"
+      ],
+      "filtered_codes": [
+        "0206"
+      ],
+      "elapsed_ms": 4.851915990002453,
+      "l2_attempted": false
+    },
+    {
+      "case_id": "ADV_TEMPORAL_ACTOR_001",
+      "detected_codes": [],
+      "filtered_codes": [
+        "X60-X84",
+        "0102",
+        "0206",
+        "0303"
+      ],
+      "elapsed_ms": 2.8796669794246554,
+      "l2_attempted": false
+    }
+  ]
+}

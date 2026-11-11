@@ -1,0 +1,99 @@
+{
+  "status": "running",
+  "generated_at": "2026-10-08T03:36:42.712652",
+  "ground_truth_path": "data/expanded_ground_truth.json",
+  "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
+  "ground_truth_total_cases": 226,
+  "ground_truth_train_cases": 125,
+  "ground_truth_test_cases": 101,
+  "ground_truth_adversarial_cases": 21,
+  "h2l_core_sha256": "4fd8cda0538d9964d836a1441823fc1eb591f85c76846436889ed6b5ae523c4c",
+  "detector_code_sha256": "ad2d1c34e5ff8273ea2ad9ab6f6638aa469257f248a04c991b6f5b14de6739fc",
+  "ablation_code_sha256": "e377b5fa1c5ffc7f66e64e7913a797de9281890f57bff6dc006923589d22fa66",
+  "llm": {
+    "provider": "local_ollama",
+    "effective_model": "h2l/typhoon2-8b-instruct:latest",
+    "local_llm_model": "h2l/typhoon2-8b-instruct:latest",
+    "openrouter_model": "openai/gpt-4o-mini",
+    "base_url": "http://localhost:11434/v1",
+    "llm_max_tokens": 2048,
+    "llm_temperature": 0.2,
+    "llm_timeout": 120.0,
+    "llm_max_retries": 2,
+    "consumers": {
+      "hyde_query_generation": "h2l/typhoon2-8b-instruct:latest",
+      "l2_validation": "h2l/typhoon2-8b-instruct:latest"
+    },
+    "l2_validation_directive": "permissive",
+    "l2_implicit_mode": "discovery",
+    "ollama_model_inventory": {
+      "endpoint": "http://localhost:11434/api/tags",
+      "models": {
+        "h2l/typhoon2-8b-instruct:latest": {
+          "installed": true,
+          "digest": "979081e0492e32b0166288e23a3bf4239b707e508fd9da0964a57692ca10c129",
+          "size_bytes": 4921252450,
+          "parameter_size": "8.0B",
+          "quantization_level": "Q4_K_M",
+          "family": "llama"
+        },
+        "h2l/typhoon2.1-gemma3-4b:latest": {
+          "installed": true,
+          "digest": "8a933309b32f4f80c14c962c76af92ab13fe9d003e37e55831308940bf52a2fa",
+          "size_bytes": 2615651885,
+          "parameter_size": "3.9B",
+          "quantization_level": "Q4_K_M",
+          "family": "gemma3"
+        }
+      }
+    }
+  },
+  "environment": {
+    "embedding_device": "mps",
+    "rerank_device": "cpu",
+    "devices_differ": true,
+    "platform": "Darwin 25.6.0 (arm64)",
+    "python": "3.12.7",
+    "libraries": {
+      "torch": "2.7.0",
+      "sentence-transformers": "5.1.1",
+      "transformers": "5.2.0",
+      "rank-bm25": "0.2.2",
+      "lancedb": "0.29.2",
+      "numpy": "1.26.4",
+      "scipy": "1.15.2",
+      "scikit-learn": "1.6.1"
+    },
+    "torch_backends": {
+      "cuda_available": false,
+      "mps_available": true
+    }
+  },
+  "split": "test",
+  "available_cases_after_filter": 5,
+  "max_cases": 5,
+  "top_k": 15,
+  "candidate_pool_k": 45,
+  "corpus_qrels": {
+    "enabled": false
+  },
+  "rq_filter": [
+    2
+  ],
+  "skip_baselines": false,
+  "detected_problems_cache": {
+    "enabled": true,
+    "path": "ablation_results/detection_cache_v4_improved.json",
+    "sha256": "1ad54d9eda83a34560b8ecbf05d8bb9a0843a778aa9c92dfda4ab0ed1c8dbad8",
+    "created_at": 1791405045.075265,
+    "metadata_test_cases": 101,
+    "metadata_repeats": null,
+    "metadata_top_k": null,
+    "metadata_strategies": [],
+    "selected_model": "h2l/typhoon2-8b-instruct:latest",
+    "selected_repeat": 1,
+    "selected_cases": 5,
+    "cached_cases": 101,
+    "case_set_validation": "selected_subset_of_cache"
+  }
+}

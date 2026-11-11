@@ -30,3 +30,5 @@ evaluation_results/sentence_polarity_progress.json
 
 # Ablation run console logs (raw stderr/stdout, not results)
 ablation_results/*_console.log
+.vercel
+.env*

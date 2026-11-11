@@ -11,16 +11,17 @@ import time
 import traceback
 import urllib.request
 from collections import OrderedDict
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
-from functools import lru_cache
+from functools import lru_cache, wraps
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Set, Tuple
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -31,6 +32,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_STRATEGY = "h2l-hybrid"
 TAXONOMY_PATH = "data/problem_codes.json"
 FRONTEND_DIST = Path(__file__).parent.parent / "frontend" / "dist"
+VIZ_PROTOTYPE_DIST = Path(__file__).parent.parent / "viz-prototype" / "dist"
 DOC_SCALING_OPTIONS = [5, 10, 15, 20]
 DEFAULT_DOC_TOP_K = 15
 EVALUATION_PROGRESS_FILES = {
@@ -265,6 +267,19 @@ app.add_middleware(
 
 if (FRONTEND_DIST / "assets").exists():
     app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+# Mount viz-prototype visualizations
+if (VIZ_PROTOTYPE_DIST / "assets").exists():
+    app.mount("/viz/assets", StaticFiles(directory=VIZ_PROTOTYPE_DIST / "assets"), name="viz-assets")
+
+
+@app.get("/viz")
+@app.get("/viz/")
+@app.get("/visualize")
+@app.get("/visualize/")
+async def serve_visualizations():
+    """Keep old bookmarks on the dashboard that reads real API artifacts."""
+    return RedirectResponse(url="/#/visualizations", status_code=307)
 
 
 class CaseRequest(BaseModel):
@@ -1051,7 +1066,74 @@ class RuntimeManager:
 runtime_manager = RuntimeManager()
 
 
+def _clinical_coding_warnings(problems: List[Dict]) -> List[Dict[str, str]]:
+    """Retain warnings for conflicting code/name pairs in historical case records."""
+    warnings = []
+    for problem in problems:
+        code = str(problem.get("code", ""))
+        name = str(problem.get("name", ""))
+        folded_name = name.casefold()
+        message = None
+        if code == "F91" and any(term in folded_name for term in ("nssi", "non-suicidal", "ทำร้ายตัวเอง", "ทำร้ายตนเอง")):
+            message = "F91 ใน WHO ICD-10 หมายถึง Conduct disorders; ชื่อ NSSI ใน taxonomy นี้ไม่ตรงรหัส ต้องทบทวนก่อนใช้รหัสทางคลินิก"
+        elif code == "F14.2" and any(term in folded_name for term in ("ยาบ้า", "เมทแอมเฟตามีน", "methamphetamine")):
+            message = "F14 ใน WHO ICD-10 เป็นกลุ่มการใช้ cocaine; ชื่อยาบ้า/เมทแอมเฟตามีนใน taxonomy นี้ไม่ตรงกลุ่มสาร ต้องทบทวนก่อนใช้รหัสทางคลินิก"
+        elif code == "F32-F33" and any(term in folded_name for term in ("มีอาการจิต", "psychotic", "รุนแรง", "severe")):
+            message = "F32–F33 เป็นช่วงหมวด depressive episode/recurrent depressive disorder; ช่วงรหัสนี้เพียงอย่างเดียวไม่ยืนยันความรุนแรงหรืออาการจิต"
+        if message:
+            warnings.append({
+                "code": code,
+                "current_name": name,
+                "message": message,
+                "source": "WHO ICD-10 2019",
+                "source_url": f"https://icd.who.int/browse10/2019/en#/{code.split('-')[0]}",
+            })
+    return warnings
+
+
+def _problem_coding_metadata(problem: Dict, taxonomy: Optional[Dict] = None) -> Dict[str, Any]:
+    """Describe a retrieval concept without asserting a confirmed diagnosis."""
+    code = str(problem.get("code", ""))
+    info = (taxonomy or {}).get(code, {})
+    is_local = code.startswith("LOCAL_")
+    is_icd = bool(re.fullmatch(r"[A-Z]\d{2}(?:\.\d{1,2})?(?:-[A-Z]\d{2}(?:\.\d{1,2})?)?", code))
+    is_range = is_icd and "-" in code
+    if is_local:
+        coding_system = "local"
+        note = "แนวคิดภายในระบบจากพฤติกรรมที่รายงาน ไม่ใช่รหัสวินิจฉัย ICD-10; ต้องประเมินเพิ่มเติม"
+    elif is_range:
+        coding_system = "WHO_ICD10_range"
+        note = "ช่วงหมวด ICD-10 สำหรับจัดกลุ่มการค้นคืน ไม่ยืนยันการวินิจฉัย ความรุนแรง หรือรายละเอียดของโรค"
+    elif is_icd:
+        coding_system = "WHO_ICD10"
+        note = "รหัสอ้างอิงใน taxonomy ที่ระบบตรวจพบจากข้อความ ยังไม่ใช่การวินิจฉัยที่ผู้ประกอบวิชาชีพยืนยัน"
+    else:
+        coding_system = "social_work_taxonomy"
+        note = "รหัสปัญหาสังคมใน taxonomy ของโครงการ ใช้สนับสนุนการประเมินโดยผู้ประกอบวิชาชีพ"
+    result = {
+        "coding_system": coding_system,
+        "code_scope": "local_concept" if is_local else "category_range" if is_range else "taxonomy_reference",
+        "concept_status": "reported_behavior_requires_assessment" if is_local else "requires_professional_review",
+        "coding_note": note,
+    }
+    for field in ("coding_system", "concept_status", "coding_note", "source_url"):
+        value = info.get(field) or problem.get(field)
+        if value:
+            result[field] = value
+    result["diagnosis_confirmed"] = False
+    return result
+
+
+def _is_self_harm_code(code: str) -> bool:
+    return code == "LOCAL_NSSI" or bool(re.match(r"^X(?:6\d|7\d|8[0-4])(?:\b|[.-])", code))
+
+
+def _is_substance_code(code: str) -> bool:
+    return code == "LOCAL_STIMULANT_USE" or code.startswith("16") or bool(re.match(r"^F1\d", code))
+
+
 def _determine_severity(problems: List[Dict]) -> str:
+    """Summarize taxonomy severity priors, not a measured patient risk level."""
     if not problems:
         return "NOT_ASSESSED"
     if any(p.get("code") == "X60-X84" for p in problems):
@@ -1071,13 +1153,13 @@ def _recommend_tools(problems: List[Dict]) -> List[Dict]:
     problem_codes = [str(p.get("code", "")) for p in problems]
 
     # 1. วิกฤตสุขภาพจิต / การทำร้ายตัวเอง / ฆ่าตัวตาย (8Q / 9Q / 2Q)
-    if "X60-X84" in problem_codes or any(code.startswith("X") for code in problem_codes):
+    if any(_is_self_harm_code(code) for code in problem_codes):
         tools.append({
-            "name": "แบบประเมินความเสี่ยงฆ่าตัวตาย (8Q) & ส่งต่อจิตแพทย์ฉุกเฉิน",
+            "name": "ประเมินความปลอดภัยและความเสี่ยงฆ่าตัวตายโดยผู้เชี่ยวชาญ / 8Q ตามข้อบ่งชี้",
             "priority": "วิกฤต",
             "priority_score": 5,
             "category": "Mental Health & Crisis",
-            "reason": "ประเมินความเสี่ยงฆ่าตัวตายฉุกเฉิน (X60-X84)",
+            "reason": "พบรหัสเกี่ยวกับการทำร้ายตนเอง ต้องตรวจสอบความปลอดภัยปัจจุบันทันที; รหัสไม่ใช่ผล 8Q",
         })
 
     # 2. ภาวะซึมเศร้าและความเครียด (2Q / 9Q / ST-5)
@@ -1091,23 +1173,23 @@ def _recommend_tools(problems: List[Dict]) -> List[Dict]:
         })
 
     # 3. ความรุนแรงในครอบครัวและการทารุณกรรมเด็ก/ผู้สูงอายุ (F.R.A. / Risk Assessment)
-    if any(code in problem_codes for code in ["0206", "Z63", "0102", "T74", "T74.0", "T74.1", "T74.2"]):
+    if any(code in {"0204", "0206", "0102"} or code.startswith(("Z63", "T74")) for code in problem_codes):
         tools.append({
             "name": "การประเมินความพร้อมและความปลอดภัยครอบครัว (F.R.A.)",
             "priority": "สูง",
             "priority_score": 4,
             "category": "Child & Family Protection",
-            "reason": "ประเมินความเสี่ยงการถูกทำร้ายซ้ำและวางแผนความปลอดภัยฉุกเฉิน",
+            "reason": "ประเมินความพร้อมครอบครัว; หากมีข้อบ่งชี้ความรุนแรงให้ประเมินความปลอดภัยแยกต่างหาก",
         })
 
     # 4. การประเมินสมรรถภาพทางกาย กิจวัตรประจำวัน และผู้ดูแล (Barthel ADL / IADL / CSI / Zarit)
     if any(code.startswith(("14", "07", "I", "G", "E", "R54")) or code in {"Z73.6", "0202"} for code in problem_codes):
         tools.append({
-            "name": "แบบประเมินกิจวัตรประจำวัน (Barthel ADL Index / Chula ADL)",
+            "name": "แบบประเมินกิจวัตรประจำวัน (Barthel ADL Index; ระบุฉบับก่อนแปลผล)",
             "priority": "สูง",
             "priority_score": 4,
             "category": "Physical & Functional Assessment",
-            "reason": "จำแนกระดับภาวะพึ่งพิง (ติดสังคม 12-20, ติดบ้าน 5-11, ติดเตียง 0-4)",
+            "reason": "ประเมินความสามารถจากกิจวัตรจริง; Barthel และ Chula ADL เป็นคนละเครื่องมือ ห้ามใช้เกณฑ์คะแนนร่วมกัน",
         })
         tools.append({
             "name": "แบบประเมินภาระและความเครียดของผู้ดูแล (Caregiver Strain Index - CSI / Zarit)",
@@ -1147,7 +1229,7 @@ def _recommend_tools(problems: List[Dict]) -> List[Dict]:
         })
 
     # 8. สารเสพติดและสุรา (CBTx / คัดกรองสารเสพติด)
-    if any(code.startswith("16") or code.startswith("F10") or code.startswith("F19") for code in problem_codes):
+    if any(_is_substance_code(code) for code in problem_codes):
         tools.append({
             "name": "การประเมินและคัดกรองการบำบัดฟื้นฟูผู้ใช้สารเสพติด (ASSIST / CBTx ชุมชน)",
             "priority": "สูง",
@@ -1179,6 +1261,9 @@ def _recommend_tools(problems: List[Dict]) -> List[Dict]:
     for tool in tools:
         if tool["name"] not in seen:
             seen.add(tool["name"])
+            tool["assessment_status"] = "not_administered"
+            tool["score"] = None
+            tool["source"] = "rule_based_recommendation"
             unique_tools.append(tool)
 
     return sorted(unique_tools, key=lambda item: item["priority_score"], reverse=True)
@@ -1190,21 +1275,27 @@ def _build_social_work_care_plan(
     case_description: str,
     retrieved_docs: List[Dict]
 ) -> Dict[str, Any]:
-    """Generates Social Work Intervention Plan (Short/Long term) & MDT Assessment for Clinical RAG."""
+    """Draft planning prompts from detected codes; never manufacture scale results."""
     problem_codes = [str(p.get("code", "")) for p in problems]
-    problem_names = [str(p.get("name", "")) for p in problems]
-    max_severity = max([int(p.get("severity", 1) or 1) for p in problems], default=1)
-    
-    # 1. Social Diagnosis & Risk Level
-    if max_severity >= 4 or any(c in problem_codes for c in ["X60-X84", "0206", "T74", "T74.1", "0102"]):
-        risk_level = "วิกฤตเร่งด่วน (Critical / Immediate Safety Risk)"
-        risk_code = "CRITICAL"
-    elif max_severity == 3 or any(c.startswith(("16", "F", "08")) for c in problem_codes):
-        risk_level = "ปานกลาง (Moderate / High Vulnerability)"
-        risk_code = "MODERATE"
-    else:
-        risk_level = "เฝ้าระวัง / ทั่วไป (Low / Monitoring)"
-        risk_code = "MILD"
+
+    # The request contains a narrative, not completed clinical instruments.
+    risk_level = "ยังไม่ได้ประเมินความเสี่ยงทางคลินิก"
+    risk_code = "NOT_ASSESSED"
+    self_harm_codes = [c for c in problem_codes if _is_self_harm_code(c)]
+    abuse_codes = [c for c in problem_codes if c in {"0102", "0204", "0206"} or c.startswith("T74")]
+    safety_alerts = []
+    if self_harm_codes:
+        safety_alerts.append({
+            "source_codes": self_harm_codes,
+            "status": "requires_immediate_safety_review",
+            "message": "พบข้อบ่งชี้เกี่ยวกับการทำร้ายตนเองจากข้อความ ควรประเมินความปลอดภัย เจตนา แผน วิธีการ และแหล่งช่วยเหลือปัจจุบันทันที; ยังไม่มีผล 8Q",
+        })
+    if abuse_codes:
+        safety_alerts.append({
+            "source_codes": abuse_codes,
+            "status": "requires_safeguarding_review",
+            "message": "พบข้อบ่งชี้การถูกกระทำรุนแรง ควรตรวจสอบผู้กระทำ/ผู้ถูกกระทำ ความปลอดภัยปัจจุบัน และความต้องการคุ้มครอง",
+        })
 
     primary_problems = [p for p in problems if int(p.get("severity", 1) or 1) >= 3] or problems[:2]
     secondary_problems = [p for p in problems if p not in primary_problems]
@@ -1215,11 +1306,11 @@ def _build_social_work_care_plan(
     legal_frameworks = []
 
     # Child / Family Violence
-    if any(c in problem_codes for c in ["0206", "T74", "T74.1", "0202", "0201", "0102"]):
+    if abuse_codes:
         short_term_actions.extend([
             "ประสานทีมสหวิชาชีพและศูนย์พึ่งได้ (OSCC) เพื่อประเมินความปลอดภัยเฉพาะหน้าและคุ้มครองสวัสดิภาพทันที",
-            "จัดทำแผนความปลอดภัย (Safety Plan) แยกเด็ก/ผู้ถูกกระทำออกจากผู้กระทำรุนแรง หรือจัดหาที่พักพิงชั่วคราว",
-            "ประสานเจ้าหน้าที่ตำรวจ/พนักงานเจ้าหน้าที่ตาม พ.ร.บ. คุ้มครองเด็ก พ.ศ. 2546 หรือ พ.ร.บ. คุ้มครองผู้ถูกกระทำด้วยความรุนแรงในครอบครัว พ.ศ. 2550",
+            "ร่วมวางแผนความปลอดภัยกับผู้รับบริการและทีมคุ้มครอง โดยประเมินอันตราย ความยินยอม และความจำเป็นของที่พักปลอดภัย",
+            "ทบทวนหน้าที่ตามกฎหมายและแนวทางคุ้มครองที่ใช้กับอายุและบริบทของเคสก่อนประสานเจ้าหน้าที่",
         ])
         short_term_referrals.extend([
             "ศูนย์พึ่งได้ (OSCC) โรงพยาบาล",
@@ -1231,7 +1322,7 @@ def _build_social_work_care_plan(
         legal_frameworks.append("พ.ร.บ. คุ้มครองผู้ถูกกระทำด้วยความรุนแรงในครอบครัว พ.ศ. 2550 (มาตรา 10, 11)")
 
     # Substance / Alcohol
-    if any(c.startswith("16") or c.startswith("F10") or c.startswith("F19") for c in problem_codes):
+    if any(_is_substance_code(c) for c in problem_codes):
         short_term_actions.extend([
             "ส่งต่อคลินิกบำบัดยาเสพติด/สุรา เพื่อคัดกรองภาวะถอนพิษยาและวางแผนการบำบัดรักษาทางการแพทย์",
             "ประเมินแรงจูงใจในการเลิก (Motivational Interviewing) และสร้างข้อตกลงในการบำบัด",
@@ -1240,9 +1331,9 @@ def _build_social_work_care_plan(
         legal_frameworks.append("ประมวลกฎหมายยาเสพติด พ.ศ. 2564 (มาตรา 113, 114)")
 
     # Mental Health / Suicide
-    if any(c.startswith("F") or c.startswith("X") for c in problem_codes):
+    if any(c.startswith("F") for c in problem_codes) or self_harm_codes:
         short_term_actions.extend([
-            "ประเมินสุขภาพจิตด้วย 2Q / 9Q / 8Q และส่งต่อพบจิตแพทย์เพื่อวินิจฉัยและรับการรักษาต่อเนื่อง",
+            "ประเมินสุขภาพจิตและเลือกเครื่องมือที่ตรงข้อบ่งชี้ เช่น 2Q / 9Q / 8Q; ส่งต่อผู้เชี่ยวชาญตามผลประเมินจริง",
             "ประสานผู้ดูแลในการเฝ้าระวังพฤติกรรมเสี่ยงและจัดการสิ่งแวดล้อมที่ปลอดภัย",
         ])
         short_term_referrals.append("แผนกจิตเวช / โรงพยาบาลจิตเวชในเขตบริการ")
@@ -1267,11 +1358,11 @@ def _build_social_work_care_plan(
 
     # 3. Long-term Intervention (6 เดือน - 1 ปีขึ้นไป)
     long_term_actions = [
-        "ฟื้นฟูเยียวยาสภาพจิตใจรายบุคคลและครอบครัว (Psychosocial Rehabilitation & Family Counseling)",
-        "พัฒนาทักษะการอบรมเลี้ยงดูบุตรเชิงบวก (Positive Parenting Program) หรือทักษะการปรับตัวทางสังคม",
-        "เชื่อมโยงเครือข่ายชุมชน (รพ.สต., อบต./เทศบาล, อสม.) เพื่อการติดตามเยี่ยมบ้านอย่างสม่ำเสมอ",
-        "ส่งเสริมการพึ่งพาตนเองด้านอาชีพและรายได้ระยะยาว (Empowerment & Vocational Support)",
+        "ร่วมกำหนดเป้าหมายระยะยาวกับผู้รับบริการ โดยอิงความต้องการ จุดแข็ง และทรัพยากรที่ตรวจสอบแล้ว",
+        "พิจารณาเครือข่ายชุมชนและแผนติดตามตามความจำเป็นและความยินยอมของผู้รับบริการ",
     ]
+    if any(c.startswith("02") for c in problem_codes):
+        long_term_actions.append("พิจารณาสนับสนุนทักษะการเลี้ยงดูและสัมพันธภาพครอบครัวตามข้อมูลสัมภาษณ์เพิ่มเติม")
     if any(c.startswith("11") for c in problem_codes):
         long_term_actions.append("ติดตามการกลับเข้าสู่ระบบการศึกษาของเด็กอย่างต่อเนื่อง และประสานทุนการศึกษาระยะยาว")
 
@@ -1287,19 +1378,19 @@ def _build_social_work_care_plan(
     # 5. Standardized Tools Matrix
     standardized_tools_status = {
         "functional_status_adl": {
-            "tool": "Barthel ADL Index / Chula ADL",
-            "status": "แนะนำให้ประเมิน" if any(c.startswith(("14", "07", "I", "G")) for c in problem_codes) else "ไม่จำเป็นเร่งด่วน",
-            "category": "ติดสังคม (12-20) | ติดบ้าน (5-11) | ติดเตียง (0-4)",
+            "tool": "Barthel ADL Index (ต้องระบุฉบับ)",
+            "status": "ยังไม่ได้ประเมิน",
+            "category": "ไม่มีคำตอบรายข้อ จึงยังไม่แปลผลภาวะพึ่งพิง",
         },
         "caregiver_burden": {
             "tool": "Caregiver Strain Index (CSI 13 ข้อ) / Zarit Burden",
-            "status": "แนะนำให้ประเมิน" if any(c.startswith(("02", "07", "14")) for c in problem_codes) else "ไม่พบข้อบ่งชี้",
-            "strain_level": "Low | Moderate | High (Burnout Risk)",
+            "status": "ยังไม่ได้ประเมิน",
+            "strain_level": "ไม่มีคำตอบรายข้อ จึงยังไม่แปลผลภาระผู้ดูแล",
         },
         "psychosocial_screening": {
             "tool": "2Q / 9Q / 8Q / ST-5 (กรมสุขภาพจิต)",
-            "status": "ต้องประเมินเร่งด่วน" if any(c.startswith(("F", "X")) for c in problem_codes) else "คัดกรองเบื้องต้น",
-            "suicide_risk": "High" if "X60-X84" in problem_codes else "None / Low",
+            "status": "ควรประเมินความปลอดภัยทันที" if self_harm_codes else "ยังไม่ได้ประเมิน",
+            "suicide_risk": "ยังไม่ได้ประเมินด้วย 8Q",
         },
         "family_network": {
             "tool": "Genogram & Eco-Map Matrix",
@@ -1310,32 +1401,48 @@ def _build_social_work_care_plan(
 
     # 6. Discharge Planning Assessment
     discharge_planning = {
-        "home_readiness": "Needs Modification / Needs Support" if max_severity >= 3 else "Ready",
-        "financial_medical_coverage": "Needs Subsidy / Welfare Coordination" if any(c.startswith(("08", "10")) for c in problem_codes) else "Covered (สิทธิบัตรทอง/ประกันสังคม)",
-        "equipment_needed": ["อุปกรณ์ช่วยเหลือการพยาบาลที่บ้าน"] if any(c.startswith("14") for c in problem_codes) else [],
-        "readmission_risk": "High" if max_severity >= 4 else "Moderate" if max_severity == 3 else "Low",
+        "assessment_status": "not_assessed",
+        "home_readiness": "ยังไม่ได้ประเมิน",
+        "financial_medical_coverage": "ยังไม่ได้ตรวจสอบสิทธิ",
+        "equipment_needed": [],
+        "readmission_risk": "ยังไม่ได้ประเมิน",
     }
 
-    # 7. HIS JSON Schema Export (Matching Hospital Information System EHR format)
+    provenance = {
+        "source": "rule_based_draft",
+        "source_problem_codes": problem_codes,
+        "source_codings": [{"code": str(p.get("code", "")), **_problem_coding_metadata(p)} for p in problems],
+        "clinical_scale_responses_available": False,
+        "clinical_scale_results_available": False,
+        "diagnosis_confirmed": False,
+        "clinical_coding_warnings": _clinical_coding_warnings(problems),
+        "document_grounded": False,
+        "note": "ข้อเสนอจากกฎตามรหัสที่ตรวจพบ ยังไม่ใช่แผนที่ผู้ประกอบวิชาชีพรับรอง และไม่ได้สร้างจากการอ่านเอกสารอ้างอิงรายข้อ",
+    }
+
+    # 7. Project JSON export; hospital-specific mapping is required for HIS use.
     his_json_export = {
+        "status": "draft_requires_professional_review",
+        "assessment_status": "not_administered",
+        "provenance": provenance,
         "assessment_tools": {
             "functional_status_adl": {
-                "score_or_level": "12-20 (ติดสังคม)" if not any(c.startswith("14") for c in problem_codes) else "Pending Evaluation",
-                "dependency_category": "Independent" if max_severity <= 2 else "Partially Dependent",
+                "score_or_level": None,
+                "dependency_category": None,
             },
             "caregiver_burden": {
-                "primary_caregiver": "ระบุในรายงานสัมภาษณ์ครอบครัว",
-                "strain_level": "High" if max_severity >= 4 else "Moderate" if max_severity == 3 else "Low",
-                "burnout_risk": max_severity >= 4,
+                "primary_caregiver": None,
+                "strain_level": None,
+                "burnout_risk": None,
             },
             "psychosocial_screening": {
-                "depression_risk_2q_9q": "Positive" if any(c.startswith("F3") for c in problem_codes) else "Negative",
-                "suicide_risk_8q": "High" if "X60-X84" in problem_codes else "None",
-                "cognitive_status": "Intact",
+                "depression_risk_2q_9q": None,
+                "suicide_risk_8q": None,
+                "cognitive_status": None,
             },
             "family_network_ecomap": {
-                "strong_supports": ["เครือข่ายญาติ/ชุมชน"],
-                "stressful_relationships": [p.get("name", "") for p in problems[:2]],
+                "strong_supports": [],
+                "stressful_relationships": [],
             },
         },
         "discharge_planning": {
@@ -1349,37 +1456,35 @@ def _build_social_work_care_plan(
             "risk_level": risk_code,
             "short_term_actions": short_term_actions,
             "long_term_actions": long_term_actions,
-            "legal_frameworks": list(set(legal_frameworks)),
+            "legal_frameworks": list(dict.fromkeys(legal_frameworks)),
         },
     }
 
     return {
+        "status": "draft_requires_professional_review",
+        "provenance": provenance,
         "social_diagnosis_and_risk": {
             "risk_level": risk_level,
             "risk_code": risk_code,
+            "safety_alerts": safety_alerts,
             "primary_problems": primary_problems,
             "secondary_problems": secondary_problems,
-            "strengths_and_resources": [
-                "มีผู้แจ้งเหตุ/ผู้ให้ข้อมูล (เช่น ยาย หรือบุคคลในครอบครัว)",
-                "เข้าถึงบริการทางการแพทย์และระบบช่วยเหลือทางสังคมสงเคราะห์แล้ว",
-            ],
+            "strengths_and_resources": [],
             "vulnerabilities_and_threats": [
-                f"ความรุนแรงระดับ {max_severity}/5 ในมิติ {p.get('name')}" for p in problems[:3]
+                f"ข้อค้นพบที่ต้องทบทวน: {p.get('name')} (น้ำหนัก taxonomy {p.get('severity', 1)}/5; ไม่ใช่คะแนนความเสี่ยงผู้รับบริการ)" for p in problems[:3]
             ],
         },
         "short_term_plan": {
-            "timeframe": "0 - 3 เดือน (เน้นความปลอดภัย บรรเทาทุกข์ฉุกเฉิน และจัดการวิกฤต)",
+            "timeframe": "ประเมินความปลอดภัยทันทีเมื่อมีข้อบ่งชี้; กำหนดระยะติดตามร่วมกับผู้รับบริการ",
             "objectives": [
-                "ยุติความรุนแรงและคุ้มครองความปลอดภัยของผู้รับบริการทันที",
-                "บรรเทาความเดือดร้อนเฉพาะหน้าและบำบัดรักษาพยาบาลอย่างครอบคลุม",
-                "ประสานงานภาคีเครือข่ายเพื่อส่งต่อความช่วยเหลือตามกฎหมาย",
+                "ตรวจสอบข้อค้นพบกับผู้รับบริการและประเมินความปลอดภัยตามบริบท",
+                "ร่วมกำหนดความต้องการเร่งด่วนและการช่วยเหลือที่เหมาะสม",
             ],
             "action_items": short_term_actions,
-            "referral_networks": list(set(short_term_referrals)),
+            "referral_networks": list(dict.fromkeys(short_term_referrals)),
             "success_metrics": [
-                "ผู้รับบริการอยู่ในสภาพแวดล้อมที่ปลอดภัย 100%",
-                "ได้รับการตรวจประเมินทางการแพทย์และคุ้มครองสิทธิ์ครบถ้วน",
-                "มีบันทึกการส่งต่อเคสไปยังหน่วยงานภาคีเครือข่ายชัดเจน",
+                "กำหนดและบันทึกเป้าหมายความปลอดภัยที่ติดตามได้ร่วมกับผู้รับบริการ",
+                "ตรวจสอบผลการประเมินและผลการส่งต่อที่เกิดขึ้นจริง",
             ],
         },
         "long_term_plan": {
@@ -1390,14 +1495,14 @@ def _build_social_work_care_plan(
                 "สร้างระบบเฝ้าระวังในชุมชนเพื่อป้องกันการเกิดปัญหาซ้ำ",
             ],
             "empowerment_actions": long_term_actions,
-            "monitoring_plan": "ติดตามเยี่ยมบ้านทุก 1 เดือนในระยะ 6 เดือนแรก และทุก 3 เดือนจนกว่าเคสจะเข้าสู่เกณฑ์ยุติ",
+            "monitoring_plan": "ให้ผู้รับผิดชอบเคสร่วมกำหนดความถี่ติดตามตามผลประเมิน ความปลอดภัย และความยินยอม",
             "discharge_criteria": [
                 "ปัญหาความรุนแรง/ความเสี่ยงหมดสิ้นไป และครอบครัวสามารถดูแลตนเองได้",
                 "เด็ก/ผู้รับบริการได้รับการศึกษาและสวัสดิการอย่างต่อเนื่อง",
                 "ผู้ป่วยสามารถปฏิบัติตามแผนการรักษาได้อย่างสม่ำเสมอและไม่เกิดภาวะวิกฤตซ้ำ",
             ],
         },
-        "legal_and_policy_frameworks": list(set(legal_frameworks)) or ["ระเบียบงานสังคมสงเคราะห์ทางการแพทย์ทั่วไป"],
+        "legal_and_policy_frameworks": list(dict.fromkeys(legal_frameworks)),
         "standardized_tools_matrix": standardized_tools_status,
         "discharge_planning": discharge_planning,
         "mdt_referral_plan": mdt_plan,
@@ -1416,11 +1521,11 @@ def _calculate_metrics(problems: List[Dict], filtered_out: List[Dict], retrieved
     if problems:
         avg_confidence = sum(p.get("confidence", 0.0) for p in problems) / len(problems)
     else:
-        avg_confidence = 0.0
+        avg_confidence = None
 
     candidate_total = len(problems) + len(filtered_out)
     accepted_ratio = len(problems) / candidate_total if candidate_total else None
-    filtered_ratio = len(filtered_out) / candidate_total if candidate_total else 0.0
+    filtered_ratio = len(filtered_out) / candidate_total if candidate_total else None
     severities = [int(p.get("severity", 1) or 1) for p in problems]
     retrieval_scores = [
         doc.get("h2l_final_score") if doc.get("h2l_final_score") is not None else doc.get("score")
@@ -1445,7 +1550,7 @@ def _calculate_metrics(problems: List[Dict], filtered_out: List[Dict], retrieved
         "filtered_count": len(filtered_out),
         "accepted_ratio": accepted_ratio,
         "filtered_ratio": filtered_ratio,
-        "max_severity": max(severities) if severities else 0,
+        "max_severity": max(severities) if severities else None,
         "high_severity_count": sum(1 for severity in severities if severity >= 4),
         "moderate_severity_count": sum(1 for severity in severities if severity == 3),
         "retrieved_docs_count": len(retrieved_docs),
@@ -1458,11 +1563,12 @@ def _calculate_metrics(problems: List[Dict], filtered_out: List[Dict], retrieved
 
 def _score_components(problems: List[Dict], filtered_out: List[Dict], retrieved_docs: List[Dict] | None = None) -> List[Dict]:
     retrieved_docs = retrieved_docs or []
-    avg_confidence = sum(p.get("confidence", 0.0) for p in problems) / len(problems) if problems else 0.0
+    avg_confidence = sum(p.get("confidence", 0.0) for p in problems) / len(problems) if problems else None
     total_keywords = sum(len(p.get("matched_keywords", [])) for p in problems)
-    keyword_coverage = min(1.0, total_keywords / max(len(problems) * 2, 1)) if problems else 0.0
-    specificity = min(1.0, sum(p.get("severity", 1) for p in problems) / max(len(problems) * 5, 1)) if problems else 0.0
-    polarity_gate = 1.0 - (len(filtered_out) / max(len(problems) + len(filtered_out), 1))
+    keyword_coverage = total_keywords / len(problems) if problems else None
+    specificity = sum(p.get("severity", 1) for p in problems) / len(problems) if problems else None
+    candidate_total = len(problems) + len(filtered_out)
+    polarity_gate = len(problems) / candidate_total if candidate_total else None
 
     retrieval_score = None
     if retrieved_docs:
@@ -1474,53 +1580,61 @@ def _score_components(problems: List[Dict], filtered_out: List[Dict], retrieved_
             if isinstance(value, (int, float)) and math.isfinite(float(value)):
                 scores.append(float(value))
         if scores:
-            retrieval_score = max(0.0, min(1.0, sum(scores) / len(scores)))
+            retrieval_score = sum(scores) / len(scores)
 
     return [
         {
             "id": "detection_confidence",
             "label": "Detection Confidence",
             "value": avg_confidence,
-            "delta": avg_confidence,
-            "direction": "positive",
+            "delta": None,
+            "direction": "neutral",
             "available": bool(problems),
             "source": "H2LDetectorV3 confidence values",
+            "interpretation": "ค่าเฉลี่ย confidence ของ detector ไม่ใช่ความน่าจะเป็นของโรคหรือผลคัดกรอง",
+            "unit": "detector confidence",
         },
         {
             "id": "keyword_coverage",
-            "label": "Keyword Coverage",
+            "label": "Mean Matched Keyword Count",
             "value": keyword_coverage,
-            "delta": keyword_coverage,
-            "direction": "positive",
+            "delta": None,
+            "direction": "neutral",
             "available": bool(problems),
-            "source": "Matched keyword count normalized by detected problems",
+            "source": "Total matched keywords / detected problem count",
+            "unit": "keywords per problem",
         },
         {
             "id": "specificity",
-            "label": "Specificity",
+            "label": "Mean Taxonomy Severity Prior",
             "value": specificity,
-            "delta": specificity,
-            "direction": "positive",
+            "delta": None,
+            "direction": "neutral",
             "available": bool(problems),
-            "source": "Detected severity distribution",
+            "source": "Mean severity prior from detected taxonomy codes",
+            "interpretation": "น้ำหนัก taxonomy 1–5 สำหรับระบบค้นคืน ไม่ใช่ specificity หรือความเสี่ยงทางคลินิกที่วัดได้",
+            "unit": "taxonomy prior (1–5)",
         },
         {
             "id": "polarity_gate",
-            "label": "Polarity Gate",
+            "label": "Accepted Candidate Proportion",
             "value": polarity_gate if problems or filtered_out else None,
-            "delta": -len(filtered_out),
-            "direction": "negative" if filtered_out else "positive",
+            "delta": None,
+            "direction": "neutral",
             "available": bool(problems or filtered_out),
-            "source": "Filtered context and negation-sensitive candidates",
+            "source": "Accepted candidates / all candidates; includes all filtering reasons",
+            "unit": "proportion",
         },
         {
             "id": "retrieval_evidence",
-            "label": "Retrieval Evidence",
+            "label": "Mean Runtime Retrieval Score",
             "value": retrieval_score,
-            "delta": len(retrieved_docs),
-            "direction": "positive",
+            "delta": None,
+            "direction": "neutral",
             "available": retrieval_score is not None,
-            "source": "Runtime retrieved document scores, bounded to 0-1 for display only",
+            "source": "Arithmetic mean of finite runtime document scores, without clipping",
+            "interpretation": "คะแนนจัดอันดับตาม strategy; ไม่ใช่ความน่าจะเป็นหรือความแม่นยำ และเปรียบเทียบข้าม strategy โดยตรงไม่ได้",
+            "unit": "retrieval score",
         },
     ]
 
@@ -2857,9 +2971,21 @@ def _apply_review_status(
     filtered_out: List[Dict[str, Any]],
     *,
     baseline_mode: bool = False,
+    taxonomy: Optional[Dict] = None,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    annotated_problems = [classify_review_status_dict(item, filtered=False, baseline=baseline_mode) for item in problems]
-    annotated_filtered = [classify_review_status_dict(item, filtered=True, baseline=baseline_mode) for item in filtered_out]
+    def annotate(item: Dict[str, Any], *, filtered: bool) -> Dict[str, Any]:
+        annotated = classify_review_status_dict(item, filtered=filtered, baseline=baseline_mode)
+        annotated.update(_problem_coding_metadata(item, taxonomy))
+        if annotated.get("review_status") == "confirmed":
+            annotated["review_label"] = "พบโดยระบบ"
+            annotated["review_note"] = "รหัส taxonomy ที่ระบบตรวจพบ ยังไม่ได้รับการยืนยันทางคลินิก"
+        warnings = _clinical_coding_warnings([annotated])
+        if warnings:
+            annotated["coding_warning"] = warnings[0]
+        return annotated
+
+    annotated_problems = [annotate(item, filtered=False) for item in problems]
+    annotated_filtered = [annotate(item, filtered=True) for item in filtered_out]
     return annotated_problems, annotated_filtered
 
 
@@ -2891,7 +3017,7 @@ def _review_status_summary(
         )
     else:
         interpretation = (
-            f"confirmed {summary['confirmed']} | needs review {summary['needs_review']} | "
+            f"พบโดยระบบ {summary['confirmed']} | needs review {summary['needs_review']} | "
             f"verify documents {summary['verify_documents']} | filtered {summary['filtered']}"
         )
     return {
@@ -2941,13 +3067,19 @@ def _vector_space(case_text: str, problems: List[Dict], retrieved_docs: List[Dic
         })
 
     for index, doc in enumerate(retrieved_docs[:6], start=1):
-        doc_id = str(doc.get("id") or f"D{index}")
+        doc_id = str(doc["id"]) if doc.get("id") is not None else f"D{index}"
+        score = next((
+            float(doc[field]) for field in ("h2l_final_score", "final_score", "score")
+            if isinstance(doc.get(field), (int, float))
+            and not isinstance(doc[field], bool)
+            and math.isfinite(float(doc[field]))
+        ), None)
         source_nodes.append({
             "id": f"D_{index}",
             "label": f"D_{index}: {doc.get('title') or doc.get('source') or doc_id}",
             "type": "document",
             "raw_text": doc.get("snippet") or doc.get("content") or "",
-            "score": float(doc.get("h2l_final_score") or doc.get("final_score") or doc.get("score") or 0.0),
+            "score": score,
             "severity": 1,
             "doc_id": doc_id,
             "rank": doc.get("rank", index),
@@ -3063,7 +3195,7 @@ def _detection_flow(
 ) -> Dict:
     l1_count = metadata.get("l1_count", 0)
     l2_count = metadata.get("l2_count", 0)
-    l2_status = "complete" if l2_count else "not-run"
+    l2_status = "degraded" if metadata.get("l2_degraded") else "complete" if metadata.get("l2_attempted") else "not-run"
     timings = phase_timings or {}
     ambiguity = _ambiguity_summary(metadata)
     return {
@@ -3314,7 +3446,8 @@ def _polarity_effect(problems: List[Dict], filtered_out: List[Dict], sentence_pr
     for item in problems + filtered_out:
         before = float(item.get("confidence_before_polarity", item.get("confidence", 0.0)) or 0.0)
         is_filtered = item in filtered_out
-        gate = float(item.get("polarity_gate", 1.0) or 1.0)
+        gate_value = item.get("polarity_gate")
+        gate = float(gate_value) if gate_value is not None else 1.0
         after = float(item.get("confidence_after_polarity", before * gate) or 0.0)
         negated_terms = item.get("polarity_negated_terms", []) or []
         polarity_reason = item.get("polarity_reason") or ""
@@ -3523,11 +3656,64 @@ def _case_comparison_payload(
     }
 
 
+_evaluation_artifact_reads: ContextVar[Optional[Dict]] = ContextVar("evaluation_artifact_reads", default=None)
+
+
+@contextmanager
+def _evaluation_artifact_read_scope():
+    """Reuse parsed artifacts only for the lifetime of one request."""
+    if _evaluation_artifact_reads.get() is not None:
+        yield
+        return
+    token = _evaluation_artifact_reads.set({"json": {}, "versions": {}})
+    try:
+        yield
+    finally:
+        _evaluation_artifact_reads.reset(token)
+
+
+def _with_evaluation_artifact_reads(function):
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        with _evaluation_artifact_read_scope():
+            result = function(*args, **kwargs)
+            _assert_evaluation_artifacts_unchanged()
+            return result
+    return wrapped
+
+
+def _artifact_stat_version(status: os.stat_result) -> Tuple[int, ...]:
+    # ctime detects same-size edits even when a writer restores mtime; inode
+    # detects atomic replacements. No timestamp-based expiry can hide changes.
+    return (status.st_dev, status.st_ino, status.st_size, status.st_mtime_ns, status.st_ctime_ns)
+
+
+def _assert_evaluation_artifacts_unchanged():
+    reads = _evaluation_artifact_reads.get()
+    for source, version in reads["versions"].items() if reads is not None else []:
+        try:
+            unchanged = _artifact_stat_version(Path(source).stat()) == version
+        except OSError:
+            unchanged = False
+        if not unchanged:
+            raise HTTPException(status_code=409, detail="Evaluation artifacts changed while being read. Reload the dashboard to read one consistent run.")
+
+
+def _read_stable_artifact_bytes(path: Path, expected_version: Tuple[int, ...]) -> bytes:
+    with path.open("rb") as stream:
+        before = _artifact_stat_version(os.fstat(stream.fileno()))
+        content = stream.read()
+        after = _artifact_stat_version(os.fstat(stream.fileno()))
+    if before != expected_version or after != before or _artifact_stat_version(path.stat()) != before:
+        raise OSError(f"Evaluation artifact changed while being read: {path}")
+    return content
+
+
 def _latest_json(pattern: str) -> tuple[Path | None, Dict]:
     preferred_alias = _preferred_artifact_alias(pattern)
     if preferred_alias and preferred_alias.exists():
         try:
-            return preferred_alias, json.loads(preferred_alias.read_text(encoding="utf-8"))
+            return preferred_alias, _read_json_path(preferred_alias)
         except Exception as exc:
             logger.warning("Failed to read %s: %s", preferred_alias, exc)
             return preferred_alias, {}
@@ -3536,17 +3722,31 @@ def _latest_json(pattern: str) -> tuple[Path | None, Dict]:
         return None, {}
     latest = files[-1]
     try:
-        return latest, json.loads(latest.read_text(encoding="utf-8"))
+        return latest, _read_json_path(latest)
     except Exception as exc:
         logger.warning("Failed to read %s: %s", latest, exc)
         return latest, {}
 
 
 def _read_json_path(path: Path | None) -> Dict[str, Any]:
-    if not path or not path.exists():
+    if not path:
         return {}
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        path = Path(path)
+        version = _artifact_stat_version(path.stat())
+        reads = _evaluation_artifact_reads.get()
+        cache_key = str(path.resolve())
+        if reads is not None:
+            reads["versions"].setdefault(cache_key, version)
+        cached = reads["json"].get(cache_key) if reads is not None else None
+        if cached and cached[0] == version:
+            return cached[1]
+        data = json.loads(_read_stable_artifact_bytes(path, version))
+        if reads is not None:
+            reads["json"][cache_key] = (version, data)
+        return data
+    except FileNotFoundError:
+        return {}
     except Exception as exc:
         logger.warning("Failed to read %s: %s", path, exc)
         return {}
@@ -3627,6 +3827,9 @@ def _preferred_artifact_alias(pattern: str) -> Optional[Path]:
 
 def _proper_summary_candidate_paths() -> List[Path]:
     paths: List[Path] = list(sorted(Path(".").glob("evaluation_results/proper_eval_summary_*.json")))
+    # These are completed rankings re-scored against shared corpus qrels, not
+    # fresh retrieval runs. They contain the corrected relevance denominators.
+    paths.extend(sorted(Path("evaluation_results").glob("retrieval_qrels_derived*/retrieval_qrels_summary.json")))
     alias = _preferred_artifact_alias("evaluation_results/proper_eval_summary_*.json")
     if alias and alias.exists():
         paths.append(alias)
@@ -3677,7 +3880,9 @@ def _ground_truth_split_summary() -> Dict[str, Any]:
         }
 
     try:
-        payload = json.loads(gt_path.read_text(encoding="utf-8"))
+        payload = _read_json_path(gt_path)
+        if not isinstance(payload, dict) or not isinstance(payload.get("cases"), list):
+            raise ValueError("Ground truth must contain a cases array")
     except Exception as exc:
         logger.warning("Failed to read %s: %s", gt_path, exc)
         return {
@@ -3734,42 +3939,52 @@ def _ground_truth_split_summary() -> Dict[str, Any]:
     }
 
 
-def _paired_proper_raw(proper_path: Optional[Path]) -> tuple[Path | None, Dict]:
-    if proper_path:
-        raw_name = proper_path.name
-        if "proper_eval_summary_" in raw_name:
-            raw_name = raw_name.replace("proper_eval_summary_", "proper_eval_raw_")
-        elif "proper_eval_latest_summary" in raw_name:
-            raw_name = raw_name.replace("proper_eval_latest_summary", "proper_eval_latest_raw")
-        elif "proper_eval_checkpoint_summary" in raw_name:
-            raw_name = raw_name.replace("proper_eval_checkpoint_summary", "proper_eval_checkpoint_raw")
-        raw_path = proper_path.with_name(raw_name)
-        if raw_path.exists():
-            try:
-                return raw_path, json.loads(raw_path.read_text(encoding="utf-8"))
-            except Exception as exc:
-                logger.warning("Failed to read %s: %s", raw_path, exc)
-                return raw_path, {}
-    return _latest_json("evaluation_results/proper_eval_raw_*.json")
+def _proper_companion_path(proper_path: Optional[Path], kind: str) -> Optional[Path]:
+    if not proper_path:
+        return None
+    for summary_marker, companion_marker in (
+        ("proper_eval_summary_", f"proper_eval_{kind}_"),
+        ("proper_eval_latest_summary", f"proper_eval_latest_{kind}"),
+        ("proper_eval_checkpoint_summary", f"proper_eval_checkpoint_{kind}"),
+        ("retrieval_qrels_summary", f"retrieval_qrels_{kind}"),
+    ):
+        if summary_marker in proper_path.name:
+            return proper_path.with_name(proper_path.name.replace(summary_marker, companion_marker))
+    return None
 
 
 def _paired_proper_cases(proper_path: Optional[Path]) -> tuple[Path | None, Dict]:
-    if proper_path:
-        cases_name = proper_path.name
-        if "proper_eval_summary_" in cases_name:
-            cases_name = cases_name.replace("proper_eval_summary_", "proper_eval_cases_")
-        elif "proper_eval_latest_summary" in cases_name:
-            cases_name = cases_name.replace("proper_eval_latest_summary", "proper_eval_latest_cases")
-        elif "proper_eval_checkpoint_summary" in cases_name:
-            cases_name = cases_name.replace("proper_eval_checkpoint_summary", "proper_eval_checkpoint_cases")
-        cases_path = proper_path.with_name(cases_name)
-        if cases_path.exists():
-            try:
-                return cases_path, json.loads(cases_path.read_text(encoding="utf-8"))
-            except Exception as exc:
-                logger.warning("Failed to read %s: %s", cases_path, exc)
-                return cases_path, {}
-    return _latest_json("evaluation_results/proper_eval_cases_*.json")
+    cases_path = _proper_companion_path(proper_path, "cases")
+    if cases_path and cases_path.exists():
+        try:
+            cases = _read_json_path(cases_path)
+            summary = _read_json_path(proper_path)
+            metadata = summary.get("metadata", {})
+            if metadata.get("timestamp") and metadata == cases.get("metadata"):
+                return cases_path, cases
+        except Exception as exc:
+            logger.warning("Failed to read paired cases %s: %s", cases_path, exc)
+    # Never attach a different run merely because its filename says 'latest'.
+    return None, {}
+
+
+def _paired_proper_raw(proper_path: Optional[Path]) -> tuple[Path | None, Dict]:
+    # Build paired vectors from observed rows sorted by case/repeat, so a raw
+    # alias cannot silently inject old denominators or a different row order.
+    cases_path, cases = _paired_proper_cases(proper_path)
+    if cases_path:
+        raw = {}
+        for strategy, rows in cases.get("per_strategy", {}).items():
+            if not isinstance(rows, list):
+                continue
+            ordered = sorted((row for row in rows if isinstance(row, dict)), key=lambda row: (str(row.get("case_id", "")), str(row.get("repeat_index", ""))))
+            metrics = {key for row in ordered for key, value in row.get("metrics", {}).items() if isinstance(value, (int, float)) and not isinstance(value, bool)}
+            raw[strategy] = {key: [row.get("metrics", {}).get(key) for row in ordered] for key in metrics}
+            raw[strategy]["__case_keys"] = [(row.get("case_id"), row.get("repeat_index")) for row in ordered]
+        # The raw values are traced to this cases file, including derived runs
+        # that intentionally do not have a separate *_raw.json artifact.
+        return cases_path, raw
+    return None, {}
 
 
 def _safe_number(value: Any) -> Optional[float]:
@@ -3801,6 +4016,11 @@ def _json_safe(value: Any) -> Any:
     return value if isinstance(value, (str, int, float, bool)) else str(value)
 
 
+def _evaluation_content_fingerprint(data: Dict[str, Any]) -> str:
+    content = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
 def _normalize_doc_top_k(value: Any) -> int:
     """Normalize requested top_k to valid integer range [1, 50]."""
     try:
@@ -3810,14 +4030,134 @@ def _normalize_doc_top_k(value: Any) -> int:
     return max(1, min(50, requested))
 
 
+@lru_cache(maxsize=128)
+def _artifact_sha256_version(path: Path, version: Tuple[int, ...]) -> str:
+    # Retain only digests across requests, never case narratives or parsed JSON.
+    return hashlib.sha256(_read_stable_artifact_bytes(path, version)).hexdigest()
+
+
 def _file_sha256(file_path: Any) -> Optional[str]:
-    path = Path(file_path)
-    if not path.exists() or not path.is_file():
+    if file_path is None:
         return None
     try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        path = Path(file_path).resolve()
+        version = _artifact_stat_version(path.stat())
+        reads = _evaluation_artifact_reads.get()
+        if reads is not None:
+            reads["versions"].setdefault(str(path), version)
+        return _artifact_sha256_version(path, version)
     except OSError:
         return None
+
+
+def _evaluation_source_path(value: Any) -> Optional[Path]:
+    if not isinstance(value, str) or not value:
+        return None
+    path = Path(value)
+    if path.exists():
+        return path
+    relative_source = Path("evaluation_results") / path
+    return relative_source if relative_source.exists() else path
+
+
+def _relevance_provenance(proper: Dict[str, Any], cases: Dict[str, Any]) -> Dict[str, Any]:
+    metadata = proper.get("metadata", {})
+    qrels_path = _evaluation_source_path(metadata.get("qrels_path"))
+    expected_qrels_hash = metadata.get("qrels_sha256")
+    actual_qrels_hash = _file_sha256(qrels_path) if qrels_path else None
+    qrels_hash_match = (
+        bool(expected_qrels_hash == actual_qrels_hash)
+        if expected_qrels_hash else None
+    )
+    qrels_metadata = metadata.get("qrels_metadata", {})
+    if not isinstance(qrels_metadata, dict):
+        qrels_metadata = {}
+    # Metadata from a changed qrels file must never describe an older artifact.
+    if not qrels_metadata and qrels_hash_match:
+        try:
+            qrels_metadata = _read_json_path(qrels_path).get("metadata", {})
+        except (OSError, ValueError, AttributeError):
+            qrels_metadata = {}
+    denominator_sources = sorted({
+        row.get("metrics", {}).get("total_relevant_source")
+        for rows in cases.get("per_strategy", {}).values() if isinstance(rows, list)
+        for row in rows if isinstance(row, dict) and isinstance(row.get("metrics"), dict)
+        if isinstance(row["metrics"].get("total_relevant_source"), str)
+    })
+    source_artifacts = metadata.get("source_artifacts", {})
+    if not isinstance(source_artifacts, dict):
+        source_artifacts = {}
+    source_hash_matches = {
+        source: bool(expected_hash and _file_sha256(_evaluation_source_path(source)) == expected_hash)
+        for source, expected_hash in source_artifacts.items()
+        if _evaluation_source_path(source) is not None
+    }
+    code_paths = {
+        "evaluation_code_sha256": "eval/evaluate_h2l_proper.py",
+        "baselines_code_sha256": "eval/baselines.py",
+        "h2l_core_sha256": "h2l/core.py",
+        "detector_code_sha256": "h2l/detector.py",
+        "retriever_code_sha256": "h2l/retriever.py",
+    }
+    code_hash_matches = {
+        key: metadata[key] == _file_sha256(path)
+        for key, path in code_paths.items() if metadata.get(key)
+    }
+    return {
+        "artifact_kind": "rescored_recorded_rankings" if source_artifacts else "evaluation_run",
+        "judgment_method": metadata.get("judgment_method") or qrels_metadata.get("judgment_method"),
+        "judgment_label": metadata.get("judgment_label"),
+        "independent_human_review": metadata.get("independent_human_review") if isinstance(metadata.get("independent_human_review"), bool) else None,
+        "qrels_path": metadata.get("qrels_path"),
+        "qrels_sha256": expected_qrels_hash,
+        "qrels_actual_sha256": actual_qrels_hash,
+        "qrels_hash_match": qrels_hash_match,
+        "evaluation_unit": qrels_metadata.get("evaluation_unit"),
+        "relevant_threshold": qrels_metadata.get("relevant_threshold"),
+        "judgment_scale": qrels_metadata.get("judgment_scale"),
+        "num_queries": qrels_metadata.get("num_queries"),
+        "num_corpus_chunks": qrels_metadata.get("num_corpus_chunks"),
+        "judged_pairs": qrels_metadata.get("judged_pairs"),
+        "pool_size": qrels_metadata.get("pool_size"),
+        "coverage_note": qrels_metadata.get("coverage_note"),
+        "denominator_sources": denominator_sources,
+        "source_artifacts": source_artifacts,
+        "source_hash_matches": source_hash_matches,
+        "source_artifacts_hash_match": all(source_hash_matches.values()) if source_hash_matches else None,
+        "code_hash_matches": code_hash_matches,
+        "recorded_code_hashes_match": all(code_hash_matches.values()) if code_hash_matches else None,
+        "strategy_source_mapping": metadata.get("strategy_source_mapping", {}),
+        "note": qrels_metadata.get("note") or metadata.get("note"),
+        "ground_truth_code_conflicts": _benchmark_gold_code_conflicts(metadata),
+    }
+
+
+def _benchmark_gold_code_conflicts(metadata: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Identify the audited legacy F91/NSSI mismatch without relabeling gold."""
+    ground_truth_path = _evaluation_source_path(metadata.get("ground_truth_path"))
+    if not ground_truth_path or _file_sha256(ground_truth_path) != metadata.get("ground_truth_sha256"):
+        return []
+    try:
+        ground_truth = _read_json_path(ground_truth_path)
+        taxonomy = _read_json_path(Path("data/problem_codes.json"))
+    except (OSError, ValueError):
+        return []
+    current = taxonomy.get("F91", {})
+    if current.get("coding_system") != "WHO_ICD10" or "Conduct" not in current.get("name", ""):
+        return []
+    conflicts = []
+    for case in ground_truth.get("cases", []):
+        if case.get("split") != metadata.get("split", "test"):
+            continue
+        for problem in case.get("expected_diagnosis", {}).get("problem_list", []):
+            label = str(problem.get("category", ""))
+            if problem.get("code") == "F91" and ("NSSI" in label or "Self-Injury" in label):
+                conflicts.append({
+                    "case_id": case.get("case_id"), "code": "F91",
+                    "recorded_label": label, "current_label": current.get("name"),
+                    "status": "requires_expert_adjudication_before_current_taxonomy_benchmark",
+                })
+    return conflicts
 
 
 def _artifact_input_status(
@@ -3929,6 +4269,7 @@ def _latest_statistical_summary() -> Dict[str, Any]:
         best = None
         if rows:
             best = sorted(rows, key=lambda item: item["mean"], reverse=not lower_is_better)[0]
+        p_value = _safe_number(block.get("anova", {}).get("p_value"))
         metrics.append({
             "id": key,
             "metric_name": block.get("metric_name", key),
@@ -3936,8 +4277,8 @@ def _latest_statistical_summary() -> Dict[str, Any]:
             "direction": "lower_is_better" if lower_is_better else "higher_is_better",
             "anova": {
                 "f_statistic": _safe_number(block.get("anova", {}).get("f_statistic")),
-                "p_value": _safe_number(block.get("anova", {}).get("p_value")),
-                "significant": (_safe_number(block.get("anova", {}).get("p_value")) or 1.0) < 0.05,
+                "p_value": p_value,
+                "significant": p_value < 0.05 if p_value is not None else None,
             },
             "best": best,
             "rows": rows,
@@ -4005,7 +4346,7 @@ def _compact_proper_run(path: Path, data: Dict[str, Any]) -> Dict[str, Any]:
         block = aggregates.get(strategy, {}).get(key, {}) if isinstance(aggregates.get(strategy), dict) else {}
         return _safe_number(block.get("mean")) if isinstance(block, dict) else None
 
-    strategies = metadata.get("strategies", [])
+    strategies = metadata.get("strategies") or list(aggregates)
     rows = []
     for strategy in strategies:
         row_data = {
@@ -4032,11 +4373,10 @@ def _compact_proper_run(path: Path, data: Dict[str, Any]) -> Dict[str, Any]:
             h2l = metric("h2l-hybrid", key)
             delta[key] = h2l - base if base is not None and h2l is not None else None
 
-    raw_path, _ = _paired_proper_raw(path)
     cases_path, _ = _paired_proper_cases(path)
     return {
         "source": str(path),
-        "raw_source": str(raw_path) if raw_path else None,
+        "raw_source": str(cases_path) if cases_path else None,
         "cases_source": str(cases_path) if cases_path else None,
         "timestamp": metadata.get("timestamp"),
         "problem_source": metadata.get("problem_source", "legacy"),
@@ -4111,26 +4451,26 @@ def _detector_gap_from_cases(summary_path: Path, strategy: str = "h2l-hybrid") -
 
 
 def _latest_proper_runs_by_problem_source() -> Dict[str, Dict[str, Any]]:
-    runs: Dict[str, Dict[str, Any]] = {}
-    for path in _proper_summary_candidate_paths():
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            logger.warning("Failed to read %s: %s", path, exc)
-            continue
+    selected: Dict[str, Tuple[Path, Dict[str, Any]]] = {}
+    for path, data in _proper_summary_candidates():
         metadata = data.get("metadata", {}) if isinstance(data, dict) else {}
-        problem_source = metadata.get("problem_source", "legacy")
-        runs[str(problem_source)] = _compact_proper_run(path, data)
-    return runs
+        problem_source = str(metadata.get("problem_source", "legacy"))
+        previous = selected.get(problem_source)
+        if previous is None or _proper_evidence_priority((path, data)) > _proper_evidence_priority(previous):
+            selected[problem_source] = (path, data)
+    return {source: _compact_proper_run(path, data) for source, (path, data) in selected.items()}
 
 
 def _proper_summary_candidates() -> List[Tuple[Path, Dict[str, Any]]]:
     candidates = []
     for path in _proper_summary_candidate_paths():
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = _read_json_path(path)
         except Exception as exc:
             logger.warning("Failed to read %s: %s", path, exc)
+            continue
+        if not isinstance(data, dict) or not isinstance(data.get("aggregates"), dict) or not isinstance(data.get("metadata"), dict):
+            logger.warning("Skipping malformed evaluation summary %s", path)
             continue
         candidates.append((path, data))
     return candidates
@@ -4166,20 +4506,73 @@ def _preferred_proper_summary() -> tuple[Path | None, Dict]:
                     continue
             matches.append(item)
         if matches:
-            return matches[-1]
+            return max(matches, key=_proper_evidence_priority)
     return candidates[-1]
+
+
+def _proper_evidence_priority(item: Tuple[Path, Dict[str, Any]]) -> Tuple:
+    """Prefer complete comparable evidence, then provenance, then run time.
+
+    A newer three-arm audit must not replace the complete strategy matrix.
+    Rescoring old rankings is still historical evidence even when it corrects
+    their metric denominators; freshness is checked separately against inputs.
+    """
+    path, data = item
+    metadata = data.get("metadata", {})
+    aggregates = data.get("aggregates", {})
+    strategies = set(aggregates)
+    cases_path, cases = _paired_proper_cases(path)
+    expected_count = metadata.get("num_cases")
+    expected_repeats = metadata.get("repeat_count", 1)
+    per_strategy = cases.get("per_strategy", {})
+    if not isinstance(per_strategy, dict):
+        per_strategy = {}
+    rows_by_strategy = {strategy: per_strategy[strategy] if isinstance(per_strategy.get(strategy), list) else [] for strategy in strategies}
+    cohorts = [
+        {row.get("case_id") for row in rows_by_strategy[strategy] if isinstance(row, dict) and isinstance(row.get("case_id"), str) and row["case_id"]}
+        for strategy in strategies
+    ]
+    complete = bool(
+        metadata.get("status") == "complete"
+        and isinstance(expected_count, int) and expected_count > 0
+        and isinstance(expected_repeats, int) and expected_repeats > 0
+        and cases_path and aggregates
+        and cohorts and all(cohort == cohorts[0] for cohort in cohorts)
+        and all(
+            isinstance(per_strategy.get(strategy), list)
+            and len(per_strategy[strategy]) == expected_count * expected_repeats
+            and len(cohort) == expected_count
+            and isinstance(aggregates[strategy], dict)
+            and isinstance(aggregates[strategy].get("MAP", {}), dict)
+            and aggregates[strategy].get("MAP", {}).get("n", len(per_strategy[strategy])) == len(per_strategy[strategy])
+            for strategy, cohort in zip(strategies, cohorts)
+        )
+    )
+    provenance = _relevance_provenance(data, cases)
+    shared_qrels = bool(
+        complete
+        and provenance["qrels_hash_match"]
+        and provenance["denominator_sources"] == ["corpus_qrels"]
+        and provenance["source_artifacts_hash_match"] is not False
+    )
+    input_provenance = all(metadata.get(key) for key in ("taxonomy_sha256", "ground_truth_sha256", "corpus_sha256"))
+    timestamp = _parse_iso_datetime(metadata.get("timestamp"))
+    return (
+        VALID_STRATEGIES.issubset(strategies) and complete,
+        complete,
+        shared_qrels,
+        input_provenance,
+        timestamp.timestamp() if timestamp else float("-inf"),
+        str(path),
+    )
 
 
 def _proper_doc_scaling_runs() -> Dict[str, Any]:
     newest_by_key: Dict[Tuple[str, int], Dict[str, Any]] = {}
+    priority_by_key: Dict[Tuple[str, int], Tuple] = {}
     all_runs: List[Dict[str, Any]] = []
 
-    for path in _proper_summary_candidate_paths():
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            logger.warning("Failed to read %s: %s", path, exc)
-            continue
+    for path, data in _proper_summary_candidates():
         metadata = data.get("metadata", {}) if isinstance(data, dict) else {}
         problem_source = str(metadata.get("problem_source", "legacy"))
         if problem_source not in {"detected", "gold"}:
@@ -4189,7 +4582,7 @@ def _proper_doc_scaling_runs() -> Dict[str, Any]:
             top_k = int(top_k_raw)
         except (TypeError, ValueError):
             continue
-        strategies = set(metadata.get("strategies") or [])
+        strategies = set(metadata.get("strategies") or data.get("aggregates", {}))
         if not {"basic", "h2l-hybrid"}.issubset(strategies):
             continue
 
@@ -4206,7 +4599,11 @@ def _proper_doc_scaling_runs() -> Dict[str, Any]:
             run["detector_gap"] = _detector_gap_from_cases(path)
 
         all_runs.append(run)
-        newest_by_key[(problem_source, top_k)] = run
+        run_key = (problem_source, top_k)
+        priority = _proper_evidence_priority((path, data))
+        if run_key not in priority_by_key or priority > priority_by_key[run_key]:
+            priority_by_key[run_key] = priority
+            newest_by_key[run_key] = run
 
     newest_runs = sorted(
         newest_by_key.values(),
@@ -4279,8 +4676,13 @@ def _pair_case_diagnostics(raw: Dict[str, Any], base_name: str, h2l_name: str) -
     for metric in metrics:
         base_values = raw.get(base_name, {}).get(metric, []) if isinstance(raw.get(base_name), dict) else []
         h2l_values = raw.get(h2l_name, {}).get(metric, []) if isinstance(raw.get(h2l_name), dict) else []
+        base_keys = raw.get(base_name, {}).get("__case_keys", [])
+        h2l_keys = raw.get(h2l_name, {}).get("__case_keys", [])
+        base_by_case = dict(zip(base_keys, base_values))
+        h2l_by_case = dict(zip(h2l_keys, h2l_values))
         paired_values = []
-        for base_value, h2l_value in zip(base_values, h2l_values):
+        for case_key in base_by_case.keys() & h2l_by_case.keys():
+            base_value, h2l_value = base_by_case[case_key], h2l_by_case[case_key]
             base_num = _safe_number(base_value)
             h2l_num = _safe_number(h2l_value)
             if base_num is None or h2l_num is None:
@@ -4403,7 +4805,7 @@ def _pairwise_test_block(results: Dict[str, Any], metric: str, base_name: str, h
         "test": block.get("test"),
         "statistic": _safe_number(block.get("statistic")),
         "p_value": _safe_number(block.get("p_value")),
-        "significant": bool(significant) if significant is not None else False,
+        "significant": bool(significant) if significant is not None else None,
         "effect_size": _safe_number(block.get("cohens_d")),
         "effect_interpretation": block.get("effect_interpretation"),
         "mean_diff": _safe_number(block.get("mean_diff")),
@@ -4540,10 +4942,11 @@ def _latest_full_strategy_reference() -> Dict[str, Any]:
     selected_data: Dict[str, Any] = {}
     for path, data in _proper_summary_candidates():
         metadata = data.get("metadata", {}) if isinstance(data, dict) else {}
-        strategies = set(metadata.get("strategies") or [])
+        strategies = set(metadata.get("strategies") or data.get("aggregates", {}))
         if VALID_STRATEGIES.issubset(strategies):
-            selected_path = path
-            selected_data = data
+            if selected_path is None or _proper_evidence_priority((path, data)) > _proper_evidence_priority((selected_path, selected_data)):
+                selected_path = path
+                selected_data = data
 
     if not selected_path:
         return {
@@ -4576,7 +4979,7 @@ def _latest_full_strategy_reference() -> Dict[str, Any]:
         "problem_source": problem_source,
         "top_k": top_k,
         "num_cases": metadata.get("num_cases"),
-        "strategies": metadata.get("strategies", []),
+        "strategies": metadata.get("strategies") or list(selected_data.get("aggregates", {})),
         "rows": compact.get("rows", []),
         "comparison_pairs": _comparison_pairs_from_results(selected_data, raw),
         "interpretation": (
@@ -4721,6 +5124,7 @@ def _thesis_protocol_summary(
     }
 
 
+@_with_evaluation_artifact_reads
 def _evaluation_summary() -> Dict:
     proper_path, proper = _preferred_proper_summary()
     proper_raw_path, proper_raw = _paired_proper_raw(proper_path)
@@ -4730,6 +5134,12 @@ def _evaluation_summary() -> Dict:
 
     aggregates = proper.get("aggregates", {})
     proper_metadata = proper.get("metadata", {}) if isinstance(proper, dict) else {}
+    relevance_provenance = _relevance_provenance(proper, _proper_cases)
+    benchmark_source_function = (
+        "derive_retrieval_qrels_metrics.py::compute_all_metrics"
+        if relevance_provenance["artifact_kind"] == "rescored_recorded_rankings"
+        else "evaluate_h2l_proper.py::EvaluationRunner.evaluate_all"
+    )
     experiment_diagnostics = proper.get("experiment_diagnostics", {}) if isinstance(proper, dict) else {}
     proper_runs_by_problem_source = _latest_proper_runs_by_problem_source()
     doc_scaling = _proper_doc_scaling_runs()
@@ -4799,7 +5209,13 @@ def _evaluation_summary() -> Dict:
         current_gt_hash,
     )
 
-    is_benchmark_current = bool(benchmark_current_ts and benchmark_inputs["current"])
+    is_benchmark_current = bool(
+        benchmark_current_ts and benchmark_inputs["current"]
+        and relevance_provenance["qrels_hash_match"] is not False
+        and relevance_provenance["source_artifacts_hash_match"] is not False
+        and relevance_provenance["recorded_code_hashes_match"] is not False
+        and not relevance_provenance["ground_truth_code_conflicts"]
+    )
     is_polarity_current = bool(polarity_current_ts and polarity_inputs["current"])
     is_statistics_current = bool(statistical.get("source") and statistics_inputs["current"])
     all_artifacts_current = bool(
@@ -4821,6 +5237,9 @@ def _evaluation_summary() -> Dict:
             benchmark_inputs["taxonomy_hash_present"]
             and benchmark_inputs["ground_truth_hash_present"]
         ),
+        "qrels_hash_match": relevance_provenance["qrels_hash_match"],
+        "source_artifacts_hash_match": relevance_provenance["source_artifacts_hash_match"],
+        "recorded_code_hashes_match": relevance_provenance["recorded_code_hashes_match"],
         "benchmark": benchmark_inputs,
         "polarity": polarity_inputs,
         "statistics": statistics_inputs,
@@ -4854,12 +5273,15 @@ def _evaluation_summary() -> Dict:
             "source": str(proper_path) if proper_path else None,
             "raw_source": str(proper_raw_path) if proper_raw_path else None,
             "cases_source": str(proper_cases_path) if proper_cases_path else None,
-            "source_function": "evaluate_h2l_proper.py::EvaluationRunner.evaluate_all",
+            "cases_sha256": _file_sha256(proper_cases_path),
+            "source_function": benchmark_source_function,
             "timestamp": proper_metadata.get("timestamp"),
             "num_cases": proper_metadata.get("num_cases"),
             "problem_source": proper_metadata.get("problem_source", "legacy"),
             "top_k": proper_metadata.get("top_k"),
-            "strategies": proper_metadata.get("strategies", []),
+            "strategies": proper_metadata.get("strategies") or list(aggregates),
+            "relevance_provenance": relevance_provenance,
+            "content_fingerprint": _evaluation_content_fingerprint(proper),
             "strategy": preferred,
             "ground_truth_source": ground_truth.get("source"),
             "dataset_updated_at": ground_truth.get("dataset_updated_at"),
@@ -4898,7 +5320,8 @@ def _evaluation_summary() -> Dict:
         "benchmark": {
             "source": str(proper_path) if proper_path else None,
             "raw_source": str(proper_raw_path) if proper_raw_path else None,
-            "source_function": "evaluate_h2l_proper.py::EvaluationRunner.evaluate_all",
+            "source_function": benchmark_source_function,
+            "relevance_provenance": relevance_provenance,
             "rows": benchmark_rows,
             "comparison_pairs": comparison_pairs,
             "full_strategy_reference": full_strategy_reference,
@@ -5374,6 +5797,139 @@ def thesis_status():
     return _thesis_status_payload()
 
 
+@app.get("/evaluation/artifacts")
+@_with_evaluation_artifact_reads
+def retrieve_evaluation_artifacts():
+    """
+    Retrieve evaluation artifacts for visualization dashboard.
+    Returns structured data from proper_eval, polarity, and retrieval comparison files.
+    """
+    try:
+        summary = _evaluation_summary()
+
+        # Extract key data for visualizations
+        benchmark_data = summary.get("benchmark", {})
+        polarity_data = summary.get("polarity_eval", {})
+        research_report = summary.get("research_report", {})
+
+        # Read the exact summary selected above, not a separately selected run.
+        benchmark_source = benchmark_data.get("source")
+        proper_path = Path(benchmark_source) if benchmark_source else None
+        proper = _read_json_path(proper_path)
+        proper_metadata = proper.get("metadata", {})
+        selected_run = summary.get("proper_eval", {})
+        freshness = summary.get("data_sources", {}).get("freshness", {})
+        expected_metadata = {
+            **{key: selected_run.get(key) for key in ("timestamp", "num_cases", "top_k")},
+            "taxonomy_sha256": freshness.get("artifact_taxonomy_sha256"),
+            "ground_truth_sha256": freshness.get("artifact_ground_truth_sha256"),
+        }
+        content_changed = bool(selected_run.get("content_fingerprint") and selected_run["content_fingerprint"] != _evaluation_content_fingerprint(proper))
+        if content_changed or (proper and any(
+            expected is not None and proper_metadata.get(key) != expected
+            for key, expected in expected_metadata.items()
+        )):
+            raise HTTPException(status_code=409, detail="Evaluation artifacts changed while being read. Reload the dashboard to read one consistent run.")
+        cases_path, cases = _paired_proper_cases(proper_path) if proper_path else (None, {})
+        if selected_run.get("cases_sha256") and selected_run["cases_sha256"] != _file_sha256(cases_path):
+            raise HTTPException(status_code=409, detail="Evaluation cases changed while being read. Reload the dashboard to read one consistent run.")
+        cases_metadata = cases.get("metadata", {})
+        paired_cases = bool(
+            proper_metadata.get("timestamp")
+            and proper_metadata == cases_metadata
+        )
+        relevance_provenance = _relevance_provenance(proper, cases if paired_cases else {})
+        warnings = []
+        if not proper:
+            warnings.append("ไม่พบ evaluation summary จึงไม่มีคะแนน benchmark สำหรับแสดงผล")
+        if not paired_cases:
+            warnings.append("ไม่มีข้อมูลรายเคสที่ยืนยันว่าเป็น run เดียวกับ summary จึงไม่แสดง heatmap รายเคส")
+        if relevance_provenance["judgment_method"] == "automated_keyword_matching":
+            warnings.append("relevance ตัดสินด้วย automated keyword matching ไม่ใช่ human judgment; การใช้คำจาก taxonomy ร่วมกับระบบค้นคืนอาจทำให้การประเมินเอนเอียง")
+        if relevance_provenance["artifact_kind"] == "rescored_recorded_rankings":
+            warnings.append("คะแนนชุดนี้คำนวณใหม่จากอันดับเอกสารที่บันทึกย้อนหลังด้วย qrels ร่วมกัน ไม่ใช่การรันระบบค้นคืนรุ่นปัจจุบัน")
+        if freshness.get("taxonomy_hash_match") is False:
+            warnings.append("taxonomy hash ไม่ตรงกับรุ่นปัจจุบัน จึงใช้คะแนนนี้เป็นหลักฐานย้อนหลังและต้องประเมินใหม่ก่อนอ้างผลรุ่นปัจจุบัน")
+        if freshness.get("ground_truth_hash_match") is False:
+            warnings.append("ground truth hash ของ artifact ไม่ตรงกับชุดข้อมูลปัจจุบัน")
+        if relevance_provenance["qrels_hash_match"] is False:
+            warnings.append("qrels hash ไม่ตรงกับไฟล์ที่ใช้คำนวณคะแนนเดิม ต้องตรวจสอบแหล่งตัดสิน relevance")
+        if relevance_provenance["source_artifacts_hash_match"] is False:
+            warnings.append("source artifact hash ไม่ตรงกับไฟล์อันดับเอกสารเดิมอย่างน้อยหนึ่งไฟล์")
+        if relevance_provenance["recorded_code_hashes_match"] is False:
+            warnings.append("source code hash ของ detector/retriever หรือ evaluator ไม่ตรงกับรุ่นที่สร้างผลประเมิน คะแนนจึงไม่ยืนยันคุณภาพโค้ดรุ่นปัจจุบัน")
+        conflicts = relevance_provenance["ground_truth_code_conflicts"]
+        if conflicts:
+            warnings.append(f"ground truth มี {len({row['case_id'] for row in conflicts})} เคสใน split นี้ที่ติด F91 ให้ NSSI ซึ่งไม่ตรงกับ WHO ICD-10 F91 (Conduct disorders); ต้องให้ผู้เชี่ยวชาญ adjudicate ก่อน benchmark ด้วย taxonomy ปัจจุบัน")
+        case_fields = {"case_id", "repeat_index", "metrics", "case_diagnostics", "category", "complexity"}
+        per_strategy = {
+            strategy: [
+                {key: value for key, value in row.items() if key in case_fields}
+                for row in rows if isinstance(row, dict)
+            ]
+            for strategy, rows in cases.get("per_strategy", {}).items()
+            if strategy in proper.get("aggregates", {}) and isinstance(rows, list)
+        } if paired_cases else {}
+
+        # Strategy comparison data
+        strategy_rows = benchmark_data.get("rows", [])
+        comparison_pairs = benchmark_data.get("comparison_pairs", [])
+
+        # Polarity gate metrics
+        polarity_overall = polarity_data
+
+        # Statistical tests
+        statistical = research_report.get("statistical", {})
+
+        return _json_safe({
+            "status": "success" if proper else "missing",
+            "data": {
+                "strategies": strategy_rows,
+                "aggregates": proper.get("aggregates", {}),
+                "per_strategy": per_strategy,
+                "comparison_pairs": comparison_pairs,
+                "relevance_provenance": relevance_provenance,
+                "freshness": summary.get("data_sources", {}).get("freshness", {}),
+                "warnings": warnings,
+                "metric_contract": {
+                    "source": "saved_evaluation_artifacts",
+                    "missing_values": "null_or_absent_never_zero",
+                    "clinical_scale_results": False,
+                    "case_pairing": "identical_run_metadata",
+                    "precision_denominator": "min(k, returned_document_count)",
+                    "latency_scope": "retriever_call_excludes_detection_and_clinical_workflow",
+                    "relevance_denominator_sources": relevance_provenance["denominator_sources"],
+                    "note": "ค่าค้นคืนจากชุดทดสอบและ ground truth ไม่ใช่ผลมาตรวัดทางคลินิกของผู้รับบริการ",
+                },
+                "polarity_metrics": {
+                    "accuracy": polarity_overall.get("accuracy"),
+                    "negation_detection_rate": polarity_overall.get("negation_detection_rate"),
+                    "false_positive_rate": polarity_overall.get("false_positive_rate"),
+                    "f1_score": polarity_overall.get("f1_score"),
+                    "precision": polarity_overall.get("precision"),
+                },
+                "statistical_tests": statistical,
+                "metadata": {
+                    **proper_metadata,
+                    "benchmark_source": benchmark_data.get("source"),
+                    "cases_source": str(cases_path) if paired_cases and cases_path else None,
+                    "polarity_source": polarity_data.get("source"),
+                    "test_cases": proper_metadata.get("num_cases"),
+                    "strategies_evaluated": len(strategy_rows),
+                },
+            },
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error retrieving evaluation artifacts: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to retrieve evaluation artifacts: {str(e)}"
+        )
+
+
 @app.post("/analyze")
 def analyze_case(req: CaseRequest):
     raw_case_description = str(req.case_description or "")
@@ -5543,6 +6099,7 @@ def analyze_case(req: CaseRequest):
         problems,
         filtered_out,
         baseline_mode=not is_h2l_strategy,
+        taxonomy=detector.get_taxonomy(),
     )
     review_summary = _review_status_summary(
         problems,
@@ -5652,6 +6209,15 @@ def analyze_case(req: CaseRequest):
         "tools": _recommend_tools(problems),
         "care_plan": _build_social_work_care_plan(problems, filtered_out, case_description, retrieved_docs),
         "severity_level": _determine_severity(problems),
+        "assessment_provenance": {
+            "source": "runtime_narrative_detection",
+            "source_codings": [{"code": str(p.get("code", "")), **_problem_coding_metadata(p)} for p in problems],
+            "clinical_scale_results_available": False,
+            "severity_basis": "taxonomy_prior_not_patient_risk_score",
+            "diagnosis_confirmed": False,
+            "clinical_coding_warnings": _clinical_coding_warnings(problems),
+            "note": "ผลตรวจจับและเอกสารค้นคืนใช้สนับสนุนการทบทวน; ไม่มีคำตอบรายข้อของแบบประเมินและไม่ยืนยันการวินิจฉัย",
+        },
         "metrics": metrics,
         "case_comparison": case_comparison,
         "score_components": _score_components(problems, filtered_out, retrieved_docs),
@@ -5804,10 +6370,10 @@ def finalize_case(req: FinalizeRequest):
         "expert_override_rejected": rejected,
         "zero_finding_acknowledged": req.zero_finding_acknowledged,
         "checklist": [
-            {"item": "Reviewed accepted problem codes", "done": bool(selected) or (not analysis_codes and req.zero_finding_acknowledged)},
-            {"item": "Reviewed rejected/filter reasons", "done": True},
-            {"item": "Reviewed evidence retrieval ranks", "done": bool(analysis.get("retrieved_docs"))},
-            {"item": "Reviewed polarity actor/target/action notes", "done": True},
+            {"item": "Reviewed accepted problem codes", "done": True if (req.selected_findings is not None or review_states or (not analysis_codes and req.zero_finding_acknowledged)) else None},
+            {"item": "Reviewed rejected/filter reasons", "done": None},
+            {"item": "Reviewed evidence retrieval ranks", "done": None},
+            {"item": "Reviewed polarity actor/target/action notes", "done": None},
             {"item": "Ready for human review", "done": req.final_status == "Ready for Human Review"},
         ],
         "export_json": {
@@ -5818,6 +6384,7 @@ def finalize_case(req: FinalizeRequest):
             "expert_override_rejected": rejected,
             "zero_finding_acknowledged": req.zero_finding_acknowledged,
             "severity_level": analysis.get("severity_level"),
+            "assessment_provenance": analysis.get("assessment_provenance"),
             "runtime_status": analysis.get("runtime_status", {}).get("status"),
         },
         "export_markdown": _signoff_markdown(

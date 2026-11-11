@@ -8,11 +8,34 @@
     "build": "vite build",
     "lint": "eslint .",
     "smoke:cdp": "node scripts/verify-ui-cdp.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dashboard:build": "python3 ../scripts/build_clinical_dashboard_data.py && python3 ../scripts/build_clinical_dashboard_html.py",
+    "prebuild": "npm run dashboard:build",
+    "predev": "npm run dashboard:build"
   },
   "dependencies": {
+    "@floating-ui/react": "^0.26.24",
+    "@radix-ui/react-accordion": "^1.2.0",
+    "@radix-ui/react-dialog": "^1.1.1",
+    "@radix-ui/react-popover": "^1.1.1",
+    "@radix-ui/react-select": "^2.1.1",
+    "@radix-ui/react-slider": "^1.2.0",
+    "@radix-ui/react-tooltip": "^1.1.2",
+    "clsx": "^2.1.1",
+    "d3": "^7.9.0",
+    "d3-array": "^3.2.4",
+    "d3-color": "^3.1.0",
+    "d3-interpolate": "^3.0.1",
+    "d3-scale": "^4.0.2",
+    "framer-motion": "^11.5.4",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^0.263.1",
     "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react-dom": "^19.2.4",
+    "recharts": "^2.12.7",
+    "tailwind-merge": "^2.5.2",
+    "zustand": "^4.5.5"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",

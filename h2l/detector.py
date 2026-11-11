@@ -1642,6 +1642,8 @@ class L1ContextAwareDetector:
         }
 
         for code, info in self.taxonomy.items():
+            if not isinstance(info, dict):
+                continue
             declared = (info or {}).get("context_validation") or {}
             if not isinstance(declared, dict) or not declared:
                 continue
@@ -1662,7 +1664,7 @@ class L1ContextAwareDetector:
 
         taxonomy_only = [
             code for code, info in self.taxonomy.items()
-            if ((info or {}).get("context_validation") or {}) and code not in SPECIFIC_CODE_RULES
+            if isinstance(info, dict) and ((info or {}).get("context_validation") or {}) and code not in SPECIFIC_CODE_RULES
         ]
         if taxonomy_only:
             logger.info(
@@ -1706,6 +1708,8 @@ class L1ContextAwareDetector:
         self._derived_keywords: Dict[str, List[str]] = {}  # track derived vs curated
 
         for code, info in self.taxonomy.items():
+            if not isinstance(info, dict):
+                continue
             keywords = info.get("keywords", [])
             lowered = [kw.lower() for kw in keywords if kw]
             self._lowered_keywords[code] = lowered
@@ -1716,6 +1720,8 @@ class L1ContextAwareDetector:
 
         # P3: derive keywords from name when curated keywords insufficient
         for code, info in self.taxonomy.items():
+            if not isinstance(info, dict):
+                continue
             curated = [kw.lower() for kw in info.get("keywords", []) if kw]
             name = (info.get("name") or "").strip()
             # trigger: keyword เดียว = ชื่อรหัสตัวเอง -> ตรวจจับไม่ได้จริง
@@ -1771,6 +1777,8 @@ class L1ContextAwareDetector:
             df = {}
             cats_per_token = {}
             for code_k, info_k in self.taxonomy.items():
+                if not isinstance(info_k, dict):
+                    continue
                 name_k = info_k.get("name") or ""
                 try:
                     toks = [x for x in _th_word_tokenize(name_k, engine="newmm", keep_whitespace=False)

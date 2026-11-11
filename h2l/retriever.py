@@ -10,9 +10,20 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 from pythainlp import word_tokenize
-from pythainlp.util import normalize as th_normalize 
+from pythainlp.util import normalize as th_normalize
 
 import importlib.util
+import logging
+
+# 🆕 Import problem-aware filtering functions
+from h2l.problem_categories import (
+    detect_categories_from_query,
+    get_document_categories,
+    should_include_document,
+    log_filtering_decision,
+)
+
+logger = logging.getLogger(__name__)
 
 # --- Library Import Checks (Lazy Loading) ---
 _HAS_BM25 = importlib.util.find_spec("rank_bm25") is not None
@@ -303,16 +314,50 @@ class HybridRetriever:
         except Exception as e:
             raise RuntimeError(f"Failed to load or parse metadata file '{metadata_path}': {e}")
 
-    def retrieve(self, query: str, top_k_override: int = None, bm25_k_override: int = None, fusion_k_override: int = None, **kwargs) -> List[RetrievalResult]:
-        if not query or not query.strip(): return []
-        
+    def retrieve(
+        self,
+        query: str,
+        top_k_override: int = None,
+        bm25_k_override: int = None,
+        fusion_k_override: int = None,
+        enable_category_filter: bool = True,  # 🆕 NEW PARAMETER
+        strict_mode: bool = False,             # 🆕 NEW PARAMETER
+        **kwargs
+    ) -> List[RetrievalResult]:
+        """
+        Retrieve relevant documents with optional problem-aware filtering.
+
+        Args:
+            query: Search query
+            top_k_override: Override TOP_K config
+            bm25_k_override: Override BM25_K config
+            fusion_k_override: Override FUSION_K config
+            enable_category_filter: Enable problem category filtering (default True)
+            strict_mode: Require 2+ category overlap instead of 1 (default False)
+
+        Returns:
+            List of RetrievalResult objects
+        """
+        if not query or not query.strip():
+            return []
+
         bm25_k = bm25_k_override if bm25_k_override is not None else self.config.BM25_K
         fusion_k = fusion_k_override if fusion_k_override is not None else self.config.FUSION_K
         top_k = top_k_override if top_k_override is not None else self.config.TOP_K
 
+        # 🆕 STEP 1: Detect problem categories from query
+        query_categories = set()
+        if enable_category_filter:
+            query_categories = detect_categories_from_query(query)
+            if query_categories:
+                logger.info(f"[RETRIEVAL] Query categories detected: {query_categories}")
+            else:
+                logger.info("[RETRIEVAL] No categories detected - using all documents")
+
+        # Original retrieval pipeline
         dense_hits = self.dense_retriever.search(query, top_k=bm25_k) if self.dense_retriever else []
         bm25_hits = self.lexical_retriever.search(query, top_k=bm25_k) if self.lexical_retriever else []
-        
+
         if dense_hits and bm25_hits:
             fused_hits = _rrf_fusion(dense_hits, bm25_hits, k=fusion_k, rrf_k=self.config.RRF_K)
         elif bm25_hits:
@@ -320,11 +365,61 @@ class HybridRetriever:
         else:
             fused_hits = dense_hits[:fusion_k]
         fused_hits_map = dict(fused_hits)
-        
+
         candidate_docs = [self.doc_map[doc_id] for doc_id, _ in fused_hits if doc_id in self.doc_map]
-        
-        if not candidate_docs: return []
-        
+
+        # 🆕 STEP 2: Pre-filter by category BEFORE reranking (saves computation)
+        if enable_category_filter and query_categories:
+            filtered_candidates = []
+            excluded_count = 0
+
+            for doc in candidate_docs:
+                source_doc = doc.meta.get("source_document", "")
+                doc_categories = get_document_categories(source_doc)
+
+                if should_include_document(doc_categories, query_categories, min_overlap=1, strict_mode=strict_mode):
+                    filtered_candidates.append(doc)
+
+                    # Log included documents
+                    overlap = doc_categories & query_categories
+                    log_filtering_decision(
+                        query=query,
+                        query_categories=query_categories,
+                        doc_id=doc.id,
+                        doc_source=source_doc,
+                        doc_categories=doc_categories,
+                        included=True,
+                        overlap=overlap
+                    )
+                else:
+                    excluded_count += 1
+
+                    # Log excluded documents
+                    overlap = doc_categories & query_categories
+                    log_filtering_decision(
+                        query=query,
+                        query_categories=query_categories,
+                        doc_id=doc.id,
+                        doc_source=source_doc,
+                        doc_categories=doc_categories,
+                        included=False,
+                        overlap=overlap
+                    )
+
+            logger.info(f"[RETRIEVAL] Pre-filter: {len(filtered_candidates)} included, {excluded_count} excluded")
+
+            # Fallback: keep at least top 5 if too many filtered out
+            if len(filtered_candidates) < 5 and len(candidate_docs) >= 5:
+                logger.warning("[RETRIEVAL] Too few candidates after filtering - using top candidates as fallback")
+                candidate_docs = candidate_docs[:fusion_k]
+            else:
+                candidate_docs = filtered_candidates[:fusion_k]
+
+        if not candidate_docs:
+            logger.warning("[RETRIEVAL] No candidates after filtering")
+            return []
+
+        # Reranking
         if self.reranker:
             reranked_results = self.reranker.rerank(query, candidate_docs, top_k=top_k)
             final_results = [
@@ -336,8 +431,30 @@ class HybridRetriever:
                 RetrievalResult(doc=self.doc_map[doc_id], score=score)
                 for doc_id, score in fused_hits[:top_k] if doc_id in self.doc_map
             ]
-        
-        return final_results
+
+        # 🆕 STEP 3: Post-rerank filtering (stricter, for top results)
+        if enable_category_filter and query_categories and len(final_results) > top_k:
+            priority_results = []
+            fallback_results = []
+
+            for result in final_results:
+                source_doc = result.doc.meta.get("source_document", "")
+                doc_categories = get_document_categories(source_doc)
+
+                if should_include_document(doc_categories, query_categories, min_overlap=1, strict_mode=strict_mode):
+                    priority_results.append(result)
+                else:
+                    fallback_results.append(result)
+
+            # Return priority first, then fallback if needed
+            final_results = priority_results[:top_k]
+            if len(final_results) < top_k:
+                final_results.extend(fallback_results[:top_k - len(final_results)])
+
+            logger.info(f"[RETRIEVAL] Post-filter: {len(priority_results)} priority, {len(fallback_results)} fallback")
+
+        logger.info(f"[RETRIEVAL] Final: returning {len(final_results[:top_k])} results")
+        return final_results[:top_k]
 
 def get_retriever(config):
     return HybridRetriever(config)

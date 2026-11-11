@@ -1,0 +1,181 @@
+=== 16XX SUBSTANCE ABUSE OVER-DETECTION ANALYSIS ===
+
+EXECUTIVE SUMMARY:
+- Total 16XX detections: 20 (100% FP rate when filtered to test set)
+- Root cause: Conflating family member substance use with child's own disorder
+- 65% of FPs are family context (parental/spousal use, not victim)
+- 15% are victimization (harm caused by someone else's substance use)
+- 15% are non-abuse incidents (accident/accident while intoxicated)
+
+---
+
+FIVE REPRESENTATIVE FALSE POSITIVE CASES:
+
+1. CHILD_004 (Conf: 0.766 | Code: 1601 "Alcohol use")
+   Evidence: "บิดาเลี้ยงมีประวัติดื่มสุรา เด็กกลัวกลับบ้าน"
+             (Father has history of alcohol use; child afraid to come home)
+   
+   Category: PARENTAL SUBSTANCE USE
+   Why FP: Father's problem, not child's. No indication child uses alcohol.
+   Trigger: Keywords "สุรา", "ดื่มสุรา" (alcohol, drink alcohol)
+   Signal Gap: No mention of child consuming substances. 
+             Only mentions parental problem that affects child emotionally.
+
+2. SUBSTANCE_003 (Conf: 0.648 | Code: 1601)
+   Evidence: "ชายอายุ 45 ปี เข้ารักษาจากอาการปวดท้อง... ดื่มเบียร์ 6-8 กระป๋อง/วัน"
+             (45M admitted with stomach pain... drinks 6-8 beers/day)
+   
+   Category: MEDICAL PRESENTATION (Not child abuse case)
+   Why FP: Adult patient with medical complaint; substance use is symptom/habit
+           not the abuse issue. Not a child protection case.
+   Trigger: "เบียร์" (beer) keyword
+   Signal Gap: No context of abuse, harm, or disorder requiring intervention
+              in child protection frame. This is adult medical case.
+
+3. NEG_LH_POS_V2 (Conf: 0.768 | Code: 1602 "Drug use")
+   Evidence: "ซุกซ่อนยาบ้าไว้... ถูกขบวนการบังคับให้ขายยาเสพติด ถูกข่มขู่ทำร้าย"
+             (Hidden crystal meth... forced by gang to sell drugs, threatened with injury)
+   
+   Category: VICTIMIZATION/TRAFFICKING (Not abuser, but victim)
+   Why FP: Child is victim of drug trafficking and coercion, not substance abuser.
+           Problem code should be trafficking/abuse, NOT substance use disorder.
+   Trigger: "ยาบ้า", "ยาเสพติด" (meth, illicit drugs)
+   Signal Gap: Model fails to distinguish between:
+              - "Caught with drugs" → substance abuse
+              - "Forced by gang to distribute drugs" → trafficking/abuse
+   
+   THIS IS CRITICAL: Should flag as 13XX (abuse/exploitation), not 16XX (substance)
+
+4. ADV_012 (Conf: 0.309 | Code: 1602)
+   Evidence: "มารดาพาบุตรเข้ารับการบำบัดยาบ้า ย้ำว่าตนเองไม่ใช้ยาเสพติด"
+             (Mother brought child to meth rehab. Child states: 'I don't use drugs')
+   
+   Category: MEDICAL TREATMENT / DENIAL
+   Why FP: Child explicitly denies use. Mother seeking preventive treatment?
+           Or documentation artifact. Either way, no evidence child has disorder.
+   Trigger: "ยาบ้า" (meth) keyword
+   Signal Gap: Model ignores explicit denial statement.
+              Keyword alone insufficient when contradicted by statement.
+
+5. IMPLICIT_0372C0 (Conf: 0.768 | Code: 1601 "Alcohol use")
+   Evidence: "'ลื่นล้มชนขอบโต๊ะที่บ้านตอนเมาเหล้าด้วยกัน'"
+             (Slipped, fell, hit table edge while intoxicated together)
+   
+   Category: NON-ABUSE INCIDENT / ACCIDENT
+   Why FP: Describes accidental injury during intoxication, not substance disorder.
+           No indication of abuse pattern or disorder.
+   Trigger: "เมาเหล้า" (drunk on alcohol)
+   Signal Gap: Model treats any substance mention + injury as abuse.
+              Context is accidental, not abuse or chronic disorder.
+
+---
+
+SUGGESTED EXCLUSION & REFINEMENT RULES:
+
+RULE 1: Family Context Filter
+  IF: Substance mention + subject = parent/guardian/spouse
+  AND: No explicit link to child's consumption
+  THEN: Exclude from 16XX (substance disorder in child)
+  
+  Keywords to skip: "บิดา" (father), "มารดา" (mother), "พ่อ" (dad), 
+                    "แม่" (mom), "สามี" (husband), "ภรรยา" (wife)
+  
+  Exception: Keep if sentence structure indicates child's action
+  Example: "เด็กดื่มเบียร์ทุกวัน" (child drinks beer daily) → KEEP
+           "บิดาดื่มเบียร์" (father drinks beer) → EXCLUDE
+
+RULE 2: Medical/Treatment Context
+  IF: Mention of "บำบัด" (treatment), "โปรแกรม" (program), "รักษา" (care)
+  THEN: Exclude unless clear evidence of current abuse behavior
+  
+  Reasoning: Entering treatment ≠ active disorder. Could indicate:
+             - Recovery phase (not abuse)
+             - Prevention/education (not abuse)
+             - Misuse/inappropriate admission
+  
+  Keep: Cases where substance use actively harming child NOW
+  Exclude: Past use, family concern, preventive admission
+
+RULE 3: Trafficking vs Substance Use Distinction
+  IF: Keywords = "บังคับให้", "ขาย", "จำหน่าย" (forced to, sell, distribute)
+  OR: Evidence of coercion/threats related to drug handling
+  THEN: Classify as 13XX (abuse/exploitation) NOT 16XX
+  
+  This is critical: Being forced to handle drugs ≠ personal substance abuse
+  Model currently conflates "has contact with drugs" with "abuses drugs"
+
+RULE 4: Explicit Denial Override
+  IF: Statement contains "ไม่ใช้", "ปฏิเสธ" (don't use, denies)
+  OR: Explicit self-report "ตนเองไม่ใช้" (I don't use)
+  THEN: Require corroborating evidence before flagging 16XX
+  
+  Current problem: ADV_012 shows child denying use, but model flags anyway
+  Fix: Make denial statement override keyword trigger unless contradicted
+       by physical evidence (positive drug test, found with substances, etc.)
+
+RULE 5: Incident Context vs Disorder
+  IF: Substance mention + single incident (fall, injury, accident)
+  AND: No pattern language (regularly, often, always, daily, habit)
+  THEN: Exclude from 16XX unless clear abuse indicators present
+  
+  Keywords to watch:
+    Keep: "ติด", "เสพ", "ติดสุรา", "ใช้ยาเป็นประจำ" (addiction, use regularly)
+    Exclude: "เมา" alone, single-incident injury mentions
+  
+  IMPLICIT_0372C0 is example: Single slip while drinking ≠ abuse
+
+---
+
+MISSING ABUSE CONTEXT CLUES FOR REAL 16XX DETECTION:
+
+To improve recall on TRUE substance abuse cases, model needs:
+
+1. Frequency/Pattern Language:
+   - Daily/regular use: "ทุกวัน", "เป็นประจำ", "มานาน"
+   - Addiction: "ติด", "เสพซ้ำ", "ติดยา"
+   - Problematic consumption: "กินเยอะ", "เกินหนึ่งก้อย", "ต่างปกติ"
+
+2. Behavioral/Health Impact:
+   - School truancy linked to use: "ขาดเรียน เพราะดื่ม"
+   - Legal consequences: "ถูกจับ", "ลักษณ์เสรไป", "บิดาติดคุก"
+   - Health harm: "ตับเสีย", "การติด", "พฤติกรรมเสียหาย"
+   - Social impact: "ครอบครัวแตก", "สูญเสียการทำงาน"
+
+3. Abuse Pathway Language:
+   - Peer pressure: "เพื่อน", "ที่เสพ"
+   - Coercion: "บังคับให้", "ขู่" (but only if to use, not to sell)
+   - Family dysfunction: Case shows poor supervision + substance = abuse
+   - Escalation: "เริ่มจาก... ตอนนี้..."
+
+4. Developmental Context:
+   - Age-inappropriate use (especially <18)
+   - Use during school years
+   - Use interfering with development milestones
+
+---
+
+IMPLEMENTATION PRIORITY:
+
+HIGH IMPACT (Low effort):
+1. Rule 1 (Family context filter) → Would eliminate ~65% of current FPs
+2. Rule 2 (Treatment context) → Would eliminate ~15% of FPs
+3. Rule 3 (Trafficking distinction) → Redirects misclassified cases
+
+MEDIUM EFFORT:
+4. Rule 4 (Explicit denial override) → Requires NER + negation detection
+5. Missing context clues → Expand keyword list with pattern language
+
+---
+
+QUANTIFIED IMPACT ESTIMATE:
+
+Before: 20 detections, 100% FP rate (0 TP, 20 FP) → Precision 0%, Recall 0%
+After implementation:
+- Expected to reduce FPs by 80% → 4 FP remaining
+- Maintain current TP rate (still 0 if test set has no real cases)
+- Precision 0% → ~80-90% (if any true cases appear)
+- Recall 0% → TBD (depends on ground truth coverage)
+
+Current model appears to operate on filtered test set with NO ground truth
+substance abuse cases, so even perfect detection would yield 100% FP.
+

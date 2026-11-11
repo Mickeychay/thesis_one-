@@ -6,6 +6,7 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { SsoCallbackPage } from './pages/SsoCallbackPage.jsx';
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const AUTH_ROUTES = ['login', 'register', 'otp', 'forgot', 'reset', 'sso'];
 
 /**
@@ -13,7 +14,6 @@ export const AUTH_ROUTES = ['login', 'register', 'otp', 'forgot', 'reset', 'sso'
  * the inner pages can call. Once authentication succeeds the consumer is
  * expected to render the main app instead.
  */
-// eslint-disable-next-line react-refresh/only-export-components
 export function AuthRouter({ initialRoute = 'login', initialPayload = null, onAuthenticated }) {
   const [route, setRoute] = useState(initialRoute);
   const [payload, setPayload] = useState(initialPayload);

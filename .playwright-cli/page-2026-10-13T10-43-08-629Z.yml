@@ -1,0 +1,406 @@
+- generic [ref=f2e3]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=f2e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary [ref=f2e5]:
+    - generic [ref=f2e7]:
+      - generic [aria-hidden] [ref=f2e9]: health_and_safety
+      - generic [ref=f2e10]:
+        - generic [ref=f2e11]: H2L Clinical Social Work
+        - generic [ref=f2e12]: Health decision support
+    - navigation "เมนูหลัก" [ref=f2e14]:
+      - generic [ref=f2e15]:
+        - generic [ref=f2e16]: งานสังคมสงเคราะห์คลินิก
+        - button "ทบทวนเคส Case review and professional assessment" [ref=f2e18] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f2e19]: clinical_notes
+          - generic [ref=f2e20]:
+            - generic [ref=f2e21]: ทบทวนเคส
+            - generic [ref=f2e22]: Case review and professional assessment
+      - generic [ref=f2e23]:
+        - generic [ref=f2e24]: ความโปร่งใสและการตรวจสอบ
+        - button "เหตุผลของระบบ Language, evidence map and processing trace" [ref=f2e26] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f2e27]: manage_search
+          - generic [ref=f2e28]:
+            - generic [ref=f2e29]: เหตุผลของระบบ
+            - generic [ref=f2e30]: Language, evidence map and processing trace
+      - generic [ref=f2e31]:
+        - generic [ref=f2e32]: คุณภาพและงานวิจัย
+        - generic [ref=f2e33]:
+          - button "หลักฐานงานวิจัย Benchmark, statistics and provenance" [ref=f2e34] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f2e35]: query_stats
+            - generic [ref=f2e36]:
+              - generic [ref=f2e37]: หลักฐานงานวิจัย
+              - generic [ref=f2e38]: Benchmark, statistics and provenance
+          - button "Visualize · อ่านค่าผลประเมิน กราฟ ค่าจริง และที่มาของผลการประเมิน" [ref=f2e39] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f2e40]: insert_chart
+            - generic [ref=f2e41]:
+              - generic [ref=f2e42]: Visualize · อ่านค่าผลประเมิน
+              - generic [ref=f2e43]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+    - generic [ref=f2e44]:
+      - button "ตรวจสอบระบบ" [ref=f2e45] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f2e46]: monitor_heart
+        - text: ตรวจสอบระบบ
+      - generic [ref=f2e47]:
+        - generic [aria-hidden] [ref=f2e48]: shield_person
+        - generic [ref=f2e49]: ใช้ข้อมูลที่ลดการระบุตัวบุคคล และให้ผู้เชี่ยวชาญทบทวนก่อนตัดสินใจเสมอ
+  - banner [ref=f2e50]:
+    - generic [ref=f2e51]:
+      - generic [ref=f2e53]:
+        - generic [ref=f2e54]: Visualize · อ่านค่าผลประเมิน
+        - generic [ref=f2e55]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+      - generic [ref=f2e56]:
+        - 'button "สถานะระบบ: ระบบจำกัด. กดเพื่อตรวจสอบอีกครั้ง" [ref=f2e57] [cursor=pointer]':
+          - generic [ref=f2e59]: ระบบจำกัด
+        - button "เปลี่ยนเป็นโหมดมืด" [ref=f2e60] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f2e61]: dark_mode
+        - generic [ref=f2e62]: ระบบจำกัด
+        - 'button "เมนูผู้ใช้งาน: นพ. สมชาย ใจดี" [ref=f2e64] [cursor=pointer]':
+          - generic [aria-hidden] [ref=f2e65]: นใ
+          - generic [ref=f2e66]:
+            - generic [ref=f2e67]: นพ. สมชาย ใจดี
+            - generic [ref=f2e68]: นักสังคมสงเคราะห์
+          - generic [aria-hidden] [ref=f2e69]: expand_more
+  - main [ref=f2e70]:
+    - generic [ref=f2e71]:
+      - region "สถานะระบบวิเคราะห์" [ref=f2e72]:
+        - generic [ref=f2e73]:
+          - generic [ref=f2e74]:
+            - generic [aria-hidden] [ref=f2e76]: warning
+            - generic [ref=f2e77]:
+              - generic [ref=f2e78]:
+                - heading "ระบบทำงานในโหมดจำกัด" [level=2] [ref=f2e79]
+                - generic [ref=f2e80]: L2 พร้อม
+              - paragraph [ref=f2e81]: บางองค์ประกอบไม่พร้อม ระบบจะระบุวิธีที่ใช้จริงในผลลัพธ์
+          - generic [ref=f2e82]:
+            - button "ตรวจสอบสถานะระบบอีกครั้ง" [ref=f2e83] [cursor=pointer]:
+              - generic [aria-hidden] [ref=f2e84]: sync
+              - generic [ref=f2e85]: ตรวจสอบอีกครั้ง
+            - button "แสดงรายละเอียดระบบ" [ref=f2e86] [cursor=pointer]:
+              - generic [aria-hidden] [ref=f2e87]: expand_more
+      - generic [ref=f2e90]:
+        - generic [ref=f2e91]:
+          - generic [ref=f2e92]:
+            - paragraph [ref=f2e93]: H2L / VISUAL ANALYTICS
+            - heading "ภาพรวมผลการประเมิน" [level=1] [ref=f2e94]
+            - paragraph [ref=f2e95]: เลือกมุมมอง อ่านความหมาย และตรวจสอบค่าจากผลการประเมินที่บันทึกไว้
+          - generic [ref=f2e96]:
+            - generic [aria-hidden] [ref=f2e97]: analytics
+            - text: ข้อมูลที่ตรวจสอบย้อนกลับได้
+        - group "ชุดข้อมูลที่ต้องการดู" [ref=f2e98]:
+          - button "ผลการทดสอบระบบ Benchmark" [pressed] [ref=f2e99] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f2e100]: science
+            - text: ผลการทดสอบระบบ
+            - generic [ref=f2e101]: Benchmark
+          - button "ผลเคสปัจจุบัน ยังไม่มีผลเคส" [ref=f2e102] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f2e103]: clinical_notes
+            - text: ผลเคสปัจจุบัน
+            - generic [ref=f2e104]: ยังไม่มีผลเคส
+        - generic [ref=f2e112]:
+          - generic [aria-hidden] [ref=f2e113]: info
+          - generic [ref=f2e114]:
+            - strong [ref=f2e115]: บริบทของชุดข้อมูลนี้
+            - paragraph [ref=f2e116]: relevance ตัดสินด้วย automated keyword matching ไม่ใช่ human judgment; การใช้คำจาก taxonomy ร่วมกับระบบค้นคืนอาจทำให้การประเมินเอนเอียง
+            - paragraph [ref=f2e117]: taxonomy hash ไม่ตรงกับรุ่นปัจจุบัน จึงใช้คะแนนนี้เป็นหลักฐานย้อนหลังและต้องประเมินใหม่ก่อนอ้างผลรุ่นปัจจุบัน
+            - paragraph [ref=f2e118]: source code hash ของ detector/retriever หรือ evaluator ไม่ตรงกับรุ่นที่สร้างผลประเมิน คะแนนจึงไม่ยืนยันคุณภาพโค้ดรุ่นปัจจุบัน
+            - paragraph [ref=f2e119]: ground truth มี 2 เคสใน split นี้ที่ติด F91 ให้ NSSI ซึ่งไม่ตรงกับ WHO ICD-10 F91 (Conduct disorders); ต้องให้ผู้เชี่ยวชาญ adjudicate ก่อน benchmark ด้วย taxonomy ปัจจุบัน
+            - paragraph [ref=f2e120]: artifact อย่างน้อยหนึ่งรายการขาด provenance, ใช้ hash คนละรุ่น, หรือไม่ได้ใช้ two-sided Wilcoxon ตาม protocol
+            - paragraph [ref=f2e121]: taxonomy ของผลประเมินไม่ตรงกับรุ่นปัจจุบัน คะแนนนี้จึงเป็นผลย้อนหลัง ต้องทบทวน ground truth และประเมินใหม่ก่อนยืนยันผลรุ่นปัจจุบัน
+            - paragraph [ref=f2e122]: relevance judgment ของชุดนี้สร้างด้วยการจับคู่คำอัตโนมัติ (automated keyword matching) ไม่ใช่คะแนนที่ผู้เชี่ยวชาญตัดสิน และไม่ยืนยันความถูกต้องทางคลินิก
+            - paragraph [ref=f2e123]: ground truth มีข้อขัดแย้งของรหัสอ้างอิง 2 เคส ต้องให้ผู้เชี่ยวชาญทบทวนก่อนประเมินด้วย taxonomy ปัจจุบัน
+            - paragraph [ref=f2e124]: ตัวหาร relevance ใช้ corpus_qrels ของคลังที่บันทึกไว้ อ่านคะแนนร่วมกับวิธีสร้าง judgment และขอบเขตคลัง ไม่ใช่หลักฐานยืนยันผลการดูแลผู้รับบริการ
+        - generic [ref=f2e125]:
+          - generic [aria-hidden] [ref=f2e126]: database
+          - generic [ref=f2e127]:
+            - text: ชุดผลการประเมินที่บันทึกไว้
+            - strong [ref=f2e128]: ผลค้นคืนเทียบ Corpus qrels อัตโนมัติ
+          - button "ดูที่มาของข้อมูล" [ref=f2e129] [cursor=pointer]:
+            - text: ดูที่มาของข้อมูล
+            - generic [aria-hidden] [ref=f2e130]: arrow_downward
+        - generic [ref=f2e131]:
+          - generic [ref=f2e132]:
+            - text: เคสในชุดประเมิน
+            - strong [ref=f2e133]:
+              - text: "101"
+              - generic [ref=f2e134]: เคส
+          - generic [ref=f2e135]:
+            - text: ระบบที่มีผลบันทึก
+            - strong [ref=f2e136]:
+              - text: "12"
+              - generic [ref=f2e137]: ระบบ
+          - generic [ref=f2e138]:
+            - text: มาตรวัดที่อ่านได้
+            - strong [ref=f2e139]:
+              - text: "15"
+              - generic [ref=f2e140]: มาตรวัด
+          - generic [ref=f2e141]:
+            - text: ขอบเขตการค้นคืน
+            - strong [ref=f2e142]:
+              - text: Top 15
+              - generic [ref=f2e143]: test
+        - generic [ref=f2e144]:
+          - generic [ref=f2e145]:
+            - text: มาตรวัดที่ต้องการอ่าน
+            - combobox "มาตรวัดที่ต้องการอ่าน" [ref=f2e146]:
+              - option "MAP" [selected]
+              - option "MRR"
+              - option "P@3"
+              - option "R@3"
+              - option "F1@3"
+              - option "nDCG@3"
+              - option "P@5"
+              - option "R@5"
+              - option "F1@5"
+              - option "nDCG@5"
+              - option "P@10"
+              - option "R@10"
+              - option "F1@10"
+              - option "nDCG@10"
+              - option "เวลา retrieval"
+          - generic [ref=f2e147]:
+            - text: ระบบที่สนใจ
+            - combobox "ระบบที่สนใจ" [ref=f2e148]:
+              - option "bm25_only"
+              - option "expand-bm25"
+              - option "h2l-bm25"
+              - option "naive_rag"
+              - option "expand-naive_rag"
+              - option "h2l-naive_rag"
+              - option "hyde"
+              - option "expand-hyde"
+              - option "h2l-hyde"
+              - option "basic"
+              - option "expand-hybrid"
+              - option "h2l-hybrid" [selected]
+          - generic [ref=f2e149]:
+            - text: เทียบกับ
+            - combobox "เทียบกับ" [ref=f2e150]:
+              - option "bm25_only"
+              - option "expand-bm25"
+              - option "h2l-bm25"
+              - option "naive_rag"
+              - option "expand-naive_rag"
+              - option "h2l-naive_rag"
+              - option "hyde"
+              - option "expand-hyde"
+              - option "h2l-hyde"
+              - option "basic" [selected]
+              - option "expand-hybrid"
+              - option "h2l-hybrid"
+          - generic [ref=f2e151]:
+            - text: การแสดงคะแนน
+            - combobox "การแสดงคะแนน" [ref=f2e152]:
+              - option "ค่าดิบ 0–1"
+              - option "ค่าดิบ × 100 (%)" [selected]
+        - generic [ref=f2e153]:
+          - region [ref=f2e154]:
+            - generic [ref=f2e155]:
+              - generic [ref=f2e156]:
+                - text: EVIDENCE EXPLORER
+                - heading "MAP ในแต่ละเคส" [level=2] [ref=f2e157]
+              - button "ส่งออก CSV" [ref=f2e158] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f2e159]: download
+            - group "รูปแบบกราฟ" [ref=f2e161]:
+              - button "Radar ภาพรวมหลายมิติ" [ref=f2e162] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f2e163]: radar
+                - generic [ref=f2e164]:
+                  - text: Radar
+                  - generic [ref=f2e165]: ภาพรวมหลายมิติ
+              - button "Heatmap อ่านผลรายเคส" [pressed] [ref=f2e166] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f2e167]: grid_on
+                - generic [ref=f2e168]:
+                  - text: Heatmap
+                  - generic [ref=f2e169]: อ่านผลรายเคส
+              - button "เปรียบเทียบ อ่านค่าอย่างแม่นยำ" [ref=f2e170] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f2e171]: bar_chart
+                - generic [ref=f2e172]:
+                  - text: เปรียบเทียบ
+                  - generic [ref=f2e173]: อ่านค่าอย่างแม่นยำ
+              - button "คุณภาพ × เวลา พิจารณาสองมิติ" [ref=f2e174] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f2e175]: scatter_plot
+                - generic [ref=f2e176]:
+                  - text: คุณภาพ × เวลา
+                  - generic [ref=f2e177]: พิจารณาสองมิติ
+            - generic [ref=f2e178]:
+              - generic [ref=f2e179]: h2l-hybrid
+              - generic [ref=f2e181]: basic
+            - generic [ref=f2e183]:
+              - generic [ref=f2e184]: เฉดเข้ม = คะแนนมาก
+              - generic [ref=f2e185]:
+                - generic [ref=f2e186]: "0"
+                - generic [ref=f2e188]: 100%
+                - generic [ref=f2e189]: — ไม่มีค่า
+            - table [ref=f2e191]:
+              - caption [ref=f2e192]: Heatmap MAP รายเคส กดที่ค่าเพื่ออ่านผล
+              - rowgroup [ref=f2e193]:
+                - row [ref=f2e194]:
+                  - columnheader "เคสที่บันทึก" [ref=f2e195]
+                  - columnheader "h2l-hybrid" [ref=f2e196]
+                  - columnheader "basic" [ref=f2e197]
+              - rowgroup [ref=f2e198]:
+                - row [ref=f2e199]:
+                  - rowheader "CHILD_004" [ref=f2e200]
+                  - cell [ref=f2e201]:
+                    - 'button "CHILD_004, h2l-hybrid, MAP: 15.5358%" [ref=f2e202] [cursor=pointer]': 15.5358%
+                  - cell [ref=f2e203]:
+                    - 'button "CHILD_004, basic, MAP: 19.3901%" [ref=f2e204] [cursor=pointer]': 19.3901%
+                - row [ref=f2e205]:
+                  - rowheader "ELDER_002" [ref=f2e206]
+                  - cell [ref=f2e207]:
+                    - 'button "ELDER_002, h2l-hybrid, MAP: 22.1534%" [ref=f2e208] [cursor=pointer]': 22.1534%
+                  - cell [ref=f2e209]:
+                    - 'button "ELDER_002, basic, MAP: 15.6091%" [ref=f2e210] [cursor=pointer]': 15.6091%
+                - row [ref=f2e211]:
+                  - rowheader "ELDER_009" [ref=f2e212]
+                  - cell [ref=f2e213]:
+                    - 'button "ELDER_009, h2l-hybrid, MAP: 5.6277%" [ref=f2e214] [cursor=pointer]': 5.6277%
+                  - cell [ref=f2e215]:
+                    - 'button "ELDER_009, basic, MAP: 4.4156%" [ref=f2e216] [cursor=pointer]': 4.4156%
+                - row [ref=f2e217]:
+                  - rowheader "DISABLED_004" [ref=f2e218]
+                  - cell [ref=f2e219]:
+                    - 'button "DISABLED_004, h2l-hybrid, MAP: 2.9167%" [ref=f2e220] [cursor=pointer]': 2.9167%
+                  - cell [ref=f2e221]:
+                    - 'button "DISABLED_004, basic, MAP: 1.1111%" [ref=f2e222] [cursor=pointer]': 1.1111%
+                - row [ref=f2e223]:
+                  - rowheader "DISABLED_006" [ref=f2e224]
+                  - cell [ref=f2e225]:
+                    - 'button "DISABLED_006, h2l-hybrid, MAP: 6.6069%" [ref=f2e226] [cursor=pointer]': 6.6069%
+                  - cell [ref=f2e227]:
+                    - 'button "DISABLED_006, basic, MAP: 6.192%" [ref=f2e228] [cursor=pointer]': 6.192%
+                - row [ref=f2e229]:
+                  - rowheader "HOMELESS_003" [ref=f2e230]
+                  - cell [ref=f2e231]:
+                    - 'button "HOMELESS_003, h2l-hybrid, MAP: 6.0784%" [ref=f2e232] [cursor=pointer]': 6.0784%
+                  - cell [ref=f2e233]:
+                    - 'button "HOMELESS_003, basic, MAP: 2.7778%" [ref=f2e234] [cursor=pointer]': 2.7778%
+                - row [ref=f2e235]:
+                  - rowheader "MENTAL_006" [ref=f2e236]
+                  - cell [ref=f2e237]:
+                    - 'button "MENTAL_006, h2l-hybrid, MAP: 11.1111%" [ref=f2e238] [cursor=pointer]': 11.1111%
+                  - cell [ref=f2e239]:
+                    - 'button "MENTAL_006, basic, MAP: 14.2857%" [ref=f2e240] [cursor=pointer]': 14.2857%
+                - row [ref=f2e241]:
+                  - rowheader "MENTAL_008" [ref=f2e242]
+                  - cell [ref=f2e243]:
+                    - 'button "MENTAL_008, h2l-hybrid, MAP: 16.381%" [ref=f2e244] [cursor=pointer]': 16.381%
+                  - cell [ref=f2e245]:
+                    - 'button "MENTAL_008, basic, MAP: 1.1111%" [ref=f2e246] [cursor=pointer]': 1.1111%
+                - row [ref=f2e247]:
+                  - rowheader "MENTAL_009" [ref=f2e248]
+                  - cell [ref=f2e249]:
+                    - 'button "MENTAL_009, h2l-hybrid, MAP: 25.524%" [ref=f2e250] [cursor=pointer]': 25.524%
+                  - cell [ref=f2e251]:
+                    - 'button "MENTAL_009, basic, MAP: 14.6907%" [ref=f2e252] [cursor=pointer]': 14.6907%
+                - row [ref=f2e253]:
+                  - rowheader "SUBSTANCE_003" [ref=f2e254]
+                  - cell [ref=f2e255]:
+                    - 'button "SUBSTANCE_003, h2l-hybrid, MAP: 10.8838%" [ref=f2e256] [cursor=pointer]': 10.8838%
+                  - cell [ref=f2e257]:
+                    - 'button "SUBSTANCE_003, basic, MAP: 19.6741%" [ref=f2e258] [cursor=pointer]': 19.6741%
+                - row [ref=f2e259]:
+                  - rowheader "NCD_001" [ref=f2e260]
+                  - cell [ref=f2e261]:
+                    - 'button "NCD_001, h2l-hybrid, MAP: 0.9091%" [ref=f2e262] [cursor=pointer]': 0.9091%
+                  - cell [ref=f2e263]:
+                    - 'button "NCD_001, basic, MAP: 0%" [ref=f2e264] [cursor=pointer]': 0%
+                - row [ref=f2e265]:
+                  - rowheader "NCD_004" [ref=f2e266]
+                  - cell [ref=f2e267]:
+                    - 'button "NCD_004, h2l-hybrid, MAP: 4.8161%" [ref=f2e268] [cursor=pointer]': 4.8161%
+                  - cell [ref=f2e269]:
+                    - 'button "NCD_004, basic, MAP: 4.2754%" [ref=f2e270] [cursor=pointer]': 4.2754%
+            - generic [ref=f2e271]:
+              - paragraph [ref=f2e272]: 1–12 จาก 101 เคส
+              - generic [ref=f2e273]:
+                - button "เคสหน้าก่อนหน้า" [disabled] [ref=f2e274]:
+                  - generic [aria-hidden] [ref=f2e275]: chevron_left
+                - button "เคสหน้าถัดไป" [ref=f2e276] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=f2e277]: chevron_right
+          - complementary [ref=f2e278]:
+            - text: READ THE RESULT
+            - heading "อ่านค่า MAP" [level=2] [ref=f2e279]
+            - paragraph [ref=f2e280]: h2l-hybrid
+            - generic [ref=f2e281]: 18.5252%
+            - paragraph [ref=f2e282]: ค่าเฉลี่ยจาก 101 รายการที่มีค่า
+            - heading "ความหมาย" [level=3] [ref=f2e284]
+            - paragraph [ref=f2e285]: ค่าเฉลี่ย AP = 0.1853 · ยิ่งสูงยิ่งจัดหลักฐานที่เกี่ยวข้องไว้ต้นรายการได้ดี ต้องอ่านร่วมกับที่มาของ relevance และตัวหาร R
+            - paragraph [ref=f2e286]: ค่าเฉลี่ย Average Precision ของรายการหลักฐานที่ค้นคืนในแต่ละเคส
+            - generic [ref=f2e287]:
+              - text: วิธีคำนวณ
+              - paragraph [ref=f2e288]: AP = Σᵢ P@i × 1[relᵢ > 0] / R; MAP = ค่าเฉลี่ย AP; evaluator กำหนด AP = 0 เมื่อ R = 0
+            - paragraph [ref=f2e289]: 0.1853 × 100 = 18.5252% เป็นการเปลี่ยนรูปแบบแสดงคะแนน ไม่ใช่ร้อยละโอกาสวินิจฉัยถูกต้อง
+            - generic [ref=f2e290]:
+              - generic [ref=f2e291]: ผลต่างจาก basic
+              - strong [ref=f2e292]: +6.3101 จุดร้อยละ
+              - paragraph [ref=f2e293]: ผลต่างเชิงพรรณนา ยังไม่แสดงนัยสำคัญทางสถิติหรือช่วงความเชื่อมั่นที่ไม่ได้บันทึกไว้
+            - paragraph [ref=f2e295]:
+              - generic [aria-hidden] [ref=f2e296]: info
+              - text: มาตรวัดนี้ประเมินระบบค้นคืนเอกสาร ไม่ใช่คะแนนสุขภาพจิตหรือระดับความเสี่ยงของผู้รับบริการ
+        - group [ref=f2e297]:
+          - generic "ที่มาของข้อมูลและข้อจำกัด ตรวจสอบย้อนกลับ" [active] [ref=f2e298] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f2e299]: fact_check
+            - text: ที่มาของข้อมูลและข้อจำกัด
+            - generic [ref=f2e300]: ตรวจสอบย้อนกลับ
+            - generic [aria-hidden] [ref=f2e301]: expand_more
+          - generic [ref=f2e302]:
+            - generic [ref=f2e303]:
+              - term [ref=f2e304]: ผลสรุป
+              - definition [ref=f2e305]: evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_summary.json
+              - term [ref=f2e306]: ผลรายเคส
+              - definition [ref=f2e307]: evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json
+              - term [ref=f2e308]: รูปแบบการประเมิน
+              - definition [ref=f2e309]: คำนวณคะแนนใหม่จากอันดับค้นคืนเดิมที่บันทึกไว้ · ไม่ใช่การค้นคืนใหม่ด้วยระบบปัจจุบัน
+              - term [ref=f2e310]: เวลาจากบันทึก
+              - definition [ref=f2e311]: 12 ก.ย. 2569 15:27
+              - term [ref=f2e312]: แหล่งประเด็นปัญหา
+              - definition [ref=f2e313]: ประเด็นที่ระบบตรวจพบ (detected)
+              - term [ref=f2e314]: วิธีตัดสินความเกี่ยวข้อง
+              - definition [ref=f2e315]: การจับคู่คำอัตโนมัติ (automated keyword matching)
+              - term [ref=f2e316]: ชุดตัดสินความเกี่ยวข้อง
+              - definition [ref=f2e317]: evaluation_results/automated_corpus_qrels_typhoon8b_20260912.json
+              - term [ref=f2e318]: หน่วยการตัดสิน
+              - definition [ref=f2e319]: chunk · 896 chunks ในคลังอ้างอิง
+              - term [ref=f2e320]: ระดับ relevance ในต้นทาง
+              - definition [ref=f2e321]: 0 = ไม่เกี่ยวข้อง · 1 = เกี่ยวข้องบางส่วน · 2 = เกี่ยวข้องมาก · ถือว่าเกี่ยวข้องเมื่อระดับ ≥ 1
+              - term [ref=f2e322]: ขอบเขตตัวหาร
+              - definition [ref=f2e323]: corpus_qrels
+              - term [ref=f2e324]: ตัวหาร Precision ตาม evaluator
+              - definition [ref=f2e325]: min(k, จำนวนเอกสารที่ค้นคืนจริง)
+              - term [ref=f2e326]: การทบทวนโดยมนุษย์อิสระ
+              - definition [ref=f2e327]: ไม่มีบันทึกยืนยันการทบทวนโดยมนุษย์อิสระ
+              - term [ref=f2e328]: อันดับค้นคืนของระบบที่เลือกมาจาก
+              - definition [ref=f2e329]: evaluation_results/score_fix_hybrid_manual_20260911/proper_eval_cases_20260912_025504.json
+              - term [ref=f2e330]: หมายเหตุของ qrels
+              - definition [ref=f2e331]: Only non-zero grades are stored. Missing chunk_id implies grade 0 (not relevant). Recall@k denominators derived from sum(grade >= 1) per query.
+              - term [ref=f2e332]: SHA-256 ของ qrels
+              - definition [ref=f2e333]: f6945f5254558a07f6ad8e319399ad5a8896e06dfce3630aa46c9999165753c9 · ตรงกับไฟล์ที่ตรวจสอบ
+              - term [ref=f2e334]: ไฟล์อันดับค้นคืนต้นทาง
+              - definition [ref=f2e335]:
+                - generic [ref=f2e336]: "evaluation_results/score_fix_bm25_final_20260911/proper_eval_cases_20260911_005933.json · ตรงกับไฟล์ที่ตรวจสอบSHA-256: b902176b06082d06532311917879390e888f93cbd965a56da4dad3e764135eaa"
+                - generic [ref=f2e337]: "evaluation_results/score_fix_dense_final_20260911_v3/proper_eval_cases_20260911_010638.json · ตรงกับไฟล์ที่ตรวจสอบSHA-256: 48317f0dcf2acc55301e0a381a7bd502f33318ef58f0dfa2a25a9d5370de1c36"
+                - generic [ref=f2e338]: "evaluation_results/score_fix_hybrid_manual_20260911/proper_eval_cases_20260912_025504.json · ตรงกับไฟล์ที่ตรวจสอบSHA-256: 8c2126a7be5044382c2712f18e156e825f94387c192b826a4ec1bcf91b662fad"
+                - generic [ref=f2e339]: "evaluation_results/score_fix_hyde_final_20260911/proper_eval_cases_20260911_014500.json · ตรงกับไฟล์ที่ตรวจสอบSHA-256: fdb2938b62c733031fa5237c5abd6e904d652aaf09df3a853a2fb0b7c673e589"
+              - term [ref=f2e340]: SHA-256 ของ taxonomy
+              - definition [ref=f2e341]: 581ae6ec8c40605f5e531c3d87a9b76e3ef874edb7667375cd00371a473dd9c7 · ไม่ตรงกับไฟล์ที่ตรวจสอบ
+              - term [ref=f2e342]: SHA-256 ของ ground truth
+              - definition [ref=f2e343]: 05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e · ตรงกับไฟล์ที่ตรวจสอบ
+              - term [ref=f2e344]: รหัส ground truth ที่ต้องทบทวน
+              - definition [ref=f2e345]:
+                - generic [ref=f2e346]: "MENTAL_008 · F91: บันทึกเดิม Non-Suicidal Self-Injury (NSSI) · หมวดปัจจุบัน Conduct disorders (โรคพฤติกรรมเกเร)ต้องให้ผู้เชี่ยวชาญ adjudicate ก่อนประเมินด้วย taxonomy ปัจจุบัน"
+                - generic [ref=f2e347]: "MENTAL_008_PAR_01 · F91: บันทึกเดิม Non-Suicidal Self-Injury (NSSI) · หมวดปัจจุบัน Conduct disorders (โรคพฤติกรรมเกเร)ต้องให้ผู้เชี่ยวชาญ adjudicate ก่อนประเมินด้วย taxonomy ปัจจุบัน"
+            - paragraph [ref=f2e348]: ช่องที่ไม่มีข้อมูลแสดงเป็น — และไม่ถูกแทนด้วยศูนย์ ค่าเฉลี่ยและผลรายเคสอาจต่างกันเมื่อจำนวนครั้งที่ประเมินแต่ละเคสไม่เท่ากัน
+            - list [ref=f2e349]:
+              - listitem [ref=f2e350]: relevance ตัดสินด้วย automated keyword matching ไม่ใช่ human judgment; การใช้คำจาก taxonomy ร่วมกับระบบค้นคืนอาจทำให้การประเมินเอนเอียง
+              - listitem [ref=f2e351]: คะแนนชุดนี้คำนวณใหม่จากอันดับเอกสารที่บันทึกย้อนหลังด้วย qrels ร่วมกัน ไม่ใช่การรันระบบค้นคืนรุ่นปัจจุบัน
+              - listitem [ref=f2e352]: taxonomy hash ไม่ตรงกับรุ่นปัจจุบัน จึงใช้คะแนนนี้เป็นหลักฐานย้อนหลังและต้องประเมินใหม่ก่อนอ้างผลรุ่นปัจจุบัน
+              - listitem [ref=f2e353]: source code hash ของ detector/retriever หรือ evaluator ไม่ตรงกับรุ่นที่สร้างผลประเมิน คะแนนจึงไม่ยืนยันคุณภาพโค้ดรุ่นปัจจุบัน
+              - listitem [ref=f2e354]: ground truth มี 2 เคสใน split นี้ที่ติด F91 ให้ NSSI ซึ่งไม่ตรงกับ WHO ICD-10 F91 (Conduct disorders); ต้องให้ผู้เชี่ยวชาญ adjudicate ก่อน benchmark ด้วย taxonomy ปัจจุบัน
+              - listitem [ref=f2e355]: มาตรวัดนี้ประเมินการค้นคืนเอกสาร ไม่ใช่คะแนนสุขภาพจิต ระดับความเสี่ยงทางคลินิก หรือผลการวินิจฉัย
+              - listitem [ref=f2e356]: artifact อย่างน้อยหนึ่งรายการขาด provenance, ใช้ hash คนละรุ่น, หรือไม่ได้ใช้ two-sided Wilcoxon ตาม protocol
+              - listitem [ref=f2e357]: taxonomy ของผลประเมินไม่ตรงกับรุ่นปัจจุบัน คะแนนนี้จึงเป็นผลย้อนหลัง ต้องทบทวน ground truth และประเมินใหม่ก่อนยืนยันผลรุ่นปัจจุบัน
+              - listitem [ref=f2e358]: relevance judgment ของชุดนี้สร้างด้วยการจับคู่คำอัตโนมัติ (automated keyword matching) ไม่ใช่คะแนนที่ผู้เชี่ยวชาญตัดสิน และไม่ยืนยันความถูกต้องทางคลินิก
+              - listitem [ref=f2e359]: คะแนนนี้คำนวณใหม่จากอันดับค้นคืนที่บันทึกไว้ เป็นผลย้อนหลัง ไม่ใช่การรันค้นคืนใหม่ด้วยระบบรุ่นปัจจุบัน
+              - listitem [ref=f2e360]: ground truth มีข้อขัดแย้งของรหัสอ้างอิง 2 เคส ต้องให้ผู้เชี่ยวชาญทบทวนก่อนประเมินด้วย taxonomy ปัจจุบัน
+              - listitem [ref=f2e361]: ตัวหาร relevance ใช้ corpus_qrels ของคลังที่บันทึกไว้ อ่านคะแนนร่วมกับวิธีสร้าง judgment และขอบเขตคลัง ไม่ใช่หลักฐานยืนยันผลการดูแลผู้รับบริการ
+        - generic [ref=f2e109]:
+          - generic [ref=f2e110]: ผลการค้นคืนเอกสารและข้อมูลการทำงานของระบบ
+          - generic [ref=f2e111]: ไม่มีการเติมคะแนนแทนข้อมูลที่ขาด

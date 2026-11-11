@@ -1,0 +1,7 @@
+case_id,complexity,baseline_precision,baseline_recall,baseline_f1,l1l2_precision,l1l2_recall,l1l2_f1,f1_improvement,n_problems_detected
+MENTAL_008,moderate,0.0000,0.0000,0.0000,0.6000,0.7500,0.6667,0.6667,13
+BEDRIDDEN_008,moderate,0.2000,0.5000,0.2857,0.2000,1.0000,0.3333,0.0476,9
+NEG_SM_NEG,simple,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0
+ADV_008,moderate,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,8
+TINY_MENTAL_01,simple,0.6000,1.0000,0.7500,0.2000,1.0000,0.3333,-0.4167,2
+ADV_005,moderate,0.4000,0.5000,0.4444,0.0000,0.0000,0.0000,-0.4444,9

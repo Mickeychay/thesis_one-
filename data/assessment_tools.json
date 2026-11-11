@@ -63,7 +63,24 @@
     ]
   },
   "M.S.C.A.": {
-    "name": "Mental Self Care Assessment (Zarit Burden Interview)",
+    "name": "Mental Self Care Assessment",
+    "description": "เครื่องมือประเมินการดูแลสุขภาพจิตตนเองสำหรับผู้พิการและผู้ป่วยจิตเวช ตามคู่มือการปฏิบัติงานสังคมสงเคราะห์ทางการแพทย์",
+    "use_for": [
+      "การดูแลสุขภาพจิตตนเอง",
+      "คนพิการ",
+      "จิตเวช",
+      "F20-F29",
+      "F32-F33",
+      "F70-F79",
+      "Z73.6"
+    ],
+    "source_document": "เครื่องมือการปฏิบัติงานสังคมสงเคราะห์ทางการแพทย์_compressed_typhoon.txt",
+    "target_demographics": [
+      "general"
+    ]
+  },
+  "ZBI": {
+    "name": "Zarit Burden Interview",
     "description": "เครื่องมือประเมินภาระและความเครียดของผู้ดูแล",
     "use_for": [
       "ผู้ดูแล",
@@ -120,6 +137,7 @@
     "description": "แบบประเมินความเสี่ยงต่อการฆ่าตัวตาย 8 คำถาม",
     "use_for": [
       "X60-X84",
+      "LOCAL_NSSI",
       "ฆ่าตัวตาย",
       "อยากตาย",
       "ทำร้ายตัวเอง",
@@ -190,6 +208,7 @@
       "1602",
       "F15.2",
       "F15.1",
+      "LOCAL_STIMULANT_USE",
       "F11.2",
       "F14.2",
       "F12.5"

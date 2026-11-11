@@ -1,0 +1,100 @@
+{
+  "timestamp": "2026-10-05T21:10:00",
+  "taxonomy_version": "fixed",
+  "test_cases": [
+    {
+      "id": "TC1",
+      "text": "ผู้ป่วยยากจน ไม่มีเงินซื้อยา ตกงาน",
+      "expected": [
+        "1001"
+      ],
+      "detected": [
+        "1001",
+        "1201"
+      ],
+      "false_positives": [],
+      "missing": [],
+      "precision": 0.5,
+      "recall": 1.0,
+      "passed": true
+    },
+    {
+      "id": "TC2",
+      "text": "คู่สมรสทะเลาะ มีปากเสียง ไม่เข้าใจกัน",
+      "expected": [
+        "0101"
+      ],
+      "detected": [
+        "0102",
+        "0101"
+      ],
+      "false_positives": [
+        "0102"
+      ],
+      "missing": [],
+      "precision": 0.5,
+      "recall": 1.0,
+      "passed": false
+    },
+    {
+      "id": "TC3",
+      "text": "หญิงสาวท้องไม่พร้อม อายุ 16 ปี วัยรุ่นตั้งครรภ์",
+      "expected": [
+        "1701"
+      ],
+      "detected": [
+        "1701"
+      ],
+      "false_positives": [],
+      "missing": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "passed": true
+    },
+    {
+      "id": "TC4",
+      "text": "เด็ก 12 ปี ถูกพ่อทำร้ายร่างกาย ตบตี พ่อติดเหล้า",
+      "expected": [
+        "0702",
+        "1601"
+      ],
+      "detected": [
+        "0206",
+        "1605",
+        "1604",
+        "1601",
+        "0201"
+      ],
+      "false_positives": [],
+      "missing": [
+        "0702"
+      ],
+      "precision": 0.2,
+      "recall": 0.5,
+      "passed": false
+    },
+    {
+      "id": "TC5",
+      "text": "เด็กขาดเรียน ไม่สนใจเรียน ติดเกม",
+      "expected": [
+        "1101"
+      ],
+      "detected": [
+        "1101"
+      ],
+      "false_positives": [],
+      "missing": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "passed": true
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "passed": 3,
+    "pass_rate": 0.6,
+    "avg_precision": 0.64,
+    "avg_recall": 0.9,
+    "f1_score": 0.7480519480519481
+  }
+}

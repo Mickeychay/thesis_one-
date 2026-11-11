@@ -1,0 +1,320 @@
+- generic [active] [ref=f2e1]:
+  - link "ข้ามไปยังผลการวิจัย" [ref=f2e2] [cursor=pointer]:
+    - /url: "#main"
+  - generic [ref=f2e3]:
+    - banner [ref=f2e4]:
+      - generic [ref=f2e9]:
+        - strong [ref=f2e10]: H2L / Evidence Studio
+        - generic [ref=f2e11]: Social Work · Clinical Research
+      - generic [ref=f2e12]:
+        - generic [ref=f2e13]: ผลจากข้อมูลที่บันทึกจริง
+        - button "ดาวน์โหลดกราฟ" [ref=f2e15] [cursor=pointer]
+    - main [ref=f2e18]:
+      - generic [ref=f2e19]:
+        - generic [ref=f2e20]:
+          - generic [ref=f2e21]: CLINICAL DECISION SUPPORT · DETECTION AUDIT
+          - heading "เห็นผลที่ดีขึ้น เข้าใจสิ่งที่ยังพลาด" [level=1] [ref=f2e22]: เห็นผลที่ดีขึ้นเข้าใจสิ่งที่ยังพลาด
+          - paragraph [ref=f2e23]: สำรวจความแม่นยำและภาระการเตือนของระบบตรวจจับปัญหาสังคมสงเคราะห์จากข้อความภาษาไทย พร้อมหลักฐานรายเคสและขอบเขตการแปลผล
+        - generic [ref=f2e24]:
+          - strong [ref=f2e25]: "101"
+          - generic [ref=f2e26]: เคสในชุดทดสอบเดียวกัน
+          - generic [ref=f2e27]: 01XX–19XX · SOCIAL PROBLEMS
+      - region "ควบคุมการแสดงผล" [ref=f2e28]:
+        - generic [ref=f2e29]:
+          - generic [ref=f2e30]: เลือกการเปรียบเทียบ · รุ่นของ detector ที่มีบันทึกจริง
+          - group "ขั้นตอนที่เปรียบเทียบ" [ref=f2e31]:
+            - button "ดูทั้ง 4 ขั้นตอน" [pressed] [ref=f2e32] [cursor=pointer]
+            - button "1. ปรับ Taxonomy" [ref=f2e33] [cursor=pointer]
+            - button "2. กรองรหัส" [ref=f2e34] [cursor=pointer]
+            - button "3. ตรวจบริบท" [ref=f2e35] [cursor=pointer]
+            - button "4. เดิม → รุ่นปรับบริบท" [ref=f2e36] [cursor=pointer]
+        - generic [ref=f2e37]:
+          - generic [ref=f2e38]: ขอบเขตหมวดปัญหา
+          - combobox "ขอบเขตหมวดปัญหา" [ref=f2e39]:
+            - option "ทุกหมวด · 01XX–19XX" [selected]
+            - option "10XX ปัญหาการเงิน · 29 gold cases"
+            - option "14XX ปัญหาที่เป็นอุปสรรคต่อการดูแลสุขภาพ · 22 gold cases"
+            - option "01XX ปัญหาคู่สมรสและการครองเรือน · 10 gold cases"
+            - option "07XX ปัญหาภาระในการดูแลผู้เจ็บป่วย/ผู้พิการ/ผู้สูงอายุ · 9 gold cases"
+            - option "08XX ปัญหาที่อยู่อาศัย/สภาพแวดล้อม · 9 gold cases"
+            - option "11XX ปัญหาการศึกษา · 9 gold cases"
+            - option "02XX ปัญหาระหว่างบิดา มารดา บุตร · 8 gold cases"
+            - option "03XX ปัญหาความแตกแยกในครอบครัว · 7 gold cases"
+            - option "12XX ปัญหาการประกอบอาชีพ · 6 gold cases"
+            - option "05XX ปัญหาความรัก · 3 gold cases"
+            - option "16XX ปัญหาสารเสพติด · 3 gold cases"
+            - option "04XX ปัญหาความสัมพันธ์ระหว่างเครือญาติ · 1 gold cases"
+            - option "09XX ปัญหาที่เกิดจากบุคคลอื่นนอกครอบครัว · 1 gold cases"
+            - option "13XX ปัญหาทางกฎหมาย · 1 gold cases"
+            - option "06XX ปัญหาทางเพศ · 0 gold cases"
+            - option "15XX ปัญหาความเชื่อ วัฒนธรรม และการเมือง · 0 gold cases"
+            - option "17XX ปัญหาปรากฏการณ์ทางสังคม/จิตสังคมอื่นๆ · 0 gold cases"
+            - option "18XX หมวด 18XX · 0 gold cases"
+            - option "19XX หมวด 19XX · 0 gold cases"
+      - generic [ref=f2e40]:
+        - generic [ref=f2e41]: "หน่วยวิเคราะห์: คู่เคส–รหัสปัญหา"
+        - generic [ref=f2e42]: ·
+        - generic [ref=f2e43]: 101 เคส · gold 121 รหัส
+        - link "ตรวจสอบที่มาและวิธีคำนวณ" [ref=f2e44] [cursor=pointer]:
+          - /url: "#provenance"
+      - region "ตัวชี้วัดจากการเปรียบเทียบที่เลือก" [ref=f2e47]:
+        - article [ref=f2e48]:
+          - generic [ref=f2e49]: Precision · ความแม่นยำ
+          - generic [ref=f2e53]: 40.2%
+          - generic [ref=f2e54]: +189.3% จากรุ่นก่อน
+          - generic [ref=f2e55]: 13.9% → 40.2% · TP 51 / 127
+        - article [ref=f2e56]:
+          - generic [ref=f2e57]: F1 Score · สมดุล P–R
+          - generic [ref=f2e61]: "0.411"
+          - generic [ref=f2e62]: +87% จากรุ่นก่อน
+          - generic [ref=f2e63]: 0.220 → 0.411 · Recall 52.9% → 42.1%
+        - article [ref=f2e64]:
+          - generic [ref=f2e65]: False Positives · เตือนผิด
+          - generic [ref=f2e69]: "76"
+          - generic [ref=f2e70]: "-80.9% จากรุ่นก่อน"
+          - generic [ref=f2e71]: 397 → 76 รหัส · FN 57 → 70
+        - article [ref=f2e72]:
+          - generic [ref=f2e73]: ภาระการเตือนผิด / TP
+          - generic [ref=f2e77]: 1.49 FP / TP
+          - generic [ref=f2e78]: "-76% จากรุ่นก่อน"
+          - generic [ref=f2e79]: 6.20 → 1.49 เตือนผิดต่อ 1 รหัสที่ถูก
+      - generic [ref=f2e83]:
+        - strong [ref=f2e84]: อ่านผลบนเกณฑ์เดียวกัน
+        - text: ตัวเลข headline เดิมใช้ขอบเขต gold ต่างกัน หน้านี้คำนวณทุกเวอร์ชันด้วยรหัสสังคมสงเคราะห์ 01XX–19XX และชุดทดสอบเดียวกัน การลด FP เป็นตัวชี้วัดภาระเตือน ยังไม่มีการวัด alert fatigue ในบุคลากรโดยตรง
+      - generic [ref=f2e85]:
+        - generic [ref=f2e86]:
+          - heading "จากภาพรวม สู่หลักฐานรายเคส" [level=2] [ref=f2e87]
+          - paragraph [ref=f2e88]: แสดง 4 ขั้นตอน · KPI และกราฟรายเคสใช้ภาพรวม เดิม · v0 → ตรวจบริบท · v4 · ทุกหมวดสังคมสงเคราะห์
+        - navigation "ไปยังกราฟ" [ref=f2e89]:
+          - link "01 ประสิทธิภาพ" [ref=f2e90] [cursor=pointer]:
+            - /url: "#matrix-panel"
+          - link "02 รายเคส" [ref=f2e91] [cursor=pointer]:
+            - /url: "#rain-panel"
+          - link "03 การคัดกรอง" [ref=f2e92] [cursor=pointer]:
+            - /url: "#sankey-panel"
+          - link "04 ปัญหาซ้อนทับ" [ref=f2e93] [cursor=pointer]:
+            - /url: "#upset-panel"
+          - link "05 รายหมวด" [ref=f2e94] [cursor=pointer]:
+            - /url: "#rose-panel"
+      - generic [ref=f2e95]:
+        - generic [ref=f2e96]:
+          - generic [ref=f2e97]:
+            - generic [ref=f2e98]:
+              - generic [ref=f2e99]: 01 / PERFORMANCE LANDSCAPE
+              - heading "แม่นยำขึ้น แลกกับอะไร?" [level=2] [ref=f2e100]
+              - paragraph [ref=f2e101]: Precision–Recall matrix · ลูกศรจากรุ่นก่อนสู่รุ่นหลัง
+            - generic [ref=f2e102]:
+              - button "ดาวน์โหลด matrix เป็น PNG" [ref=f2e103] [cursor=pointer]
+              - button "ขยาย matrix" [ref=f2e106] [cursor=pointer]
+          - generic [ref=f2e109]:
+            - generic [ref=f2e110]:
+              - generic [ref=f2e111]: ก่อนปรับ
+              - generic [ref=f2e113]: หลังปรับ
+              - generic [ref=f2e115]: เส้นประ = Iso-F1
+            - generic [ref=f2e116]:
+              - checkbox "แสดงเกณฑ์สำรวจ P ≥ 40%, R ≥ 40%" [ref=f2e117]
+              - text: แสดงเกณฑ์สำรวจ P ≥ 40%, R ≥ 40%
+          - img [ref=f2e118]
+          - paragraph [ref=f2e122]: ขนาดจุด ∝ จำนวนเคสที่มี gold ในหมวดที่เลือก · เกณฑ์สำรวจยังไม่ใช่เกณฑ์ยอมรับทางคลินิก · CI จากการสุ่มซ้ำระดับเคส
+          - generic [ref=f2e123]:
+            - strong [ref=f2e124]: อ่านทั้งความแม่นยำและการตรวจไม่พบ
+            - text: Precision 13.9% → 40.2% ขณะที่ Recall 52.9% → 42.1% · FN 57 → 70 รหัส จึงต้องพิจารณาการทบทวนเคสที่ระบบพลาดควบคู่กัน
+          - group [ref=f2e125]:
+            - generic "ดูค่าจริงและช่วงความเชื่อมั่น" [ref=f2e126] [cursor=pointer]
+        - generic [ref=f2e127]:
+          - generic [ref=f2e128]:
+            - generic [ref=f2e129]:
+              - generic [ref=f2e130]: 02 / CASE-LEVEL DISTRIBUTION
+              - heading "การเตือนผิดกระจุกที่เคสใด" [level=2] [ref=f2e131]
+              - paragraph [ref=f2e132]: Paired raincloud · หนึ่งจุดคือหนึ่งเคสที่บันทึกจริง
+            - generic [ref=f2e133]:
+              - button "ดาวน์โหลด rain เป็น PNG" [ref=f2e134] [cursor=pointer]
+              - button "ขยาย rain" [ref=f2e137] [cursor=pointer]
+          - generic [ref=f2e140]:
+            - group "มาตรวัดรายเคส" [ref=f2e141]:
+              - button "FP · เตือนผิด" [pressed] [ref=f2e142] [cursor=pointer]
+              - button "TP · ตรวจพบถูก" [ref=f2e143] [cursor=pointer]
+              - button "FN · ตรวจไม่พบ" [ref=f2e144] [cursor=pointer]
+            - combobox "อ่านผลรายเคส" [ref=f2e145]:
+              - option "เลือกอ่านเคส…" [selected]
+              - option "CASE-001"
+              - option "CASE-002"
+              - option "CASE-003"
+              - option "CASE-004"
+              - option "CASE-005"
+              - option "CASE-006"
+              - option "CASE-007"
+              - option "CASE-008"
+              - option "CASE-009"
+              - option "CASE-010"
+              - option "CASE-011"
+              - option "CASE-012"
+              - option "CASE-013"
+              - option "CASE-014"
+              - option "CASE-015"
+              - option "CASE-016"
+              - option "CASE-017"
+              - option "CASE-018"
+              - option "CASE-019"
+              - option "CASE-020"
+              - option "CASE-021"
+              - option "CASE-022"
+              - option "CASE-023"
+              - option "CASE-024"
+              - option "CASE-025"
+              - option "CASE-026"
+              - option "CASE-027"
+              - option "CASE-028"
+              - option "CASE-029"
+              - option "CASE-030"
+              - option "CASE-031"
+              - option "CASE-032"
+              - option "CASE-033"
+              - option "CASE-034"
+              - option "CASE-035"
+              - option "CASE-036"
+              - option "CASE-037"
+              - option "CASE-038"
+              - option "CASE-039"
+              - option "CASE-040"
+              - option "CASE-041"
+              - option "CASE-042"
+              - option "CASE-043"
+              - option "CASE-044"
+              - option "CASE-045"
+              - option "CASE-046"
+              - option "CASE-047"
+              - option "CASE-048"
+              - option "CASE-049"
+              - option "CASE-050"
+              - option "CASE-051"
+              - option "CASE-052"
+              - option "CASE-053"
+              - option "CASE-054"
+              - option "CASE-055"
+              - option "CASE-056"
+              - option "CASE-057"
+              - option "CASE-058"
+              - option "CASE-059"
+              - option "CASE-060"
+              - option "CASE-061"
+              - option "CASE-062"
+              - option "CASE-063"
+              - option "CASE-064"
+              - option "CASE-065"
+              - option "CASE-066"
+              - option "CASE-067"
+              - option "CASE-068"
+              - option "CASE-069"
+              - option "CASE-070"
+              - option "CASE-071"
+              - option "CASE-072"
+              - option "CASE-073"
+              - option "CASE-074"
+              - option "CASE-075"
+              - option "CASE-076"
+              - option "CASE-077"
+              - option "CASE-078"
+              - option "CASE-079"
+              - option "CASE-080"
+              - option "CASE-081"
+              - option "CASE-082"
+              - option "CASE-083"
+              - option "CASE-084"
+              - option "CASE-085"
+              - option "CASE-086"
+              - option "CASE-087"
+              - option "CASE-088"
+              - option "CASE-089"
+              - option "CASE-090"
+              - option "CASE-091"
+              - option "CASE-092"
+              - option "CASE-093"
+              - option "CASE-094"
+              - option "CASE-095"
+              - option "CASE-096"
+              - option "CASE-097"
+              - option "CASE-098"
+              - option "CASE-099"
+              - option "CASE-100"
+              - option "CASE-101"
+          - 'img "This is a chart. It consists of 6 series count. The 0 series is a Custom chart.The data is as follows: 0, 0. The 1 series is a Custom chart.The data is as follows: 0, 0. The 2 series is a Scatter plot representing เดิม · v0.The first 10 items are: 0.07, 0, 0.15059405940594062, 0, 0.2311881188118812, 1, 0.0917821782178218, 4, 0.1723762376237624, 3, 0.252970297029703, 7, 0.11356435643564358, 0, 0.19415841584158416, 7, 0.2747524752475248, 0, 0.13534653465346536, 1. The 3 series is a Custom chart.The data is as follows: 1, 1. The 4 series is a Custom chart.The data is as follows: 1, 1. The 5 series is a Scatter plot representing ตรวจบริบท · v4.The first 10 items are: 1.07, 0, 1.1505940594059407, 3, 1.2311881188118812, 1, 1.0917821782178219, 1, 1.1723762376237625, 1, 1.252970297029703, 0, 1.1135643564356437, 1, 1.194158415841584, 1, 1.2747524752475248, 0, 1.1353465346534655, 0." [ref=f2e146]'
+          - generic [ref=f2e149]: คลิกจุด หรือเลือกเคส เพื่ออ่าน TP, FP, FN และรหัสที่ตรวจพบ
+          - generic [ref=f2e150]:
+            - strong [ref=f2e151]: ทุกจุดมาจากเคสจริงในชุดทดสอบ
+            - text: เคสที่เตือนผิดเป็นศูนย์ 34 → 50 จาก 101 เคส · ค่ามัธยฐาน 1 → 1 รหัส/เคส ความกว้างของเมฆเป็นการประมาณความหนาแน่น ไม่ใช่จำนวนผู้ป่วยใหม่
+          - group [ref=f2e152]:
+            - generic "ดูตารางผลทุกเคส" [ref=f2e153] [cursor=pointer]
+        - generic [ref=f2e154]:
+          - generic [ref=f2e155]:
+            - generic [ref=f2e156]:
+              - generic [ref=f2e157]: 03 / OBSERVED FILTERING FLOW
+              - heading "คำที่พบ ไหลไปสู่ผลตรวจแบบใด" [level=2] [ref=f2e158]
+              - paragraph [ref=f2e159]: 3-stage Sankey · ความเชื่อมโยงจากบันทึกการตรวจจับ ไม่ใช่ความสัมพันธ์เชิงเหตุและผล
+            - generic [ref=f2e160]:
+              - button "ดาวน์โหลด sankey เป็น PNG" [ref=f2e161] [cursor=pointer]
+              - button "ขยาย sankey" [ref=f2e164] [cursor=pointer]
+          - generic [ref=f2e167]:
+            - 'img "This is a chart with type Sankey diagram.The first 10 items are: the data for keyword:alcohol is NaN, the data for keyword:employment is NaN, the data for keyword:finance is NaN, the data for keyword:other is NaN, the data for category:01 is NaN, the data for category:02 is NaN, the data for category:03 is NaN, the data for category:04 is NaN, the data for category:05 is NaN, the data for category:06 is NaN." [ref=f2e169]'
+            - complementary [ref=f2e172]:
+              - text: FOLLOW THE EVIDENCE
+              - generic [ref=f2e173]: "461"
+              - paragraph [ref=f2e174]: รายการเคส–รหัสจาก เดิม · v0 ที่ติดตามไปยัง ตรวจบริบท · v4 แต่ละรายการจับกลุ่มคำเพียงหนึ่งกลุ่ม
+              - generic [ref=f2e175]: คลิกโหนดหรือสายเชื่อมเพื่ออ่านจำนวนรายการ
+              - paragraph [ref=f2e176]: คำที่ไม่บันทึกแยกแสดงชัดเจน แต่ละรายการนับครั้งเดียวตามกติกาที่ระบุในที่มา
+          - generic [ref=f2e177]:
+            - strong [ref=f2e178]: เห็นการคัดกรองตามหลักฐานที่บันทึก
+            - text: แต่ละ case–code นับหนึ่งครั้ง จัดกลุ่มจาก matched_keywords ที่บันทึกไว้ โดยเลือกกลุ่มแรกตามลำดับ สุรา อาชีพ การเงิน การดูแล ยา; เปรียบเทียบการคงอยู่ของรหัสในรุ่นหลัง ไม่ใช่ลูกโซ่เหตุ–ผลหรือหลักฐานว่ากฎใดทำให้รหัสหายไป เส้นเชื่อมบอกการอยู่ร่วมกันในบันทึก ไม่ได้พิสูจน์ว่าสุรา หนี้สิน หรือปัญหาครอบครัวเป็นเหตุของกันและกัน
+          - group [ref=f2e179]:
+            - generic "ดูจำนวนในสายเชื่อม" [ref=f2e180] [cursor=pointer]
+        - generic [ref=f2e181]:
+          - generic [ref=f2e182]:
+            - generic [ref=f2e183]:
+              - generic [ref=f2e184]: 04 / PROBLEM INTERSECTIONS
+              - heading "เมื่อปัญหาเกิดร่วมกัน" [level=2] [ref=f2e185]
+              - paragraph [ref=f2e186]: UpSet · กลุ่มของหมวด gold ที่ปรากฏร่วมในเคสเดียวกัน
+            - generic [ref=f2e187]:
+              - button "ดาวน์โหลด upset เป็น PNG" [ref=f2e188] [cursor=pointer]
+              - button "ขยาย upset" [ref=f2e191] [cursor=pointer]
+          - generic [ref=f2e194]:
+            - group "มาตรวัดปัญหาร่วม" [ref=f2e195]:
+              - button "TP · ตรวจพบถูก" [pressed] [ref=f2e196] [cursor=pointer]
+              - button "FP · เตือนผิด" [ref=f2e197] [cursor=pointer]
+            - generic [ref=f2e198]: แสดง 8 กลุ่มที่มีเคสมากสุด
+          - img [ref=f2e199]
+          - generic [ref=f2e202]: เลือกกลุ่มจากกราฟ หรืออ่านตารางด้านล่าง
+          - generic [ref=f2e203]:
+            - strong [ref=f2e204]: ปัญหาร่วมไม่เท่ากับลูกโซ่เชิงสาเหตุ
+            - text: "ในกลุ่มที่มี gold ตั้งแต่ 2 หมวด: TP 35 → 25 รหัส จาก 31 เคส · ชุดที่แสดงเป็นกลุ่มแยกกันตามหมวด gold ทั้งชุด จึงไม่เกิดการนับเคสซ้ำระหว่างแท่ง"
+          - group [ref=f2e205]:
+            - generic "ดูทุกกลุ่มและจำนวนเคส" [ref=f2e206] [cursor=pointer]
+        - generic [ref=f2e207]:
+          - generic [ref=f2e208]:
+            - generic [ref=f2e209]:
+              - generic [ref=f2e210]: 05 / CATEGORY PROFILE
+              - heading "หมวดใดยังต้องทบทวน" [level=2] [ref=f2e211]
+              - paragraph [ref=f2e212]: Radial profile · เปรียบเทียบหมวดปัญหาด้วยสเกลเดียวกัน
+            - generic [ref=f2e213]:
+              - button "ดาวน์โหลด rose เป็น PNG" [ref=f2e214] [cursor=pointer]
+              - button "ขยาย rose" [ref=f2e217] [cursor=pointer]
+          - generic [ref=f2e220]:
+            - group "รูปแบบกราฟรายหมวด" [ref=f2e221]:
+              - button "Nightingale" [pressed] [ref=f2e222] [cursor=pointer]
+              - button "Heatmap" [ref=f2e223] [cursor=pointer]
+            - generic [ref=f2e224]: มาตรวัดรายหมวด
+            - combobox "มาตรวัดรายหมวด" [ref=f2e225]:
+              - option "Precision" [selected]
+              - option "Recall"
+              - option "F1 Score"
+          - 'img "This is a chart. It consists of 2 series count. The 0 series is a Bar chart representing เดิม · v0.The first 10 items are: the data for 01XX is 13.157894736842104, 0, the data for 02XX is 12.5, 1, the data for 03XX is 28.57142857142857, 2, the data for 04XX is 0, 3, the data for 05XX is 0, 4, the data for 06XX is 0, 5, the data for 07XX is 28.57142857142857, 6, the data for 08XX is 4.545454545454546, 7, the data for 09XX is 12.5, 8, the data for 10XX is 78.78787878787878, 9. The 1 series is a Bar chart representing ตรวจบริบท · v4.The first 10 items are: the data for 01XX is 60, 0, the data for 02XX is 20, 1, the data for 03XX is 40, 2, the data for 04XX is 0, 3, the data for 05XX is NaN, 4, the data for 06XX is 0, 5, the data for 07XX is 50, 6, the data for 08XX is 44.44444444444444, 7, the data for 09XX is 25, 8, the data for 10XX is 89.65517241379311, 9." [ref=f2e226]'
+          - generic [ref=f2e229]: คลิกหมวดเพื่ออ่านค่า หรือดูตารางที่มีตัวหารจริง
+          - generic [ref=f2e230]:
+            - strong [ref=f2e231]: อ่านเปอร์เซ็นต์พร้อมจำนวนตัวอย่าง
+            - text: Precision = สัดส่วนรหัสที่ถูกในรหัสที่ตรวจพบทั้งหมด ค่า — หมายถึงไม่มีรหัสที่ตรวจพบให้ใช้เป็นตัวหาร · หมวด 16XX มี gold เพียง 3 เคส จึงไม่ควรสรุปผลจากเปอร์เซ็นต์อย่างเดียว
+          - group [ref=f2e232]:
+            - generic "ดูค่ารายหมวดและจำนวน gold cases" [ref=f2e233] [cursor=pointer]
+      - group [ref=f2e234]:
+        - generic "แหล่งข้อมูล วิธีคำนวณ และขอบเขตการใช้ผล" [ref=f2e235] [cursor=pointer]
+      - generic [ref=f2e236]:
+        - generic [ref=f2e237]: H2L · Evidence Studio / Research evaluation
+        - generic [ref=f2e238]: Historical detector audit · ไม่มีคะแนนแบบวัดทางคลินิกที่สร้างแทนคำตอบจริง

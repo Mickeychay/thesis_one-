@@ -1,0 +1,120 @@
+- generic [ref=e109]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=e110] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary [ref=e111]:
+    - generic [ref=e113]:
+      - generic [aria-hidden] [ref=e115]: health_and_safety
+      - generic [ref=e116]:
+        - generic [ref=e117]: H2L Clinical Social Work
+        - generic [ref=e118]: Health decision support
+    - navigation "เมนูหลัก" [ref=e120]:
+      - generic [ref=e121]:
+        - generic [ref=e122]: งานสังคมสงเคราะห์คลินิก
+        - button "ทบทวนเคส Case review and professional assessment" [ref=e124] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e125]: clinical_notes
+          - generic [ref=e126]:
+            - generic [ref=e127]: ทบทวนเคส
+            - generic [ref=e128]: Case review and professional assessment
+      - generic [ref=e129]:
+        - generic [ref=e130]: ความโปร่งใสและการตรวจสอบ
+        - button "เหตุผลของระบบ Language, evidence map and processing trace" [ref=e132] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e133]: manage_search
+          - generic [ref=e134]:
+            - generic [ref=e135]: เหตุผลของระบบ
+            - generic [ref=e136]: Language, evidence map and processing trace
+      - generic [ref=e137]:
+        - generic [ref=e138]: คุณภาพและงานวิจัย
+        - generic [ref=e139]:
+          - button "หลักฐานงานวิจัย Benchmark, statistics and provenance" [ref=e140] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e141]: query_stats
+            - generic [ref=e142]:
+              - generic [ref=e143]: หลักฐานงานวิจัย
+              - generic [ref=e144]: Benchmark, statistics and provenance
+          - button "Visualize · อ่านค่าผลประเมิน กราฟ ค่าจริง และที่มาของผลการประเมิน" [ref=e145] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e146]: insert_chart
+            - generic [ref=e147]:
+              - generic [ref=e148]: Visualize · อ่านค่าผลประเมิน
+              - generic [ref=e149]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+    - generic [ref=e150]:
+      - button "ตรวจสอบระบบ" [ref=e151] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e152]: monitor_heart
+        - text: ตรวจสอบระบบ
+      - generic [ref=e153]:
+        - generic [aria-hidden] [ref=e154]: shield_person
+        - generic [ref=e155]: ใช้ข้อมูลที่ลดการระบุตัวบุคคล และให้ผู้เชี่ยวชาญทบทวนก่อนตัดสินใจเสมอ
+  - banner [ref=e156]:
+    - generic [ref=e157]:
+      - generic [ref=e159]:
+        - generic [ref=e160]: Visualize · อ่านค่าผลประเมิน
+        - generic [ref=e161]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+      - generic [ref=e162]:
+        - 'button "สถานะระบบ: ระบบขัดข้อง. กดเพื่อตรวจสอบอีกครั้ง" [ref=e163] [cursor=pointer]':
+          - generic [ref=e165]: ระบบขัดข้อง
+        - button "เปลี่ยนเป็นโหมดมืด" [ref=e166] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e167]: dark_mode
+        - generic [ref=e168]: ระบบไม่พร้อม
+        - 'button "เมนูผู้ใช้งาน: นพ. สมชาย ใจดี" [ref=e170] [cursor=pointer]':
+          - generic [aria-hidden] [ref=e171]: นใ
+          - generic [ref=e172]:
+            - generic [ref=e173]: นพ. สมชาย ใจดี
+            - generic [ref=e174]: นักสังคมสงเคราะห์
+          - generic [aria-hidden] [ref=e175]: expand_more
+  - main [active] [ref=e176]:
+    - generic [ref=e177]:
+      - region "สถานะระบบวิเคราะห์" [ref=e178]:
+        - generic [ref=e179]:
+          - generic [ref=e180]:
+            - generic [aria-hidden] [ref=e182]: error
+            - generic [ref=e183]:
+              - generic [ref=e184]:
+                - heading "ไม่สามารถเชื่อมต่อระบบวิเคราะห์" [level=2] [ref=e185]
+                - generic [ref=e186]: L2 ไม่พร้อม
+              - paragraph [ref=e187]: ตรวจสอบ backend หรือกดตรวจสอบระบบอีกครั้ง
+          - generic [ref=e188]:
+            - button "ตรวจสอบสถานะระบบอีกครั้ง" [ref=e189] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e190]: sync
+              - generic [ref=e191]: ตรวจสอบอีกครั้ง
+            - button "ซ่อนรายละเอียดระบบ" [expanded] [ref=e192] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e193]: expand_more
+        - generic [ref=e195]:
+          - generic [ref=e196]: ยังไม่ได้รับรายละเอียดองค์ประกอบจาก runtime
+          - generic [ref=e198]:
+            - generic [ref=e199]:
+              - text: "Stage:"
+              - strong [ref=e200]: runtime/status unavailable
+            - generic [ref=e201]: พร้อม 0/0 องค์ประกอบ
+          - alert [ref=e202]:
+            - generic [ref=e203]: รายละเอียดที่ต้องตรวจสอบ
+            - list [ref=e204]:
+              - listitem [ref=e205]:
+                - strong [ref=e206]: "api:"
+                - text: API returned 502
+      - generic [ref=e240]:
+        - generic [ref=e241]:
+          - generic [ref=e242]:
+            - paragraph [ref=e243]: H2L / VISUAL ANALYTICS
+            - heading "ภาพรวมผลการประเมิน" [level=1] [ref=e244]
+            - paragraph [ref=e245]: เลือกมุมมอง อ่านความหมาย และตรวจสอบค่าจากผลการประเมินที่บันทึกไว้
+          - generic [ref=e246]:
+            - generic [aria-hidden] [ref=e247]: analytics
+            - text: ข้อมูลที่ตรวจสอบย้อนกลับได้
+        - group "ชุดข้อมูลที่ต้องการดู" [ref=e248]:
+          - button "ผลการทดสอบระบบ Benchmark" [pressed] [ref=e249] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e250]: science
+            - text: ผลการทดสอบระบบ
+            - generic [ref=e251]: Benchmark
+          - button "ผลเคสปัจจุบัน ยังไม่มีผลเคส" [ref=e252] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e253]: clinical_notes
+            - text: ผลเคสปัจจุบัน
+            - generic [ref=e254]: ยังไม่มีผลเคส
+        - alert [ref=e255]:
+          - generic [ref=e256]:
+            - generic [aria-hidden] [ref=e257]: query_stats
+            - heading "ยังโหลดผลการประเมินไม่ได้" [level=3] [ref=e258]
+            - paragraph [ref=e259]: ตรวจสอบการเชื่อมต่อ API แล้วลองอีกครั้ง · โหลดผลการประเมินไม่สำเร็จ (HTTP 502) กรุณาตรวจสอบ API แล้วลองอีกครั้ง
+            - button "ลองโหลดใหม่" [ref=e260] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e261]: refresh
+              - text: ลองโหลดใหม่
+        - generic [ref=e262]:
+          - generic [ref=e263]: ผลการค้นคืนเอกสารและข้อมูลการทำงานของระบบ
+          - generic [ref=e264]: ไม่มีการเติมคะแนนแทนข้อมูลที่ขาด

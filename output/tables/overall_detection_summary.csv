@@ -1,0 +1,8 @@
+﻿Metric,Before,After,Change,Improvement
+Test Cases,101,101,,
+True Positives (TP),64,58,-6,
+False Positives (FP),453,174,-279,61.6% reduction
+False Negatives (FN),57,63,6,
+Precision,12.4%,25.0%,+12.6pp,Doubled ✓
+Recall,52.9%,47.9%,-5.0pp,
+F1 Score,20.1%,32.9%,+12.8pp,+64% ✓

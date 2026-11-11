@@ -4,6 +4,7 @@
 
 import sys
 import unittest
+from copy import deepcopy
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -118,11 +119,24 @@ class TestGeneralizedSemanticGating(unittest.TestCase):
         self.assertIn("1101", active1)
 
         # Absenteeism caused by severe child abuse does NOT trigger 1101
-        res2 = self.detector.detect_with_metadata("เด็กขาดเรียนบ่อยเนื่องจากถูกพ่อแม่ทำร้ายร่างกายและทุบตี", use_l2=True)
+        text = "เด็กขาดเรียนบ่อยเนื่องจากถูกพ่อแม่ทำร้ายร่างกายและทุบตี"
+        res2 = self.detector.detect_with_metadata(text, use_l2=True)
         active2 = {p["code"] for p in res2["problems"]}
-        filtered2 = {p["code"] for p in res2["filtered_out"]}
         self.assertNotIn("1101", active2)
-        self.assertIn("1101", filtered2)
+
+        # Generic absenteeism was removed from the production keyword list.
+        # Restore only that weak candidate in-memory to verify attribution.
+        taxonomy = deepcopy(self.detector.get_taxonomy())
+        taxonomy["1101"]["keywords"].append("ขาดเรียนบ่อย")
+        detector = H2LDetectorV3(taxonomy=taxonomy, enable_l2=False, allow_exclusive_derived_only=True)
+        baseline = detector.detect_with_metadata(text, use_l2=False, baseline_mode=True)
+        self.assertIn("1101", {p["code"] for p in baseline["problems"]})
+
+        gated = detector.detect_with_metadata(text, use_l2=True, baseline_mode=False)
+        self.assertNotIn("1101", {p["code"] for p in gated["problems"]})
+        filtered = {p["code"]: p for p in gated["filtered_out"]}
+        self.assertIn("1101", filtered)
+        self.assertFalse(filtered["1101"]["context_valid"])
 
     def test_cat12_unemployment_vs_neutral_occupation(self):
         # Unemployment triggers 1201

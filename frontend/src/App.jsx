@@ -1,10 +1,15 @@
 /* eslint-disable no-unused-vars, no-useless-escape */
 import React, { useEffect, useMemo, useState } from 'react';
 import ClinicalShell from './components/ClinicalShell.jsx';
-import PerformanceLandscape3D, { CaseComparisonVisuals, CaseOperationalProfile } from './components/PerformanceLandscape3D.jsx';
+import { CaseComparisonVisuals, CaseOperationalProfile } from './components/PerformanceLandscape3D.jsx';
 import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
 import { AuthRouter } from './auth/AuthRouter.jsx';
 import { UserMenu } from './auth/components/UserMenu.jsx';
+import VisualizationDashboard from './pages/VisualizationDashboard.jsx';
+import { workspaceFromHash, workspaceFromLocation } from './utils/workspaceNavigation.js';
+import { pairMetricValue, recordedNumber } from './utils/recordedMetrics.js';
+import { codingPresentation, detectorScore, lexicalEvidenceCount, taxonomyWeight } from './services/clinicalFinding.js';
+import { buildEvidenceNodeList, evidenceDocument, selectedProjectedNode } from './services/evidenceNodes.js';
 
 const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim();
 const API_BASE_URL = (configuredApiBase || (import.meta.env.DEV ? '/api' : '')).replace(/\/$/, '');
@@ -112,6 +117,14 @@ const navItems = [
     group: 'research',
     groupLabel: 'คุณภาพและงานวิจัย',
   },
+  {
+    id: 'visualizations',
+    label: 'Visualize · อ่านค่าผลประเมิน',
+    description: 'กราฟ ค่าจริง และที่มาของผลการประเมิน',
+    icon: 'insert_chart',
+    group: 'research',
+    groupLabel: 'คุณภาพและงานวิจัย',
+  },
 ];
 
 const explainabilityTabs = [
@@ -127,13 +140,17 @@ const FINDING_REVIEW_OPTIONS = [
 ];
 
 function formatPercent(value) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return 'N/A';
-  return `${(Number(value) * 100).toFixed(1)}%`;
+  const number = recordedNumber(value);
+  return number === null ? '—' : `${(number * 100).toFixed(1)}%`;
 }
 
 function formatNumber(value, digits = 3) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return 'N/A';
-  return Number(value).toFixed(digits);
+  const number = recordedNumber(value);
+  return number === null ? '—' : number.toFixed(digits);
+}
+
+function formatDetectorScore(value) {
+  return formatNumber(detectorScore({ confidence: value }));
 }
 
 function formatDurationMs(value) {
@@ -303,21 +320,21 @@ async function fetchJson(path, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
 }
 
 function problemInterpretation(problem) {
-  const severity = Number(problem.severity || 1);
-  const confidence = Number(problem.confidence || 0);
+  const severity = taxonomyWeight(problem);
+  const confidence = detectorScore(problem);
   const keywords = (problem.matched_keywords || []).join(', ') || 'ไม่พบ keyword ตรง';
-  const risk = severity >= 4 ? 'ความเสี่ยงสูง ต้องมีผู้เชี่ยวชาญทบทวน' : severity === 3 ? 'ความเสี่ยงระดับกลาง ควรอ่านร่วมกับ evidence' : 'สัญญาณสนับสนุนภาพรวมของเคส';
-  const confidenceText = confidence >= 0.7 ? 'detector มั่นใจสูง' : confidence >= 0.45 ? 'detector มั่นใจปานกลาง' : 'detector มั่นใจต่ำ';
+  const risk = severity === null ? 'ยังไม่มีน้ำหนักรหัสใน taxonomy' : `น้ำหนักรหัสใน taxonomy ${severity}/5 ไม่ใช่ผลวัดความเสี่ยงทางคลินิก`;
+  const confidenceText = confidence === null ? 'ไม่มีคะแนน detector ที่บันทึก' : `คะแนน detector ${formatNumber(confidence)} ยังไม่ใช่ความน่าจะเป็นทางคลินิกที่ผ่านการสอบเทียบ`;
   return `${risk}; ${confidenceText}; keyword หลัก: ${keywords}`;
 }
 
 function resultInterpretation(result) {
   const problems = result.problems || [];
   if (!problems.length) return 'ระบบไม่พบประเด็นที่ผ่านเกณฑ์จากข้อความที่ให้ ผลนี้ไม่ใช่การยืนยันว่าปลอดภัย ผู้ปฏิบัติงานยังต้องตรวจข้อมูลต้นฉบับ บริบทความเสี่ยง และข้อมูลที่อาจยังไม่ได้บันทึก';
-  const high = problems.filter((item) => Number(item.severity || 1) >= 4).length;
-  const moderate = problems.filter((item) => Number(item.severity || 1) === 3).length;
-  const docs = result.retrieved_docs_count || 0;
-  return `พบรหัสปัญหา ${problems.length} รายการ ระดับสูง ${high} รายการ ระดับกลาง ${moderate} รายการ และมีเอกสาร evidence จาก retrieval ${docs} รายการ ผลนี้เป็น decision support สำหรับ human review ไม่ใช่คำวินิจฉัยสุดท้าย`;
+  const high = problems.filter((item) => taxonomyWeight(item) >= 4).length;
+  const moderate = problems.filter((item) => taxonomyWeight(item) === 3).length;
+  const docs = result.retrieved_docs_count ?? result.retrieved_docs?.length;
+  return `พบประเด็นที่ระบบเชื่อมโยง ${problems.length} รายการ น้ำหนัก taxonomy ≥ 4 จำนวน ${high} รายการ และน้ำหนัก 3 จำนวน ${moderate} รายการ มีเอกสารที่ค้นคืน ${docs ?? 'ไม่ระบุจำนวน'} รายการ ผลนี้ใช้สนับสนุนการทบทวน ไม่ใช่คะแนนอาการหรือการยืนยันการวินิจฉัย`;
 }
 
 function tokenizeCaseText(text, lexicalTokens) {
@@ -657,22 +674,14 @@ function L2ModelSelector({ disabled, enabled, modelOptions, onChange, value }) {
 
 
 function DocScalingSelector({ value, onChange, disabled }) {
-  const currentIndex = Math.max(0, DOC_SCALING_OPTIONS.indexOf(Number(value)));
-  const progress = currentIndex / (DOC_SCALING_OPTIONS.length - 1 || 1);
-  const currentLabel = {
-    1: 'เจาะจงสูงสุด',
-    3: 'คัดกรองเร็ว',
-    5: 'สมดุลมาตรฐาน',
-    10: 'สืบค้นกว้างขึ้น',
-    15: 'ครอบคลุมครบถ้วน',
-  }[Number(value)] || 'custom';
+  const currentLabel = `ขอเอกสารสูงสุด ${value} รายการ`;
 
   return (
     <div className="rounded-lg bg-white px-4 py-4 dark:bg-slate-900/70">
       <div className="grid gap-3 lg:grid-cols-[minmax(170px,0.9fr)_minmax(280px,1.6fr)_auto] lg:items-center">
         <div className="min-w-0">
           <div className="text-sm font-semibold text-on-surface">จำนวนหลักฐานที่ค้นคืน (Top-K)</div>
-          <p className="mt-0.5 text-xs text-on-surface-variant">Top 1 – 15 รายการ (ค่ามาตรฐานที่ Top-5)</p>
+          <p className="mt-0.5 text-xs text-on-surface-variant">จำนวนเอกสารที่ร้องขอ ไม่ใช่เกณฑ์คัดกรองทางคลินิก</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -708,9 +717,10 @@ function DocScalingSelector({ value, onChange, disabled }) {
 }
 
 function ProblemCard({ active, disabled, onFocus, onReviewChange, problem, reviewState = 'pending' }) {
-  const severity = Number(problem.severity || 1);
-  const confidence = Number(problem.confidence || 0);
-  const tone = severityStyle(severity);
+  const severity = taxonomyWeight(problem);
+  const confidence = detectorScore(problem);
+  const coding = codingPresentation(problem);
+  const tone = severity === null ? { soft: 'bg-slate-100 dark:bg-slate-800', line: 'border-slate-400' } : severityStyle(severity);
   const isL2 = String(problem.detection_level || 'L1').includes('L2') || String(problem.detection_level || 'L1').includes('Implicit');
   const reviewTone = problem.review_tone || (problem.review_status === 'confirmed' ? 'live' : problem.review_status === 'filtered' ? 'neutral' : 'warning');
   const reviewLabel = problem.review_status === 'confirmed'
@@ -734,14 +744,15 @@ function ProblemCard({ active, disabled, onFocus, onReviewChange, problem, revie
         type="button"
       >
         <span className="flex min-w-0 gap-3 sm:gap-4">
-          <span className={`flex h-11 min-w-14 shrink-0 items-center justify-center rounded-lg px-2 font-headline text-base font-bold ${tone.soft} text-on-surface`}>{problem.code}</span>
+          <span className={`flex min-h-11 max-w-36 min-w-14 shrink-0 items-center justify-center break-all rounded-lg px-2 font-headline text-sm font-bold ${tone.soft} text-on-surface`}>{problem.code}</span>
           <span className="min-w-0">
             <span className="block text-base font-semibold text-on-surface">{problem.name}</span>
             <span className="mt-1 block text-sm text-on-surface-variant">{problem.category || 'บริบทสังคมและสุขภาพ'}</span>
             <span className="mt-3 flex flex-wrap items-center gap-2">
               <StatusBadge label={reviewLabel} tone={reviewTone} />
-              <StatusBadge label={`ความรุนแรง ${severity}/5`} tone={severity >= 4 ? 'error' : severity === 3 ? 'warning' : 'neutral'} />
-              <span className="text-xs font-semibold tabular-nums text-teal-700 dark:text-teal-300">ความมั่นใจ {formatPercent(confidence)}</span>
+              <StatusBadge label={severity === null ? 'ไม่มีน้ำหนัก taxonomy' : `น้ำหนัก taxonomy ${severity}/5`} tone="neutral" />
+              <StatusBadge label={coding.label} tone="neutral" />
+              <span className="text-xs font-semibold tabular-nums text-teal-700 dark:text-teal-300">คะแนน detector {confidence === null ? '—' : formatNumber(confidence)}</span>
             </span>
           </span>
         </span>
@@ -751,6 +762,15 @@ function ProblemCard({ active, disabled, onFocus, onReviewChange, problem, revie
         </span>
       </button>
 
+      <p className="mx-4 mb-4 text-xs leading-relaxed text-on-surface-variant">{coding.note}</p>
+
+      {problem.coding_warning && (
+        <div className="mx-4 mb-4 rounded-lg bg-amber-50 p-3 text-sm leading-relaxed text-amber-950 dark:bg-amber-950/50 dark:text-amber-100">
+          <p>{problem.coding_warning.message}</p>
+          <a className="mt-2 inline-flex min-h-11 items-center font-semibold underline focus-visible:outline focus-visible:outline-2" href={problem.coding_warning.source_url} target="_blank" rel="noreferrer">ตรวจสอบกับ {problem.coding_warning.source}</a>
+        </div>
+      )}
+
       {expanded && (
         <div className="border-t border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/30 sm:p-5">
           <div className="grid gap-3 lg:grid-cols-3">
@@ -759,15 +779,15 @@ function ProblemCard({ active, disabled, onFocus, onReviewChange, problem, revie
                 <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-sky-600 dark:text-sky-300">{isL2 ? 'auto_awesome' : 'rule'}</span>
                 ระดับการตรวจพบ
               </div>
-              <p className="mt-2 text-sm font-semibold text-on-surface">{problem.detection_level || 'L1'}</p>
-              <p className="mt-1 text-xs text-on-surface-variant">{problem.context_valid ? 'บริบทสนับสนุนผลที่พบ' : 'ควรตรวจบริบทเพิ่มเติม'}</p>
+              <p className="mt-2 text-sm font-semibold text-on-surface">{problem.detection_level || 'ไม่ระบุระดับการตรวจพบ'}</p>
+              <p className="mt-1 text-xs text-on-surface-variant">{problem.context_valid === true ? 'ระบบตรวจว่าบริบทสนับสนุนผลที่พบ' : problem.context_valid === false ? 'ควรตรวจบริบทเพิ่มเติม' : 'ยังไม่มีผลตรวจสอบบริบทที่บันทึก'}</p>
             </div>
             <div className="rounded-lg bg-white p-3 dark:bg-slate-900 lg:col-span-2">
               <div className="text-xs font-semibold text-on-surface-variant">คำและวลีที่เชื่อมโยง</div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {(problem.matched_keywords || []).length ? problem.matched_keywords.map((keyword) => (
                   <span key={`${problem.code}-${keyword}`} className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-on-surface dark:bg-slate-800">{keyword}</span>
-                )) : <span className="text-xs text-on-surface-variant">พบจากความหมายโดยรวม ไม่ได้อาศัยคำตรงเพียงอย่างเดียว</span>}
+                )) : <span className="text-xs text-on-surface-variant">ไม่มีคำหรือวลีที่ต้นทางบันทึกไว้สำหรับรายการนี้</span>}
               </div>
             </div>
           </div>
@@ -844,8 +864,9 @@ function ProblemCard({ active, disabled, onFocus, onReviewChange, problem, revie
 
 function FilteredProblemCard({ problem }) {
   const [expanded, setExpanded] = useState(false);
-  const severity = Number(problem.severity || 1);
-  const confidence = Number(problem.confidence || 0);
+  const severity = taxonomyWeight(problem);
+  const confidence = detectorScore(problem);
+  const coding = codingPresentation(problem);
 
   return (
     <article className="overflow-hidden rounded-lg border-l-4 border-slate-400 bg-slate-50/80 shadow-sm transition-all dark:border-slate-600 dark:bg-slate-900/90">
@@ -856,14 +877,15 @@ function FilteredProblemCard({ problem }) {
         type="button"
       >
         <span className="flex min-w-0 gap-3 sm:gap-4">
-          <span className="flex h-11 min-w-14 shrink-0 items-center justify-center rounded-lg bg-slate-200 px-2 font-headline text-base font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">{problem.code}</span>
+          <span className="flex min-h-11 max-w-36 min-w-14 shrink-0 items-center justify-center break-all rounded-lg bg-slate-200 px-2 text-sm font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">{problem.code}</span>
           <span className="min-w-0">
             <span className="block text-base font-semibold text-slate-800 line-through decoration-slate-400 dark:text-slate-200">{problem.name}</span>
             <span className="mt-1 block text-sm text-on-surface-variant">{problem.category || 'อนุกรมวิธานรหัสปัญหา'}</span>
             <span className="mt-3 flex flex-wrap items-center gap-2">
               <StatusBadge label="คัดออกจากผลสรุป (Filtered Out)" tone="neutral" />
-              <StatusBadge label={`ความรุนแรง ${severity}/5`} tone="neutral" />
-              {confidence > 0 && <span className="text-xs font-semibold tabular-nums text-slate-500">ความมั่นใจเดิม {formatPercent(confidence)}</span>}
+              <StatusBadge label={severity === null ? 'ไม่มีน้ำหนัก taxonomy' : `น้ำหนัก taxonomy ${severity}/5`} tone="neutral" />
+              <StatusBadge label={coding.label} tone="neutral" />
+              <span className="text-xs font-semibold tabular-nums text-slate-500">คะแนน detector เดิม {confidence === null ? '—' : formatNumber(confidence)}</span>
             </span>
           </span>
         </span>
@@ -881,7 +903,7 @@ function FilteredProblemCard({ problem }) {
               เหตุผลที่ระบบคัดออก (Filter Reason)
             </div>
             <p className="mt-2 text-sm font-semibold leading-relaxed text-amber-950 dark:text-amber-100">
-              {problem.reasoning || problem.grounded_explanation?.summary || 'ถูกคัดออกเนื่องจากตรวจพบบริบทปฏิเสธ อดีต หรือไม่ใช่ของผู้รับบริการ'}
+              {problem.reasoning || problem.grounded_explanation?.summary || 'ผลต้นทางไม่ได้ระบุเหตุผลที่คัดออกรายการนี้'}
             </p>
             {problem.grounded_explanation?.evidence_quote && (
               <blockquote className="mt-3 border-l-2 border-amber-500 pl-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
@@ -901,7 +923,7 @@ function FilteredProblemCard({ problem }) {
             </div>
             <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
               <div className="text-xs font-semibold text-on-surface-variant">ระดับที่คัดออก</div>
-              <p className="mt-2 text-sm font-semibold text-on-surface">{problem.detection_level || 'L1'} (Filtered)</p>
+              <p className="mt-2 text-sm font-semibold text-on-surface">{problem.detection_level || 'ไม่ระบุระดับการตรวจพบ'} (Filtered)</p>
               <p className="mt-1 text-xs text-on-surface-variant">คัดออกอัตโนมัติด้วยกฎบริบท (Context Rule) หรือผลการประเมินจาก L2</p>
             </div>
           </div>
@@ -915,6 +937,7 @@ function CandidateFilterPanel({ displayResult }) {
   const trace = displayResult.candidate_trace || {};
   const candidates = trace.candidates || displayResult.candidates || [];
   const reasons = trace.filter_reasons || displayResult.filter_reasons || [];
+  const candidateCount = trace.candidate_count ?? (Array.isArray(trace.candidates) || Array.isArray(displayResult.candidates) ? candidates.length : null);
 
   return (
     <section className="rounded-xl bg-surface-container-low p-6">
@@ -924,23 +947,23 @@ function CandidateFilterPanel({ displayResult }) {
           <p className="mt-1 text-sm text-on-surface-variant">รายการที่ระบบพิจารณา ผ่านเกณฑ์ หรือไม่นำไปใช้</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <StatusBadge label={`Candidates ${trace.candidate_count ?? candidates.length}`} />
-          <StatusBadge label={`Accepted ${trace.final_accepted ?? 0}`} tone="live" />
-          <StatusBadge label={`Filtered ${trace.filtered_out ?? 0}`} tone={(trace.filtered_out ?? 0) ? 'warning' : 'neutral'} />
+          <StatusBadge label={`Candidates ${formatNumber(candidateCount, 0)}`} />
+          <StatusBadge label={`Accepted ${formatNumber(trace.final_accepted, 0)}`} tone="live" />
+          <StatusBadge label={`Filtered ${formatNumber(trace.filtered_out, 0)}`} tone={trace.filtered_out ? 'warning' : 'neutral'} />
         </div>
       </div>
       <div className="mt-5 grid gap-4 lg:grid-cols-4">
-        <MetricTile label="L1 Candidates" value={trace.l1_candidates ?? 0} hint="keyword + context candidates" />
-        <MetricTile label="L2 Candidates" value={trace.l2_candidates ?? 0} hint="semantic/implicit candidates" tone={(trace.l2_candidates ?? 0) ? 'bg-green-50 dark:bg-green-950/40' : 'bg-yellow-50 dark:bg-yellow-950/40'} />
-        <MetricTile label="Final Accepted" value={trace.final_accepted ?? 0} hint="kept after gates" tone="bg-green-50 dark:bg-green-950/40" />
-        <MetricTile label="Filtered Out" value={trace.filtered_out ?? 0} hint="low confidence/context/L2" tone={(trace.filtered_out ?? 0) ? 'bg-yellow-50 dark:bg-yellow-950/40' : 'bg-surface-container-lowest'} />
+        <MetricTile label="L1 Candidates" value={formatNumber(trace.l1_candidates, 0)} hint="keyword + context candidates" />
+        <MetricTile label="L2 Candidates" value={formatNumber(trace.l2_candidates, 0)} hint="semantic/implicit candidates" tone={trace.l2_candidates ? 'bg-green-50 dark:bg-green-950/40' : 'bg-surface-container-lowest'} />
+        <MetricTile label="Final Accepted" value={formatNumber(trace.final_accepted, 0)} hint="kept after gates" tone="bg-green-50 dark:bg-green-950/40" />
+        <MetricTile label="Filtered Out" value={formatNumber(trace.filtered_out, 0)} hint="detector score/context/L2" tone={trace.filtered_out ? 'bg-yellow-50 dark:bg-yellow-950/40' : 'bg-surface-container-lowest'} />
       </div>
       <div className="mt-5 overflow-x-auto rounded-lg bg-surface-container-lowest">
         <div className="min-w-[760px]">
         <div className="grid grid-cols-[90px_1fr_120px_120px_120px] gap-3 bg-surface-container-high px-4 py-3 text-xs font-semibold text-on-surface-variant">
           <span>Code</span>
           <span>Rule / Keywords</span>
-          <span>Confidence</span>
+          <span>คะแนน detector</span>
           <span>L2 Need</span>
           <span>Decision</span>
         </div>
@@ -954,8 +977,8 @@ function CandidateFilterPanel({ displayResult }) {
                 {(candidate.matched_keywords || []).slice(0, 5).map((keyword) => <span key={`${candidate.code}-${keyword}`} className="rounded bg-surface-container px-2 py-0.5 text-[10px] font-bold">{keyword}</span>)}
               </div>
             </div>
-            <span className="font-bold">{formatPercent(candidate.confidence)}</span>
-            <span>{candidate.needs_l2 ? 'needs L2' : 'not required'}</span>
+            <span className="font-bold">{formatDetectorScore(candidate.confidence)}</span>
+            <span>{candidate.needs_l2 === true ? 'needs L2' : candidate.needs_l2 === false ? 'not required' : 'ไม่ระบุ'}</span>
             <span className={candidate.final_decision === 'filtered' ? 'font-bold text-yellow-700 dark:text-yellow-300' : 'font-bold text-teal-700'}>{candidate.final_decision}</span>
           </div>
         )) : <div className="px-4 py-5 text-sm text-on-surface-variant">ยังไม่มีรายละเอียดการคัดกรอง</div>}
@@ -1005,10 +1028,10 @@ function H2LEquationBreakdown({ displayResult }) {
     return Number(right?.['Φ_i'] ?? Number.NEGATIVE_INFINITY) - Number(left?.['Φ_i'] ?? Number.NEGATIVE_INFINITY);
   });
   const hasBreakdown = rows.length > 0 && Object.keys(breakdown).length > 0;
-  const alphaEff = Number(breakdown['α_eff']);
-  const meanSignal = Number(breakdown['mean(w·Φ)']);
-  const boost = Number(breakdown.boost);
-  const profilePrior = Number(breakdown['P(rel|profile)']);
+  const alphaEff = recordedNumber(breakdown['α_eff']);
+  const meanSignal = recordedNumber(breakdown['mean(w·Φ)']);
+  const boost = recordedNumber(breakdown.boost);
+  const profilePrior = recordedNumber(breakdown['P(rel|profile)']);
   const caseSummaryItems = [
     {
       key: 'problem_scope',
@@ -1030,9 +1053,9 @@ function H2LEquationBreakdown({ displayResult }) {
     },
     {
       key: 'severity_entropy',
-      label: 'Severity Entropy',
+      label: 'Taxonomy Weight Entropy',
       value: breakdown.H_severity,
-      meaning: 'ยิ่งสูงยิ่งแปลว่าความรุนแรงกระจายหลายปัญหา ไม่ได้กองอยู่ปัญหาเดียว',
+      meaning: 'การกระจายของน้ำหนักรหัสใน taxonomy ระหว่างประเด็นที่พบ ไม่ใช่การกระจายของระดับอาการหรือความเสี่ยงทางคลินิก',
     },
     {
       key: 'kl_penalty',
@@ -1043,7 +1066,7 @@ function H2LEquationBreakdown({ displayResult }) {
     {
       key: 'filtered',
       label: 'Filtered Candidates',
-      value: detectionInfo.filtered_count ?? 0,
+      value: detectionInfo.filtered_count,
       meaning: 'จำนวน candidate ที่ถูก context / polarity / L2 ตัดออกจากเคสนี้',
     },
     {
@@ -1067,42 +1090,42 @@ function H2LEquationBreakdown({ displayResult }) {
     {
       id: 'alpha',
       label: 'alpha / น้ำหนัก H2L',
-      value: Number.isFinite(alphaEff) ? Math.min(1, Math.max(0, alphaEff / 3)) : null,
+      value: alphaEff,
       raw: breakdown['α_eff'],
       purpose: 'กำหนดว่า H2L จะเข้าไปปรับคะแนนตั้งต้นมากแค่ไหน',
       low: 'คะแนนค้นหาเดิมมีอิทธิพลมากกว่า',
       high: 'สัญญาณปัญหาใน H2L มีแรงดันคะแนนมากขึ้น',
-      effect: alphaEff >= 1.5 ? 'ตอนนี้ H2L มีบทบาทสูงในการปรับคะแนน' : 'ตอนนี้ยังให้คะแนนตั้งต้นนำมากกว่า',
+      effect: 'ค่าที่บันทึกถูกใช้ใน exp(alpha × signal) ไม่ใช่ระดับอาการหรือเกณฑ์วินิจฉัย',
     },
     {
       id: 'signal',
       label: 'problem signal / สัญญาณปัญหา',
-      value: Number.isFinite(meanSignal) ? Math.min(1, Math.max(0, meanSignal)) : null,
+      value: meanSignal,
       raw: breakdown['mean(w·Φ)'],
-      purpose: 'วัดว่าเอกสารนี้ตอบกับปัญหาที่ระบบตรวจพบได้ชัดแค่ไหน',
+      purpose: 'สัญญาณการเชื่อมโยงประเด็นกับเอกสารที่สมการภายในระบบคำนวณ',
       low: 'เอกสารยังเชื่อมกับปัญหานี้ไม่ชัด',
-      high: 'เอกสารสนับสนุนปัญหาที่พบในเคสได้ชัดขึ้น',
-      effect: meanSignal >= 0.35 ? 'สัญญาณนี้ช่วยเพิ่มคะแนนเอกสาร' : 'สัญญาณนี้เพิ่มคะแนนไม่มาก',
+      high: 'ระบบให้สัญญาณการเชื่อมโยงประเด็นกับเอกสารมากขึ้น',
+      effect: 'ต้องอ่านร่วมกับ alpha และ boost ที่บันทึก ไม่ยืนยันว่าหลักฐานถูกต้องทางคลินิก',
     },
     {
       id: 'boost',
       label: 'boost / ตัวคูณคะแนน',
-      value: Number.isFinite(boost) ? Math.min(1, Math.max(0, (boost - 1) / 2)) : null,
+      value: boost,
       raw: breakdown.boost,
       purpose: 'แปลง alpha และสัญญาณปัญหาให้เป็นตัวคูณคะแนน',
       low: 'ต่ำกว่า 1 คือกดคะแนนลง',
       high: 'มากกว่า 1 คือยกคะแนนขึ้น',
-      effect: boost > 1.05 ? 'คะแนนหลังปรับสูงกว่าคะแนนตั้งต้น' : boost < 0.95 ? 'คะแนนหลังปรับต่ำกว่าคะแนนตั้งต้น' : 'คะแนนแทบไม่เปลี่ยนจากคะแนนตั้งต้น',
+      effect: boost > 1 ? 'ตัวคูณนี้เพิ่มขนาดคะแนนตั้งต้น ก่อนคูณ profile prior' : boost < 1 ? 'ตัวคูณนี้ลดขนาดคะแนนตั้งต้น ก่อนคูณ profile prior' : 'ตัวคูณนี้เท่ากับ 1 ก่อนคูณ profile prior',
     },
     {
       id: 'profile',
       label: 'profile prior / ความเข้ากับโปรไฟล์',
-      value: Number.isFinite(profilePrior) ? Math.min(1, Math.max(0, profilePrior)) : null,
+      value: profilePrior,
       raw: breakdown['P(rel|profile)'],
-      purpose: 'ตรวจว่าเอกสารเข้ากับภาพรวมของเคสและกลุ่มปัญหาที่พบหรือไม่',
+      purpose: 'น้ำหนัก prior ของเอกสารจากโปรไฟล์ประเด็นที่ระบบตรวจพบ',
       low: 'เอกสารอาจไม่ตรงบริบทเคส จึงถ่วงคะแนนลง',
       high: 'เอกสารเข้ากับโปรไฟล์เคส จึงช่วยรักษาหรือยกคะแนน',
-      effect: profilePrior >= 0.65 ? 'โปรไฟล์ช่วยยืนยันความเกี่ยวข้องของเอกสาร' : 'โปรไฟล์ยังเป็นตัวถ่วงความมั่นใจ',
+      effect: 'เป็นตัวคูณภายในสมการ ยังไม่ใช่ความน่าจะเป็นของ relevance ที่ผ่านการสอบเทียบ',
     },
   ].filter((item) => item.value !== null);
   const summaryTerms = [
@@ -1113,7 +1136,7 @@ function H2LEquationBreakdown({ displayResult }) {
     { key: 'α_eff', label: 'alpha ที่ใช้จริง', meaning: 'น้ำหนักสุดท้ายหลังผ่าน entropy และ KL penalty' },
     { key: 'mean(w·Φ)', label: 'สัญญาณปัญหาเฉลี่ย', meaning: 'ค่าเฉลี่ยของสัญญาณแต่ละปัญหาที่สัมพันธ์กับเอกสารนี้' },
     { key: 'boost', label: 'ตัวคูณเพิ่มคะแนน', meaning: 'ค่าที่เอาไปคูณกับคะแนนตั้งต้น' },
-    { key: 'P(rel|profile)', label: 'โอกาสเข้ากับโปรไฟล์', meaning: 'prior รวมจากปัญหาที่พบในเคสนี้' },
+    { key: 'P(rel|profile)', label: 'น้ำหนัก profile prior', meaning: 'prior รวมจากประเด็นที่พบในเคสนี้ ไม่ใช่ความน่าจะเป็นทางคลินิก' },
     { key: 'S_final', label: 'คะแนนสุดท้าย', meaning: 'คะแนนหลัง H2L ปรับแล้ว' },
   ].filter((item) => breakdown[item.key] !== undefined && breakdown[item.key] !== null);
 
@@ -1146,7 +1169,7 @@ function H2LEquationBreakdown({ displayResult }) {
         <div>
           <h3 className="font-headline font-bold">H2L Document Score Breakdown</h3>
           <p className="mt-1 text-sm leading-relaxed text-on-surface-variant">
-            สมการนี้คำนวณต่อ 1 เอกสาร โดยใช้คะแนนเอกสารจริงร่วมกับสัญญาณจากเคสที่กำลังวิเคราะห์ เช่น problem prior, severity, negation และ profile prior
+            สมการนี้คำนวณต่อ 1 เอกสาร โดยใช้คะแนนเอกสารจริงร่วมกับ problem prior, น้ำหนัก taxonomy, negation และ profile prior จากเคสที่กำลังวิเคราะห์
           </p>
         </div>
         <StatusBadge label={breakdown.method || 'h2l trace'} tone="live" />
@@ -1223,7 +1246,7 @@ function H2LEquationBreakdown({ displayResult }) {
           </div>
         </div>
         <div className="mt-4 rounded bg-surface-container-lowest p-3 text-sm leading-relaxed text-on-surface">
-          คะแนนสุดท้าย = คะแนนตั้งต้น × ตัวคูณจากปัญหาที่พบ × โอกาสที่เอกสารเข้ากับโปรไฟล์เคส
+          คะแนนสุดท้าย = คะแนนตั้งต้น × ตัวคูณจากประเด็นที่พบ × น้ำหนัก profile prior
         </div>
         <div className="mt-2 rounded bg-surface-container-lowest p-3 text-xs leading-relaxed text-on-surface-variant">
           <span className="font-bold text-on-surface">สูตรจริง:</span> S_final = S_rerank × exp(α_eff × mean(w·Φ)) × P(rel|profile)
@@ -1271,9 +1294,6 @@ function H2LEquationBreakdown({ displayResult }) {
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-on-surface">{item.label}</span>
                 <span className="font-bold text-teal-700 dark:text-teal-300">{formatNumber(item.raw, 4)}</span>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-high">
-                <div className="h-full rounded-full bg-teal-500 transition-[width]" style={{ width: `${Math.round(item.value * 100)}%` }} />
               </div>
               <p className="mt-3 text-xs leading-relaxed text-on-surface">{item.purpose}</p>
               <div className="mt-3 space-y-2 text-[11px] leading-relaxed text-on-surface-variant">
@@ -1571,13 +1591,22 @@ function SocialWorkCarePlanSection({ carePlan }) {
         <div>
           <div className="text-xs font-semibold text-teal-700 dark:text-teal-300">Social Work Care Plan & MDT Protocol</div>
           <h2 className="mt-1 font-headline text-xl font-bold text-on-surface">แผนการช่วยเหลือทางสังคมสงเคราะห์และสหวิชาชีพ</h2>
-          <p className="mt-1 text-sm text-on-surface-variant">การวินิจฉัยทางสังคม การวางแผนแทรกแซงระยะสั้น-ระยะยาว และการผสานงานสหวิชาชีพ (Clinical Case Management)</p>
+          <p className="mt-1 text-sm text-on-surface-variant">ร่างข้อเสนอจากกฎของระบบและประเด็นที่ตรวจพบ ผู้ปฏิบัติงานต้องตรวจสอบบริบท ความต้องการ และความเห็นของผู้รับบริการก่อนใช้</p>
         </div>
-        <StatusBadge label={diagnosis.risk_level || 'ประเมินแล้ว'} tone={diagnosis.risk_code === 'CRITICAL' ? 'error' : diagnosis.risk_code === 'MODERATE' ? 'warning' : 'live'} />
+        <StatusBadge label="ยังไม่มีผลประเมินความเสี่ยงทางคลินิก" tone="neutral" />
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1 dark:bg-slate-800 sm:grid-cols-4" role="tablist">
+      {(diagnosis.safety_alerts || []).map((alert) => (
+        <div className="mt-4 rounded-lg bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 dark:bg-amber-950/50 dark:text-amber-100" key={`${alert.status}-${(alert.source_codes || []).join('-')}`}>
+          <p className="font-semibold">ประเด็นความปลอดภัยที่ต้องทบทวน</p>
+          <p className="mt-1">{alert.message}</p>
+          <p className="mt-2 text-xs">รหัสที่ระบบตรวจพบ: {(alert.source_codes || []).join(', ') || 'ไม่ระบุ'}</p>
+        </div>
+      ))}
+
+      <div className="mt-5 grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1 dark:bg-slate-800 sm:grid-cols-4" role="group" aria-label="มุมมองร่างแผนช่วยเหลือ">
         <button
+          aria-pressed={activePlanTab === 'intervention'}
           className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${activePlanTab === 'intervention' ? 'bg-white text-teal-800 shadow-sm dark:bg-slate-700 dark:text-teal-200' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
           onClick={() => setActivePlanTab('intervention')}
           type="button"
@@ -1586,6 +1615,7 @@ function SocialWorkCarePlanSection({ carePlan }) {
           แผนช่วยเหลือ 0-1 ปี
         </button>
         <button
+          aria-pressed={activePlanTab === 'mdt'}
           className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${activePlanTab === 'mdt' ? 'bg-white text-teal-800 shadow-sm dark:bg-slate-700 dark:text-teal-200' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
           onClick={() => setActivePlanTab('mdt')}
           type="button"
@@ -1594,6 +1624,7 @@ function SocialWorkCarePlanSection({ carePlan }) {
           เครื่องมือ & สหวิชาชีพ
         </button>
         <button
+          aria-pressed={activePlanTab === 'legal'}
           className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${activePlanTab === 'legal' ? 'bg-white text-teal-800 shadow-sm dark:bg-slate-700 dark:text-teal-200' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
           onClick={() => setActivePlanTab('legal')}
           type="button"
@@ -1602,6 +1633,7 @@ function SocialWorkCarePlanSection({ carePlan }) {
           ข้อกฎหมาย & ระเบียบ
         </button>
         <button
+          aria-pressed={activePlanTab === 'his'}
           className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${activePlanTab === 'his' ? 'bg-white text-teal-800 shadow-sm dark:bg-slate-700 dark:text-teal-200' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
           onClick={() => setActivePlanTab('his')}
           type="button"
@@ -1703,36 +1735,37 @@ function SocialWorkCarePlanSection({ carePlan }) {
         {activePlanTab === 'mdt' && (
           <div className="space-y-4">
             <div className="rounded-lg bg-white p-4 shadow-sm dark:bg-slate-900">
-              <h3 className="text-sm font-bold text-on-surface">การประเมินด้วยเครื่องมือมาตรฐาน (Standardized Assessment Matrix)</h3>
+              <h3 className="text-sm font-bold text-on-surface">เครื่องมือที่ควรพิจารณาประเมิน</h3>
+              <p className="mt-2 text-sm text-on-surface-variant">ยังไม่มีคำตอบรายข้อ คะแนนรวม หรือผู้ประเมิน จึงยังแปลผลมาตราวัดไม่ได้ การตรวจพบข้อความไม่ทดแทนการทำแบบประเมิน</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-md border border-slate-200 p-3 dark:border-slate-800">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-xs text-on-surface">{toolsMatrix.functional_status_adl?.tool || 'Barthel ADL Index'}</span>
-                    <StatusBadge label={toolsMatrix.functional_status_adl?.status || 'ประเมิน'} tone="live" />
+                    <StatusBadge label="เครื่องมือที่เสนอให้พิจารณา" tone="neutral" />
                   </div>
-                  <p className="mt-1 text-xs text-on-surface-variant">{toolsMatrix.functional_status_adl?.category}</p>
+                  <p className="mt-1 text-xs text-on-surface-variant">ยังไม่มีคะแนน Barthel ADL ที่บันทึก จึงยังไม่แสดงระดับความสามารถ</p>
                 </div>
 
                 <div className="rounded-md border border-slate-200 p-3 dark:border-slate-800">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-xs text-on-surface">{toolsMatrix.caregiver_burden?.tool || 'Caregiver Strain Index (CSI)'}</span>
-                    <StatusBadge label={toolsMatrix.caregiver_burden?.status || 'ประเมิน'} tone="warning" />
+                    <StatusBadge label="เครื่องมือที่เสนอให้พิจารณา" tone="neutral" />
                   </div>
-                  <p className="mt-1 text-xs text-on-surface-variant">{toolsMatrix.caregiver_burden?.strain_level}</p>
+                  <p className="mt-1 text-xs text-on-surface-variant">ยังไม่มีคะแนนภาระผู้ดูแลที่บันทึก จึงยังไม่แสดงระดับภาระ</p>
                 </div>
 
                 <div className="rounded-md border border-slate-200 p-3 dark:border-slate-800">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-xs text-on-surface">{toolsMatrix.psychosocial_screening?.tool || '2Q / 9Q / 8Q / ST-5'}</span>
-                    <StatusBadge label={toolsMatrix.psychosocial_screening?.status || 'คัดกรอง'} tone="live" />
+                    <StatusBadge label="เครื่องมือที่เสนอให้พิจารณา" tone="neutral" />
                   </div>
-                  <p className="mt-1 text-xs text-on-surface-variant">ความเสี่ยงฆ่าตัวตาย (8Q): {toolsMatrix.psychosocial_screening?.suicide_risk || 'None'}</p>
+                  <p className="mt-1 text-xs text-on-surface-variant">ยังไม่มีคำตอบและคะแนน 8Q ที่บันทึก จึงยังไม่แปลผลความเสี่ยงจากแบบวัด</p>
                 </div>
 
                 <div className="rounded-md border border-slate-200 p-3 dark:border-slate-800">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-xs text-on-surface">{toolsMatrix.family_network?.tool || 'Genogram & Eco-Map'}</span>
-                    <StatusBadge label="พร้อมใช้งาน" tone="live" />
+                    <StatusBadge label="เครื่องมือที่เสนอให้พิจารณา" tone="neutral" />
                   </div>
                   <p className="mt-1 text-xs text-on-surface-variant">{toolsMatrix.family_network?.description}</p>
                 </div>
@@ -1806,8 +1839,8 @@ function SocialWorkCarePlanSection({ carePlan }) {
           <div className="rounded-lg bg-slate-900 p-4 text-white">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-teal-300">Hospital Information System (HIS / EHR) JSON Schema</h3>
-                <p className="mt-0.5 text-xs text-slate-400">โครงสร้างข้อมูลมาตรฐานสำหรับส่งต่อเข้าสู่ระบบเวชระเบียนโรงพยาบาล</p>
+                <h3 className="text-sm font-bold text-teal-300">JSON สำหรับเตรียมข้อมูลส่งต่อ HIS / EHR</h3>
+                <p className="mt-0.5 text-xs text-slate-400">โครงสร้างส่งออกของโครงการ ต้องตรวจสอบการจับคู่ข้อมูลและมาตรฐานของระบบปลายทางก่อนนำเข้า</p>
               </div>
               <button
                 className="flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-500"
@@ -1831,8 +1864,9 @@ function SocialWorkCarePlanSection({ carePlan }) {
 function AnalysisTab({ displayResult, findingReviewStates, onFindingReviewChange, reviewDisabled }) {
   const problems = displayResult.problems || [];
   const metrics = displayResult.metrics || {};
-  const maxSeverity = Number(metrics.max_severity ?? Math.max(0, ...problems.map((problem) => Number(problem.severity || 0))));
-  const highSeverityCount = Number(metrics.high_severity_count ?? problems.filter((problem) => Number(problem.severity || 0) >= 4).length);
+  const recordedWeights = problems.map(taxonomyWeight).filter((value) => value !== null);
+  const maxSeverity = taxonomyWeight({ severity: metrics.max_severity }) ?? (recordedWeights.length ? Math.max(...recordedWeights) : null);
+  const highSeverityCount = problems.filter((problem) => taxonomyWeight(problem) >= 4).length;
   const reviewCount = Number(displayResult.detection_info?.ambiguity_summary?.review_count ?? problems.filter((problem) => problem.review_status !== 'confirmed').length);
   const priorityRank = { mandatory: 0, critical: 0, high: 1, medium: 2, moderate: 2, low: 3 };
   const tools = [...(displayResult.tools || [])].sort((left, right) => {
@@ -1846,14 +1880,14 @@ function AnalysisTab({ displayResult, findingReviewStates, onFindingReviewChange
   const activeFindingCode = problems.some((problem) => problem.code === focusedFindingCode) ? focusedFindingCode : '';
   const reviewedFindingCount = problems.filter((problem) => Boolean(findingReviewStates[problem.code])).length;
   const pendingFindingCount = Math.max(0, problems.length - reviewedFindingCount);
-  const safetyLabel = !problems.length
-    ? 'ยังสรุปความปลอดภัยไม่ได้'
+  const safetyLabel = !problems.length || maxSeverity === null
+    ? 'ยังสรุปลำดับการทบทวนไม่ได้'
     : maxSeverity >= 4
       ? 'ต้องทบทวนโดยเร่งด่วน'
       : maxSeverity === 3
         ? 'ควรทบทวนเพิ่มเติม'
         : 'ติดตามตามบริบทของเคส';
-  const safetyTone = !problems.length ? 'text-slate-100' : maxSeverity >= 4 ? 'text-red-300' : maxSeverity === 3 ? 'text-amber-300' : 'text-emerald-300';
+  const safetyTone = !problems.length || maxSeverity === null ? 'text-slate-100' : maxSeverity >= 4 ? 'text-red-300' : maxSeverity === 3 ? 'text-amber-300' : 'text-slate-100';
 
   const renderTool = (tool) => {
     const priority = tool.priority || tool.urgency;
@@ -1885,26 +1919,26 @@ function AnalysisTab({ displayResult, findingReviewStates, onFindingReviewChange
               <div className="text-xs font-semibold text-teal-700 dark:text-teal-300">Assessment summary</div>
               <h2 className="mt-1 font-headline text-xl font-bold text-on-surface">สรุปการประเมินเคส</h2>
             </div>
-            <StatusBadge label="ผลจาก runtime ปัจจุบัน" tone="live" />
+            <StatusBadge label={displayResult.served_from_cache ? 'ผลการประมวลผลที่เก็บไว้' : 'ผลจาก runtime ปัจจุบัน'} tone="live" />
           </div>
           <p className="mt-4 max-w-4xl text-sm leading-relaxed text-on-surface">{resultInterpretation(displayResult)}</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <MetricTile label="ประเด็นที่พบ" value={metrics.accepted_count ?? problems.length} hint="รายการที่ผ่านเกณฑ์ระบบ" tone="bg-white dark:bg-slate-900" onClick={() => scrollToSection('problems-section')} />
             <MetricTile label="ต้องทบทวน" value={reviewCount} hint="รายการที่ควรอ่านร่วมกับหลักฐาน" tone={reviewCount ? 'bg-amber-50 dark:bg-amber-950/40' : 'bg-white dark:bg-slate-900'} onClick={() => scrollToSection((displayResult.filtered_out || []).length ? 'filtered-section' : 'problems-section')} />
-            <MetricTile label="หลักฐาน" value={metrics.retrieved_docs_count ?? displayResult.retrieved_docs_count ?? 0} hint="เอกสารและแนวทางที่ค้นคืน" tone="bg-white dark:bg-slate-900" onClick={() => scrollToSection('evidence-section')} />
-            <MetricTile label="ระดับสูงสุด" value={maxSeverity || 'N/A'} hint={`${highSeverityCount} รายการระดับสูง`} tone={severityStyle(maxSeverity || 1).soft} onClick={() => scrollToSection('safety-section')} />
+            <MetricTile label="หลักฐาน" value={metrics.retrieved_docs_count ?? displayResult.retrieved_docs_count ?? displayResult.retrieved_docs?.length ?? '—'} hint="เอกสารและแนวทางที่ค้นคืน" tone="bg-white dark:bg-slate-900" onClick={() => scrollToSection('evidence-section')} />
+            <MetricTile label="น้ำหนักรหัสสูงสุด" value={maxSeverity ?? '—'} hint={`taxonomy 1–5 · ${highSeverityCount} รายการน้ำหนัก ≥ 4`} tone={maxSeverity === null ? 'bg-white dark:bg-slate-900' : severityStyle(maxSeverity).soft} onClick={() => scrollToSection('safety-section')} />
           </div>
         </section>
 
         <aside className="rounded-lg bg-[#0d2734] p-5 text-white sm:p-6" id="safety-section">
           <div className="flex items-center justify-between gap-3">
-            <div className="text-sm font-semibold text-slate-300">ความปลอดภัยและความเร่งด่วน</div>
+            <div className="text-sm font-semibold text-slate-300">ลำดับการทบทวนจาก taxonomy</div>
             <span aria-hidden="true" className="material-symbols-outlined text-teal-300">health_and_safety</span>
           </div>
           <div className={`mt-5 font-headline text-2xl font-bold ${safetyTone}`}>{safetyLabel}</div>
-          <p className="mt-3 text-sm leading-relaxed text-slate-300">{problems.length ? 'ระดับนี้อ้างอิงจาก severity สูงสุดของประเด็นที่ระบบพบ และต้องอ่านร่วมกับบริบทจริงโดยผู้ปฏิบัติงาน' : 'ระบบไม่พบสัญญาณจากข้อความที่ให้ แต่ไม่เท่ากับยืนยันว่าปลอดภัย ผู้ปฏิบัติงานยังต้องประเมินความเสี่ยงจากข้อมูลจริง'}</p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">{problems.length ? 'อ้างอิงน้ำหนักรหัสใน taxonomy เพื่อจัดลำดับการทบทวน ไม่ใช่คะแนนอาการ ความเสี่ยงฆ่าตัวตาย หรือข้อวินิจฉัย ผู้ปฏิบัติงานยังต้องประเมินความปลอดภัยจากข้อมูลจริง' : 'ระบบไม่พบสัญญาณจากข้อความที่ให้ แต่ไม่เท่ากับยืนยันว่าปลอดภัย ผู้ปฏิบัติงานยังต้องประเมินความเสี่ยงจากข้อมูลจริง'}</p>
           <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-sm">
-            <div><span className="block text-xs text-slate-400">High risk</span><strong className="mt-1 block text-xl tabular-nums">{highSeverityCount}</strong></div>
+            <div><span className="block text-xs text-slate-400">รหัสน้ำหนัก ≥ 4</span><strong className="mt-1 block text-xl tabular-nums">{highSeverityCount}</strong></div>
             <div><span className="block text-xs text-slate-400">Review load</span><strong className="mt-1 block text-xl tabular-nums">{reviewCount}</strong></div>
           </div>
         </aside>
@@ -2352,7 +2386,7 @@ function KeywordsTab({ displayResult }) {
           </div>
           <p className="mt-1 break-words text-sm font-semibold leading-snug text-on-surface">{row.name}</p>
         </div>
-        <span className="rounded-lg bg-surface-container-low px-2.5 py-1 text-xs font-bold text-on-surface">{formatPercent(row.confidence)}</span>
+        <span className="rounded-lg bg-surface-container-low px-2.5 py-1 text-xs font-bold text-on-surface">detector {formatDetectorScore(row.confidence)}</span>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {(row.keywords || []).length ? (row.keywords || []).map((keyword) => (
@@ -2467,7 +2501,7 @@ function KeywordsTab({ displayResult }) {
                             </div>
                             <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">{compactText(item.reasoning, 180)}</p>
                             <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-on-surface-variant border-t border-slate-200/50 pt-2 dark:border-slate-800">
-                              <span>ความเชื่อมั่น: <strong>{formatPercent(item.confidence)}</strong></span>
+                              <span>คะแนน detector: <strong>{formatDetectorScore(item.confidence)}</strong></span>
                               <span>สถานะ: {item.decision === 'filtered' ? 'ถูกลดน้ำหนัก/ตัดออก' : 'สรุปเป็นปัญหาหลัก'}</span>
                             </div>
                           </div>
@@ -2501,7 +2535,7 @@ function KeywordsTab({ displayResult }) {
                           <div className="rounded-xl bg-surface-container-low p-3" key={`${activeToken.tokenKey}-polarity-${row.code}-${rowIndex}`}>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-semibold text-on-surface">{row.code} · {row.actor || 'ไม่ระบุ'} → {row.action || 'ไม่ระบุ'} → {row.target || 'ไม่ระบุ'}</span>
-                              <span className="text-xs font-bold text-on-surface">คะแนน Gate: {formatPercent(row.after_polarity_gate ?? row.gate ?? 0)}</span>
+                              <span className="text-xs font-bold text-on-surface">คะแนน Gate: {formatNumber(row.after_polarity_gate ?? row.gate)}</span>
                             </div>
                             <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">{compactText(row.explanation, 180)}</p>
                           </div>
@@ -2665,7 +2699,7 @@ function KeywordsTab({ displayResult }) {
                     </div>
                   </div>
                   <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                    <MetricTile label="Confidence" value={formatPercent(activeEvent?.confidence ?? 0)} hint="event-level confidence" tone="bg-surface-container-low" />
+                    <MetricTile label="คะแนนตัวตรวจจับเหตุการณ์" value={formatDetectorScore(activeEvent?.confidence)} hint="ค่าจากระบบ ไม่ใช่ความน่าจะเป็นทางคลินิก" tone="bg-surface-container-low" />
                     <MetricTile label="Agent" value={activeEvent?.agents?.length || (activeEvent?.agent ? 1 : 0)} hint={activeEvent?.agent || 'ไม่พบ'} tone="bg-surface-container-low" />
                     <MetricTile label="Target" value={activeEvent?.targets?.length || (activeEvent?.target ? 1 : 0)} hint={activeEvent?.target || 'ไม่พบ'} tone="bg-surface-container-low" />
                     <MetricTile label="Context Actors" value={activeEvent?.context_actors?.length || 0} hint="ตัวแปรแวดล้อมของ clause" tone="bg-surface-container-low" />
@@ -2750,8 +2784,8 @@ function KeywordsTab({ displayResult }) {
               <div className="grid grid-cols-[90px_1fr_110px_110px_100px] gap-3 bg-surface-container-high px-4 py-3 text-[10px] font-bold uppercase text-on-surface-variant">
                 <span>Code</span>
                 <span>Actor / Target / Action</span>
-                <span>Before</span>
-                <span>After</span>
+                <span>คะแนนก่อน Gate</span>
+                <span>คะแนนหลัง Gate</span>
                 <span>Decision</span>
               </div>
               {polarityRows.length ? polarityRows.map((row, index) => (
@@ -2761,8 +2795,8 @@ function KeywordsTab({ displayResult }) {
                     <div className="font-semibold text-on-surface">{row.actor} → {row.action} → {row.target}</div>
                     <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">{row.explanation}</p>
                   </div>
-                  <span>{formatPercent(row.before_confidence)}</span>
-                  <span>{formatPercent(row.after_polarity_gate)}</span>
+                  <span>{formatNumber(row.before_confidence)}</span>
+                  <span>{formatNumber(row.after_polarity_gate)}</span>
                   <span className={row.decision === 'filtered' ? 'font-bold text-yellow-700 dark:text-yellow-300' : 'font-bold text-teal-700'}>{row.decision}</span>
                 </div>
               )) : <div className="px-4 py-5 text-sm text-on-surface-variant">ยังไม่มีผลจาก polarity gate</div>}
@@ -2781,9 +2815,9 @@ function vectorInterpretation(node, queryNode, edge) {
   const readableDistance = formatNumber(distance, 3);
   const readableScore = formatNumber(node.score, 3);
   if (node.type === 'document') {
-    return `${node.id} คือเอกสารที่ระบบดึงมาเพื่อช่วยอธิบายหรือรองรับรหัสปัญหา ถ้า distance ต่ำ แปลว่าเนื้อหาเอกสารใกล้กับบริบทของเคสมากขึ้น ตอนนี้ distance=${readableDistance}, score=${readableScore}. ${node.explanation || ''}`;
+    return `${node.id} เป็นเอกสารที่ระบบค้นคืน distance = 1 − cosine similarity ของ embedding ระหว่างข้อความเคสกับข้อความเอกสารที่ใช้ในแผนที่ ค่าต่ำแปลว่าใกล้กันในโมเดลนี้ ยังไม่ยืนยันความเกี่ยวข้องทางคลินิก ตอนนี้ distance=${readableDistance}, คะแนน retrieval=${readableScore}. ${node.explanation || ''}`;
   }
-  return `${node.id} คือรหัสปัญหาที่ระบบพบในเคสนี้ ใช้ดูว่าเคสมีแนวโน้มเกี่ยวข้องกับปัญหานั้นมากแค่ไหน ถ้า distance ต่ำและ confidence สูง ควรพิจารณารหัสนี้มากขึ้น ตอนนี้ distance=${readableDistance}, confidence=${formatPercent(node.score)}. ${node.explanation || ''}`;
+  return `${node.id} เป็นประเด็นที่ระบบเชื่อมโยง distance = 1 − cosine similarity ของ embedding ระหว่างข้อความเคสกับชื่อและคำสำคัญของประเด็น ค่านี้และคะแนน detector ใช้ประกอบการทบทวน ไม่ใช่โอกาสวินิจฉัย ตอนนี้ distance=${readableDistance}, คะแนน detector=${readableScore}. ${node.explanation || ''}`;
 }
 
 function prettyNodeId(id) {
@@ -2825,7 +2859,8 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
   const nodeTone = (node) => {
     if (node.type === 'query') return { fill: '#0f1c2c', stroke: '#14b8a6', text: '#ffffff', chip: '#ccfbf1' };
     if (node.type === 'document') return { fill: '#e0f2fe', stroke: '#38bdf8', text: '#075985', chip: '#0ea5e9' };
-    const severity = Number(node.severity || 1);
+    const severity = taxonomyWeight(node);
+    if (severity === null) return { fill: '#e2e8f0', stroke: '#94a3b8', text: '#334155', chip: '#64748b' };
     if (severity >= 4) return { fill: '#fee2e2', stroke: '#ef4444', text: '#7f1d1d', chip: '#ef4444' };
     if (severity === 3) return { fill: '#fef9c3', stroke: '#eab308', text: '#713f12', chip: '#eab308' };
     return { fill: '#dcfce7', stroke: '#10b981', text: '#064e3b', chip: '#10b981' };
@@ -2847,16 +2882,8 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
         || String(a.code || a.id).localeCompare(String(b.code || b.id), undefined, { numeric: true });
     });
     const documentNodes = [...baseDocumentNodes].sort((a, b) => {
-      const aDoc = retrievedDocs.find((item) => (
-        String(item.id) === String(a.doc_id)
-        || Number(item.rank) === Number(a.rank)
-        || `D_${item.rank}` === a.id
-      ));
-      const bDoc = retrievedDocs.find((item) => (
-        String(item.id) === String(b.doc_id)
-        || Number(item.rank) === Number(b.rank)
-        || `D_${item.rank}` === b.id
-      ));
+      const aDoc = evidenceDocument(a, retrievedDocs);
+      const bDoc = evidenceDocument(b, retrievedDocs);
       if (layoutMode === 'category') {
         const aGroup = problemCodeGroup(aDoc?.matched_problem_evidence?.[0]?.code);
         const bGroup = problemCodeGroup(bDoc?.matched_problem_evidence?.[0]?.code);
@@ -2934,8 +2961,8 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
   }, [edges, layoutMode, manualPositions, nodes, retrievedDocs]);
 
   const byId = Object.fromEntries(positionedNodes.map((node) => [node.id, node]));
-  const fallbackNodeId = positionedNodes.find((node) => node.type !== 'query')?.id || positionedNodes[0]?.id;
-  const activeNode = byId[selectedNodeId] || byId[fallbackNodeId] || positionedNodes[0];
+  const activeNode = selectedProjectedNode(positionedNodes, selectedNodeId);
+  const selectionOutsideProjection = Boolean(selectedNodeId && !activeNode);
   const queryNode = positionedNodes.find((node) => node.type === 'query');
   const activeEdge = edges.find((edge) => edge.target === activeNode?.id || edge.source === activeNode?.id);
   const hasProblemDocumentLinks = edges.some((edge) => edge.edge_type === 'problem-document');
@@ -2943,14 +2970,9 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
     ? edges.filter((edge) => byId[edge.source] && byId[edge.target] && !(hasProblemDocumentLinks && edge.edge_type === 'query-document'))
     : [];
   const activeEdges = visibleEdges.filter((edge) => edge.source === activeNode?.id || edge.target === activeNode?.id || activeNode?.type === 'query');
-  const averageDistance = positionedNodes.filter((node) => node.type !== 'query').reduce((sum, node) => sum + Number(node.semantic_distance_to_query || 0), 0) / Math.max(1, positionedNodes.filter((node) => node.type !== 'query').length);
-  const activeDoc = activeNode?.type === 'document'
-    ? retrievedDocs.find((doc) => (
-      String(doc.id) === String(activeNode.doc_id)
-      || Number(doc.rank) === Number(activeNode.rank)
-      || `D_${doc.rank}` === activeNode.id
-    ))
-    : null;
+  const recordedDistances = positionedNodes.filter((node) => node.type !== 'query').map((node) => recordedNumber(node.semantic_distance_to_query)).filter((value) => value !== null);
+  const averageDistance = recordedDistances.length ? recordedDistances.reduce((sum, value) => sum + value, 0) / recordedDistances.length : null;
+  const activeDoc = evidenceDocument(activeNode, retrievedDocs);
   const activeProblem = activeNode?.type === 'problem'
     ? problems.find((problem) => String(problem.code) === String(activeNode.code || activeNode.id))
     : null;
@@ -2960,7 +2982,9 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
   const linkedNodes = linkedNodeIds
     .map((id) => byId[id])
     .filter(Boolean);
-  const nodeTitle = activeDoc?.title || activeProblem?.name || activeNode?.label || 'No node selected';
+  const nodeTitle = activeDoc?.title || activeProblem?.name || activeNode?.label || (selectionOutsideProjection
+    ? 'รายการที่เลือกไม่มี embedding ในแผนที่ชุดนี้ ดูข้อความและค่าจริงใน Node List ด้านล่าง'
+    : 'No node selected');
   const detailText = compactText(
     activeDoc?.content || activeDoc?.snippet || activeNode?.raw_text || activeProblem?.reasoning || activeNode?.explanation,
     activeDoc ? 980 : 520
@@ -3039,7 +3063,7 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
           <div>
             <div className="text-[10px] font-bold uppercase tracking-widest text-teal-700">Semantic Evidence Map</div>
             <h3 className="mt-1 font-headline text-xl font-extrabold text-on-surface">Case Meaning Network</h3>
-            <p className="mt-1 text-sm leading-relaxed text-on-surface-variant">แผนที่ความสัมพันธ์ระหว่างข้อความเคส รหัสปัญหา และเอกสาร evidence จาก runtime embedding จริง</p>
+            <p className="mt-1 text-sm leading-relaxed text-on-surface-variant">แสดงความคล้ายของ embedding จาก runtime ตำแหน่งบนหน้าจอจัดเป็นกลุ่มและลากได้ จึงไม่ใช้ระยะห่างบนจอแปลผลความหมาย เส้นเชื่อมไม่ยืนยันว่าเป็นหลักฐานสนับสนุนทางคลินิก</p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-xs">
             <div className="rounded bg-surface-container-lowest px-3 py-2"><span className="block font-bold text-on-surface">{nodes.length}</span><span className="text-on-surface-variant">nodes</span></div>
@@ -3050,7 +3074,7 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
       </div>
       <div className="p-5">
         <div className="mb-4 flex flex-wrap gap-2 text-xs">
-          <button aria-pressed={showZones} className={`min-h-11 rounded-lg px-3 py-2 font-semibold ${showZones ? 'bg-teal-600 text-white' : 'bg-surface-container-high text-on-surface'}`} onClick={() => setShowZones((value) => !value)} type="button">Radius Zones</button>
+          <button aria-pressed={showZones} className={`min-h-11 rounded-lg px-3 py-2 font-semibold ${showZones ? 'bg-teal-600 text-white' : 'bg-surface-container-high text-on-surface'}`} onClick={() => setShowZones((value) => !value)} type="button">กลุ่มประเภทข้อมูล</button>
           <button aria-pressed={showLinks} className={`min-h-11 rounded-lg px-3 py-2 font-semibold ${showLinks ? 'bg-teal-600 text-white' : 'bg-surface-container-high text-on-surface'}`} onClick={() => setShowLinks((value) => !value)} type="button">Semantic Links</button>
           <button aria-pressed={showSignal} className={`min-h-11 rounded-lg px-3 py-2 font-semibold ${showSignal ? 'bg-teal-600 text-white' : 'bg-surface-container-high text-on-surface'}`} onClick={() => setShowSignal((value) => !value)} type="button">Live Signal</button>
           <button aria-pressed={showLabels} className={`min-h-11 rounded-lg px-3 py-2 font-semibold ${showLabels ? 'bg-teal-600 text-white' : 'bg-surface-container-high text-on-surface'}`} onClick={() => setShowLabels((value) => !value)} type="button">Labels</button>
@@ -3083,7 +3107,7 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
               <rect fill="none" height="540" rx="8" stroke="#38bdf8" strokeDasharray="7 8" strokeOpacity="0.28" width="276" x="708" y="70" />
               <text fill="#0f766e" fontSize="12" fontWeight="700" x="54" y="58">query</text>
               <text fill="#0f766e" fontSize="12" fontWeight="700" x="402" y="58">problems</text>
-              <text fill="#0369a1" fontSize="12" fontWeight="700" x="772" y="58">supporting docs</text>
+              <text fill="#0369a1" fontSize="12" fontWeight="700" x="772" y="58">retrieved docs</text>
             </g>
           )}
           {visibleEdges.map((edge, index) => {
@@ -3106,8 +3130,7 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
           {positionedNodes.map((node) => {
             const tone = nodeTone(node);
             const isActive = node.id === activeNode?.id;
-            const scoreWidth = Math.max(16, Math.min(node.width - 24, Number(node.score || 0) * (node.width - 24)));
-            const distance = node.semantic_distance_to_query ?? 0;
+            const distance = recordedNumber(node.semantic_distance_to_query);
             return (
               <g
                 aria-label={`${node.id} ${node.label || node.type || ''} score ${formatNumber(node.score, 2)}`}
@@ -3127,7 +3150,6 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
                 tabIndex="0"
               >
                 <rect fill={tone.fill} height={node.height} rx="8" stroke={tone.stroke} strokeOpacity={isActive ? 1 : 0.55} strokeWidth={isActive ? 2.5 : 1.4} width={node.width} x={node.px - node.width / 2} y={node.py - node.height / 2} />
-                <rect fill={tone.stroke} height="5" opacity="0.9" rx="2" width={scoreWidth} x={node.px - node.width / 2 + 12} y={node.py + node.height / 2 - 13} />
                 <text fill={tone.text} fontSize="13" fontWeight="800" x={node.px - node.width / 2 + 12} y={node.py - 12}>{node.id}</text>
                 {showLabels && (
                   <text fill={tone.text} fontSize="10" fontWeight="600" x={node.px - node.width / 2 + 12} y={node.py + 7}>
@@ -3144,7 +3166,7 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
           <div className="semantic-detail-panel max-h-[260px] overflow-y-auto rounded-xl bg-surface-container-low p-4">
             <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Selected Node</div>
             <h4 className="mt-1 flex items-center gap-2 font-headline text-lg font-bold text-on-surface">
-              {prettyNodeId(activeNode?.id) || 'N/A'}
+              {prettyNodeId(activeNode?.id) || (selectionOutsideProjection ? prettyNodeId(selectedNodeId) : 'N/A')}
               {activeNode && <span className="rounded bg-surface-container-high px-2 py-0.5 text-[10px] font-bold uppercase text-on-surface-variant">{nodeTypeLabel(activeNode.type)}</span>}
             </h4>
             <p className="mt-2 text-sm font-semibold leading-relaxed text-on-surface">{nodeTitle}</p>
@@ -3152,14 +3174,14 @@ function VectorScene({ nodes, edges, selectedNodeId, onSelectNode, retrievedDocs
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <span className="rounded bg-surface-container-lowest p-2">score <strong>{formatNumber(activeScore, 3)}</strong></span>
               <span className="rounded bg-surface-container-lowest p-2">distance <strong>{formatNumber(activeNode?.semantic_distance_to_query, 3)}</strong></span>
-              <span className="rounded bg-surface-container-lowest p-2">severity <strong>{activeNode?.severity || 'N/A'}</strong></span>
-              <span className="rounded bg-surface-container-lowest p-2">links <strong>{activeEdges.length}</strong></span>
+              <span className="rounded bg-surface-container-lowest p-2">น้ำหนัก taxonomy <strong>{taxonomyWeight(activeNode || {}) ?? '—'}</strong></span>
+              <span className="rounded bg-surface-container-lowest p-2">links <strong>{activeNode ? activeEdges.length : '—'}</strong></span>
             </div>
           </div>
           <div className="semantic-detail-panel max-h-[360px] overflow-y-auto rounded-xl bg-surface-container-low p-4">
             <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Interpretation</div>
             <p className="mt-2 border-l-2 border-teal-500 bg-surface-container-lowest px-3 py-2 text-sm leading-relaxed text-on-surface-variant">
-              <strong className="text-on-surface">{prettyNodeId(activeNode?.id)}</strong>: {vectorInterpretation(activeNode, queryNode, activeEdge)}
+              <strong className="text-on-surface">{prettyNodeId(activeNode?.id)}</strong>: {selectionOutsideProjection ? 'ไม่มีระยะ semantic ของรายการที่เลือกใน projection นี้ ระบบแสดงเฉพาะค่าที่คำนวณและบันทึกจริง' : vectorInterpretation(activeNode, queryNode, activeEdge)}
             </p>
             {activeNode?.type === 'document' && (
               <div className="mt-3 space-y-3">
@@ -3241,10 +3263,11 @@ function VectorTab({ displayResult }) {
   const vector = displayResult.vector_space || {};
   const nodes = vector.nodes || [];
   const edges = vector.edges || [];
+  const listNodes = useMemo(() => buildEvidenceNodeList(displayResult), [displayResult]);
   const [selectedNodeId, setSelectedNodeId] = useState('');
   const [nodeListSortMode, setNodeListSortMode] = useState('result');
   const [nodeGroupState, setNodeGroupState] = useState({ scope: '', groups: {} });
-  const sortedNodeList = [...nodes].sort((a, b) => {
+  const sortedNodeList = [...listNodes].sort((a, b) => {
     const typeOrder = { query: 0, problem: 1, document: 2 };
     const aType = typeOrder[a.type] ?? 9;
     const bType = typeOrder[b.type] ?? 9;
@@ -3261,16 +3284,8 @@ function VectorTab({ displayResult }) {
     }
 
     if (a.type === 'document' && b.type === 'document') {
-      const aDoc = (displayResult.retrieved_docs || []).find((item) => (
-        String(item.id) === String(a.doc_id)
-        || Number(item.rank) === Number(a.rank)
-        || `D_${item.rank}` === a.id
-      ));
-      const bDoc = (displayResult.retrieved_docs || []).find((item) => (
-        String(item.id) === String(b.doc_id)
-        || Number(item.rank) === Number(b.rank)
-        || `D_${item.rank}` === b.id
-      ));
+      const aDoc = evidenceDocument(a, displayResult.retrieved_docs || []);
+      const bDoc = evidenceDocument(b, displayResult.retrieved_docs || []);
       if (nodeListSortMode === 'category') {
         const aGroup = problemCodeGroup(aDoc?.matched_problem_evidence?.[0]?.code);
         const bGroup = problemCodeGroup(bDoc?.matched_problem_evidence?.[0]?.code);
@@ -3283,7 +3298,7 @@ function VectorTab({ displayResult }) {
 
     return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
   });
-  const vectorCaseKey = `${displayResult.case_id || 'no-case'}::${displayResult.case_description || ''}::${nodes.length}`;
+  const vectorCaseKey = `${displayResult.case_id || 'no-case'}::${displayResult.case_description || ''}::${listNodes.length}`;
   const nodeGroups = useMemo(() => {
     const grouped = new Map();
     sortedNodeList.forEach((node) => {
@@ -3294,11 +3309,7 @@ function VectorTab({ displayResult }) {
         key = `problem:${group}`;
         label = `Problem Group ${problemCodeGroupLabel(group)}`;
       } else if (node.type === 'document') {
-        const doc = (displayResult.retrieved_docs || []).find((item) => (
-          String(item.id) === String(node.doc_id)
-          || Number(item.rank) === Number(node.rank)
-          || `D_${item.rank}` === node.id
-        ));
+        const doc = evidenceDocument(node, displayResult.retrieved_docs || []);
         const group = problemCodeGroup(doc?.matched_problem_evidence?.[0]?.code);
         key = `document:${group}`;
         label = `Evidence Group ${problemCodeGroupLabel(group)}`;
@@ -3311,6 +3322,11 @@ function VectorTab({ displayResult }) {
   const activeListNodeId = sortedNodeList.some((node) => node.id === selectedNodeId)
     ? selectedNodeId
     : (sortedNodeList.find((node) => node.type !== 'query')?.id || sortedNodeList[0]?.id || '');
+  const activeListNode = sortedNodeList.find((node) => node.id === activeListNodeId);
+  const activeListDocument = evidenceDocument(activeListNode, displayResult.retrieved_docs || []);
+  const activeListProblem = activeListNode?.type === 'problem'
+    ? (displayResult.problems || []).find((problem) => String(problem.code) === String(activeListNode.code))
+    : null;
   const nodeGroupScope = `${vectorCaseKey}::${nodeListSortMode}`;
   const collapsedNodeGroups = nodeGroupState.scope === nodeGroupScope ? nodeGroupState.groups : {};
 
@@ -3331,23 +3347,19 @@ function VectorTab({ displayResult }) {
 
   const renderNodeButton = (node) => {
     const isActive = node.id === activeListNodeId;
-    const doc = node.type === 'document'
-      ? (displayResult.retrieved_docs || []).find((item) => (
-        String(item.id) === String(node.doc_id)
-        || Number(item.rank) === Number(node.rank)
-        || `D_${item.rank}` === node.id
-      ))
-      : null;
+    const doc = evidenceDocument(node, displayResult.retrieved_docs || []);
     return (
       <button
-        className={`w-full rounded border p-3 text-left text-sm transition-all ${isActive ? 'border-teal-500 bg-teal-50 text-teal-950 ring-2 ring-teal-600/15 dark:bg-teal-950/40 dark:text-teal-100' : 'border-transparent bg-surface-container-low text-on-surface hover:border-teal-500/30 hover:bg-surface-container'}`}
+        aria-pressed={isActive}
+        className={`w-full min-w-0 rounded border p-3 text-left text-sm transition-all ${isActive ? 'border-teal-500 bg-teal-50 text-teal-950 ring-2 ring-teal-600/15 dark:bg-teal-950/40 dark:text-teal-100' : 'border-transparent bg-surface-container-low text-on-surface hover:border-teal-500/30 hover:bg-surface-container'}`}
+        data-evidence-node-id={node.id}
         key={node.id}
         onClick={() => setSelectedNodeId(node.id)}
         type="button"
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="font-bold text-on-surface">{prettyNodeId(node.id)}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="max-w-full shrink-0 break-all font-bold text-on-surface">{prettyNodeId(node.id)}</span>
             {node.type !== 'query' && (
               <span className="rounded bg-surface-container-high px-2 py-0.5 text-[10px] font-bold uppercase text-on-surface-variant">
                 {node.type === 'document' ? `group ${problemCodeGroup(doc?.matched_problem_evidence?.[0]?.code)}` : `group ${problemCodeGroup(node.code || node.id)}`}
@@ -3356,8 +3368,8 @@ function VectorTab({ displayResult }) {
           </div>
           <StatusBadge label={nodeTypeLabel(node.type)} tone={node.type === 'query' ? 'neutral' : 'live'} />
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">{doc?.title || node.label}</p>
-        <p className="mt-1 text-xs text-on-surface">distance {formatNumber(node.semantic_distance_to_query, 3)}</p>
+        <p className="mt-1 break-words text-xs leading-relaxed text-on-surface-variant">{doc?.title || node.label}</p>
+        {node.type !== 'query' && <p className="mt-1 text-xs text-on-surface">{node.type === 'problem' ? 'คะแนน detector' : 'คะแนน retrieval'} {formatNumber(node.score, 3)} · semantic distance {formatNumber(node.semantic_distance_to_query, 3)}</p>}
         {isActive && node.type === 'document' && (
           <div className="mt-3 rounded-lg bg-surface-container-lowest p-3 text-xs leading-relaxed text-on-surface-variant">
             <div className="font-bold text-on-surface">Doc {doc?.rank ?? node.rank ?? prettyNodeId(node.id)} · {doc?.source || node.source || 'source N/A'}</div>
@@ -3378,7 +3390,7 @@ function VectorTab({ displayResult }) {
         <div>
           <h2 className="font-headline text-lg font-bold">Semantic Evidence Map</h2>
           <p className="mt-1 text-sm text-on-surface-variant">{vector.note || 'Projection appears after runtime retrieval.'}</p>
-          <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">ต่างจาก Problem-Document Matrix ที่เน้นความหนาแน่นของการรองรับ ส่วนแผนที่นี้ใช้สำหรับดู semantic distance, linked nodes และรายละเอียดเชิงลึกของหลักฐาน</p>
+          <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">แผนที่แสดงค่าความคล้ายจาก embedding และเส้นเชื่อมที่ runtime บันทึก ส่วน Matrix แสดงจำนวนคำที่จับคู่กับเอกสาร ทั้งสองมุมมองยังต้องอ่านเนื้อหาเพื่อยืนยันความเกี่ยวข้อง</p>
         </div>
         <StatusBadge label={vector.projection || 'not-generated'} tone={vector.embedding_status === 'ready' ? 'live' : vector.embedding_status === 'error' ? 'error' : 'warning'} />
       </div>
@@ -3394,14 +3406,14 @@ function VectorTab({ displayResult }) {
             <h3 className="font-headline text-lg font-bold">How to Read This Map</h3>
             <div className="mt-3 space-y-3 text-sm leading-relaxed text-on-surface-variant">
               <p><strong className="text-on-surface">query:</strong> เคสจริงที่กำลังวิเคราะห์ เป็นจุดเริ่มต้นทางซ้ายของแผนที่</p>
-              <p><strong className="text-on-surface">problems:</strong> รหัสปัญหาที่ระบบคิดว่าเกี่ยวข้องกับเคส ยิ่ง score สูงยิ่งมั่นใจว่ารหัสนั้นควรพิจารณา</p>
+              <p><strong className="text-on-surface">problems:</strong> ประเด็นที่ detector พบจากข้อความ คะแนนแสดงการจับคู่ของระบบ ไม่ใช่ความมั่นใจในการวินิจฉัยหรือผลประเมินทางคลินิก</p>
               <p><strong className="text-on-surface">supporting docs:</strong> เอกสารที่ดึงมาเพื่อช่วยอธิบายหรือรองรับ problem นั้น ๆ ไม่ใช่คำตอบสุดท้าย แต่เป็นหลักฐานประกอบ</p>
-              <p><strong className="text-on-surface">distance:</strong> ระยะความหมายจากเคส ยิ่งต่ำยิ่งใกล้บริบทของเคส แต่ต้องอ่านคู่กับ score และเส้น support</p>
-              <p><strong className="text-on-surface">score bar:</strong> แถบใน node คือคะแนนจริงจาก runtime เช่น confidence ของ problem หรือ retrieval/H2L score ของ doc</p>
+              <p><strong className="text-on-surface">distance:</strong> 1 − cosine similarity ในโมเดล embedding นี้ ค่าต่ำหมายถึงคล้ายกันมากในโมเดล ไม่ใช่ระยะห่างบนจอหรือความถูกต้องทางคลินิก</p>
+              <p><strong className="text-on-surface">score:</strong> อ่านค่าตัวเลขจากผลจริงของ detector หรือ retrieval/H2L คะแนนของแต่ละวิธีมีมาตราส่วนต่างกัน จึงไม่เปรียบเทียบข้ามชนิดและไม่ใช้เป็นความน่าจะเป็นทางคลินิก</p>
               <p><strong className="text-on-surface">live signal:</strong> จุดวิ่งบนเส้นช่วยบอก path ที่กำลังเลือกอ่าน ไม่ได้เป็นคะแนนใหม่</p>
             </div>
             <div className="mt-4 rounded-lg bg-surface-container-low p-3 text-xs leading-relaxed text-on-surface">
-              อ่านแบบง่าย: ถ้า query เชื่อมไป problem แล้ว problem เชื่อมต่อไปยัง doc ที่ score ดี แปลว่ารหัสปัญหานั้นมีหลักฐาน retrieval รองรับมากขึ้น
+              เลือกประเด็นหรือเอกสาร แล้วอ่านข้อความที่ระบบค้นคืนเพื่อยืนยันความเกี่ยวข้อง เส้นเชื่อมและคะแนน retrieval ยังไม่ยืนยันว่าประเด็นนั้นถูกต้องทางคลินิก
             </div>
             </div>
             <div className="rounded-xl bg-surface-container-lowest p-5">
@@ -3420,15 +3432,17 @@ function VectorTab({ displayResult }) {
               </div>
             </div>
           </div>
-          <div className="rounded-xl bg-surface-container-lowest p-5">
+          <div className="min-w-0 rounded-xl bg-surface-container-lowest p-5" data-evidence-node-list>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-headline font-bold">Node List</h3>
-                <p className="mt-1 text-xs text-on-surface-variant">ค่าเริ่มต้นเรียงตามลำดับผลลัพธ์ และสลับเป็นตามกลุ่มรหัสได้</p>
+                <p className="mt-1 text-xs text-on-surface-variant">{listNodes.length} รายการจากข้อความเคส ผล detector และเอกสารที่ค้นคืนจริง เรียงตามผลลัพธ์หรือกลุ่มรหัสได้</p>
+                <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">รายการแสดงได้แม้ embedding ยังไม่พร้อม ค่า semantic distance ที่ไม่มีการคำนวณแสดง — โดยไม่สร้างค่าขึ้นเอง</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge label={activeListNodeId || 'none'} tone={activeListNodeId ? 'live' : 'neutral'} />
                 <button
+                  aria-pressed={nodeListSortMode === 'result'}
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${nodeListSortMode === 'result' ? 'bg-teal-600 text-white' : 'bg-surface-container-low text-on-surface hover:bg-surface-container'}`}
                   onClick={() => setNodeListSortMode('result')}
                   type="button"
@@ -3436,6 +3450,7 @@ function VectorTab({ displayResult }) {
                   ตามผลลัพธ์
                 </button>
                 <button
+                  aria-pressed={nodeListSortMode === 'category'}
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${nodeListSortMode === 'category' ? 'bg-teal-600 text-white' : 'bg-surface-container-low text-on-surface hover:bg-surface-container'}`}
                   onClick={() => setNodeListSortMode('category')}
                   type="button"
@@ -3462,13 +3477,16 @@ function VectorTab({ displayResult }) {
                 )}
               </div>
             </div>
-            {nodeListSortMode === 'category' ? (
+            {!listNodes.length ? (
+              <p className="mt-4 rounded-lg bg-surface-container-low p-4 text-sm text-on-surface-variant" role="status">ยังไม่มีรายการจากการวิเคราะห์ กรุณารันวิเคราะห์เคสก่อน หากวิเคราะห์แล้วไม่พบประเด็นหรือเอกสาร รายการจะแสดงเฉพาะข้อความเคส</p>
+            ) : nodeListSortMode === 'category' ? (
               <div className="mt-3 space-y-3">
                 {nodeGroups.map((group) => {
                   const isCollapsed = collapsedNodeGroups[group.key];
                   return (
                     <section key={group.key} className="rounded-xl bg-surface-container-low p-3">
                       <button
+                        aria-expanded={!isCollapsed}
                         className="flex w-full items-center justify-between gap-3 text-left"
                         onClick={() => toggleNodeGroup(group.key)}
                         type="button"
@@ -3491,6 +3509,16 @@ function VectorTab({ displayResult }) {
               <div className="mt-3 space-y-2">
                 {sortedNodeList.map(renderNodeButton)}
               </div>
+            )}
+            {activeListNode && (
+              <section aria-label="รายละเอียดรายการที่เลือก" className="mt-4 rounded-xl border border-outline-variant bg-surface-container-low p-4" data-evidence-node-detail>
+                <h4 className="break-words font-headline font-bold text-on-surface">{activeListNode.label || prettyNodeId(activeListNode.id)}</h4>
+                {activeListNode.type !== 'query' && <p className="mt-2 text-xs text-on-surface-variant">{activeListNode.type === 'problem' ? 'คะแนน detector' : 'คะแนน retrieval'} {formatNumber(activeListNode.score, 3)} · semantic distance {formatNumber(activeListNode.semantic_distance_to_query, 3)}</p>}
+                {activeListProblem && <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">{codingPresentation(activeListProblem).label} · {codingPresentation(activeListProblem).note}</p>}
+                {activeListDocument && <p className="mt-2 break-words text-xs text-on-surface-variant">เอกสารลำดับ {activeListDocument.rank ?? '—'} · {activeListDocument.source || 'ไม่ระบุแหล่งที่มา'}</p>}
+                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-on-surface">{activeListNode.raw_text || activeListNode.explanation || 'ไม่มีข้อความหลักฐานเพิ่มเติมในผลลัพธ์นี้'}</p>
+                {!!activeListNode.matched_keywords?.length && <p className="mt-3 break-words text-xs text-on-surface-variant">คำที่ detector จับคู่: {activeListNode.matched_keywords.join(' · ')}</p>}
+              </section>
             )}
           </div>
         </div>
@@ -3784,7 +3812,7 @@ function PipelineTab({ displayResult, runtimeStatus }) {
                         {l1Panel === 'accepted' ? 'ผ่าน' : 'ถูกคัดออก'}
                       </span>
                       <StatusBadge label={reviewLabel} tone={reviewTone} />
-                      <span className="rounded-lg bg-surface-container-lowest px-2.5 py-1 text-xs font-bold text-on-surface">{formatPercent(item.confidence || 0)}</span>
+                      <span className="rounded-lg bg-surface-container-lowest px-2.5 py-1 text-xs font-bold text-on-surface">detector {formatDetectorScore(item.confidence)}</span>
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -3865,7 +3893,7 @@ function PipelineTab({ displayResult, runtimeStatus }) {
                 <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">{problem.code}</div>
                 <h5 className="mt-1 text-sm font-bold leading-snug text-on-surface">{problem.name}</h5>
               </div>
-              <span className="rounded-lg bg-surface-container-lowest px-2.5 py-1 text-xs font-bold text-on-surface">{formatPercent(problem.confidence || 0)}</span>
+              <span className="rounded-lg bg-surface-container-lowest px-2.5 py-1 text-xs font-bold text-on-surface">คะแนน detector {detectorScore(problem) === null ? '—' : formatNumber(detectorScore(problem))}</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">{compactText(problem.reasoning, 240)}</p>
           </div>
@@ -4567,9 +4595,7 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
           <div className="leading-relaxed">
             <strong className="font-bold">หลักการตีความพฤติกรรม Top-K:</strong>
             <span className="ml-1 text-on-surface-variant dark:text-slate-300">
-              ที่ <strong>Top 1–3</strong> เน้นความแม่นยำสูง (High Precision) สำหรับการคัดกรองเร่งด่วน;
-              ที่ <strong>Top 5</strong> เป็นจุดสมดุลมาตรฐาน (Standard Clinical Operating Point);
-              และที่ <strong>Top 10–15</strong> ให้ความครอบคลุมหลักฐานสูงสุด (Deep Recall Coverage) โดยที่ H2L ยังคงรักษาคุณภาพการจัดอันดับได้เหนือกว่า Baseline ทุกระดับ
+              Top-K คือจำนวนเอกสารที่ใช้พิจารณาในการทดลอง ไม่ใช่เกณฑ์คัดกรองทางคลินิก การเพิ่ม K อาจเปลี่ยนทั้งความแม่นยำ ความครอบคลุม และเวลา ควรสรุปความแตกต่างจากผลของแต่ละค่า K ที่บันทึกไว้จริง
             </span>
           </div>
         </div>
@@ -4589,11 +4615,11 @@ function PairComparisonBarChart({ pairs, selectedNdcgKey }) {
       measurement: 'วัดคุณภาพการจัดอันดับเอกสารตามลำดับความสำคัญ (ให้คะแนนสูงกับเอกสารตรงที่อยู่อันดับต้น)',
       hasScale: true,
       scales: [
-        { id: 'nDCG@1', label: '@1', fullLabel: 'nDCG@1', base: (pair) => Number(pair.base_ndcg_at_1 ?? pair.base_ndcg_at_5), h2l: (pair) => Number(pair.h2l_ndcg_at_1 ?? pair.h2l_ndcg_at_5), meaning: 'nDCG@1 — คุณภาพของเอกสารอันดับแรกสุด' },
-        { id: 'nDCG@3', label: '@3', fullLabel: 'nDCG@3', base: (pair) => Number(pair.base_ndcg_at_3 ?? pair.base_ndcg_at_5), h2l: (pair) => Number(pair.h2l_ndcg_at_3 ?? pair.h2l_ndcg_at_5), meaning: 'nDCG@3 — คุณภาพการจัดอันดับ 3 อันดับแรก' },
-        { id: 'nDCG@5', label: '@5', fullLabel: 'nDCG@5', base: (pair) => Number(pair.base_ndcg_at_5), h2l: (pair) => Number(pair.h2l_ndcg_at_5), meaning: 'nDCG@5 — คุณภาพการจัดอันดับมาตรฐาน Top-5' },
-        { id: 'nDCG@10', label: '@10', fullLabel: 'nDCG@10', base: (pair) => Number(pair.base_ndcg_at_10 ?? pair.base_ndcg_at_5), h2l: (pair) => Number(pair.h2l_ndcg_at_10 ?? pair.h2l_ndcg_at_5), meaning: 'nDCG@10 — คุณภาพการจัดอันดับขอบเขตกว้าง Top-10' },
-        { id: 'nDCG@15', label: '@15', fullLabel: 'nDCG@15', base: (pair) => Number(pair.base_ndcg_at_15 ?? pair.base_ndcg_at_10), h2l: (pair) => Number(pair.h2l_ndcg_at_15 ?? pair.h2l_ndcg_at_10), meaning: 'nDCG@15 — คุณภาพการจัดอันดับแบบครอบคลุมลึก Top-15' },
+        { id: 'nDCG@1', label: '@1', fullLabel: 'nDCG@1', base: (pair) => pairMetricValue(pair, 'base', 'nDCG@1'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'nDCG@1'), meaning: 'nDCG@1 — คุณภาพของเอกสารอันดับแรกสุด' },
+        { id: 'nDCG@3', label: '@3', fullLabel: 'nDCG@3', base: (pair) => pairMetricValue(pair, 'base', 'nDCG@3'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'nDCG@3'), meaning: 'nDCG@3 — คุณภาพการจัดอันดับ 3 อันดับแรก' },
+        { id: 'nDCG@5', label: '@5', fullLabel: 'nDCG@5', base: (pair) => pairMetricValue(pair, 'base', 'nDCG@5'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'nDCG@5'), meaning: 'nDCG@5 — คุณภาพการจัดอันดับมาตรฐาน Top-5' },
+        { id: 'nDCG@10', label: '@10', fullLabel: 'nDCG@10', base: (pair) => pairMetricValue(pair, 'base', 'nDCG@10'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'nDCG@10'), meaning: 'nDCG@10 — คุณภาพการจัดอันดับขอบเขตกว้าง Top-10' },
+        { id: 'nDCG@15', label: '@15', fullLabel: 'nDCG@15', base: (pair) => pairMetricValue(pair, 'base', 'nDCG@15'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'nDCG@15'), meaning: 'nDCG@15 — คุณภาพการจัดอันดับแบบครอบคลุมลึก Top-15' },
       ],
       defaultMetricId: 'nDCG@5',
     },
@@ -4603,8 +4629,8 @@ function PairComparisonBarChart({ pairs, selectedNdcgKey }) {
       measurement: 'วัดสัดส่วนความถูกต้องแม่นยำของเอกสารที่ดึงมา (ลด Noise ไม่ดึงเอกสารขยะ)',
       hasScale: true,
       scales: [
-        { id: 'P@5', label: '@5', fullLabel: 'P@5', base: (pair) => Number(pair.base_p_at_5), h2l: (pair) => Number(pair.h2l_p_at_5), meaning: 'Precision@5 — สัดส่วนเอกสารตรงใน 5 อันดับแรก' },
-        { id: 'P@15', label: '@15', fullLabel: 'P@15', base: (pair) => Number(pair.base_p_at_15 ?? pair.base_p_at_10), h2l: (pair) => Number(pair.h2l_p_at_15 ?? pair.h2l_p_at_10), meaning: 'Precision@15 — สัดส่วนเอกสารตรงใน 15 อันดับแรก' },
+        { id: 'P@5', label: '@5', fullLabel: 'P@5', base: (pair) => pairMetricValue(pair, 'base', 'P@5'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'P@5'), meaning: 'Precision@5 — สัดส่วนเอกสารตรงใน 5 อันดับแรก' },
+        { id: 'P@15', label: '@15', fullLabel: 'P@15', base: (pair) => pairMetricValue(pair, 'base', 'P@15'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'P@15'), meaning: 'Precision@15 — สัดส่วนเอกสารตรงใน 15 อันดับแรก' },
       ],
       defaultMetricId: 'P@5',
     },
@@ -4614,8 +4640,8 @@ function PairComparisonBarChart({ pairs, selectedNdcgKey }) {
       measurement: 'วัดสัดส่วนความครอบคลุมหลักฐานทั้งหมดที่ผู้ป่วยจำเป็นต้องได้รับ',
       hasScale: true,
       scales: [
-        { id: 'R@5', label: '@5', fullLabel: 'R@5', base: (pair) => Number(pair.base_r_at_5), h2l: (pair) => Number(pair.h2l_r_at_5), meaning: 'Recall@5 — สัดส่วนการครอบคลุมหลักฐานที่ 5 อันดับแรก' },
-        { id: 'R@15', label: '@15', fullLabel: 'R@15', base: (pair) => Number(pair.base_r_at_15 ?? pair.base_r_at_10), h2l: (pair) => Number(pair.h2l_r_at_15 ?? pair.h2l_r_at_10), meaning: 'Recall@15 — สัดส่วนการครอบคลุมหลักฐานสูงสุดที่ 15 อันดับแรก' },
+        { id: 'R@5', label: '@5', fullLabel: 'R@5', base: (pair) => pairMetricValue(pair, 'base', 'R@5'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'R@5'), meaning: 'Recall@5 — สัดส่วนการครอบคลุมหลักฐานที่ 5 อันดับแรก' },
+        { id: 'R@15', label: '@15', fullLabel: 'R@15', base: (pair) => pairMetricValue(pair, 'base', 'R@15'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'R@15'), meaning: 'Recall@15 — สัดส่วนการครอบคลุมหลักฐานสูงสุดที่ 15 อันดับแรก' },
       ],
       defaultMetricId: 'R@5',
     },
@@ -4625,8 +4651,8 @@ function PairComparisonBarChart({ pairs, selectedNdcgKey }) {
       measurement: 'วัดความสมดุลระหว่างความแม่นยำ (Precision) และความครอบคลุม (Recall)',
       hasScale: true,
       scales: [
-        { id: 'F1@5', label: '@5', fullLabel: 'F1@5', base: (pair) => Number(pair.base_f1_at_5), h2l: (pair) => Number(pair.h2l_f1_at_5), meaning: 'F1@5 — ความสมดุลระหว่าง Precision และ Recall ที่ Top-5' },
-        { id: 'F1@15', label: '@15', fullLabel: 'F1@15', base: (pair) => Number(pair.base_f1_at_15 ?? pair.base_f1_at_10), h2l: (pair) => Number(pair.h2l_f1_at_15 ?? pair.h2l_f1_at_10), meaning: 'F1@15 — ความสมดุลระหว่าง Precision และ Recall ที่ Top-15' },
+        { id: 'F1@5', label: '@5', fullLabel: 'F1@5', base: (pair) => pairMetricValue(pair, 'base', 'F1@5'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'F1@5'), meaning: 'F1@5 — ความสมดุลระหว่าง Precision และ Recall ที่ Top-5' },
+        { id: 'F1@15', label: '@15', fullLabel: 'F1@15', base: (pair) => pairMetricValue(pair, 'base', 'F1@15'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'F1@15'), meaning: 'F1@15 — ความสมดุลระหว่าง Precision และ Recall ที่ Top-15' },
       ],
       defaultMetricId: 'F1@5',
     },
@@ -4636,8 +4662,8 @@ function PairComparisonBarChart({ pairs, selectedNdcgKey }) {
       measurement: 'วัดประสิทธิภาพภาพรวมตลอดรายการค้นคืน (MAP) และความเร็วพบเอกสารแรก (MRR)',
       hasScale: false,
       options: [
-        { id: 'MAP', label: 'MAP', fullLabel: 'MAP', base: (pair) => Number(pair.base_quality ?? pair.base_map), h2l: (pair) => Number(pair.h2l_quality ?? pair.h2l_map), meaning: 'Mean Average Precision — ความแม่นยำรวมตลอดทั้งรายการค้นคืน' },
-        { id: 'MRR', label: 'MRR', fullLabel: 'MRR', base: (pair) => Number(pair.base_mrr), h2l: (pair) => Number(pair.h2l_mrr), meaning: 'Mean Reciprocal Rank — ความเร็วในการค้นพบเอกสารที่ถูกต้องชิ้นแรก' },
+        { id: 'MAP', label: 'MAP', fullLabel: 'MAP', base: (pair) => pairMetricValue(pair, 'base', 'MAP'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'MAP'), meaning: 'Mean Average Precision — ความแม่นยำรวมตลอดทั้งรายการค้นคืน' },
+        { id: 'MRR', label: 'MRR', fullLabel: 'MRR', base: (pair) => pairMetricValue(pair, 'base', 'MRR'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'MRR'), meaning: 'Mean Reciprocal Rank — ความเร็วในการค้นพบเอกสารที่ถูกต้องชิ้นแรก' },
       ],
       defaultMetricId: 'MAP',
     },
@@ -4671,7 +4697,7 @@ function PairComparisonBarChart({ pairs, selectedNdcgKey }) {
   const [activeFamily, setActiveFamily] = useState(rows[0]?.family || '');
   const activeRow = rows.find((item) => item.family === activeFamily) || rows[0] || null;
   const maxVal = Math.max(0.4, ...rows.flatMap((r) => [r.base || 0, r.h2l || 0])) * 1.15;
-  const widthPct = (val) => `${Math.max(4, Math.min(100, (Number(val || 0) / maxVal) * 100))}%`;
+  const widthPct = (val) => `${Number.isFinite(val) ? Math.max(0, Math.min(100, (val / maxVal) * 100)) : 0}%`;
 
   return (
     <div className="flex h-full flex-col justify-between rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-4 sm:p-5">
@@ -4743,6 +4769,7 @@ function PairComparisonBarChart({ pairs, selectedNdcgKey }) {
 
         {/* Pair Cards List */}
         <div className="mt-3.5 space-y-2.5">
+          {!rows.length && <p className="py-4 text-sm text-on-surface-variant">ยังไม่มีผล {metricOption.fullLabel} ใน artifact นี้</p>}
           {rows.map((pair) => {
             const isActive = pair.family === activeRow?.family;
             const deltaPositive = Number(pair.delta) >= 0;
@@ -4799,11 +4826,11 @@ function PairComparisonBarChart({ pairs, selectedNdcgKey }) {
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Active Summary: {activeRow.label}</span>
             <span className="text-xs font-semibold text-teal-700 dark:text-teal-300">
-              {Number(activeRow.delta) >= 0 ? '✨ H2L ให้คุณภาพสูงกว่า Baseline' : '⚡ Baseline ได้คะแนนสูงกว่าเล็กน้อย'}
+              {activeRow.delta === null ? 'ไม่มีข้อมูลครบคู่สำหรับเปรียบเทียบ' : activeRow.delta === 0 ? 'คะแนนเท่ากัน' : activeRow.delta > 0 ? 'H2L ได้คะแนนสูงกว่า' : 'Baseline ได้คะแนนสูงกว่า'}
             </span>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-            {activeRow.interpretation || `เปรียบเทียบระหว่าง ${activeRow.base_strategy} กับ ${activeRow.h2l_strategy} สำหรับ ${metricOption.label}`}
+            {`เปรียบเทียบ ${activeRow.base_strategy} กับ ${activeRow.h2l_strategy} สำหรับ ${metricOption.fullLabel}; ผลต่าง ${formatNumber(activeRow.delta, 4)} ไม่ใช่ข้อสรุปนัยสำคัญทางสถิติ`}
           </p>
         </div>
       )}
@@ -4889,7 +4916,7 @@ function QualityTradeoffScatter({ rows, selectedNdcgKey }) {
   const plottedRows = rows
     .map((row) => ({
       ...row,
-      xValue: Number(row[xMetric] ?? row[xMetric.toLowerCase()] ?? 0),
+      xValue: recordedNumber(row[xMetric] ?? row[xMetric.toLowerCase()]),
       yValue: row.retrieval_time != null ? Number(row.retrieval_time) : null,
     }))
     .filter((row) => Number.isFinite(row.xValue) && Number.isFinite(row.yValue));
@@ -4919,23 +4946,6 @@ function QualityTradeoffScatter({ rows, selectedNdcgKey }) {
 
   const yTicks = [minY, minY + ((maxY - minY) / 2), maxY];
   const xTicks = [minX, minX + ((maxX - minX) / 2), maxX];
-
-  const normalizedQuality = (value) => {
-    if (!Number.isFinite(value) || Math.abs(maxX - minX) < 0.000001) return 0.5;
-    return (value - minX) / Math.max(0.000001, maxX - minX);
-  };
-  const normalizedSpeed = (value) => {
-    if (!Number.isFinite(value) || Math.abs(maxY - minY) < 0.000001) return 0.5;
-    return (maxY - value) / Math.max(0.000001, maxY - minY);
-  };
-  const tradeoffScore = (row) => (normalizedQuality(row.xValue) * 0.72) + (normalizedSpeed(row.yValue) * 0.28);
-
-  const bestBaseline = [...plottedRows]
-    .filter((row) => row.group !== 'H2L-enhanced')
-    .sort((a, b) => tradeoffScore(b) - tradeoffScore(a))[0] || null;
-  const bestH2L = [...plottedRows]
-    .filter((row) => row.group === 'H2L-enhanced')
-    .sort((a, b) => tradeoffScore(b) - tradeoffScore(a))[0] || null;
 
   return (
     <div className="flex h-full flex-col justify-between rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-4 sm:p-5">
@@ -5029,10 +5039,10 @@ function QualityTradeoffScatter({ rows, selectedNdcgKey }) {
             <line x1={chart.left} x2={chart.right} y1={chart.top + chartHeight / 2} y2={chart.top + chartHeight / 2} stroke="#94a3b8" strokeDasharray="4 4" strokeOpacity="0.4" />
 
             {/* Quadrant Zone Subtle Badges (Cleanly placed in 4 corners) */}
-            <text x={chart.left + 8} y={chart.top + 14} className="fill-slate-400 text-[9px] font-semibold">⚡ เร็วแต่คุณภาพต่ำ</text>
-            <text x={chart.right - 8} y={chart.top + 14} textAnchor="end" className="fill-teal-600 dark:fill-teal-300 text-[9px] font-bold">🏆 คุณภาพสูง + เร็ว (Best Zone)</text>
-            <text x={chart.left + 8} y={chart.bottom - 8} className="fill-slate-400 text-[9px] font-semibold">⚠️ ช้าและคุณภาพต่ำ</text>
-            <text x={chart.right - 8} y={chart.bottom - 8} textAnchor="end" className="fill-slate-400 text-[9px] font-semibold">⏳ คุณภาพดีแต่ใช้เวลามาก</text>
+            <text x={chart.left + 8} y={chart.top + 14} className="fill-slate-400 text-[9px] font-semibold">คะแนนน้อยกว่า / เวลาเร็วกว่ากลางช่วง</text>
+            <text x={chart.right - 8} y={chart.top + 14} textAnchor="end" className="fill-teal-600 dark:fill-teal-300 text-[9px] font-bold">คะแนนมากกว่า / เวลาเร็วกว่ากลางช่วง</text>
+            <text x={chart.left + 8} y={chart.bottom - 8} className="fill-slate-400 text-[9px] font-semibold">คะแนนน้อยกว่า / เวลาช้ากว่ากลางช่วง</text>
+            <text x={chart.right - 8} y={chart.bottom - 8} textAnchor="end" className="fill-slate-400 text-[9px] font-semibold">คะแนนมากกว่า / เวลาช้ากว่ากลางช่วง</text>
 
             {/* Y Axis Grid & Labels */}
             {yTicks.map((tick, index) => (
@@ -5062,7 +5072,6 @@ function QualityTradeoffScatter({ rows, selectedNdcgKey }) {
             {plottedRows.map((row) => {
               const isSelected = row.strategy === currentHover?.strategy;
               const isH2L = row.group === 'H2L-enhanced';
-              const isBest = row.strategy === bestH2L?.strategy || row.strategy === bestBaseline?.strategy;
               const cx = xFor(row.xValue);
               const cy = yFor(row.yValue);
 
@@ -5075,18 +5084,15 @@ function QualityTradeoffScatter({ rows, selectedNdcgKey }) {
                   onMouseLeave={() => setHoveredPoint(null)}
                 >
                   {isSelected && (
-                    <circle cx={cx} cy={cy} r="14" fill="none" stroke={isH2L ? '#0d9488' : '#f59e0b'} strokeWidth="1.8" opacity="0.6">
-                      <animate attributeName="r" dur="1.5s" repeatCount="indefinite" values="10;17;10" />
-                      <animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" values="0.8;0.1;0.8" />
-                    </circle>
+                    <circle cx={cx} cy={cy} r="14" fill="none" stroke={isH2L ? '#0d9488' : '#f59e0b'} strokeWidth="1.8" opacity="0.6" />
                   )}
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={isSelected ? 7 : isBest ? 6 : 5}
+                    r={isSelected ? 7 : 5}
                     fill={isH2L ? '#0d9488' : '#64748b'}
-                    stroke={isSelected ? '#ffffff' : isBest ? '#fbbf24' : isH2L ? '#2dd4bf' : '#334155'}
-                    strokeWidth={isSelected ? 2.2 : isBest ? 1.8 : 1.2}
+                    stroke={isSelected ? '#ffffff' : isH2L ? '#2dd4bf' : '#334155'}
+                    strokeWidth={isSelected ? 2.2 : 1.2}
                   />
                 </g>
               );
@@ -5146,23 +5152,20 @@ function ProblemDocumentMatrix({ caseText, problems, docs }) {
   const matrixCells = useMemo(() => topProblems.flatMap((problem) => (
     topDocs.map((doc) => {
       const evidence = (doc.matched_problem_evidence || []).find((item) => item.code === problem.code) || null;
-      const keywordCount = (evidence?.matched_keywords || []).length;
-      const nameCount = (evidence?.matched_name_terms || []).length;
-      const supportScore = keywordCount + nameCount;
-      const normalized = evidence ? Math.max(0.16, Math.min(1, supportScore / 5 || 0.2)) : 0;
+      const supportScore = lexicalEvidenceCount(evidence);
       return {
         id: `${problem.code}__${doc.id}`,
         problem,
         doc,
         evidence,
         supportScore,
-        normalized,
       };
     })
   )), [topDocs, topProblems]);
+  const maxRecordedMatches = Math.max(0, ...matrixCells.map((cell) => cell.supportScore ?? 0));
   const strongestCell = matrixCells
     .filter((cell) => cell.evidence)
-    .sort((a, b) => b.supportScore - a.supportScore || Number(a.doc.rank || 999) - Number(b.doc.rank || 999))[0] || null;
+    .sort((a, b) => (b.supportScore ?? -1) - (a.supportScore ?? -1) || Number(a.doc.rank || 999) - Number(b.doc.rank || 999))[0] || null;
   const [selection, setSelection] = useState({ type: 'cell', problemCode: strongestCell?.problem.code || topProblems[0]?.code || '', docId: strongestCell?.doc.id || topDocs[0]?.id || '' });
   const activeCell = matrixCells.find((cell) => cell.problem.code === selection.problemCode && cell.doc.id === selection.docId) || strongestCell || null;
   const activeProblem = topProblems.find((problem) => problem.code === selection.problemCode) || activeCell?.problem || topProblems[0] || null;
@@ -5170,10 +5173,12 @@ function ProblemDocumentMatrix({ caseText, problems, docs }) {
   const rowSupportCount = (problemCode) => matrixCells.filter((cell) => cell.problem.code === problemCode && cell.evidence).length;
   const colSupportCount = (docId) => matrixCells.filter((cell) => cell.doc.id === docId && cell.evidence).length;
   const docCoverageLeader = [...topDocs]
+    .filter((doc) => colSupportCount(doc.id) > 0)
     .sort((a, b) => colSupportCount(b.id) - colSupportCount(a.id) || Number(a.rank || 999) - Number(b.rank || 999))[0] || null;
   const problemCoverageLeader = [...topProblems]
+    .filter((problem) => rowSupportCount(problem.code) > 0)
     .sort((a, b) => rowSupportCount(b.code) - rowSupportCount(a.code) || Number(b.confidence || 0) - Number(a.confidence || 0))[0] || null;
-  const activeModeLabel = activeCell?.evidence ? 'มีหลักฐานรองรับ' : 'ยังไม่พบการเชื่อมตรง';
+  const activeModeLabel = activeCell?.evidence ? 'ระบบบันทึกการเชื่อมโยง' : 'ไม่มีบันทึกการเชื่อมโยง';
 
   return (
     <div className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-4 sm:p-5">
@@ -5182,7 +5187,7 @@ function ProblemDocumentMatrix({ caseText, problems, docs }) {
           <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Problem-Document Matrix</div>
           <h3 className="mt-1 break-words font-headline text-xl font-extrabold text-on-surface">Case Evidence Structure</h3>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-on-surface-variant">
-            มุมมองนี้ต่างจาก Semantic Evidence Map ตรงที่เน้นว่า problem ไหนมี evidence doc หนุนอยู่กี่ชิ้นและหนุนแรงแค่ไหน โดยไม่ลงรายละเอียด semantic distance
+            แสดงการเชื่อมโยงที่ runtime บันทึกระหว่างประเด็นกับเอกสาร สีอ้างอิงจำนวนคำและคำจากชื่อที่จับคู่ได้ ไม่ใช่ระดับความเกี่ยวข้องที่ผู้เชี่ยวชาญตัดสินหรือความถูกต้องทางคลินิก
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -5218,12 +5223,12 @@ function ProblemDocumentMatrix({ caseText, problems, docs }) {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Matrix Reading</div>
-              <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">แถว = problem, คอลัมน์ = evidence doc, ช่องสีเข้ม = support มากกว่า</p>
+              <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">แถว = ประเด็น, คอลัมน์ = เอกสาร · สีเข้ม = จำนวนคำที่จับคู่มากในชุดนี้ · ไม่มีค่าใช้ —</p>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-bold text-on-surface-variant">
-              <span className="rounded bg-surface-container-high px-2 py-1">ไม่มี support</span>
-              <span className="rounded bg-teal-100 px-2 py-1 text-teal-900 dark:bg-teal-950/60 dark:text-teal-100">support ต่ำ</span>
-              <span className="rounded bg-teal-600 px-2 py-1 text-white">support สูง</span>
+              <span className="rounded bg-surface-container-high px-2 py-1">— ไม่บันทึกจำนวน</span>
+              <span className="rounded bg-teal-100 px-2 py-1 text-teal-900 dark:bg-teal-950/60 dark:text-teal-100">0 คำ</span>
+              <span className="rounded bg-teal-600 px-2 py-1 text-white">สูงสุด {maxRecordedMatches} คำ</span>
             </div>
           </div>
           <div className="overflow-x-auto">
@@ -5268,9 +5273,10 @@ function ProblemDocumentMatrix({ caseText, problems, docs }) {
                     const cell = matrixCells.find((item) => item.problem.code === problem.code && item.doc.id === doc.id);
                     const isActive = activeCell?.id === cell?.id;
                     const hasEvidence = Boolean(cell?.evidence);
-                    const intensity = cell?.normalized || 0;
-                    const bgStyle = hasEvidence
-                      ? { backgroundColor: `rgba(20, 184, 166, ${Math.max(0.12, intensity * 0.78)})` }
+                    const hasCount = cell?.supportScore !== null && cell?.supportScore !== undefined;
+                    const intensity = hasCount && maxRecordedMatches > 0 ? cell.supportScore / maxRecordedMatches : 0;
+                    const bgStyle = hasCount
+                      ? { backgroundColor: `rgba(20, 184, 166, ${0.12 + intensity * 0.52})` }
                       : undefined;
                     return (
                       <button
@@ -5282,10 +5288,10 @@ function ProblemDocumentMatrix({ caseText, problems, docs }) {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[10px] font-bold uppercase tracking-widest">{hasEvidence ? 'linked' : 'empty'}</span>
-                          <span className="text-[11px] font-bold">{hasEvidence ? `${cell.supportScore}` : '0'}</span>
+                          <span className="text-[11px] font-bold">{hasCount ? `${cell.supportScore} คำ` : '—'}</span>
                         </div>
                         <div className="mt-2 text-xs leading-relaxed">
-                          {hasEvidence ? `${(cell.evidence?.matched_keywords || []).length} keyword · ${(cell.evidence?.matched_name_terms || []).length} name` : 'ไม่มี support ตรง'}
+                          {hasCount ? `${cell.evidence.matched_keywords.length} keyword · ${cell.evidence.matched_name_terms.length} name` : hasEvidence ? 'บันทึกลิงก์ แต่ไม่ระบุจำนวนคำ' : 'ไม่มีบันทึกการเชื่อมโยง'}
                         </div>
                       </button>
                     );
@@ -5309,8 +5315,8 @@ function ProblemDocumentMatrix({ caseText, problems, docs }) {
             </div>
             <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">
               {activeCell?.evidence
-                ? 'ช่องนี้บอกว่าเอกสารชิ้นนี้มี evidence ที่ระบบจับได้ว่าสนับสนุน problem code นี้โดยตรง'
-                : 'ช่องนี้ยังไม่พบหลักฐานเชิงปัญหาที่เชื่อม problem กับ doc โดยตรง แม้ doc อาจยังอยู่ในผล retrieval'}
+                ? 'ระบบบันทึกการจับคู่คำหรือชื่อระหว่างประเด็นกับเอกสาร ผู้ทบทวนต้องอ่านเนื้อหาเพื่อยืนยันความเกี่ยวข้อง'
+                : 'ต้นทางไม่มีบันทึกการเชื่อมโยงในช่องนี้ เอกสารอาจยังเกี่ยวข้องและต้องอ่านเนื้อหาประกอบ'}
             </p>
           </div>
 
@@ -5318,7 +5324,7 @@ function ProblemDocumentMatrix({ caseText, problems, docs }) {
             <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Problem View</div>
             <div className="mt-2 text-sm font-bold text-on-surface">{activeProblem?.code || 'N/A'} · {activeProblem?.name || 'ไม่ระบุชื่อ'}</div>
             <div className="mt-3 grid gap-2 text-sm text-on-surface-variant">
-              <div className="rounded-lg bg-surface-container-lowest p-3">confidence <span className="font-bold text-on-surface">{formatPercent(activeProblem?.confidence)}</span></div>
+              <div className="rounded-lg bg-surface-container-lowest p-3">คะแนน detector <span className="font-bold text-on-surface">{detectorScore(activeProblem || {}) === null ? '—' : formatNumber(detectorScore(activeProblem))}</span> · ไม่ใช่ความน่าจะเป็นทางคลินิก</div>
               <div className="rounded-lg bg-surface-container-lowest p-3">support docs <span className="font-bold text-on-surface">{activeProblem ? rowSupportCount(activeProblem.code) : 0}</span></div>
               <div className="rounded-lg bg-surface-container-lowest p-3">{compactText(activeProblem?.reasoning || problemInterpretation(activeProblem || {}), 220)}</div>
             </div>
@@ -5386,9 +5392,7 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
   const selectedReportDelta = selectedReportRun?.delta_h2l_minus_basic || {};
   const selectedReportAvailable = Boolean(selectedReportRun);
   const selectedNdcgKey = selectedExperimentTopK >= 10 ? 'nDCG@10' : 'nDCG@5';
-  const selectedMetric = (key, fallback = null) => (
-    Number.isFinite(Number(selectedH2LRow[key])) ? Number(selectedH2LRow[key]) : fallback
-  );
+  const selectedMetric = (key, fallback = null) => recordedNumber(selectedH2LRow[key]) ?? fallback;
   let experimentDiagnostics = summary.benchmark?.experiment_diagnostics || research.experiment_diagnostics || {};
   if (selectedReportRun?.experiment_diagnostics?.pairs?.length) {
     experimentDiagnostics = selectedReportRun.experiment_diagnostics;
@@ -5687,8 +5691,12 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
     const best = block.best || {};
     const bestName = ablationLabel(best);
     const baseName = ablationLabel(baselineRow);
-    const mapDelta = Number(best.map) - Number(baselineRow?.map);
-    const ndcgDelta = Number(best.ndcg_at_k) - Number(baselineRow?.ndcg_at_k);
+    const bestMap = recordedNumber(best.map);
+    const baselineMap = recordedNumber(baselineRow?.map);
+    const bestNdcg = recordedNumber(best.ndcg_at_k);
+    const baselineNdcg = recordedNumber(baselineRow?.ndcg_at_k);
+    const mapDelta = bestMap !== null && baselineMap !== null ? bestMap - baselineMap : null;
+    const ndcgDelta = bestNdcg !== null && baselineNdcg !== null ? bestNdcg - baselineNdcg : null;
     const hasDelta = Number.isFinite(mapDelta) || Number.isFinite(ndcgDelta);
     if (!block.rows?.length || !block.best) return 'ยังไม่มีข้อมูลทดลองจริงสำหรับสรุปผลส่วนนี้';
     if (hasDelta && Math.abs(mapDelta || 0) < 0.000001 && Math.abs(ndcgDelta || 0) < 0.000001) {
@@ -5696,8 +5704,8 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
     }
     if (key === 'alpha') return `ค่า ${bestName} ให้ผลดีที่สุดใน artifact นี้ เมื่อเทียบกับ alpha ${baseName}; ใช้เพื่อเลือกน้ำหนัก H2L ที่ไม่แรงเกินจำเป็น`;
     if (key === 'l2_filtering') return `${bestName} ให้ผลดีที่สุดเมื่อเทียบกับ ${baseName}; ใช้อธิบายว่า semantic validation ส่งผลต่อการจัดอันดับหรือไม่`;
-    if (key === 'matching_method') return `${bestName} ให้ผลดีที่สุดเมื่อเทียบกับ ${baseName}; ถ้าคะแนนสูงกว่า แปลว่า semantic matching จับความหมายได้ดีกว่า keyword ตรงตัว`;
-    if (key === 'prior') return `${bestName} ให้ผลดีที่สุดเมื่อเทียบกับ ${baseName}; ใช้ดูว่า prior จากความรุนแรงช่วยจัดอันดับเอกสารหรือไม่`;
+    if (key === 'matching_method') return `${bestName} มีคะแนนสูงสุดที่บันทึกใน artifact นี้เมื่อเทียบกับ ${baseName}; เป็นผลเฉพาะชุดข้อมูลและ relevance judgment นี้ ยังไม่ยืนยันว่าจับความหมายได้ดีกว่าในทุกบริบท`;
+    if (key === 'prior') return `${bestName} มีคะแนนสูงสุดที่บันทึกเมื่อเทียบกับ ${baseName}; prior มาจากน้ำหนักรหัส taxonomy ไม่ใช่ผลประเมินความรุนแรงของผู้รับบริการ`;
     return `${bestName} ให้ผลดีที่สุดเมื่อเทียบกับ ${baseName} ใน artifact นี้`;
   };
   const protocolReadinessItems = thesisProtocol.readiness_items || [];
@@ -5820,12 +5828,12 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
               <div className="flex items-center justify-between gap-2 px-2">
                 <div className="text-center">
                   <div className="text-xs text-slate-500 font-semibold mb-1">Baseline</div>
-                  <div className="text-lg font-bold">{formatNumber(selectedBaseRow.MAP || 0, 3)}</div>
+                  <div className="text-lg font-bold">{formatNumber(selectedBaseRow.MAP, 3)}</div>
                 </div>
                 <div className="text-center text-slate-300">vs</div>
                 <div className="text-center">
                   <div className="text-xs text-teal-600 font-semibold mb-1">H2L Hybrid</div>
-                  <div className="text-lg font-bold text-teal-700">{formatNumber(selectedH2LRow.MAP || 0, 3)}</div>
+                  <div className="text-lg font-bold text-teal-700">{formatNumber(selectedH2LRow.MAP, 3)}</div>
                 </div>
               </div>
             </div>
@@ -5840,7 +5848,7 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
               </h3>
               <p className="text-sm text-on-surface-variant mt-1">เปรียบเทียบ MAP, MRR, nDCG, Precision และ F1 ของทุก Strategy จากผล benchmark เดียวกัน</p>
             </div>
-            <PerformanceLandscape3D rows={comparisonTableRows} totalCases={selectedReportRun?.num_cases || proper.num_cases || 100} />
+            <a className="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" href="#/visualizations">เปิด Radar, Heatmap และค่าที่ใช้คำนวณ</a>
           </section>
 
           {/* 4. Deep Dive Charts */}
@@ -5995,7 +6003,7 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
                   <div key={p.code || idx} className="rounded-lg bg-surface-container-lowest p-3 text-xs border border-emerald-200/60 dark:border-emerald-900/60">
                     <div className="flex items-center justify-between">
                       <strong className="font-bold text-on-surface">{p.code}: {p.name || p.thai_name}</strong>
-                      <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">Conf: {p.confidence != null ? formatNumber(p.confidence, 2) : '—'}</span>
+                      <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">detector: {formatDetectorScore(p.confidence)}</span>
                     </div>
                     {p.explanation && <p className="mt-1 text-on-surface-variant">{p.explanation}</p>}
                   </div>
@@ -6220,7 +6228,7 @@ function AuditAndFinalizePanel({
                 {(signoffPacket.checklist || []).map((item) => (
                   <div className="flex items-start gap-2 text-sm text-on-surface-variant" key={item.item}>
                     <span aria-hidden="true" className={`material-symbols-outlined mt-0.5 text-[18px] ${item.done ? 'text-emerald-600' : 'text-amber-500'}`}>{item.done ? 'check_circle' : 'radio_button_unchecked'}</span>
-                    {item.item}
+                    <span>{item.item}{item.done === null && <small className="ml-2">ยังไม่บันทึกการทบทวน</small>}</span>
                   </div>
                 ))}
               </div>
@@ -6274,11 +6282,7 @@ function App() {
   const [error, setError] = useState('');
   const [actionMessage, setActionMessage] = useState(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [activeTab, setActiveTab] = useState(() => {
-    const hash = typeof window !== 'undefined' ? window.location.hash.replace(/^#\/?/, '') : '';
-    if (hash === 'explainability') return 'keywords';
-    return ['analysis', 'keywords', 'pipeline', 'vectors', 'evaluation'].includes(hash) ? hash : 'analysis';
-  });
+  const [activeTab, setActiveTab] = useState(() => workspaceFromLocation(window.location));
   const [evaluationSummary, setEvaluationSummary] = useState(null);
   const [evaluationLastSyncedAt, setEvaluationLastSyncedAt] = useState(null);
   const [benchmarkTopK, setBenchmarkTopK] = useState(DEFAULT_DOC_TOP_K);
@@ -6321,17 +6325,25 @@ function App() {
   const analyzedUserAdjustedSignature = serializeUserAdjustedSpans(analyzedUserAdjustedSpans);
   const activeWorkspace = explainabilityTabs.some((tab) => tab.id === activeTab) ? 'explainability' : activeTab;
   const navigateWorkspace = (workspaceId) => {
-    if (workspaceId === 'explainability') {
-      setActiveTab((current) => explainabilityTabs.some((tab) => tab.id === current) ? current : 'keywords');
-      return;
-    }
-    setActiveTab(workspaceId);
+    const next = workspaceId === 'explainability' && explainabilityTabs.some((tab) => tab.id === activeTab)
+      ? activeTab
+      : workspaceFromHash(`#/${workspaceId}`);
+    window.location.hash = `#/${next}`;
   };
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     localStorage.setItem('h2l-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash === '#main-content') return;
+      setActiveTab(workspaceFromLocation(window.location));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => {
     if (!runtimeStatus?.l2_model_options?.length) return;
@@ -6873,9 +6885,9 @@ function App() {
         >
           <div className="flex min-w-0 gap-3">
             <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[21px]">{actionMessage.tone === 'error' ? 'error' : actionMessage.tone === 'live' ? 'check_circle' : 'info'}</span>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-semibold">{actionMessage.title}</h2>
-              <p className="mt-1 text-sm leading-relaxed">{actionMessage.detail}</p>
+              <p className="mt-1 break-words text-sm leading-relaxed">{actionMessage.detail}</p>
             </div>
           </div>
           <button aria-label="ปิดข้อความสถานะ" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:hover:bg-white/10" onClick={() => setActionMessage(null)} type="button">
@@ -6896,7 +6908,7 @@ function App() {
               <div className="flex flex-wrap gap-2">
                 <StatusBadge label={hasFreshResult ? `เคส ${result.case_id}` : 'ยังไม่ได้ประเมิน'} tone={hasFreshResult ? 'live' : 'neutral'} />
                 {hasFreshResult && (displayResult.problems || []).length > 0 && displayResult.severity_level && displayResult.severity_level !== 'NOT_ASSESSED' && (
-                  <StatusBadge label={`ระดับ ${displayResult.severity_level}`} tone={['CRITICAL', 'SEVERE'].includes(displayResult.severity_level) ? 'error' : displayResult.severity_level === 'MODERATE' ? 'warning' : 'neutral'} />
+                  <StatusBadge label={`ระดับรหัส taxonomy ${displayResult.severity_level}`} tone="neutral" />
                 )}
               </div>
             </div>
@@ -7112,6 +7124,13 @@ function App() {
           />
         </div>
       )}
+
+      {activeTab === 'visualizations' && (
+        <div className="page-enter">
+          <VisualizationDashboard result={hasFreshResult ? result : null} />
+        </div>
+      )}
+
     </ClinicalShell>
   );
 }

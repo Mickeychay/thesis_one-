@@ -1,0 +1,55 @@
+- generic [active] [ref=f8e1]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=f8e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - main [ref=f8e3]:
+    - main [ref=f8e5]:
+      - link "EFSW home" [ref=f8e6] [cursor=pointer]:
+        - /url: /
+        - img "EFSW" [ref=f8e8]
+        - generic [ref=f8e9]: Eurasia Forumfor Social Workers
+      - generic [ref=f8e10]:
+        - complementary "EFSW admin console" [ref=f8e11]:
+          - paragraph [ref=f8e12]: Operations console · Admin only
+          - heading [level=1] [ref=f8e13]:
+            - text: Control room.
+            - emphasis [ref=f8e14]: One workspace.
+          - paragraph [ref=f8e15]: Manage members, publications, events, broadcasts, and site settings from one unified console.
+          - generic [ref=f8e17]:
+            - generic [ref=f8e18]: EFSW
+            - paragraph [ref=f8e20]: Secure admin access
+          - list [ref=f8e21]:
+            - listitem [ref=f8e22]: Members, content & broadcasts in one place
+            - listitem [ref=f8e27]: Layout, hero, and section visibility controls
+            - listitem [ref=f8e33]: Email campaigns to targeted member groups
+        - region [ref=f8e37]:
+          - generic [ref=f8e38]:
+            - generic [ref=f8e39]: Administrator access
+            - heading [level=2] [ref=f8e46]:
+              - text: Enter the
+              - emphasis [ref=f8e47]: control room.
+            - paragraph [ref=f8e48]: Manage members, publications, academic resources, and site settings from one workspace.
+            - generic [ref=f8e49]:
+              - generic [ref=f8e50]:
+                - generic [ref=f8e51]: Admin email
+                - textbox "Admin email" [ref=f8e52]:
+                  - /placeholder: Your admin email
+              - generic [ref=f8e53]:
+                - generic [ref=f8e54]: Password
+                - textbox "Password" [ref=f8e55]:
+                  - /placeholder: Your password
+                - button "Show password" [ref=f8e56] [cursor=pointer]
+              - button "Sign in to admin" [ref=f8e60] [cursor=pointer]
+            - generic [ref=f8e64]: Demo access
+            - generic [ref=f8e68]:
+              - generic [ref=f8e69]:
+                - generic [ref=f8e70]: Email
+                - code [ref=f8e71]: admin@efsw.local
+                - button "Copy demo email" [ref=f8e72] [cursor=pointer]
+              - generic [ref=f8e76]:
+                - generic [ref=f8e77]: Password
+                - code [ref=f8e78]: EFSW-demo-admin-2024
+                - button "Copy demo password" [ref=f8e79] [cursor=pointer]
+              - button "Fill the form with demo credentials" [ref=f8e83] [cursor=pointer]
+      - link "Back to home" [ref=f8e87] [cursor=pointer]:
+        - /url: /
+      - paragraph [ref=f8e90]: Protected administrator access

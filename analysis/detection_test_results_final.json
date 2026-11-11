@@ -1,0 +1,115 @@
+{
+  "timestamp": "2026-10-05T21:20:00",
+  "taxonomy_version": "fully_fixed",
+  "test_cases": [
+    {
+      "id": "TC1",
+      "text": "ผู้ป่วยยากจน ไม่มีเงินซื้อยา ตกงาน",
+      "expected": [
+        "1001"
+      ],
+      "detected": [
+        "1001",
+        "1201"
+      ],
+      "false_positives": [],
+      "missing": [],
+      "precision": 0.5,
+      "recall": 1.0,
+      "passed": true
+    },
+    {
+      "id": "TC2",
+      "text": "คู่สมรสทะเลาะ มีปากเสียง ไม่เข้าใจกัน",
+      "expected": [
+        "0101"
+      ],
+      "detected": [
+        "0101"
+      ],
+      "false_positives": [],
+      "missing": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "passed": true
+    },
+    {
+      "id": "TC3",
+      "text": "หญิงสาวท้องไม่พร้อม อายุ 16 ปี วัยรุ่นตั้งครรภ์",
+      "expected": [
+        "1701"
+      ],
+      "detected": [
+        "1701"
+      ],
+      "false_positives": [],
+      "missing": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "passed": true
+    },
+    {
+      "id": "TC4",
+      "text": "เด็ก 12 ปี ถูกพ่อทำร้ายร่างกาย ตบตี พ่อติดเหล้า",
+      "expected": [
+        "0702",
+        "1601"
+      ],
+      "detected": [
+        "0206",
+        "1605",
+        "1604",
+        "1601"
+      ],
+      "false_positives": [],
+      "missing": [
+        "0702"
+      ],
+      "precision": 0.25,
+      "recall": 0.5,
+      "passed": false
+    },
+    {
+      "id": "TC5",
+      "text": "เด็กขาดเรียน ไม่สนใจเรียน ติดเกม",
+      "expected": [
+        "1101"
+      ],
+      "detected": [
+        "1101"
+      ],
+      "false_positives": [],
+      "missing": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "passed": true
+    },
+    {
+      "id": "TC6",
+      "text": "เด็กถูกพ่อแม่ทอดทิ้ง ไม่มีคนดูแล อดอาหาร",
+      "expected": [
+        "0701"
+      ],
+      "detected": [
+        "0206",
+        "0701",
+        "1405",
+        "0202",
+        "0208"
+      ],
+      "false_positives": [],
+      "missing": [],
+      "precision": 0.2,
+      "recall": 1.0,
+      "passed": true
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "passed": 5,
+    "pass_rate": 0.8333333333333334,
+    "avg_precision": 0.6583333333333333,
+    "avg_recall": 0.9166666666666666,
+    "f1_score": 0.7663139329805996
+  }
+}
