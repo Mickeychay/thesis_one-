@@ -48,7 +48,7 @@ export function ForgotPasswordPage({ onNavigate }) {
         </button>
         <h2 className="font-headline text-2xl font-bold text-on-surface">ลืมรหัสผ่าน?</h2>
         <p className="mt-1.5 text-sm text-on-surface-variant">
-          กรอกอีเมลที่ใช้ลงทะเบียน ระบบจะส่งลิงก์รีเซ็ตรหัสผ่านให้คุณภายในไม่กี่นาที
+          ทดลองขั้นตอนกู้คืนบัญชีที่เก็บในเบราว์เซอร์นี้ โดยไม่มีการส่งอีเมล
         </p>
       </header>
 
@@ -79,12 +79,12 @@ export function ForgotPasswordPage({ onNavigate }) {
             {busy ? (
               <>
                 <span aria-hidden="true" className="material-symbols-outlined text-[20px] animate-spin">progress_activity</span>
-                <span>กำลังส่งลิงก์...</span>
+                <span>กำลังตรวจบัญชีสาธิต...</span>
               </>
             ) : (
               <>
                 <span aria-hidden="true" className="material-symbols-outlined text-[20px]">send</span>
-                <span>ส่งลิงก์รีเซ็ตรหัสผ่าน</span>
+                <span>ตรวจบัญชีเพื่อทดลองรีเซ็ต</span>
               </>
             )}
           </button>
@@ -94,7 +94,7 @@ export function ForgotPasswordPage({ onNavigate }) {
           <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" role="status">
             <span aria-hidden="true" className="material-symbols-outlined mt-0.5 text-[20px]">mark_email_read</span>
             <div>
-              <p className="font-semibold">ส่งคำขอเรียบร้อย</p>
+              <p className="font-semibold">ตรวจขั้นตอนสาธิตแล้ว</p>
               <p className="mt-1 leading-relaxed">{hint}</p>
             </div>
           </div>
@@ -119,7 +119,7 @@ export function ForgotPasswordPage({ onNavigate }) {
           </button>
 
           <div className="text-center text-xs text-on-surface-variant">
-            ไม่ได้รับอีเมล? ตรวจสอบโฟลเดอร์สแปมหรือ
+            ต้องการใช้อีเมลอื่น?
             <button
               className="ml-1 font-semibold text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 rounded dark:text-teal-300"
               onClick={() => { setSubmitted(false); setHint(null); setDemoHint(null); }}

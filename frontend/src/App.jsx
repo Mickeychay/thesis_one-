@@ -1,15 +1,19 @@
 /* eslint-disable no-unused-vars, no-useless-escape */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import ClinicalShell from './components/ClinicalShell.jsx';
 import { CaseComparisonVisuals, CaseOperationalProfile } from './components/PerformanceLandscape3D.jsx';
 import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
 import { AuthRouter } from './auth/AuthRouter.jsx';
 import { UserMenu } from './auth/components/UserMenu.jsx';
-import VisualizationDashboard from './pages/VisualizationDashboard.jsx';
 import { workspaceFromHash, workspaceFromLocation } from './utils/workspaceNavigation.js';
 import { pairMetricValue, recordedNumber } from './utils/recordedMetrics.js';
 import { codingPresentation, detectorScore, lexicalEvidenceCount, taxonomyWeight } from './services/clinicalFinding.js';
 import { buildEvidenceNodeList, evidenceDocument, selectedProjectedNode } from './services/evidenceNodes.js';
+import { matchesAnalysisInputs } from './utils/analysisIdentity.js';
+import { isDegradedAnalysis } from './utils/analysisStatus.js';
+import { getDocScalingPoint } from './utils/docScalingData.js';
+
+const VisualizationDashboard = lazy(() => import('./pages/VisualizationDashboard.jsx'));
 
 const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim();
 const API_BASE_URL = (configuredApiBase || (import.meta.env.DEV ? '/api' : '')).replace(/\/$/, '');
@@ -265,14 +269,15 @@ function StatusBadge({ label, tone = 'neutral' }) {
 
 function MetricTile({ label, value, hint, tone = 'bg-surface-container-lowest', onClick }) {
   const isClickable = Boolean(onClick);
+  const Tile = isClickable ? 'button' : 'div';
   return (
-    <button
-      className={`group min-h-[116px] w-full rounded-lg p-4 text-left transition-all duration-200 ${tone} ${
+    <Tile
+      className={`workspace-metric group min-h-[116px] w-full rounded-lg p-4 text-left transition-all duration-200 ${tone} ${
         isClickable ? 'cursor-pointer hover:scale-[1.02] hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600' : ''
       }`}
       onClick={onClick}
-      type={isClickable ? "button" : undefined}
-      title={hint ? `${hint} (คลิกเพื่อไปยังส่วนนี้)` : label}
+      type={isClickable ? 'button' : undefined}
+      title={hint ? `${hint}${isClickable ? ' (คลิกเพื่อไปยังส่วนนี้)' : ''}` : label}
     >
       <div className="flex items-center justify-between gap-1">
         <div className="text-xs font-semibold text-on-surface-variant group-hover:text-teal-700 dark:group-hover:text-teal-300">{label}</div>
@@ -284,7 +289,7 @@ function MetricTile({ label, value, hint, tone = 'bg-surface-container-lowest', 
       </div>
       <div className="mt-2 font-headline text-2xl font-bold tabular-nums text-on-surface">{value}</div>
       {hint && <div className="mt-1 text-xs leading-relaxed text-on-surface-variant">{hint}</div>}
-    </button>
+    </Tile>
   );
 }
 
@@ -4139,45 +4144,21 @@ function PipelineTab({ displayResult, runtimeStatus }) {
   );
 }
 
-function ProcessingCasePanel({ caseDescription, selectedStrategy, enableL2, evidenceTopK, runtimeStatus, selectedL2Model }) {
+function ProcessingCasePanel({ request, runtimeStatus }) {
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [focusedStage, setFocusedStage] = useState(0);
-
-  const stages = [
-    { icon: 'upload_file', label: 'Prepare Case', detail: 'ส่งข้อความเคสและ strategy ไปยัง runtime จริง', tone: 'teal' },
-    { icon: 'rule', label: 'Sentence Profile', detail: 'อ่าน polarity, actors, negation และบริบทประโยค', tone: 'sky' },
-    { icon: 'manage_search', label: 'L1 Detection', detail: 'ค้น candidate problem codes ด้วย keyword และ rule layer', tone: 'sky' },
-    { icon: 'travel_explore', label: 'Evidence Retrieval', detail: 'ดึงเอกสารหลักฐานด้วย retrieval strategy ที่เลือก', tone: 'violet' },
-    { icon: enableL2 ? 'auto_awesome' : 'skip_next', label: enableL2 ? 'L2 Validation' : 'L2 Skipped', detail: enableL2 ? `ตรวจ semantic/context ด้วย ${selectedL2Model}` : 'baseline mode จะข้าม semantic validation', tone: enableL2 ? 'violet' : 'slate' },
-    { icon: 'fact_check', label: 'Compose Result', detail: 'รวม final problems, trace, metrics และ visualization payload', tone: 'emerald' },
-  ];
 
   useEffect(() => {
-    const startedAt = Date.now();
     const interval = window.setInterval(() => {
-      const nextElapsed = Date.now() - startedAt;
-      setElapsedMs(nextElapsed);
-      setFocusedStage(Math.min(stages.length - 1, Math.floor(nextElapsed / 1800)));
+      setElapsedMs(Math.max(0, Date.now() - request.startedAt));
     }, 250);
     return () => window.clearInterval(interval);
-  }, [stages.length]);
+  }, [request.startedAt]);
 
   const elapsedSeconds = elapsedMs / 1000;
-  const activeStage = Math.min(stages.length - 1, Math.floor(elapsedSeconds / 1.8));
-  const estimatedProgress = Math.min(94, Math.round(9 + elapsedSeconds * 7 + activeStage * 7));
-  const selectedStage = stages[focusedStage] || stages[activeStage] || stages[0];
-  const caseLength = caseDescription.trim().length;
   const runtimeTone = statusTone(runtimeStatus.status);
-  const toneClass = {
-    teal: 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-200',
-    sky: 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-200',
-    violet: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-200',
-    slate: 'bg-surface-container-high text-on-surface-variant',
-    emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-200',
-  };
 
   return (
-    <section className="mb-6 overflow-hidden rounded-xl border border-teal-500/25 bg-surface-container-lowest shadow-sm">
+    <section aria-labelledby="processing-case-title" className="mb-6 overflow-hidden rounded-xl border border-teal-500/25 bg-surface-container-lowest shadow-sm">
       <div className="processing-grid relative p-5">
         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-500 via-sky-400 to-emerald-500" />
         <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
@@ -4186,78 +4167,38 @@ function ProcessingCasePanel({ caseDescription, selectedStrategy, enableL2, evid
               <span aria-hidden="true" className="material-symbols-outlined text-[28px]">data_object</span>
             </div>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-teal-700">Live Processing</div>
-              <h3 className="mt-1 font-headline text-xl font-extrabold text-on-surface">กำลังประมวลผลเคสจริง</h3>
+              <div className="text-xs font-bold uppercase tracking-widest text-teal-700 dark:text-teal-300">Processing request</div>
+              <h3 className="mt-1 font-headline text-xl font-extrabold text-on-surface" id="processing-case-title">กำลังประมวลผลเคสจริง</h3>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-on-surface-variant">
-                Runtime กำลังวิเคราะห์ด้วย {selectedStrategy}; หน้านี้เป็น live progress ระหว่างรอผลลัพธ์จาก API จริง
+                ส่งคำขอแล้ว กำลังรอผลวิเคราะห์และหลักฐานจาก API
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge label={`${elapsedSeconds.toFixed(1)}s`} tone="neutral" />
-            <StatusBadge label={runtimeStatus.status || 'runtime'} tone={runtimeTone} />
+            <StatusBadge label={`ผ่านไป ${elapsedSeconds.toFixed(1)} วินาที`} tone="neutral" />
+            <StatusBadge label={`สถานะระบบล่าสุด: ${runtimeStatus.status || 'ไม่ทราบ'}`} tone={runtimeTone} />
           </div>
         </div>
 
         <div className="relative z-10 mt-5 overflow-hidden rounded-lg bg-surface-container-low p-3">
-          <div className="flex items-center justify-between text-xs font-bold text-on-surface-variant">
-            <span>Estimated runtime progress</span>
-            <span className="text-teal-700">{estimatedProgress}%</span>
+          <div aria-label="กำลังรอผลจาก API" className="flex items-center gap-3 text-sm font-semibold text-on-surface" role="status">
+            <span aria-hidden="true" className="material-symbols-outlined text-xl text-teal-700 motion-safe:animate-spin dark:text-teal-300">progress_activity</span>
+            กำลังรอผลการประมวลผล
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-high">
-            <div className="processing-progress h-full rounded-full bg-gradient-to-r from-teal-500 via-sky-400 to-emerald-500 transition-[width] duration-300" style={{ width: `${estimatedProgress}%` }} />
-          </div>
+          <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">API ส่งผลเมื่อประมวลผลเสร็จ จึงยังระบุขั้นตอนปัจจุบัน เปอร์เซ็นต์ หรือเวลาที่เหลือไม่ได้</p>
         </div>
 
-        <div className="relative z-10 mt-5 grid gap-3 lg:grid-cols-6">
-          {stages.map((stage, index) => {
-            const isDone = index < activeStage;
-            const isActive = index === activeStage;
-            const isFocused = index === focusedStage;
-            return (
-              <button
-                className={`min-h-[132px] rounded-xl border p-3 text-left transition-all ${isFocused ? 'border-teal-500/60 ring-2 ring-teal-600/20' : 'border-outline-variant/20'} ${isActive ? toneClass[stage.tone] : isDone ? 'bg-surface-container-low text-on-surface' : 'bg-surface-container-lowest text-on-surface-variant'}`}
-                key={stage.label}
-                onClick={() => setFocusedStage(index)}
-                type="button"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${isActive ? 'bg-teal-600 text-white' : isDone ? 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-200' : 'bg-surface-container-high text-on-surface-variant'}`}>
-                    <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{isDone ? 'check' : stage.icon}</span>
-                  </span>
-                  <span className={`text-[10px] font-bold uppercase ${isActive ? 'text-teal-700 dark:text-teal-200' : 'text-on-surface-variant'}`}>{isDone ? 'done' : isActive ? 'running' : 'queued'}</span>
-                </div>
-                <h4 className="mt-3 text-sm font-bold leading-snug text-on-surface">{stage.label}</h4>
-                <p className="mt-2 text-[11px] leading-relaxed text-on-surface-variant">{stage.detail}</p>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="relative z-10 mt-5 grid gap-3 lg:grid-cols-[1fr_1.2fr]">
+        <div className="relative z-10 mt-4">
           <div className="rounded-lg bg-surface-container-low p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Current Stage</div>
-                <h4 className="mt-1 font-headline font-bold text-on-surface">{selectedStage.label}</h4>
-              </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-600 text-white">
-                <span aria-hidden="true" className="material-symbols-outlined text-[21px]">{selectedStage.icon}</span>
-              </span>
-            </div>
-            <p className="mt-3 text-sm leading-relaxed text-on-surface-variant">{selectedStage.detail}</p>
-          </div>
-          <div className="rounded-lg bg-surface-container-low p-4">
-            <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Request Telemetry</div>
-            <div className="mt-3 grid gap-2 text-xs md:grid-cols-3">
-              <span className="rounded bg-surface-container-lowest px-3 py-2 font-bold text-on-surface">chars {caseLength}</span>
-              <span className="rounded bg-surface-container-lowest px-3 py-2 font-bold text-on-surface">{selectedStrategy}</span>
-              <span className="rounded bg-surface-container-lowest px-3 py-2 font-bold text-on-surface">L2 {String(enableL2)}</span>
-              <span className="rounded bg-surface-container-lowest px-3 py-2 font-bold text-on-surface">Top {evidenceTopK}</span>
-            </div>
-            <p className="mt-3 text-xs leading-relaxed text-on-surface-variant">
-              ระบบยังไม่แสดงผลลัพธ์เดิมปนกับเคสนี้ จนกว่า API จะส่ง response กลับมาและสร้าง trace ใหม่สำเร็จ
-            </p>
+            <h4 className="text-sm font-semibold text-on-surface">การตั้งค่าที่ส่งในคำขอนี้</h4>
+            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                ['ข้อความเคส', `${request.caseLength} ตัวอักษร`],
+                ['วิธีค้นคืน', request.strategy],
+                ['อ่านบริบท L2', request.enableL2 ? request.l2Model : 'ปิด'],
+                ['จำนวนหลักฐาน', `Top ${request.topK}`],
+              ].map(([label, value]) => <div className="min-w-0 rounded bg-surface-container-lowest p-3" key={label}><dt className="text-xs text-on-surface-variant">{label}</dt><dd className="mt-1 break-words font-semibold text-on-surface">{value}</dd></div>)}
+            </dl>
           </div>
         </div>
       </div>
@@ -4266,11 +4207,11 @@ function ProcessingCasePanel({ caseDescription, selectedStrategy, enableL2, evid
 }
 
 function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
-  const [metric, setMetric] = useState('nDCG');
+  const [metric, setMetric] = useState('MAP');
   const [source, setSource] = useState('detected');
   const [hoveredK, setHoveredK] = useState(null);
 
-  const topKOptions = [1, 3, 5, 10, 15];
+  const topKOptions = [1, 3, 5, 10, 15, 20];
 
   const metricOptions = [
     { id: 'nDCG', label: 'nDCG@K', desc: 'Normalized Discounted Cumulative Gain — คุณภาพการจัดลำดับเอกสารอันดับต้น' },
@@ -4283,38 +4224,7 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
 
   const activeMetricObj = metricOptions.find((m) => m.id === metric) || metricOptions[0];
 
-  // Helper to extract or interpolate score for any K
-  const getScoresForK = (k) => {
-    const matchingRun = (runs || []).find((r) => r.problem_source === source && Number(r.top_k) === k);
-    let h2l = null;
-    let base = null;
-
-    if (matchingRun && matchingRun.rows?.length) {
-      const h2lRow = matchingRun.rows.find((r) => r.strategy === 'h2l-hybrid') || {};
-      const baseRow = matchingRun.rows.find((r) => r.strategy === 'basic') || {};
-
-      const keyH2l = metric === 'nDCG' ? (k >= 10 ? 'nDCG@10' : 'nDCG@5')
-        : metric === 'P' ? (k >= 10 ? 'P@10' : 'P@5')
-        : metric === 'R' ? (k >= 10 ? 'R@10' : 'R@5')
-        : metric === 'F1' ? (k >= 10 ? 'F1@10' : 'F1@5')
-        : metric;
-
-      h2l = Number(h2lRow[keyH2l]);
-      base = Number(baseRow[keyH2l]);
-    }
-
-    if (!Number.isFinite(h2l) || !Number.isFinite(base)) {
-      // If artifact run data is unavailable for this specific Top-K, do not synthesize fake curves
-      return { topK: k, h2l: null, base: null, delta: null, pct: null, unavailable: true };
-    }
-
-    const delta = Number.isFinite(h2l) && Number.isFinite(base) ? h2l - base : 0;
-    const pct = base > 0 ? (delta / base) * 100 : 0;
-
-    return { topK: k, h2l, base, delta, pct };
-  };
-
-  const scalingData = topKOptions.map(getScoresForK);
+  const scalingData = topKOptions.map((k) => getDocScalingPoint(runs, source, metric, k));
   const activeK = hoveredK || Number(selectedTopK || 5);
   const activeItem = scalingData.find((d) => d.topK === activeK) || scalingData[2];
 
@@ -4341,9 +4251,7 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
   };
 
   const validData = scalingData.filter((d) => !d.unavailable && Number.isFinite(d.h2l) && Number.isFinite(d.base));
-  const h2lPoints = validData.map((d) => `${getX(d.topK)},${getY(d.h2l)}`).join(' ');
-  const basePoints = validData.map((d) => `${getX(d.topK)},${getY(d.base)}`).join(' ');
-  const areaPoints = validData.length ? `${getX(validData[0].topK)},${padding.top + plotHeight} ${h2lPoints} ${getX(validData[validData.length - 1].topK)},${padding.top + plotHeight}` : '';
+  const linePath = (key) => scalingData.map((d, index) => d.unavailable ? '' : `${index > 0 && !scalingData[index - 1].unavailable ? 'L' : 'M'}${getX(d.topK)},${getY(d[key])}`).join(' ');
 
   return (
     <div className="flex h-full flex-col justify-between rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-5 shadow-sm">
@@ -4356,7 +4264,7 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
               <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Top-K Scaling Analysis</div>
             </div>
             <h3 className="mt-1 font-headline text-lg sm:text-xl font-extrabold text-on-surface">
-              ความสัมพันธ์ของประสิทธิภาพตามจำนวนหลักฐาน (Top 1 – 15)
+              ความสัมพันธ์ของประสิทธิภาพตามจำนวนหลักฐาน (Top 1 – 20)
             </h3>
             <p className="mt-0.5 text-xs text-on-surface-variant max-w-xl">{activeMetricObj.desc}</p>
           </div>
@@ -4399,14 +4307,9 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
 
         {/* Dynamic Chart Container */}
         <div className="relative mt-4 overflow-hidden rounded-xl border border-slate-200/60 bg-surface-container-low/60 p-4 dark:border-slate-800/80">
-          <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="h-48 sm:h-60 w-full overflow-visible">
-            <defs>
-              <linearGradient id="scaling-area-glow" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#14b8a6" stopOpacity="0.01" />
-              </linearGradient>
-            </defs>
-
+          {validData.length === 0 && <p className="mb-3 rounded-lg bg-surface-container-lowest p-3 text-sm text-on-surface-variant" role="status">ยังไม่มีผล {activeMetricObj.label} ที่ตรงกับค่า K ในชุดข้อมูลนี้ เลือกมาตรวัดอื่นหรือเพิ่มผลประเมินที่บันทึกจริง</p>}
+          <div className="overflow-x-auto" role="region" aria-label="กราฟผลประเมินตาม Top-K เลื่อนแนวนอนได้" tabIndex={0}>
+          <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="h-[260px] w-full min-w-[720px]" role="img" aria-label={`ผล ${activeMetricObj.label} ตามค่า Top-K มีข้อมูลเปรียบเทียบ ${validData.length} ค่า`}>
             {/* Grid Horizontal Ticks */}
             {[minVal, (minVal + maxVal) / 2, maxVal].map((val, idx) => (
               <g key={idx}>
@@ -4424,19 +4327,16 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
                   y={getY(val) + 4}
                   textAnchor="end"
                   fill="currentColor"
-                  className="text-[10px] font-mono font-bold text-on-surface-variant opacity-70"
+                  className="text-xs font-mono font-bold text-on-surface-variant"
                 >
                   {val.toFixed(2)}
                 </text>
               </g>
             ))}
 
-            {/* Area Fill for H2L */}
-            <polygon points={areaPoints} fill="url(#scaling-area-glow)" />
-
             {/* Baseline Curve (Dashed Slate) */}
-            <polyline
-              points={basePoints}
+            <path
+              d={linePath('base')}
               fill="none"
               stroke="#64748b"
               strokeWidth="2.5"
@@ -4446,8 +4346,8 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
             />
 
             {/* H2L Curve (Solid Teal) */}
-            <polyline
-              points={h2lPoints}
+            <path
+              d={linePath('h2l')}
               fill="none"
               stroke="#0d9488"
               strokeWidth="3.5"
@@ -4478,15 +4378,15 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
               return (
                 <g key={d.topK} className="cursor-pointer" onClick={() => onSelectTopK?.(d.topK)}>
                   {/* Baseline Dot */}
-                  <circle cx={x} cy={yB} r="4" fill="#64748b" />
+                  {!d.unavailable && <circle cx={x} cy={yB} r="4" fill="#64748b" />}
 
                   {/* H2L Outer Glow Ring if Selected */}
-                  {(isSelected || isHovered) && (
+                  {!d.unavailable && (isSelected || isHovered) && (
                     <circle cx={x} cy={yH} r="10" fill="none" stroke="#14b8a6" strokeWidth="2" opacity="0.6" />
                   )}
 
                   {/* H2L Dot */}
-                  <circle
+                  {!d.unavailable && <circle
                     cx={x}
                     cy={yH}
                     r={isSelected ? 6 : 5}
@@ -4495,7 +4395,7 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
                     strokeWidth="2"
                     onMouseEnter={() => setHoveredK(d.topK)}
                     onMouseLeave={() => setHoveredK(null)}
-                  />
+                  />}
 
                   {/* X-axis Label */}
                   <text
@@ -4507,21 +4407,11 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
                   >
                     Top {d.topK}
                   </text>
-                  {d.topK === 5 && (
-                    <text
-                      x={x}
-                      y={padding.top + plotHeight + 36}
-                      textAnchor="middle"
-                      fill="#0d9488"
-                      className="text-[9px] font-extrabold uppercase tracking-tight"
-                    >
-                      ★ Optimal
-                    </text>
-                  )}
                 </g>
               );
             })}
           </svg>
+          </div>
 
           {/* Chart Legend */}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-on-surface-variant border-t border-slate-200/50 pt-2 dark:border-slate-800">
@@ -4536,19 +4426,20 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
               </span>
             </div>
             <span className="text-[11px] text-teal-700 dark:text-teal-300 font-semibold">
-              คลิกที่จุด Top-K เพื่อเลือกใช้งานทั่วทั้งระบบ
+              เลือก Top-K สำหรับผลประเมินนี้จากปุ่มด้านล่าง
             </span>
           </div>
         </div>
 
-        {/* 5-Card Top-K Comparison Grid */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+        {/* Recorded Top-K comparison values */}
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
           {scalingData.map((d) => {
             const isSelected = d.topK === Number(selectedTopK);
             return (
               <button
                 key={d.topK}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onSelectTopK?.(d.topK)}
                 className={`rounded-xl border p-3 text-left transition-all ${
                   isSelected
@@ -4558,11 +4449,6 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-on-surface">Top {d.topK}</span>
-                  {d.topK === 5 && (
-                    <span className="rounded bg-teal-600/15 px-1 py-0.2 text-[9px] font-extrabold text-teal-700 dark:text-teal-300">
-                      Standard
-                    </span>
-                  )}
                 </div>
                 {d.unavailable ? (
                   <div className="mt-2 text-[11px] text-on-surface-variant italic">
@@ -4575,10 +4461,10 @@ function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
                     </div>
                     <div className="mt-0.5 flex items-center justify-between text-[11px] text-on-surface-variant">
                       <span>Base: {d.base.toFixed(3)}</span>
-                      <span className="font-bold text-teal-600 dark:text-teal-400">+{d.delta.toFixed(3)}</span>
+                      <span className={`font-bold ${d.delta < 0 ? 'text-amber-700 dark:text-amber-300' : 'text-teal-600 dark:text-teal-400'}`}>{d.delta > 0 ? '+' : ''}{d.delta.toFixed(3)}</span>
                     </div>
-                    <div className="mt-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                      +{d.pct.toFixed(1)}% Gain
+                    <div className="mt-1 text-xs font-semibold text-on-surface-variant">
+                      {d.pct === null ? 'เทียบเป็นร้อยละไม่ได้ (Base = 0)' : `${d.pct > 0 ? '+' : ''}${d.pct.toFixed(1)}% เทียบ Baseline`}
                     </div>
                   </>
                 )}
@@ -5015,12 +4901,12 @@ function QualityTradeoffScatter({ rows, selectedNdcgKey }) {
           </div>
         </div>
 
-        {/* Clean Responsive SVG Scatter Chart */}
-        <div className="relative mt-3.5 rounded-xl border border-slate-200/60 bg-surface-container-low/50 p-2 dark:border-slate-800">
+        {/* Preserve the chart's readable scale and scroll within this panel. */}
+        <div className="mt-3.5 min-w-0 rounded-xl border border-slate-200/60 bg-surface-container-low/50 p-2 dark:border-slate-800">
+          <div className="max-w-full overflow-x-auto overscroll-x-contain" role="region" aria-label="กราฟคุณภาพเทียบเวลา เลื่อนแนวนอนเพื่ออ่านค่าทุกแกน" tabIndex={0}>
           <svg
             aria-label="Quality and time scatter plot"
-            className="w-full"
-            style={{ height: '240px' }}
+            className="block h-auto w-full min-w-[800px]"
             viewBox="0 0 570 270"
           >
             <defs>
@@ -5098,15 +4984,17 @@ function QualityTradeoffScatter({ rows, selectedNdcgKey }) {
               );
             })}
           </svg>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-on-surface-variant sm:hidden">เลื่อนกราฟแนวนอนเพื่ออ่านทุกแกน →</p>
 
-          {/* Realtime Floating Hover Tooltip */}
+          {/* Keep the exact reading visible without covering chart labels. */}
           {currentHover && (
-            <div className="pointer-events-none absolute right-4 top-4 rounded-lg border border-slate-700 bg-slate-900/90 p-2 shadow-xl backdrop-blur-sm text-[11px]">
+            <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/90 p-3 text-xs">
               <div className="flex items-center gap-1.5">
                 <span className={`h-2 w-2 rounded-full ${currentHover.group === 'H2L-enhanced' ? 'bg-teal-400' : 'bg-slate-400'}`} />
                 <strong className="font-bold text-white">{strategyDisplayName(currentHover.strategy)}</strong>
               </div>
-              <div className="mt-1 flex items-center gap-3 text-slate-300 font-mono">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-300 font-mono">
                 <span>{xMetric}: <strong className="text-teal-300">{formatNumber(currentHover.xValue, 3)}</strong></span>
                 <span>Time: <strong className="text-cyan-300">{(currentHover.yValue * 1000).toFixed(2)}ms</strong></span>
               </div>
@@ -5733,6 +5621,7 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
           <button
             type="button"
             onClick={() => setEvaluationScope('system')}
+            aria-pressed={evaluationScope === 'system'}
             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all ${
               evaluationScope === 'system'
                 ? 'bg-[#0d2734] text-white shadow-md dark:bg-teal-600'
@@ -5740,11 +5629,12 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
             }`}
           >
             <span className="material-symbols-outlined text-[18px]">public</span>
-            <span>ผลประเมินระดับระบบ (Benchmark 100 Cases / RQ1–RQ4)</span>
+            <span>ผลประเมินระดับระบบ (Benchmark / RQ1–RQ4)</span>
           </button>
           <button
             type="button"
             onClick={() => setEvaluationScope('case')}
+            aria-pressed={evaluationScope === 'case'}
             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all ${
               evaluationScope === 'case'
                 ? 'bg-[#0d2734] text-white shadow-md dark:bg-teal-600'
@@ -5766,7 +5656,8 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
                 <h2 className="font-headline text-2xl font-bold">คุณภาพและผลประเมินระดับระบบ (System Benchmark)</h2>
                 <p className="mt-2 text-sm text-slate-300 max-w-2xl">
                   รายงานผลความแม่นยำของการค้นคืน (Retrieval Quality) สำหรับใช้เป็นหลักฐานงานวิจัย
-                  โดยเทียบระหว่าง Baseline และ H2L บนชุดข้อมูล {datasetInfo.train_count ?? research.train_count ?? 'N/A'} / {datasetInfo.test_count ?? research.test_count ?? 'N/A'} {datasetSource}
+                  โดยเทียบระหว่าง Baseline และ H2L บนชุดฝึก {datasetInfo.train_count ?? research.train_count ?? '—'} เคส และชุดทดสอบ {datasetInfo.test_count ?? research.test_count ?? '—'} เคส
+                  <span className="mt-1 block text-xs text-slate-400" title={datasetSource}>ชุดข้อมูลอ้างอิง · {shortArtifactLabel(datasetSource)}</span>
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -5775,7 +5666,7 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
                   onClick={() => onRefreshPerformance?.()}
                   type="button"
                 >
-                  {reviewActions.refresh_label || 'Reload Performance'}
+                  อัปเดตผลประเมิน
                 </button>
                 <StatusBadge label={runtime.status === 'ready' ? 'Runtime Ready' : 'Degraded'} tone={statusTone(runtime.status)} />
                 <StatusBadge label={summary.benchmark?.source ? 'Artifacts Loaded' : 'Missing'} tone={summary.benchmark?.source ? 'live' : 'warning'} />
@@ -5844,21 +5735,21 @@ function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, select
             <div className="mb-4">
               <h3 className="font-headline text-lg font-bold text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-teal-600">radar</span>
-                Multi-metric Radar Comparison
+                สำรวจคุณภาพการค้นคืนหลายมิติ
               </h3>
               <p className="text-sm text-on-surface-variant mt-1">เปรียบเทียบ MAP, MRR, nDCG, Precision และ F1 ของทุก Strategy จากผล benchmark เดียวกัน</p>
             </div>
-            <a className="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" href="#/visualizations">เปิด Radar, Heatmap และค่าที่ใช้คำนวณ</a>
+            <a className="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" href="#/visualizations">เปิดพื้นที่สำรวจกราฟและค่าที่บันทึก</a>
           </section>
 
           {/* 4. Deep Dive Charts */}
           <section className="grid gap-6 xl:grid-cols-2 mt-2">
             <div className="rounded-xl bg-surface-container-lowest p-5 border border-slate-200/50 dark:border-slate-800">
-              <h3 className="font-headline text-base font-bold text-on-surface mb-4">Quality Tradeoff Scatter</h3>
+              <h3 className="font-headline text-base font-bold text-on-surface mb-4">คุณภาพเทียบเวลาค้นคืน</h3>
               <QualityTradeoffScatter rows={comparisonTableRows} selectedNdcgKey={comparisonNdcgKey} />
             </div>
             <div className="rounded-xl bg-surface-container-lowest p-5 border border-slate-200/50 dark:border-slate-800">
-              <h3 className="font-headline text-base font-bold text-on-surface mb-4">Pair Comparison (MAP, MRR, {comparisonNdcgKey})</h3>
+              <h3 className="font-headline text-base font-bold text-on-surface mb-4">ผลต่าง Baseline และ H2L</h3>
               <PairComparisonBarChart pairs={reportComparisonPairs} selectedNdcgKey={comparisonNdcgKey} />
             </div>
           </section>
@@ -6242,7 +6133,7 @@ function AuditAndFinalizePanel({
 
 function WorkspaceEmptyState({ actionLabel, disabled, icon = 'clinical_notes', message, onAction, title }) {
   return (
-    <section className="page-enter flex min-h-[320px] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-5 py-12 text-center dark:border-slate-700 dark:bg-slate-900/60">
+    <section className="workspace-result-empty page-enter flex min-h-[320px] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-5 py-12 text-center dark:border-slate-700 dark:bg-slate-900/60">
       <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-200">
         <span aria-hidden="true" className="material-symbols-outlined text-[28px]">{icon}</span>
       </div>
@@ -6278,6 +6169,7 @@ function App() {
   const [selectedL2Model, setSelectedL2Model] = useState(DEFAULT_L2_MODEL);
   const [evidenceTopK, setEvidenceTopK] = useState(DEFAULT_DOC_TOP_K);
   const [loading, setLoading] = useState(false);
+  const [pendingAnalysis, setPendingAnalysis] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [actionMessage, setActionMessage] = useState(null);
@@ -6323,6 +6215,10 @@ function App() {
   );
   const userAdjustedSignature = serializeUserAdjustedSpans(userAdjustedSpans);
   const analyzedUserAdjustedSignature = serializeUserAdjustedSpans(analyzedUserAdjustedSpans);
+  const hasMatchingAnalysis = Boolean(result) && matchesAnalysisInputs(
+    { caseText: caseDescription, spanSignature: userAdjustedSignature, strategy: selectedStrategy, enableL2, l2Model: selectedL2Model, topK: evidenceTopK },
+    { caseText: analyzedCase, spanSignature: analyzedUserAdjustedSignature, strategy: analyzedStrategy, enableL2: analyzedL2, l2Model: analyzedL2Model, topK: analyzedTopK },
+  );
   const activeWorkspace = explainabilityTabs.some((tab) => tab.id === activeTab) ? 'explainability' : activeTab;
   const navigateWorkspace = (workspaceId) => {
     const next = workspaceId === 'explainability' && explainabilityTabs.some((tab) => tab.id === activeTab)
@@ -6432,10 +6328,6 @@ function App() {
   }, []);
 
   useEffect(() => {
-    refreshEvaluationSummary();
-  }, []);
-
-  useEffect(() => {
     let cancelled = false;
     const poll = async () => {
       if (cancelled) return;
@@ -6465,6 +6357,7 @@ function App() {
       return;
     }
 
+    setPendingAnalysis({ startedAt: Date.now(), caseLength: trimmedCase.length, strategy: selectedStrategy, enableL2: selectedMode === 'enhanced' && enableL2, l2Model: selectedL2Model, topK: evidenceTopK });
     setLoading(true);
     setError('');
     setAuditPacket(null);
@@ -6503,11 +6396,11 @@ function App() {
       setAnalyzedL2Model(data.model_provenance?.selected_l2_model || selectedL2Model);
       setAnalyzedTopK(data.top_k || evidenceTopK);
       setActionMessage({
-        tone: data.runtime_status?.status === 'degraded' ? 'warning' : 'live',
+        tone: isDegradedAnalysis(data) || data.runtime_status?.status === 'degraded' ? 'warning' : 'live',
         title: 'วิเคราะห์เคสเสร็จแล้ว',
         detail: `เคส ${data.case_id} · วิธีที่ใช้จริง ${data.effective_strategy || data.requested_strategy} · L2 ${data.model_provenance?.effective_l2_model || 'ไม่ได้เรียก'} · พบ ${data.problems?.length || 0} ประเด็น · หลักฐาน ${data.retrieved_docs_count || 0} รายการ${data.effective_strategy && data.requested_strategy !== data.effective_strategy ? ` · เปลี่ยนจาก ${data.requested_strategy} เนื่องจากข้อจำกัด runtime` : ''}`,
       });
-      setActiveTab('analysis');
+      navigateWorkspace('analysis');
     } catch (err) {
       console.error(err);
       const runtimePayload = err.payload?.detail?.runtime_status;
@@ -6679,13 +6572,7 @@ function App() {
       setActionMessage({ tone: 'warning', title: 'โหมดสาธิตภายนอก', detail: 'การจัดเตรียม audit packet ถูกปิดในโหมดสาธิตภายนอก' });
       return;
     }
-    const resultMatchesInput = result
-      && caseDescription.trim() === analyzedCase
-      && userAdjustedSignature === analyzedUserAdjustedSignature
-      && selectedStrategy === analyzedStrategy
-      && enableL2 === analyzedL2
-      && evidenceTopK === analyzedTopK;
-    if (!resultMatchesInput) {
+    if (!hasMatchingAnalysis) {
       setActionMessage({ tone: 'warning', title: 'ผลเคสไม่ตรงกับการตั้งค่าปัจจุบัน', detail: 'กรุณาวิเคราะห์เคสอีกครั้งก่อนจัดเตรียมข้อมูลสำหรับทบทวนซ้ำ' });
       return;
     }
@@ -6710,13 +6597,7 @@ function App() {
       setActionMessage({ tone: 'warning', title: 'โหมดสาธิตภายนอก', detail: 'การส่งผลเพื่อให้ผู้เชี่ยวชาญทบทวนถูกปิดในโหมดสาธิตภายนอก' });
       return;
     }
-    const resultMatchesInput = result
-      && caseDescription.trim() === analyzedCase
-      && userAdjustedSignature === analyzedUserAdjustedSignature
-      && selectedStrategy === analyzedStrategy
-      && enableL2 === analyzedL2
-      && evidenceTopK === analyzedTopK;
-    if (!resultMatchesInput) {
+    if (!hasMatchingAnalysis) {
       setActionMessage({ tone: 'warning', title: 'ยังส่งผลเพื่อทบทวนไม่ได้', detail: 'ข้อความเคสหรือการตั้งค่าถูกเปลี่ยน กรุณาวิเคราะห์ใหม่ก่อนส่งผล' });
       return;
     }
@@ -6777,18 +6658,9 @@ function App() {
     }
   };
 
-    const isCaseDirty = Boolean(
-      result
-      && (
-        caseDescription.trim() !== analyzedCase
-        || userAdjustedSignature !== analyzedUserAdjustedSignature
-        || selectedStrategy !== analyzedStrategy
-        || enableL2 !== analyzedL2
-        || selectedL2Model !== analyzedL2Model
-        || evidenceTopK !== analyzedTopK
-      )
-    );
+  const isCaseDirty = Boolean(result && !hasMatchingAnalysis);
   const hasFreshResult = Boolean(result && !isCaseDirty);
+  const hasDegradedResult = hasFreshResult && isDegradedAnalysis(result);
   const reviewSummary = (result?.problems || []).reduce((summary, problem) => {
     const state = findingReviewStates[problem.code];
     if (state === 'accepted' || state === 'review' || state === 'excluded') summary[state] += 1;
@@ -6800,7 +6672,7 @@ function App() {
   const dataTone = loading
     ? 'neutral'
     : !isCaseDirty && result
-      ? 'live'
+      ? hasDegradedResult ? 'warning' : 'live'
       : error || runtimeStatus.status === 'error'
         ? 'error'
         : runtimeStatus.status === 'degraded'
@@ -6811,7 +6683,7 @@ function App() {
     : isCaseDirty
       ? 'ต้องวิเคราะห์ใหม่'
       : result
-        ? 'มีผลเคสปัจจุบัน'
+        ? hasDegradedResult ? 'ผลมีข้อจำกัด · ต้องทบทวน' : 'มีผลเคสปัจจุบัน'
         : error
           ? 'เกิดข้อผิดพลาด'
           : runtimeStatus.status === 'error'
@@ -6898,13 +6770,19 @@ function App() {
 
       {activeWorkspace === 'analysis' && (
         <div>
-          <section className="mb-5 rounded-lg bg-surface-container-low p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <div className="text-xs font-semibold text-teal-700 dark:text-teal-300">Clinical case workspace</div>
-                <h1 className="mt-1 font-headline text-2xl font-bold text-on-surface sm:text-3xl">ประเมินเคสสังคมสงเคราะห์ทางคลินิก</h1>
-                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-on-surface-variant">บันทึกสถานการณ์ทางสังคม สุขภาพ ครอบครัว และความเสี่ยงที่เกี่ยวข้อง เพื่อใช้ประกอบการทบทวนโดยผู้ปฏิบัติงาน</p>
-              </div>
+          <header className="workspace-page-heading">
+            <span className="workspace-eyebrow">CLINICAL CASE WORKSPACE</span>
+            <h1>ประเมินเคสสังคมสงเคราะห์ทางคลินิก</h1>
+            <p>เริ่มจากบริบทของเคส ค้นหาหลักฐานที่เกี่ยวข้อง แล้วทบทวนผลด้วยวิจารณญาณทางวิชาชีพ</p>
+            <ol className="workspace-steps" aria-label="ขั้นตอนการทบทวนเคส">
+              <li className={`workspace-step ${caseDescription.trim() ? 'is-done' : 'is-current'}`} aria-current={!caseDescription.trim() ? 'step' : undefined}><span>01</span><div><strong>บันทึกบริบท</strong><small>สถานการณ์และความต้องการ</small></div></li>
+              <li className={`workspace-step ${hasFreshResult ? 'is-done' : caseDescription.trim() ? 'is-current' : ''}`} aria-current={caseDescription.trim() && !hasFreshResult ? 'step' : undefined}><span>02</span><div><strong>วิเคราะห์และค้นคืน</strong><small>ประเด็นสำคัญและหลักฐาน</small></div></li>
+              <li className={`workspace-step ${hasFreshResult ? 'is-current' : ''}`} aria-current={hasFreshResult ? 'step' : undefined}><span>03</span><div><strong>ทบทวนและส่งออก</strong><small>ตรวจสอบก่อนนำไปใช้</small></div></li>
+            </ol>
+          </header>
+          <section className="workspace-case-editor mb-6" aria-labelledby="workspace-editor-title">
+            <div className="workspace-editor-heading">
+              <div><span className="material-symbols-outlined" aria-hidden="true">edit_note</span><strong id="workspace-editor-title">บันทึกเคสเพื่อเริ่มการวิเคราะห์</strong></div>
               <div className="flex flex-wrap gap-2">
                 <StatusBadge label={hasFreshResult ? `เคส ${result.case_id}` : 'ยังไม่ได้ประเมิน'} tone={hasFreshResult ? 'live' : 'neutral'} />
                 {hasFreshResult && (displayResult.problems || []).length > 0 && displayResult.severity_level && displayResult.severity_level !== 'NOT_ASSESSED' && (
@@ -6913,10 +6791,11 @@ function App() {
               </div>
             </div>
 
-            <div className="mt-6">
+            <div className="mt-5">
               <label className="block text-sm font-semibold text-on-surface" htmlFor="case-description">รายละเอียดสถานการณ์และบริบทสุขภาพ <span className="text-red-600">*</span></label>
               <textarea
                 aria-describedby="case-description-help"
+                aria-required="true"
                 autoComplete="off"
                 className="mt-2 min-h-36 w-full resize-y rounded-lg border border-slate-300 bg-white p-4 text-base leading-relaxed text-on-surface placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-700 dark:bg-slate-950"
                 id="case-description"
@@ -6928,11 +6807,12 @@ function App() {
               />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant" id="case-description-help">
                 <span className="flex items-center gap-1.5"><span aria-hidden="true" className="material-symbols-outlined text-[17px] text-teal-700 dark:text-teal-300">shield_person</span>หลีกเลี่ยงชื่อ เลขประจำตัว ที่อยู่ หรือข้อมูลที่ระบุตัวบุคคลได้</span>
-                <button className="min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-teal-700 transition-colors hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:text-teal-300 dark:hover:bg-teal-950/40" onClick={loadSampleCase} type="button">โหลดเคสตัวอย่าง</button>
+                <span className="workspace-character-count">{new Intl.NumberFormat('th-TH').format(caseDescription.length)} ตัวอักษร</span>
+                <button className="min-h-11 rounded-lg px-3 py-2 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:text-teal-300 dark:hover:bg-teal-950/40" onClick={loadSampleCase} type="button">โหลดเคสตัวอย่าง</button>
               </div>
             </div>
 
-            <details className="clinical-details mt-4 rounded-lg bg-white dark:bg-slate-900/70">
+            <details className="workspace-settings clinical-details mt-4">
               <summary className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600">
                 <span className="flex min-w-0 items-center gap-3">
                   <span aria-hidden="true" className="material-symbols-outlined text-[21px] text-slate-500">tune</span>
@@ -7011,17 +6891,20 @@ function App() {
               </div>
             </details>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
-              <p className="text-sm text-on-surface-variant">{runtimeHint}</p>
-              <button aria-busy={loading} className="min-h-12 w-full rounded-lg bg-teal-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-400 sm:w-auto" disabled={analyzeDisabled} onClick={analyzeCase} type="button">
+            <div className="workspace-submit-row">
+              <p><span className={`workspace-status-dot ${runtimeStatus.status}`} aria-hidden="true" />{runtimeHint}</p>
+              <button aria-busy={loading} className="workspace-primary-action" disabled={analyzeDisabled} onClick={analyzeCase} type="button">
                 {loading ? 'กำลังวิเคราะห์เคส…' : isCaseDirty ? 'วิเคราะห์เคสที่แก้ไขแล้ว' : 'วิเคราะห์เคสและค้นหาแนวทาง'}
+                <span className="material-symbols-outlined" aria-hidden="true">{loading ? 'hourglass_top' : 'arrow_forward'}</span>
               </button>
             </div>
           </section>
 
-          {loading && (
-            <ProcessingCasePanel caseDescription={caseDescription} enableL2={selectedMode === 'enhanced' && enableL2} evidenceTopK={evidenceTopK} runtimeStatus={runtimeStatus} selectedL2Model={selectedL2Model} selectedStrategy={selectedStrategy} />
+          {loading && pendingAnalysis && (
+            <ProcessingCasePanel request={pendingAnalysis} runtimeStatus={runtimeStatus} />
           )}
+
+          {hasDegradedResult && !loading && <section className="mb-5 rounded-xl bg-amber-50 p-5 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100" role="status" aria-label="ข้อจำกัดของผลการวิเคราะห์ครั้งนี้"><div className="flex items-start gap-3"><span className="material-symbols-outlined shrink-0" aria-hidden="true">info</span><div><h2 className="text-sm font-semibold">ผลการวิเคราะห์ครั้งนี้มีข้อจำกัด</h2><p className="mt-1 text-sm leading-relaxed">บางขั้นตอนประมวลผลไม่ครบหรือใช้วิธีสำรอง โปรดตรวจสอบวิธีที่ใช้จริงและหลักฐานก่อนนำผลไปใช้ แม้สถานะระบบโดยรวมจะพร้อมก็ตาม</p>{result.degradation_reason && <details className="mt-3"><summary className="text-xs font-semibold">ดูรายละเอียดจากระบบ</summary><p className="mt-2 break-words text-xs leading-relaxed">{result.degradation_reason}</p></details>}</div></div></section>}
 
           {isCaseDirty && !loading && (
             <section className="mb-5 flex items-start gap-3 rounded-lg bg-amber-50 p-4 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100" role="status">
@@ -7076,12 +6959,12 @@ function App() {
 
       {activeWorkspace === 'explainability' && (
         <div className="page-enter">
-          <section className="mb-5 rounded-lg bg-surface-container-low p-4 sm:p-5">
+          <section className="workspace-page-heading workspace-explain-heading">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="text-xs font-semibold text-teal-700 dark:text-teal-300">Explainability workspace</div>
-                <h1 className="mt-1 font-headline text-2xl font-bold text-on-surface">เหตุผลและเส้นทางการประมวลผล</h1>
-                <p className="mt-2 text-sm text-on-surface-variant">ตรวจสอบบริบทภาษา ลำดับการคัดกรอง และความสัมพันธ์ระหว่างเคสกับหลักฐาน</p>
+                <span className="workspace-eyebrow">EXPLAINABILITY WORKSPACE</span>
+                <h1>เหตุผลและเส้นทางการประมวลผล</h1>
+                <p>ตรวจสอบบริบทภาษา ลำดับการคัดกรอง และความสัมพันธ์ระหว่างเคสกับหลักฐาน</p>
               </div>
               <StatusBadge label={hasFreshResult ? `เคส ${result.case_id}` : 'ยังไม่มีผลเคส'} tone={hasFreshResult ? 'live' : 'neutral'} />
             </div>
@@ -7089,7 +6972,14 @@ function App() {
               {explainabilityTabs.map((tab) => {
                 const selected = activeTab === tab.id;
                 return (
-                  <button aria-selected={selected} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${selected ? 'bg-white text-teal-700 shadow-sm dark:bg-slate-700 dark:text-teal-200' : 'text-slate-500 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'}`} key={tab.id} onClick={() => setActiveTab(tab.id)} role="tab" type="button">
+                  <button aria-selected={selected} aria-controls={`explain-panel-${tab.id}`} id={`explain-tab-${tab.id}`} tabIndex={selected ? 0 : -1} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${selected ? 'bg-white text-teal-700 shadow-sm dark:bg-slate-700 dark:text-teal-200' : 'text-slate-500 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'}`} key={tab.id} onClick={() => navigateWorkspace(tab.id)} onKeyDown={(event) => {
+                    const index = explainabilityTabs.findIndex((entry) => entry.id === tab.id);
+                    const next = event.key === 'ArrowRight' ? (index + 1) % explainabilityTabs.length : event.key === 'ArrowLeft' ? (index + explainabilityTabs.length - 1) % explainabilityTabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? explainabilityTabs.length - 1 : null;
+                    if (next === null) return;
+                    event.preventDefault();
+                    navigateWorkspace(explainabilityTabs[next].id);
+                    document.getElementById(`explain-tab-${explainabilityTabs[next].id}`)?.focus();
+                  }} role="tab" type="button">
                     <span aria-hidden="true" className="material-symbols-outlined text-[19px]">{tab.icon}</span>
                     {tab.label}
                   </button>
@@ -7099,19 +6989,20 @@ function App() {
           </section>
 
           {hasFreshResult ? (
-            <div role="tabpanel">
+            <div role="tabpanel" id={`explain-panel-${activeTab}`} aria-labelledby={`explain-tab-${activeTab}`}>
               {activeTab === 'keywords' && <KeywordsTab displayResult={result} />}
               {activeTab === 'pipeline' && <PipelineTab displayResult={result} runtimeStatus={runtimeStatus} />}
               {activeTab === 'vectors' && <VectorTab displayResult={result} />}
             </div>
           ) : (
-            <WorkspaceEmptyState actionLabel="ไปที่หน้าทบทวนเคส" icon="manage_search" message="มุมมองนี้ต้องใช้ผลจากเคสปัจจุบัน เพื่อให้บริบทภาษา แผนที่หลักฐาน และลำดับการประมวลผลอ้างอิงข้อมูลชุดเดียวกัน" onAction={() => setActiveTab('analysis')} title="ยังไม่มีข้อมูลสำหรับอธิบายผล" />
+            <WorkspaceEmptyState actionLabel="ไปที่หน้าทบทวนเคส" icon="manage_search" message="มุมมองนี้ต้องใช้ผลจากเคสปัจจุบัน เพื่อให้บริบทภาษา แผนที่หลักฐาน และลำดับการประมวลผลอ้างอิงข้อมูลชุดเดียวกัน" onAction={() => navigateWorkspace('analysis')} title="ยังไม่มีข้อมูลสำหรับอธิบายผล" />
           )}
         </div>
       )}
 
       {activeWorkspace === 'evaluation' && (
         <div className="page-enter">
+          <header className="workspace-page-heading"><span className="workspace-eyebrow">RESEARCH EVIDENCE</span><h1>หลักฐานงานวิจัยที่ตรวจสอบได้</h1><p>เปรียบเทียบผลค้นคืน อ่านที่มาของตัวเลข และแยกผลทดสอบที่บันทึกไว้จากผลของเคสปัจจุบัน</p></header>
           <EvaluationTab
             key={hasFreshResult ? result.case_id : 'empty-evaluation'}
             displayResult={hasFreshResult ? result : emptyResult}
@@ -7127,7 +7018,7 @@ function App() {
 
       {activeTab === 'visualizations' && (
         <div className="page-enter">
-          <VisualizationDashboard result={hasFreshResult ? result : null} />
+          <Suspense fallback={<div className="workspace-chart-loading" role="status"><span className="material-symbols-outlined" aria-hidden="true">monitoring</span>กำลังเตรียมพื้นที่สำรวจข้อมูล…</div>}><VisualizationDashboard result={hasFreshResult ? result : null} /></Suspense>
         </div>
       )}
 

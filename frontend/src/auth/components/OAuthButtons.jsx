@@ -2,7 +2,7 @@ export function OAuthButtons({ onSocialLogin, busyProvider, disabled }) {
   const providers = [
     {
       id: 'google',
-      label: 'เข้าสู่ระบบด้วย Google Workspace',
+      label: 'ทดลอง Google Workspace (จำลอง)',
       icon: (
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
           <path fill="#EA4335" d="M12 11v3.2h4.5c-.2 1.2-1.4 3.4-4.5 3.4-2.7 0-4.9-2.2-4.9-5s2.2-5 4.9-5c1.5 0 2.6.6 3.2 1.2l2.2-2.1C15.9 5.4 14.1 4.6 12 4.6 7.8 4.6 4.4 8 4.4 12.2S7.8 19.8 12 19.8c6.9 0 7.6-6 7.6-7.3v-.5z"/>
@@ -14,7 +14,7 @@ export function OAuthButtons({ onSocialLogin, busyProvider, disabled }) {
     },
     {
       id: 'hospital',
-      label: 'เข้าสู่ระบบผ่าน SSO โรงพยาบาล',
+      label: 'ทดลอง SSO โรงพยาบาล (จำลอง)',
       icon: (
         <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-[#0e7490]">local_hospital</span>
       ),

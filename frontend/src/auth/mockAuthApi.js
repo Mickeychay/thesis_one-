@@ -325,14 +325,14 @@ export const authApi = {
     // but include a hint when we have a known demo account.
     if (user) {
       return {
-        hint: 'พบบัญชีผู้ใช้นี้ในระบบ ส่งลิงก์รีเซ็ตไปยังอีเมลเรียบร้อย (จำลอง)',
+        hint: 'ตรวจพบบัญชีสาธิตในเบราว์เซอร์นี้ สามารถทดลองตั้งรหัสผ่านใหม่ได้ด้านล่าง ไม่มีการส่งอีเมล',
         demoHint: normalizedEmail === 'demo@h2l.clinic'
           ? 'บัญชีทดสอบ: ใช้รหัสผ่าน Demo1234! หรือกด "ดูรหัสผ่านตัวอย่าง" เพื่อเข้าสู่ระบบ'
           : null,
       };
     }
     return {
-      hint: 'หากอีเมลนี้ลงทะเบียนในระบบ เราได้ส่งลิงก์รีเซ็ตรหัสผ่านเรียบร้อยแล้ว',
+      hint: 'รับคำขอสำหรับขั้นตอนสาธิตแล้ว ไม่มีการส่งอีเมลหรือเชื่อมต่อระบบบัญชีภายนอก',
       demoHint: null,
     };
   },
@@ -390,19 +390,21 @@ export const authApi = {
 
   async _finalize({ user, rememberDevice }) {
     const token = makeToken();
-    const expiresAt = new Date(Date.now() + (rememberDevice ? 30 : 8) * 60 * 60 * 1000).toISOString();
+    const sessionLifetimeMs = (rememberDevice ? 30 * 24 : 8) * 60 * 60 * 1000;
+    const lastLoginAt = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + sessionLifetimeMs).toISOString();
     const session = {
       token,
       expiresAt,
       rememberDevice: Boolean(rememberDevice),
-      user: publicUser(user),
+      user: publicUser({ ...user, lastLoginAt }),
     };
     writeSession(session);
     // Update lastLoginAt
     const users = loadFresh();
     const idx = users.findIndex((u) => u.id === user.id);
     if (idx !== -1) {
-      users[idx] = { ...users[idx], lastLoginAt: new Date().toISOString() };
+      users[idx] = { ...users[idx], lastLoginAt };
       writeUsers(users);
     }
     return session;

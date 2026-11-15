@@ -1,0 +1,332 @@
+### Page
+- Page URL: http://127.0.0.1:5173/?vizScope=overall&vizOverall=comparison&vizChart=radar&vizMetric=nDCG%4010&vizFormat=raw#/visualizations
+- Page Title: H2L Clinical Social Work
+### Snapshot
+```yaml
+- generic [ref=e118]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=e119] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary [ref=e120]:
+    - generic [ref=e130]:
+      - strong [ref=e131]: H2LClinical
+      - generic [ref=e132]: CLINICAL RESEARCH WORKSPACE
+    - generic [ref=e133]: พื้นที่ทำงานวิจัยและทบทวนเคส
+    - navigation "เมนูหลัก" [ref=e135]:
+      - generic [ref=e136]:
+        - paragraph [ref=e137]: งานสังคมสงเคราะห์คลินิก
+        - button "ทบทวนเคส Case review and professional assessment" [ref=e138] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e139]: clinical_notes
+          - generic [ref=e140]:
+            - strong [ref=e141]: ทบทวนเคส
+            - generic [ref=e142]: Case review and professional assessment
+          - generic [aria-hidden] [ref=e143]: "01"
+      - generic [ref=e144]:
+        - paragraph [ref=e145]: ความโปร่งใสและการตรวจสอบ
+        - button "เหตุผลของระบบ Language, evidence map and processing trace" [ref=e146] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e147]: manage_search
+          - generic [ref=e148]:
+            - strong [ref=e149]: เหตุผลของระบบ
+            - generic [ref=e150]: Language, evidence map and processing trace
+          - generic [aria-hidden] [ref=e151]: "02"
+      - generic [ref=e152]:
+        - paragraph [ref=e153]: คุณภาพและงานวิจัย
+        - button "หลักฐานงานวิจัย Benchmark, statistics and provenance" [ref=e154] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e155]: query_stats
+          - generic [ref=e156]:
+            - strong [ref=e157]: หลักฐานงานวิจัย
+            - generic [ref=e158]: Benchmark, statistics and provenance
+          - generic [aria-hidden] [ref=e159]: "03"
+        - button "Visualize · อ่านค่าผลประเมิน กราฟ ค่าจริง และที่มาของผลการประเมิน" [ref=e160] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e161]: insert_chart
+          - generic [ref=e162]:
+            - strong [ref=e163]: Visualize · อ่านค่าผลประเมิน
+            - generic [ref=e164]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+          - generic [aria-hidden] [ref=e165]: "04"
+    - generic [ref=e166]:
+      - generic [ref=e167]:
+        - generic [aria-hidden] [ref=e168]: verified_user
+        - paragraph [ref=e169]:
+          - text: ข้อมูลช่วยตัดสินใจ
+          - strong [ref=e170]: ทบทวนด้วยวิจารณญาณวิชาชีพ
+      - button "ตรวจสอบระบบ" [ref=e171] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e172]: monitor_heart
+        - text: ตรวจสอบระบบ
+      - paragraph [ref=e174]: H2L · Human-in-the-loop research
+  - banner [ref=e175]:
+    - generic [ref=e177]:
+      - generic [ref=e178]: พื้นที่ทำงาน
+      - generic [aria-hidden] [ref=e179]: chevron_right
+      - strong [ref=e180]: Visualize · อ่านค่าผลประเมิน
+      - generic [ref=e181]: VISUAL ANALYTICS
+    - generic [ref=e182]:
+      - 'button "สถานะระบบ: ระบบพร้อม. กดเพื่อตรวจสอบอีกครั้ง" [ref=e183] [cursor=pointer]':
+        - generic [ref=e185]: ระบบพร้อม
+      - button "เปลี่ยนเป็นโหมดมืด" [ref=e186] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e187]: dark_mode
+      - generic [ref=e188]: ยังไม่ได้ประเมิน
+      - 'button "เมนูผู้ใช้งาน: นพ. สมชาย ใจดี" [ref=e190] [cursor=pointer]':
+        - generic [aria-hidden] [ref=e191]: นใ
+        - generic [ref=e192]:
+          - generic [ref=e193]: นพ. สมชาย ใจดี
+          - generic [ref=e194]: นักสังคมสงเคราะห์
+        - generic [aria-hidden] [ref=e195]: expand_more
+  - main [ref=e196]:
+    - generic [ref=e199]:
+      - generic [ref=e200]:
+        - generic [ref=e201]:
+          - paragraph [ref=e202]: H2L / VISUAL ANALYTICS
+          - heading "สำรวจผลการค้นคืน" [level=1] [ref=e203]
+          - paragraph [ref=e204]: จากภาพรวมสู่รายละเอียด เปรียบเทียบผลจริงของ Baseline และ H2L พร้อมตัวเลขและที่มาที่ตรวจสอบได้
+        - generic [ref=e205]:
+          - generic [aria-hidden] [ref=e206]: analytics
+          - text: Recorded Results
+      - group "ขอบเขตผลการประเมิน" [ref=e207]:
+        - button "Current Case ประเมินรายเคส · ยังไม่มีผลครั้งนี้" [ref=e208] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e209]: clinical_notes
+          - generic [ref=e210]:
+            - text: Current Case
+            - generic [ref=e211]: ประเมินรายเคส · ยังไม่มีผลครั้งนี้
+        - button "Overall Evaluation ผลรวมจากข้อมูลที่ทดสอบ" [pressed] [ref=e212] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e213]: monitoring
+          - generic [ref=e214]:
+            - text: Overall Evaluation
+            - generic [ref=e215]: ผลรวมจากข้อมูลที่ทดสอบ
+      - generic [ref=e216]:
+        - generic [ref=e217]:
+          - text: COMPLETE TEST SET
+          - heading "Baseline vs H2L" [level=2] [ref=e218]
+          - paragraph [ref=e219]: แสดงผลการทดสอบที่บันทึกไว้ของ 4 คู่โมเดล แยกจากผลเคสที่กำลังประเมิน แต่ละกราฟใช้ค่าจากชุดข้อมูลและขอบเขตที่ระบุ
+        - group "รูปแบบการอ่านผลภาพรวม" [ref=e220]:
+          - button "Model Comparison" [pressed] [ref=e221] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e222]: compare_arrows
+            - text: Model Comparison
+          - button "Metric Explorer" [ref=e223] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e224]: query_stats
+            - text: Metric Explorer
+      - generic [ref=e235]:
+        - generic [aria-hidden] [ref=e236]: info
+        - generic [ref=e237]:
+          - strong [ref=e238]: บริบทของชุดข้อมูลนี้
+          - paragraph [ref=e239]: ผลย้อนหลังจากอันดับค้นคืนเดิม ไม่ใช่การค้นคืนใหม่ · taxonomy ต่างจากรุ่นปัจจุบัน
+          - paragraph [ref=e240]: relevance จากการจับคู่คำอัตโนมัติ ไม่ใช่การตัดสินจากผู้เชี่ยวชาญ · ground truth 2 เคสต้องให้ผู้เชี่ยวชาญทบทวน
+      - region "อ่านหลักฐานให้เห็นภาพรวม" [ref=e241]:
+        - generic [ref=e242]:
+          - generic [ref=e243]:
+            - generic [ref=e244]: RETRIEVAL INTELLIGENCE / EVIDENCE ATLAS
+            - heading "อ่านหลักฐานให้เห็นภาพรวม" [level=2] [ref=e245]
+            - paragraph [ref=e246]: สำรวจผลจริงแบบเชื่อมโยง · เลือกระบบหรือจุดข้อมูลเพื่ออ่านตัวเลข
+          - generic [ref=e247]: Recorded data only
+        - generic [ref=e249]:
+          - generic [ref=e250]:
+            - strong [ref=e251]: "12"
+            - generic [ref=e252]: ระบบที่มีผลบันทึก
+          - generic [ref=e253]:
+            - strong [ref=e254]: "101"
+            - generic [ref=e255]: ตัวอย่างในชุดทดสอบ
+          - generic [ref=e256]:
+            - strong [ref=e257]: "6"
+            - generic [ref=e258]: มิติคุณภาพในภาพรวม
+          - generic [ref=e259]:
+            - text: มาตรวัดที่สนใจ
+            - combobox "มาตรวัดที่สนใจ" [ref=e260]:
+              - option "MAP"
+              - option "MRR"
+              - option "P@3"
+              - option "R@3"
+              - option "F1@3"
+              - option "nDCG@3"
+              - option "P@5"
+              - option "R@5"
+              - option "F1@5"
+              - option "nDCG@5"
+              - option "P@10"
+              - option "R@10"
+              - option "F1@10"
+              - option "nDCG@10" [selected]
+        - group "กราฟวิเคราะห์ขั้นสูง" [ref=e261]:
+          - button "เส้นทางหลายมิติ Parallel coordinates" [pressed] [ref=e262] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e263]: polyline
+            - generic [ref=e264]:
+              - text: เส้นทางหลายมิติ
+              - generic [ref=e265]: Parallel coordinates
+          - button "ผลต่างรายคู่ Paired dumbbell" [ref=e266] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e267]: compare_arrows
+            - generic [ref=e268]:
+              - text: ผลต่างรายคู่
+              - generic [ref=e269]: Paired dumbbell
+          - button "การกระจายรายเคส Raincloud distribution" [ref=e270] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e271]: waterfall_chart
+            - generic [ref=e272]:
+              - text: การกระจายรายเคส
+              - generic [ref=e273]: Raincloud distribution
+          - button "คุณภาพ × เวลา Pareto frontier" [ref=e274] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e275]: scatter_plot
+            - generic [ref=e276]:
+              - text: คุณภาพ × เวลา
+              - generic [ref=e277]: Pareto frontier
+        - generic [ref=e278]:
+          - generic [ref=e279]:
+            - generic [ref=e280]:
+              - generic [ref=e281]:
+                - generic [ref=e282]: Parallel coordinates
+                - heading "หนึ่งเส้นทาง · หลายมุมมองคุณภาพ" [level=3] [ref=e283]
+              - generic [ref=e284]: ทุกแกน 0–1
+            - group "เส้นทางคะแนนหลายมิติ ทุกแกนมีช่วงศูนย์ถึงหนึ่ง เลือกระบบจากคำอธิบายสัญลักษณ์เพื่ออ่านค่าจริง" [ref=e286]:
+              - generic [ref=e287]:
+                - generic [ref=e288]: "0.00"
+                - generic [ref=e290]: "0.25"
+                - generic [ref=e292]: "0.50"
+                - generic [ref=e294]: "0.75"
+                - generic [ref=e296]: "1.00"
+              - generic [ref=e298]: MAP
+              - generic [ref=e300]: MRR
+              - generic [ref=e302]: nDCG@10
+              - generic [ref=e304]: P@10
+              - generic [ref=e306]: R@10
+              - generic [ref=e308]: F1@10
+              - generic [ref=e310]:
+                - 'button "BM25, MAP: 0.069" [ref=e312] [cursor=pointer]'
+                - 'button "BM25, MRR: 0.305" [ref=e315] [cursor=pointer]'
+                - 'button "BM25, nDCG@10: 0.160" [ref=e318] [cursor=pointer]'
+                - 'button "BM25, P@10: 0.155" [ref=e321] [cursor=pointer]'
+                - 'button "BM25, R@10: 0.131" [ref=e324] [cursor=pointer]'
+                - 'button "BM25, F1@10: 0.113" [ref=e327] [cursor=pointer]'
+              - generic [ref=e330]:
+                - 'button "QE · BM25, MAP: 0.152" [ref=e634] [cursor=pointer]'
+                - 'button "QE · BM25, MRR: 0.411" [ref=e636] [cursor=pointer]'
+                - 'button "QE · BM25, nDCG@10: 0.271" [ref=e638] [cursor=pointer]'
+                - 'button "QE · BM25, P@10: 0.239" [ref=e640] [cursor=pointer]'
+                - 'button "QE · BM25, R@10: 0.230" [ref=e642] [cursor=pointer]'
+                - 'button "QE · BM25, F1@10: 0.187" [ref=e644] [cursor=pointer]'
+              - generic [ref=e350]:
+                - 'button "H2L · BM25, MAP: 0.180" [ref=e352] [cursor=pointer]'
+                - 'button "H2L · BM25, MRR: 0.521" [ref=e355] [cursor=pointer]'
+                - 'button "H2L · BM25, nDCG@10: 0.318" [ref=e358] [cursor=pointer]'
+                - 'button "H2L · BM25, P@10: 0.253" [ref=e361] [cursor=pointer]'
+                - 'button "H2L · BM25, R@10: 0.245" [ref=e364] [cursor=pointer]'
+                - 'button "H2L · BM25, F1@10: 0.198" [ref=e367] [cursor=pointer]'
+              - generic [ref=e370]:
+                - 'button "Dense, MAP: 0.076" [ref=e372] [cursor=pointer]'
+                - 'button "Dense, MRR: 0.287" [ref=e375] [cursor=pointer]'
+                - 'button "Dense, nDCG@10: 0.143" [ref=e378] [cursor=pointer]'
+                - 'button "Dense, P@10: 0.138" [ref=e381] [cursor=pointer]'
+                - 'button "Dense, R@10: 0.141" [ref=e384] [cursor=pointer]'
+                - 'button "Dense, F1@10: 0.104" [ref=e387] [cursor=pointer]'
+              - generic [ref=e390]:
+                - 'button "QE · Dense, MAP: 0.083" [ref=e658] [cursor=pointer]'
+                - 'button "QE · Dense, MRR: 0.314" [ref=e660] [cursor=pointer]'
+                - 'button "QE · Dense, nDCG@10: 0.157" [ref=e662] [cursor=pointer]'
+                - 'button "QE · Dense, P@10: 0.147" [ref=e664] [cursor=pointer]'
+                - 'button "QE · Dense, R@10: 0.136" [ref=e666] [cursor=pointer]'
+                - 'button "QE · Dense, F1@10: 0.109" [ref=e668] [cursor=pointer]'
+              - generic [ref=e410]:
+                - 'button "H2L · Dense, MAP: 0.089" [ref=e412] [cursor=pointer]'
+                - 'button "H2L · Dense, MRR: 0.328" [ref=e415] [cursor=pointer]'
+                - 'button "H2L · Dense, nDCG@10: 0.167" [ref=e418] [cursor=pointer]'
+                - 'button "H2L · Dense, P@10: 0.152" [ref=e421] [cursor=pointer]'
+                - 'button "H2L · Dense, R@10: 0.141" [ref=e424] [cursor=pointer]'
+                - 'button "H2L · Dense, F1@10: 0.114" [ref=e427] [cursor=pointer]'
+              - generic [ref=e430]:
+                - 'button "HyDE, MAP: 0.010" [ref=e432] [cursor=pointer]'
+                - 'button "HyDE, MRR: 0.029" [ref=e435] [cursor=pointer]'
+                - 'button "HyDE, nDCG@10: 0.022" [ref=e438] [cursor=pointer]'
+                - 'button "HyDE, P@10: 0.019" [ref=e441] [cursor=pointer]'
+                - 'button "HyDE, R@10: 0.036" [ref=e444] [cursor=pointer]'
+                - 'button "HyDE, F1@10: 0.015" [ref=e447] [cursor=pointer]'
+              - generic [ref=e450]:
+                - 'button "QE · HyDE, MAP: 0.005" [ref=e682] [cursor=pointer]'
+                - 'button "QE · HyDE, MRR: 0.021" [ref=e684] [cursor=pointer]'
+                - 'button "QE · HyDE, nDCG@10: 0.011" [ref=e686] [cursor=pointer]'
+                - 'button "QE · HyDE, P@10: 0.011" [ref=e688] [cursor=pointer]'
+                - 'button "QE · HyDE, R@10: 0.023" [ref=e690] [cursor=pointer]'
+                - 'button "QE · HyDE, F1@10: 0.009" [ref=e692] [cursor=pointer]'
+              - generic [ref=e470]:
+                - 'button "H2L · HyDE, MAP: 0.008" [ref=e472] [cursor=pointer]'
+                - 'button "H2L · HyDE, MRR: 0.041" [ref=e475] [cursor=pointer]'
+                - 'button "H2L · HyDE, nDCG@10: 0.016" [ref=e478] [cursor=pointer]'
+                - 'button "H2L · HyDE, P@10: 0.012" [ref=e481] [cursor=pointer]'
+                - 'button "H2L · HyDE, R@10: 0.024" [ref=e484] [cursor=pointer]'
+                - 'button "H2L · HyDE, F1@10: 0.010" [ref=e487] [cursor=pointer]'
+              - generic [ref=e490]:
+                - 'button "Hybrid, MAP: 0.122" [ref=e492] [cursor=pointer]'
+                - 'button "Hybrid, MRR: 0.384" [ref=e495] [cursor=pointer]'
+                - 'button "Hybrid, nDCG@10: 0.229" [ref=e498] [cursor=pointer]'
+                - 'button "Hybrid, P@10: 0.207" [ref=e501] [cursor=pointer]'
+                - 'button "Hybrid, R@10: 0.195" [ref=e504] [cursor=pointer]'
+                - 'button "Hybrid, F1@10: 0.159" [ref=e507] [cursor=pointer]'
+              - generic [ref=e510]:
+                - 'button "QE · Hybrid, MAP: 0.185" [ref=e706] [cursor=pointer]'
+                - 'button "QE · Hybrid, MRR: 0.495" [ref=e708] [cursor=pointer]'
+                - 'button "QE · Hybrid, nDCG@10: 0.322" [ref=e710] [cursor=pointer]'
+                - 'button "QE · Hybrid, P@10: 0.264" [ref=e712] [cursor=pointer]'
+                - 'button "QE · Hybrid, R@10: 0.256" [ref=e714] [cursor=pointer]'
+                - 'button "QE · Hybrid, F1@10: 0.209" [ref=e716] [cursor=pointer]'
+              - generic [ref=e530]:
+                - 'button "H2L · Hybrid, MAP: 0.185" [ref=e532] [cursor=pointer]':
+                  - generic [ref=e535]: "0.185"
+                - 'button "H2L · Hybrid, MRR: 0.495" [ref=e536] [cursor=pointer]':
+                  - generic [ref=e539]: "0.495"
+                - 'button "H2L · Hybrid, nDCG@10: 0.323" [ref=e540] [cursor=pointer]':
+                  - generic [ref=e543]: "0.323"
+                - 'button "H2L · Hybrid, P@10: 0.265" [ref=e544] [cursor=pointer]':
+                  - generic [ref=e547]: "0.265"
+                - 'button "H2L · Hybrid, R@10: 0.256" [ref=e548] [cursor=pointer]':
+                  - generic [ref=e551]: "0.256"
+                - 'button "H2L · Hybrid, F1@10: 0.210" [ref=e552] [cursor=pointer]':
+                  - generic [ref=e555]: "0.210"
+              - generic [ref=e556]: ค่าคะแนนจริง 0–1 · ทุกแกนใช้สเกลเดียวกัน · ค่าสูงอยู่ด้านบน
+            - generic "เลือกระบบเพื่อเน้นข้อมูล" [ref=e557]:
+              - button "BM25" [ref=e558] [cursor=pointer]
+              - button "QE · BM25" [ref=e724] [cursor=pointer]
+              - button "H2L · BM25" [ref=e564] [cursor=pointer]
+              - button "Dense" [ref=e567] [cursor=pointer]
+              - button "QE · Dense" [ref=e725] [cursor=pointer]
+              - button "H2L · Dense" [ref=e573] [cursor=pointer]
+              - button "HyDE" [ref=e576] [cursor=pointer]
+              - button "QE · HyDE" [ref=e726] [cursor=pointer]
+              - button "H2L · HyDE" [ref=e582] [cursor=pointer]
+              - button "Hybrid" [ref=e585] [cursor=pointer]
+              - button "QE · Hybrid" [ref=e727] [cursor=pointer]
+              - button "H2L · Hybrid" [pressed] [ref=e591] [cursor=pointer]
+          - complementary [ref=e594]:
+            - generic [ref=e595]: SELECTED MEASUREMENT
+            - generic [ref=e596]: H2L · Hybrid
+            - heading "nDCG@10" [level=3] [ref=e598]
+            - generic [ref=e599]: 0.3232/ 1
+            - paragraph [ref=e600]: ค่าเฉลี่ยจาก 101 รายการที่มีค่า
+            - generic [ref=e602]:
+              - term [ref=e603]: Baseline ของตระกูล
+              - definition [ref=e604]: "0.2291"
+              - term [ref=e605]: H2L ของตระกูล
+              - definition [ref=e606]: "0.3232"
+              - term [ref=e607]: H2L − Baseline
+              - definition [ref=e608]: "+0.0941"
+            - paragraph [ref=e609]: คุณภาพการเรียงหลักฐาน 10 อันดับแรก ตามระดับความเกี่ยวข้อง
+            - paragraph [ref=e610]: เป็นมาตรวัดการค้นคืนเอกสาร ไม่ใช่คะแนนสุขภาพจิตหรือผลวินิจฉัย
+        - generic [ref=e611]:
+          - generic [aria-hidden] [ref=e612]: info
+          - paragraph [ref=e613]: อ่านรูปแบบคะแนนแยกแต่ละแกน ไม่รวมความสูงหรือพื้นที่เป็นคะแนนเดียว เส้นขาดตรงช่องที่ไม่มีข้อมูล
+        - generic [ref=e614]:
+          - generic [ref=e615]: ประยาว ○ Baseline · ประจุด ◇ Query expansion · ทึบ ● H2L
+          - button "ดูค่าจริงทุกระบบ" [ref=e616] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e617]: table_chart
+            - text: ดูค่าจริงทุกระบบ
+      - group [ref=e618]:
+        - generic "ที่มาของข้อมูลและข้อจำกัด ตรวจสอบย้อนกลับ" [ref=e619] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e620]: fact_check
+          - text: ที่มาของข้อมูลและข้อจำกัด
+          - generic [ref=e621]: ตรวจสอบย้อนกลับ
+          - generic [aria-hidden] [ref=e622]: expand_more
+      - group [ref=e623]:
+        - generic "รายงานฉบับเต็มและไฟล์ดาวน์โหลด เปิดเมื่อจำเป็น" [ref=e624] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e625]: description
+          - text: รายงานฉบับเต็มและไฟล์ดาวน์โหลด
+          - generic [ref=e626]: เปิดเมื่อจำเป็น
+          - generic [aria-hidden] [ref=e627]: expand_more
+      - generic [ref=e229]:
+        - generic [ref=e230]: "แหล่งข้อมูล: ผลการทดสอบที่บันทึกไว้ · รายละเอียดแหล่งอ้างอิงอยู่ในแต่ละมุมมอง"
+        - generic [ref=e231]: ข้อมูลที่ไม่มีแสดงเป็น —
+    - generic [ref=e232]:
+      - generic [ref=e233]: H2L Clinical Social Work
+      - generic [ref=e234]: ผลการวิเคราะห์ต้องผ่านการทบทวนโดยผู้ปฏิบัติงาน
+```

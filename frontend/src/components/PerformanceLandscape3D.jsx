@@ -496,7 +496,8 @@ export function CaseOperationalProfile({ metrics = {}, retrievedDocsCount, topK,
 export function CaseComparisonVisuals({ comparison = {}, topK }) {
   const rows = caseComparisonRows(comparison);
   const unavailableCount = (Array.isArray(comparison.rows) ? comparison.rows.length : 0) - rows.length;
-  const maxTime = Math.max(0, ...rows.map(row => row.retrievalTimeMs ?? 0));
+  const timedRows = rows.filter(row => row.retrievalTimeMs !== null);
+  const maxTime = Math.max(1, ...timedRows.map(row => row.retrievalTimeMs)) * 1.12;
   const format = (value, digits = 3) => value === null ? '—' : value.toFixed(digits);
   if (!rows.length) return <p className="rounded-lg bg-surface-container-low p-5 text-sm text-on-surface-variant">ยังไม่มีผลเปรียบเทียบที่รันสำเร็จสำหรับเคสนี้</p>;
   return (
@@ -514,12 +515,27 @@ export function CaseComparisonVisuals({ comparison = {}, topK }) {
           <tbody>{rows.map(row => <tr key={row.strategy} className="border-b border-outline-variant/20"><th scope="row" className="p-3 font-semibold">{row.strategy}</th><td className="p-3 font-mono">{row.docsReturned ?? '—'}</td><td className="p-3 font-mono">{format(row.rawScore, 4)}</td><td className="p-3 font-mono">{format(row.confidence)}</td><td className="p-3 font-mono">{format(row.acceptedRatio)}</td><td className="p-3 font-mono">{format(row.retrievalTimeMs, 1)}</td></tr>)}</tbody>
         </table>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2" aria-label="เวลาค้นคืนที่บันทึกจริง">
-        {rows.filter(row => row.retrievalTimeMs !== null).map(row => <div key={row.strategy}>
-          <div className="mb-2 flex flex-wrap justify-between gap-2 text-sm"><span>{row.strategy}</span><span className="font-mono">{format(row.retrievalTimeMs, 1)} ms</span></div>
-          <div className="h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true"><div className="h-full rounded-full bg-teal-600" style={{ width: `${maxTime > 0 ? row.retrievalTimeMs / maxTime * 100 : 0}%` }} /></div>
-        </div>)}
-      </div>
+      {timedRows.length > 0 && <div className="overflow-x-auto rounded-xl bg-slate-50 p-3 dark:bg-slate-900/60">
+        <svg viewBox={`0 0 1000 ${110 + timedRows.length * 55}`} className="block h-auto w-full min-w-[640px] text-slate-600 dark:text-slate-300" role="img" aria-label="Dot plot เปรียบเทียบเวลาค้นคืนจริงของเคสเดียวกัน แกนนอนมิลลิวินาที ค่าน้อยอยู่ด้านซ้าย">
+          <title>เวลาค้นคืนของแต่ละระบบ · มิลลิวินาที</title>
+          {[0, 0.25, 0.5, 0.75, 1].map(fraction => <g key={fraction}>
+            <line x1={190 + fraction * 650} x2={190 + fraction * 650} y1="20" y2={40 + timedRows.length * 55} stroke="currentColor" strokeOpacity="0.13" strokeDasharray="3 5" />
+            <text x={190 + fraction * 650} y={65 + timedRows.length * 55} textAnchor="middle" fill="currentColor" fontSize="12">{format(fraction * maxTime, 1)}</text>
+          </g>)}
+          {timedRows.map((row, index) => {
+            const y = 45 + index * 55;
+            const x = 190 + row.retrievalTimeMs / maxTime * 650;
+            const enhanced = row.strategy.startsWith('h2l');
+            return <g key={row.strategy}>
+              <text x="165" y={y + 5} textAnchor="end" fill="currentColor" fontSize="13">{row.strategy}</text>
+              <line x1="190" x2={x} y1={y} y2={y} stroke={enhanced ? '#0d9488' : '#64748b'} strokeOpacity="0.4" strokeWidth="2" />
+              <circle cx={x} cy={y} r="6" fill={enhanced ? '#0d9488' : 'var(--ve-surface, #fff)'} stroke={enhanced ? '#0d9488' : '#64748b'} strokeWidth="2" />
+              <text x={x + 14} y={y + 5} fill="currentColor" fontSize="13" fontWeight="600">{format(row.retrievalTimeMs, 1)} ms</text>
+            </g>;
+          })}
+          <text x="515" y={100 + timedRows.length * 55} textAnchor="middle" fill="currentColor" fontSize="12">เวลาค้นคืนจริง (ms) · ค่าน้อย = เร็วกว่า</text>
+        </svg>
+      </div>}
       <p className="text-sm text-on-surface-variant">คะแนนตรวจพบเป็นคะแนนภายในระบบ ไม่ใช่ความน่าจะเป็นที่ผ่านการสอบเทียบหรือคะแนนมาตรวัดทางคลินิก</p>
     </section>
   );

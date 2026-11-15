@@ -1,0 +1,65 @@
+{
+  "started_at": "2026-11-15T11:29:32.626308+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "data_policy": "Synthetic verification input only; no case text or model completion is stored.",
+  "l2_model_checks": [
+    {
+      "model": "h2l/typhoon2-8b-instruct:latest",
+      "strategy": "h2l-bm25",
+      "top_k": 5,
+      "l2_requested": true,
+      "http": 200,
+      "status": "ok",
+      "l2_attempted": true,
+      "l2_degraded": false,
+      "effective_model": "h2l/typhoon2-8b-instruct:latest",
+      "docs_returned": 5,
+      "l2_error": null,
+      "elapsed_seconds": 29.671,
+      "degradation_reason": null,
+      "contract_pass": true
+    },
+    {
+      "model": "h2l/typhoon2.1-gemma3-4b:latest",
+      "strategy": "h2l-bm25",
+      "top_k": 5,
+      "l2_requested": true,
+      "http": 200,
+      "status": "ok",
+      "l2_attempted": true,
+      "l2_degraded": false,
+      "effective_model": "h2l/typhoon2.1-gemma3-4b:latest",
+      "docs_returned": 5,
+      "l2_error": null,
+      "elapsed_seconds": 16.18,
+      "degradation_reason": null,
+      "contract_pass": true
+    }
+  ],
+  "workflow_check": {
+    "analyze_http": 200,
+    "audit_http": 200,
+    "finalize_http": 200,
+    "case_id_preserved": true,
+    "expert_addition_preserved_json": true,
+    "expert_addition_preserved_markdown": true,
+    "reviewer_note_preserved": true,
+    "elapsed_seconds": 2.07
+  },
+  "static_path_checks": [
+    {
+      "method": "GET",
+      "path": "/..%2Fpackage.json",
+      "http": 404,
+      "contract_pass": true
+    },
+    {
+      "method": "HEAD",
+      "path": "/..%2Fpackage.json",
+      "http": 404,
+      "contract_pass": true
+    }
+  ],
+  "completed_at": "2026-11-15T11:30:20.555320+00:00",
+  "elapsed_seconds": 47.929
+}

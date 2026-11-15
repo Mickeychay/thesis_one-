@@ -244,6 +244,14 @@ class Reranker:
 
     def rerank(self, query: str, candidates: List[Doc], top_k: int) -> List[Tuple[Doc, float]]:
         if not candidates: return []
+        # Corpus documents are shared by retrievers and concurrent requests.
+        # Keep transient fallback provenance on this invocation's copies only.
+        candidates = [Doc(
+            id=doc.id,
+            text=doc.text,
+            meta={key: value for key, value in (doc.meta or {}).items()
+                  if key not in {"rerank_fallback", "rerank_fallback_error"}},
+        ) for doc in candidates]
         pairs = [(query, doc.text) for doc in candidates]
         try:
             scores = self.model.predict(
@@ -253,7 +261,6 @@ class Reranker:
         except Exception as e:
             console.log(f"❌ Reranking failed: {e}")
             for doc in candidates[:top_k]:
-                doc.meta = dict(doc.meta or {})
                 doc.meta["rerank_fallback"] = "model_predict_failed"
                 doc.meta["rerank_fallback_error"] = str(e)
             return [(doc, 0.0) for doc in candidates[:top_k]]

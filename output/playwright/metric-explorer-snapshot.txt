@@ -1,0 +1,237 @@
+### Page
+- Page URL: http://127.0.0.1:5173/?vizScope=overall&vizOverall=metrics&vizChart=radar&vizMetric=nDCG%4010&vizFormat=raw&vizSystem=h2l-hybrid&vizBaseline=basic#/visualizations
+- Page Title: H2L Clinical Social Work
+### Snapshot
+```yaml
+- generic [ref=e118]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=e119] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=e175]:
+    - generic [ref=e176]:
+      - button "เปิดเมนูหลัก" [ref=e2588] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e2589]: menu
+      - strong [ref=e2601]: H2L
+    - generic [ref=e182]:
+      - 'button "สถานะระบบ: ระบบพร้อม. กดเพื่อตรวจสอบอีกครั้ง" [ref=e183] [cursor=pointer]'
+      - button "เปลี่ยนเป็นโหมดมืด" [ref=e186] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e187]: dark_mode
+      - 'button "เมนูผู้ใช้งาน: นพ. สมชาย ใจดี" [ref=e190] [cursor=pointer]':
+        - generic [aria-hidden] [ref=e191]: นใ
+        - generic [aria-hidden] [ref=e195]: expand_more
+  - main [ref=e196]:
+    - generic [ref=e728]:
+      - generic [ref=e730]:
+        - paragraph [ref=e731]: H2L / VISUAL ANALYTICS
+        - heading "สำรวจผลการค้นคืน" [level=1] [ref=e732]
+        - paragraph [ref=e733]: จากภาพรวมสู่รายละเอียด เปรียบเทียบผลจริงของ Baseline และ H2L พร้อมตัวเลขและที่มาที่ตรวจสอบได้
+      - group "ขอบเขตผลการประเมิน" [ref=e736]:
+        - button "Current Case ประเมินรายเคส · ยังไม่มีผลครั้งนี้" [ref=e737] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e738]: clinical_notes
+          - generic [ref=e739]:
+            - text: Current Case
+            - generic [ref=e740]: ประเมินรายเคส · ยังไม่มีผลครั้งนี้
+        - button "Overall Evaluation ผลรวมจากข้อมูลที่ทดสอบ" [pressed] [ref=e741] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e742]: monitoring
+          - generic [ref=e743]:
+            - text: Overall Evaluation
+            - generic [ref=e744]: ผลรวมจากข้อมูลที่ทดสอบ
+      - generic [ref=e745]:
+        - generic [ref=e746]:
+          - text: COMPLETE TEST SET
+          - heading "Baseline vs H2L" [level=2] [ref=e747]
+          - paragraph [ref=e748]: แสดงผลการทดสอบที่บันทึกไว้ของ 4 คู่โมเดล แยกจากผลเคสที่กำลังประเมิน แต่ละกราฟใช้ค่าจากชุดข้อมูลและขอบเขตที่ระบุ
+        - group "รูปแบบการอ่านผลภาพรวม" [ref=e749]:
+          - button "Model Comparison" [ref=e750] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e751]: compare_arrows
+            - text: Model Comparison
+          - button "Metric Explorer" [active] [pressed] [ref=e752] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e753]: query_stats
+            - text: Metric Explorer
+      - generic [ref=e754]:
+        - generic [aria-hidden] [ref=e755]: info
+        - generic [ref=e756]:
+          - strong [ref=e757]: บริบทของชุดข้อมูลนี้
+          - paragraph [ref=e758]: ผลย้อนหลังจากอันดับค้นคืนเดิม ไม่ใช่การค้นคืนใหม่ · taxonomy ต่างจากรุ่นปัจจุบัน
+          - paragraph [ref=e759]: relevance จากการจับคู่คำอัตโนมัติ ไม่ใช่การตัดสินจากผู้เชี่ยวชาญ · ground truth 2 เคสต้องให้ผู้เชี่ยวชาญทบทวน
+      - generic [ref=e5007]:
+        - generic [aria-hidden] [ref=e5008]: database
+        - generic [ref=e5009]:
+          - text: ชุดผลการประเมินที่บันทึกไว้
+          - strong [ref=e5010]: ผลค้นคืนเทียบ Corpus qrels อัตโนมัติ
+        - button "ดูที่มาของข้อมูล" [ref=e5011] [cursor=pointer]:
+          - text: ดูที่มาของข้อมูล
+          - generic [aria-hidden] [ref=e5012]: arrow_downward
+      - generic [ref=e5013]:
+        - generic [ref=e5014]:
+          - text: ตัวอย่างในชุดทดสอบ
+          - strong [ref=e5015]:
+            - text: "101"
+            - generic [ref=e5016]: ตัวอย่าง
+        - generic [ref=e5017]:
+          - text: ระบบที่มีผลบันทึก
+          - strong [ref=e5018]:
+            - text: "12"
+            - generic [ref=e5019]: ระบบ
+        - generic [ref=e5020]:
+          - text: มาตรวัดที่อ่านได้
+          - strong [ref=e5021]:
+            - text: "15"
+            - generic [ref=e5022]: มาตรวัด
+        - generic [ref=e5023]:
+          - text: ขอบเขตการค้นคืน
+          - strong [ref=e5024]:
+            - text: Top 15
+            - generic [ref=e5025]: test
+      - generic [ref=e5026]:
+        - generic [ref=e5027]:
+          - text: มาตรวัดที่ต้องการอ่าน
+          - combobox "มาตรวัดที่ต้องการอ่าน" [ref=e5028]:
+            - option "MAP"
+            - option "MRR"
+            - option "P@3"
+            - option "R@3"
+            - option "F1@3"
+            - option "nDCG@3"
+            - option "P@5"
+            - option "R@5"
+            - option "F1@5"
+            - option "nDCG@5"
+            - option "P@10"
+            - option "R@10"
+            - option "F1@10"
+            - option "nDCG@10" [selected]
+            - option "เวลา retrieval"
+        - generic [ref=e5029]:
+          - text: ระบบที่สนใจ
+          - combobox "ระบบที่สนใจ" [ref=e5030]:
+            - option "bm25_only"
+            - option "expand-bm25"
+            - option "h2l-bm25"
+            - option "naive_rag"
+            - option "expand-naive_rag"
+            - option "h2l-naive_rag"
+            - option "hyde"
+            - option "expand-hyde"
+            - option "h2l-hyde"
+            - option "basic"
+            - option "expand-hybrid"
+            - option "h2l-hybrid" [selected]
+        - generic [ref=e5031]:
+          - text: เทียบกับ
+          - combobox "เทียบกับ" [ref=e5032]:
+            - option "bm25_only"
+            - option "expand-bm25"
+            - option "h2l-bm25"
+            - option "naive_rag"
+            - option "expand-naive_rag"
+            - option "h2l-naive_rag"
+            - option "hyde"
+            - option "expand-hyde"
+            - option "h2l-hyde"
+            - option "basic" [selected]
+            - option "expand-hybrid"
+            - option "h2l-hybrid"
+        - generic [ref=e5033]:
+          - text: การแสดงคะแนน
+          - combobox "การแสดงคะแนน" [ref=e5034]:
+            - option "ค่าดิบ 0–1" [selected]
+            - option "ค่าดิบ × 100 (%)"
+      - generic [ref=e5035]:
+        - region "Retrieval Quality Profile" [ref=e5036]:
+          - generic [ref=e5037]:
+            - generic [ref=e5038]:
+              - text: EVIDENCE EXPLORER
+              - heading "Retrieval Quality Profile" [level=2] [ref=e5039]
+            - button "ส่งออก CSV" [ref=e5040] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e5041]: download
+          - group "รูปแบบกราฟ" [ref=e5043]:
+            - button "Radar" [pressed] [ref=e5044] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e5045]: radar
+            - button "Heatmap" [ref=e5047] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e5048]: grid_on
+            - button "Comparison" [ref=e5050] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e5051]: bar_chart
+            - button "Quality × Latency" [ref=e5053] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e5054]: scatter_plot
+          - generic [ref=e5056]:
+            - generic [ref=e5057]: h2l-hybrid
+            - generic [ref=e5059]: basic
+          - img "Radar แสดงค่าหลายมาตรวัดของระบบที่เลือก ค่าจริงอยู่ในตารางใต้กราฟ" [ref=e5061]:
+            - img [ref=e5064]:
+              - generic [ref=e5078]:
+                - generic [ref=e5079]: MAP
+                - generic [ref=e5081]: MRR
+                - generic [ref=e5084]: nDCG@10
+                - generic [ref=e5087]: P@10
+                - generic [ref=e5089]: R@10
+                - generic [ref=e5092]: F1@10
+              - generic [ref=e5096]:
+                - generic [ref=e5097]: "0"
+                - generic [ref=e5099]: "0.25"
+                - generic [ref=e5101]: "0.5"
+                - generic [ref=e5103]: "0.75"
+                - generic [ref=e5105]: "1"
+          - paragraph [ref=e5127]: Radar แสดงหลายมาตรวัด · แผงอ่านค่าแสดง nDCG@10 ที่เลือก · ทุกแกนใช้ช่วงเดียวกัน 0–1 · ดูรูปแบบรายมาตรวัด ไม่รวมพื้นที่เป็นคะแนนสุขภาพหรือคะแนนรวม
+          - table "ค่าจริงในกราฟ Radar" [ref=e5129]:
+            - caption [ref=e5130]: ค่าจริงในกราฟ Radar
+            - rowgroup [ref=e5131]:
+              - row [ref=e5132]:
+                - columnheader "มาตรวัด" [ref=e5133]
+                - columnheader "h2l-hybrid" [ref=e5134]
+                - columnheader "basic" [ref=e5135]
+            - rowgroup [ref=e5136]:
+              - row [ref=e5137]:
+                - rowheader "MAP" [ref=e5138]
+                - cell "0.1853" [ref=e5139]
+                - cell "0.1222" [ref=e5140]
+              - row [ref=e5141]:
+                - rowheader "MRR" [ref=e5142]
+                - cell "0.4951" [ref=e5143]
+                - cell "0.3836" [ref=e5144]
+              - row [ref=e5145]:
+                - rowheader "nDCG@10" [ref=e5146]
+                - cell "0.3232" [ref=e5147]
+                - cell "0.2291" [ref=e5148]
+              - row [ref=e5149]:
+                - rowheader "P@10" [ref=e5150]
+                - cell "0.2653" [ref=e5151]
+                - cell "0.2069" [ref=e5152]
+              - row [ref=e5153]:
+                - rowheader "R@10" [ref=e5154]
+                - cell "0.256" [ref=e5155]
+                - cell "0.1949" [ref=e5156]
+              - row [ref=e5157]:
+                - rowheader "F1@10" [ref=e5158]
+                - cell "0.2095" [ref=e5159]
+                - cell "0.1587" [ref=e5160]
+        - complementary [ref=e5161]:
+          - text: READ THE RESULT
+          - heading "nDCG@10 Interpretation" [level=2] [ref=e5162]
+          - paragraph [ref=e5163]: h2l-hybrid
+          - generic [ref=e5164]: 0.3232/ 1
+          - paragraph [ref=e5165]: ค่าเฉลี่ยจาก 101 รายการที่มีค่า
+          - heading "How to Read This Metric" [level=3] [ref=e5167]
+          - paragraph [ref=e5168]: nDCG@10 = 0.3232 · ยิ่งสูงยิ่งใกล้การจัดอันดับอุดมคติของชุดเอกสารที่ใช้ตัดสิน ต้องตรวจว่า IDCG มาจากทั้งคลังหรือเฉพาะผลที่ค้นคืน
+          - paragraph [ref=e5169]: คุณภาพการเรียงหลักฐาน 10 อันดับแรก ตามระดับความเกี่ยวข้อง
+          - generic [ref=e5170]:
+            - text: วิธีคำนวณ
+            - paragraph [ref=e5171]: DCG@10 = Σᵢ₌₁…10 (2^relᵢ − 1) / log₂(i + 1); nDCG@10 = DCG@10 / IDCG@10; evaluator กำหนด 0 เมื่อ IDCG = 0
+          - generic [ref=e5172]:
+            - generic [ref=e5173]: ผลต่างจาก basic
+            - strong [ref=e5174]: +0.0941 คะแนน
+            - paragraph [ref=e5175]: ผลต่างเชิงพรรณนา ยังไม่แสดงนัยสำคัญทางสถิติหรือช่วงความเชื่อมั่นที่ไม่ได้บันทึกไว้
+          - paragraph [ref=e5177]:
+            - generic [aria-hidden] [ref=e5178]: info
+            - text: มาตรวัดนี้ประเมินระบบค้นคืนเอกสาร ไม่ใช่คะแนนสุขภาพจิตหรือระดับความเสี่ยงของผู้รับบริการ
+      - group [ref=e5179]:
+        - generic "ที่มาของข้อมูลและข้อจำกัด" [ref=e5180] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e5181]: fact_check
+          - text: ที่มาของข้อมูลและข้อจำกัด
+          - generic [aria-hidden] [ref=e5182]: expand_more
+      - generic [ref=e1147]:
+        - generic [ref=e1148]: "แหล่งข้อมูล: ผลการทดสอบที่บันทึกไว้ · รายละเอียดแหล่งอ้างอิงอยู่ในแต่ละมุมมอง"
+        - generic [ref=e1149]: ข้อมูลที่ไม่มีแสดงเป็น —
+    - generic [ref=e232]:
+      - generic [ref=e233]: H2L Clinical Social Work
+      - generic [ref=e234]: ผลการวิเคราะห์ต้องผ่านการทบทวนโดยผู้ปฏิบัติงาน
+```

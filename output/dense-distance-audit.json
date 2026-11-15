@@ -1,0 +1,142 @@
+{
+  "recorded_at_utc": "2026-11-15T11:45:36.973403+00:00",
+  "verification_basis": "Read-only runtime, source, and stored-vector checks performed in this session; this record reuses those verified results.",
+  "model_inference_performed_for_checks": false,
+  "runtime": {
+    "source": "GET http://127.0.0.1:8000/runtime/status",
+    "status": "ready",
+    "backend": "lancedb",
+    "embedding_model": "intfloat/multilingual-e5-base",
+    "index_path": "data/vector_db_lancedb/social_work_docs",
+    "metadata_path": "data/vector_db_lancedb/metadata.json",
+    "vector_index_ready": true,
+    "embedding_model_ready": true,
+    "lancedb_installed_version": "0.25.1"
+  },
+  "stored_vectors": {
+    "table_path": "data/vector_db_lancedb/social_work_docs.lance",
+    "count": 896,
+    "dimension": 768,
+    "metadata_record_count": 896,
+    "schema_vector_type": "fixed_size_list<item: float>[768]",
+    "schema_metadata_keys": [],
+    "schema_metadata_normalization_flag_present": false,
+    "norm_statistics": {
+      "computed_on": "All 896 stored document vectors, using numpy float32 L2 norms.",
+      "minimum": 0.9999999403953552,
+      "maximum": 1.0000001192092896,
+      "maximum_absolute_deviation_from_one": 1.1920928955078125e-07,
+      "interpretation": "Stored document vectors have unit L2 norm within float32 rounding error."
+    }
+  },
+  "compareLanceDistanceVsSquaredL2": {
+    "method": "Reuse stored vector with id 0 as the search query; LanceDB metric l2, top 3; compare each returned _distance to numpy.sum((query - stored_document_vector) ** 2). No encoder or LLM is called.",
+    "query_vector_id": 0,
+    "metric": "l2",
+    "top_k": 3,
+    "observations": [
+      {
+        "document_id": 0,
+        "lance_distance": 0.0,
+        "computed_squared_l2": 0.0,
+        "absolute_error": 0.0
+      },
+      {
+        "document_id": 128,
+        "lance_distance": 0.19095216691493988,
+        "computed_squared_l2": 0.1909521520137787,
+        "absolute_error": 1.4901161193847656e-08
+      },
+      {
+        "document_id": 3,
+        "lance_distance": 0.19126294553279877,
+        "computed_squared_l2": 0.19126296043395996,
+        "absolute_error": 1.4901161193847656e-08
+      }
+    ],
+    "maximum_absolute_error": 1.4901161193847656e-08,
+    "conclusion": "For the installed LanceDB version and current table, reported l2 _distance matches squared Euclidean distance to float32 precision."
+  },
+  "source_evidence": [
+    {
+      "path": "h2l/config.py",
+      "lines": [
+        87,
+        95
+      ],
+      "check": "Default backend/index paths and embedding model; current effective values were separately confirmed by runtime/status."
+    },
+    {
+      "path": "h2l/retriever.py",
+      "lines": [
+        129,
+        131
+      ],
+      "check": "Query encoder uses the query: prefix and normalize_embeddings=True."
+    },
+    {
+      "path": "scripts/index_documents.py",
+      "lines": [
+        195,
+        209
+      ],
+      "check": "Document embeddings are generated with normalize_embeddings=True and stored as the vector column."
+    },
+    {
+      "path": "h2l/retriever.py",
+      "lines": [
+        142,
+        153
+      ],
+      "check": "LanceDB search explicitly requests metric l2; similarity = 1 - distance / 2, then clamps to [0,1]."
+    },
+    {
+      "path": "h2l/core.py",
+      "lines": [
+        2138,
+        2151
+      ],
+      "check": "H2L expands the text query with explicit problems before base retrieval when such problems are supplied."
+    },
+    {
+      "path": "h2l/retriever.py",
+      "lines": [
+        365,
+        369
+      ],
+      "check": "Hybrid combines Dense and BM25 rankings through RRF."
+    },
+    {
+      "path": "h2l/retriever.py",
+      "lines": [
+        430,
+        434
+      ],
+      "check": "Optional cross-encoder reranking occurs after candidate retrieval."
+    }
+  ],
+  "identity_and_clamp": {
+    "required_conditions": [
+      "Query and document vectors both have unit L2 norm.",
+      "D_sq means squared Euclidean distance, not the unsquared Euclidean norm."
+    ],
+    "pure_identity": "cos(q_prime, d) = 1 - D_sq(q_prime, d) / 2",
+    "raw_cosine_range": [
+      -1,
+      1
+    ],
+    "squared_l2_range_for_unit_vectors": [
+      0,
+      4
+    ],
+    "implementation_dense_score": "max(0, min(1, 1 - D_sq / 2))",
+    "implementation_dense_score_range": [
+      0,
+      1
+    ],
+    "clamp_note": "The implementation clips negative cosine values to zero. Its returned dense score is clipped cosine similarity, not raw cosine in every case. Clipping is not rescaling with (cosine + 1) / 2.",
+    "distance_note": "The current LanceDB _distance is already squared L2; it must not be squared again in this conversion. For an unsquared Euclidean distance D, the identity would instead use 1 - D**2 / 2.",
+    "scope_note": "This identity describes Dense retrieval similarity only; final hybrid/RRF/reranker/H2L scores must not be presented as cosine similarity."
+  },
+  "changes_made_by_verification": "None to source, taxonomy, research formulas, or existing artifacts; this JSON is the requested new audit record."
+}

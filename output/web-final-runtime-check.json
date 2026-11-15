@@ -1,0 +1,44 @@
+{
+  "runtime_status": "ready",
+  "health_http": 200,
+  "index_http": 200,
+  "frontend_assets": [
+    {
+      "path": "/assets/index-C5Ulrhr7.js",
+      "http": 200
+    },
+    {
+      "path": "/assets/clinicalFinding-CWAOrNHx.js",
+      "http": 200
+    },
+    {
+      "path": "/assets/index-CWsvE4tq.css",
+      "http": 200
+    }
+  ],
+  "api_source_sha256": "23830d8dc37527831fa1801bbfd44ed7a0fa0f56a76b72022d87a6da057f78a2",
+  "post_restart_analysis_checks": [
+    {
+      "http": 200,
+      "status": "ok",
+      "requested_strategy": "bm25_only",
+      "effective_strategy": "bm25_only",
+      "top_k": 5,
+      "docs_returned": 5,
+      "served_from_cache": false,
+      "case_id": "CASE_a9380e53cb174403917c2efbf940f96c"
+    },
+    {
+      "http": 200,
+      "status": "ok",
+      "requested_strategy": "bm25_only",
+      "effective_strategy": "bm25_only",
+      "top_k": 5,
+      "docs_returned": 5,
+      "served_from_cache": true,
+      "case_id": "CASE_37ae0f1de2bb44298f8a88c11f01906c"
+    }
+  ],
+  "elapsed_seconds": 93.85,
+  "data_policy": "Synthetic acceptance check only. No input narrative stored in this evidence."
+}

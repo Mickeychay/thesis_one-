@@ -9,18 +9,17 @@ function assert(condition, message) {
 }
 
 async function getDebuggerUrl() {
+  const newTargetUrl = CDP_LIST_URL.replace('/json/list', `/json/new?${encodeURIComponent(DASHBOARD_URL)}`);
+  const created = await fetch(newTargetUrl, { method: 'PUT' });
+  if (created.ok) {
+    const target = await created.json();
+    if (target.webSocketDebuggerUrl) return target.webSocketDebuggerUrl;
+  }
   const response = await fetch(CDP_LIST_URL);
   if (!response.ok) throw new Error(`Chrome CDP list failed: ${response.status}`);
 
   let targets = await response.json();
   let page = targets.find((target) => target.type === 'page' && target.webSocketDebuggerUrl);
-
-  if (!page) {
-    const newTargetUrl = CDP_LIST_URL.replace('/json/list', `/json/new?${encodeURIComponent(DASHBOARD_URL)}`);
-    const created = await fetch(newTargetUrl, { method: 'PUT' });
-    if (!created.ok) throw new Error(`Chrome CDP target creation failed: ${created.status}`);
-    page = await created.json();
-  }
 
   if (!page) throw new Error('No Chrome page target with a debugger URL was found.');
   return page.webSocketDebuggerUrl;
@@ -147,6 +146,12 @@ const visibleElementSetup = `
     return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity || 1) > 0 && rect.width > 0 && rect.height > 0;
   };
   const normalized = (value) => String(value || '').replace(/\\s+/g, ' ').trim();
+  const controlLabel = (element) => {
+    if (element.getAttribute('aria-label')) return normalized(element.getAttribute('aria-label'));
+    const clone = element.cloneNode(true);
+    clone.querySelectorAll('[aria-hidden="true"]').forEach((node) => node.remove());
+    return normalized(clone.innerText || clone.textContent);
+  };
 `;
 
 async function setViewport(client, width, height, mobile) {
@@ -165,14 +170,14 @@ async function clickButton(client, text, { exact = false } = {}) {
       const target = ${JSON.stringify(text)};
       const candidates = [...document.querySelectorAll('button')].filter(isVisible);
       const button = candidates.find((item) => {
-        const label = normalized(item.innerText || item.textContent);
+        const label = controlLabel(item);
         return ${exact ? 'label === target' : 'label.includes(target)'};
       });
       if (!button) throw new Error('Visible button not found: ' + target);
       if (button.disabled) throw new Error('Button is disabled: ' + target);
       button.scrollIntoView({ block: 'center', inline: 'nearest' });
       button.click();
-      return normalized(button.innerText || button.textContent);
+      return controlLabel(button);
     })();
   `);
 }
@@ -227,6 +232,24 @@ async function main() {
     await client.send('Page.navigate', { url: `${DASHBOARD_URL}${separator}smoke=${Date.now()}` });
     await client.waitFor('document.readyState === "complete"', 'page load');
     await client.evaluate('document.fonts?.ready?.then(() => true) || true');
+    await client.waitFor('Boolean(document.querySelector("#case-description") || document.querySelector("#login-email"))', 'workspace or local demonstration sign-in');
+    const needsDemonstrationLogin = await client.evaluate('Boolean(document.querySelector("#login-email"))');
+    if (needsDemonstrationLogin) {
+      await client.evaluate(`
+        (() => {
+          const setInput = (id, value) => {
+            const input = document.getElementById(id);
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          };
+          setInput('login-email', 'demo@h2l.clinic');
+          setInput('login-password', 'Demo1234!');
+        })()
+      `);
+      await sleep(40);
+      await client.evaluate('document.querySelector("#login-email").closest("form").requestSubmit()');
+    }
     await client.waitFor('document.querySelector("#case-description") && document.body.innerText.includes("โหลดเคสตัวอย่าง")', 'redesigned case workspace');
     await client.waitFor(`
       [...document.querySelectorAll('button[aria-label^="สถานะระบบ:"]')]
@@ -274,7 +297,7 @@ async function main() {
         return {
           open: Boolean(details?.open),
           summary: summary?.innerText || '',
-          topK: details?.querySelector('input[aria-label="จำนวนหลักฐาน Top K สำหรับเคส"]')?.value,
+          topK: buttons.find((button) => /^Top \\d+$/.test(button.textContent.trim()) && button.getAttribute('aria-pressed') === 'true')?.textContent.trim().replace('Top ', ''),
           l2: details?.querySelector('input[aria-label="เปิดการตรวจสอบเชิงความหมาย L2"]')?.checked,
           hybrid: buttons.some((button) => button.textContent.includes('Hybrid') && button.getAttribute('aria-pressed') === 'true'),
           enhanced: buttons.some((button) => button.textContent.includes('H2L Enhanced') && button.getAttribute('aria-pressed') === 'true'),
@@ -299,6 +322,19 @@ async function main() {
       })()
     `);
 
+    const processingWaitState = await client.evaluate(`
+      (() => {
+        const panel = document.querySelector('#processing-case-title')?.closest('section');
+        return {
+          indeterminate: Boolean(panel?.querySelector('[role="status"][aria-label="กำลังรอผลจาก API"]')),
+          actualElapsed: Boolean(panel?.textContent.match(/ผ่านไป [0-9.]+ วินาที/)),
+          requestSnapshot: Boolean(panel?.textContent.includes('การตั้งค่าที่ส่งในคำขอนี้') && panel?.textContent.includes('h2l-hybrid') && panel?.textContent.includes('Top 15')),
+          estimatedProgress: Boolean(panel?.textContent.includes('Estimated runtime progress') || panel?.querySelector('[role="progressbar"]')),
+        };
+      })()
+    `);
+    assert(processingWaitState.indeterminate && processingWaitState.actualElapsed && processingWaitState.requestSnapshot && !processingWaitState.estimatedProgress, `Processing panel does not reflect actual request state: ${JSON.stringify(processingWaitState)}`);
+
     await client.waitFor(`
       document.body.innerText.includes('วิเคราะห์เคสเสร็จแล้ว')
       && document.body.innerText.includes('สรุปการประเมินเคส')
@@ -313,7 +349,7 @@ async function main() {
     const findingCount = await client.evaluate(`
       (() => {
         const heading = [...document.querySelectorAll('h2')].find((item) => item.textContent.includes('ประเด็นปัญหาและความต้องการ'));
-        return heading?.closest('section')?.querySelectorAll('article').length || 0;
+        return heading?.closest('section')?.querySelectorAll(':scope > div.space-y-3 > article').length || 0;
       })()
     `);
     assert(findingCount > 0, 'The sample case should produce at least one finding for review testing.');
@@ -322,7 +358,7 @@ async function main() {
       await client.evaluate(`
         (() => {
           const heading = [...document.querySelectorAll('h2')].find((item) => item.textContent.includes('ประเด็นปัญหาและความต้องการ'));
-          const article = heading?.closest('section')?.querySelectorAll('article')?.[${index}];
+          const article = heading?.closest('section')?.querySelectorAll(':scope > div.space-y-3 > article')?.[${index}];
           const toggle = article?.querySelector('button[aria-expanded]');
           if (!article || !toggle) throw new Error('Finding card not found at index ${index}.');
           if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
@@ -334,7 +370,7 @@ async function main() {
       await client.evaluate(`
         (() => {
           const heading = [...document.querySelectorAll('h2')].find((item) => item.textContent.includes('ประเด็นปัญหาและความต้องการ'));
-          const article = heading?.closest('section')?.querySelectorAll('article')?.[${index}];
+          const article = heading?.closest('section')?.querySelectorAll(':scope > div.space-y-3 > article')?.[${index}];
           const button = [...(article?.querySelectorAll('button[aria-pressed]') || [])].find((item) => item.textContent.trim().includes(${JSON.stringify(choice)}));
           if (!button) throw new Error('Review choice not found: ' + ${JSON.stringify(choice)});
           button.click();
@@ -396,6 +432,7 @@ async function main() {
     const finalizeRequest = [...client.requests].reverse().find((request) => request.method === 'POST' && /\/case\/finalize(?:\?|$)/.test(request.url || ''));
     const finalizeBody = finalizeRequest?.postData ? JSON.parse(finalizeRequest.postData) : null;
     assert(finalizeBody?.finding_review_states && Object.keys(finalizeBody.finding_review_states).length === findingCount, 'Finalize payload did not preserve per-finding review states.');
+    assert(finalizeBody?.reviewer_note === 'ทบทวนบริบทและหลักฐานประกอบแล้ว', 'Finalize payload did not preserve reviewer note.');
     assert(finalizeBody?.zero_finding_acknowledged === false, 'Non-empty case should not send a zero-finding acknowledgement.');
     if (finalizeBusyGuard) assert(finalizeBusyGuard, 'Finalize button did not expose a busy state.');
 
@@ -438,48 +475,76 @@ async function main() {
     `, 'semantic node selection');
 
     await clickButton(client, 'หลักฐานงานวิจัย');
+    await client.waitFor("document.body.innerText.includes('ขอบเขตข้อมูลที่แสดงผล')", 'research scope controls');
+    await clickButton(client, 'ผลประเมินระดับระบบ (Benchmark / RQ1–RQ4)');
     await client.waitFor(`
-      document.body.innerText.includes('Evaluation Design for Thesis')
-      && document.body.innerText.toLowerCase().includes('performance provenance')
+      document.body.innerText.includes('คุณภาพและผลประเมินระดับระบบ (System Benchmark)')
+      && document.body.innerText.toLowerCase().includes('benchmark source')
     `, 'research and quality workspace', 60000);
     await client.waitFor(`
-      document.querySelectorAll('[aria-label^="select top "]').length > 1
-    `, 'interactive research Top-K points', 60000);
+      (() => {
+        const heading = [...document.querySelectorAll('h3')].find((item) => item.textContent.includes('ความสัมพันธ์ของประสิทธิภาพตามจำนวนหลักฐาน'));
+        return (heading?.closest('section')?.querySelectorAll('button[aria-pressed]')?.length || 0) >= 4;
+      })()
+    `, 'interactive research Top-K controls', 60000);
 
     const researchTopKState = await client.evaluate(`
       (() => {
-        const points = [...document.querySelectorAll('[aria-label^="select top "]')];
-        const enabled = points.filter((item) => item.getAttribute('aria-disabled') !== 'true');
-        const point = enabled.find((item) => item.getAttribute('aria-label') !== 'select top 15');
-        if (point) {
-          const topK = Number(point.getAttribute('aria-label').replace('select top ', ''));
-          point.scrollIntoView({ block: 'center', inline: 'nearest' });
-          point.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-          return { selectedTopK: topK, alternateAvailable: true, disabledPoints: [] };
-        }
-        const disabledPoints = points
-          .filter((item) => item.getAttribute('aria-disabled') === 'true')
-          .map((item) => item.getAttribute('aria-label'));
-        const disabledPoint = points.find((item) => item.getAttribute('aria-label') === 'select top 5' && item.getAttribute('aria-disabled') === 'true');
-        if (disabledPoint) disabledPoint.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        return { selectedTopK: 15, alternateAvailable: false, disabledPoints };
+        const heading = [...document.querySelectorAll('h3')].find((item) => item.textContent.includes('ความสัมพันธ์ของประสิทธิภาพตามจำนวนหลักฐาน'));
+        const buttons = [...(heading?.closest('section')?.querySelectorAll('button[aria-pressed]') || [])];
+        const options = buttons.map((button) => ({ button, topK: Number(button.querySelector('span')?.textContent.match(/^Top (\\d+)$/)?.[1]), hasData: !button.textContent.includes('ไม่มีข้อมูล') }));
+        const alternate = options.find((item) => item.topK !== 15 && item.hasData) || options.find((item) => item.topK === 10) || options.find((item) => item.topK !== 15);
+        if (!alternate || ![1, 3, 5, 10, 15, 20].includes(alternate.topK)) throw new Error('Research Top-K alternate control is missing or malformed.');
+        alternate.button.scrollIntoView({ block: 'center', inline: 'nearest' });
+        alternate.button.click();
+        return { selectedTopK: alternate.topK, alternateAvailable: alternate.hasData, missingDataTopK: options.filter((item) => !item.hasData).map((item) => item.topK) };
       })()
     `);
-    await client.waitFor(`document.body.innerText.includes('selected top ${researchTopKState.selectedTopK}')`, 'research Top-K state');
-    if (!researchTopKState.alternateAvailable) {
-      assert(researchTopKState.disabledPoints.length > 0, 'Research Top-K has no enabled alternate but did not expose disabled missing-data points.');
+    await client.waitFor(`
+      (() => {
+        const heading = [...document.querySelectorAll('h3')].find((item) => item.textContent.includes('ความสัมพันธ์ของประสิทธิภาพตามจำนวนหลักฐาน'));
+        return [...(heading?.closest('section')?.querySelectorAll('button[aria-pressed="true"]') || [])].some((button) => button.querySelector('span')?.textContent.match(/^Top (\\d+)$/)?.[1] === '${researchTopKState.selectedTopK}');
+      })()
+    `, 'research Top-K state');
+
+    await clickButton(client, 'อัปเดตผลประเมิน', { exact: true });
+    await client.waitFor('document.body.innerText.includes("อัปเดตผลประเมินงานวิจัยแล้ว")', 'recorded research refresh');
+    await client.evaluate(`(() => {
+      const link = [...document.querySelectorAll('a[href="#/visualizations"]')]
+        .find((item) => item.textContent.includes('เปิดพื้นที่สำรวจกราฟและค่าที่บันทึก'));
+      if (!link) throw new Error('Advanced visual analytics link is missing');
+      link.click();
+    })()`);
+    await client.waitFor('Boolean(document.querySelector(".ve-dashboard"))', 'visual analytics workspace');
+    await clickButton(client, 'Overall Evaluation');
+    await clickButton(client, 'Model Comparison');
+    await client.waitFor('Boolean(document.querySelector("#ea-title"))', 'advanced evidence atlas', 60000);
+    const advancedViews = ['เส้นทางหลายมิติ', 'ผลต่างรายคู่', 'การกระจายรายเคส', 'คุณภาพ × เวลา'];
+    for (const view of advancedViews) {
+      await clickButton(client, view);
+      await client.waitFor(`
+        [...document.querySelectorAll('.ea-view-tabs button')]
+          .some((button) => button.textContent.includes(${JSON.stringify(view)}) && button.getAttribute('aria-pressed') === 'true')
+        && Boolean(document.querySelector('.ea-chart-stage svg'))
+      `, `advanced chart ${view}`);
     }
+    await openDetails(client, 'รายงานฉบับเต็มและไฟล์ดาวน์โหลด');
+    await client.waitFor('Boolean(document.querySelector(".ve-legacy-report iframe"))', 'lazy full research report');
+    await client.waitFor(`(() => {
+      const frame = document.querySelector('.ve-legacy-report iframe');
+      return Boolean(frame?.contentDocument?.body?.innerText?.length > 100 && frame?.contentDocument?.readyState === 'complete');
+    })()`, 'full research report content', 60000);
 
     await clickButton(client, 'ทบทวนเคส');
     await client.waitFor('document.body.innerText.includes("สรุปการประเมินเคส")', 'fresh case after research navigation');
     await openDetails(client, 'การตั้งค่าการวิเคราะห์ขั้นสูง');
-    const caseTopKAfterResearch = await client.evaluate(`document.querySelector('input[aria-label="จำนวนหลักฐาน Top K สำหรับเคส"]')?.value`);
+    const caseTopKAfterResearch = await client.evaluate(`[...document.querySelectorAll('button[aria-pressed="true"]')].find((button) => /^Top \\d+$/.test(button.textContent.trim()))?.textContent.trim().replace('Top ', '')`);
     assert(caseTopKAfterResearch === defaultSettings.topK, `Research Top-K changed case Top-K from ${defaultSettings.topK} to ${caseTopKAfterResearch}.`);
     const staleAfterResearch = await client.evaluate('document.body.innerText.includes("ผลเดิมถูกพักไว้")');
     assert(!staleAfterResearch, 'Research Top-K incorrectly marked the clinical case stale.');
 
     const staleTopK = defaultSettings.topK === '10' ? '5' : '10';
-    await clickButton(client, staleTopK, { exact: true });
+    await clickButton(client, `Top ${staleTopK}`, { exact: true });
     await client.waitFor(`
       document.body.innerText.includes('ผลเดิมถูกพักไว้')
       && document.body.innerText.includes('ต้องวิเคราะห์เคสอีกครั้ง')
@@ -509,6 +574,7 @@ async function main() {
       status: 'ok',
       dashboardUrl: DASHBOARD_URL,
       checks: {
+        demonstrationLogin: needsDemonstrationLogin ? 'fresh local demonstration sign-in' : 'existing browser session',
         responsiveDrawerNavigation: true,
         mobileLayout,
         emptyCaseGuard: true,
@@ -520,14 +586,18 @@ async function main() {
           disabledDuringAttempt: doubleSubmitState.guarded,
         },
         clinicalCaseResult: true,
+        findingReviewWorkflow: { findingCount, complete: reviewState.summary, selectedStates: [...new Set(reviewState.selected)], auditPrepared: true, finalized: true, reviewerNotePreserved: true },
+        processingWaitState,
         explainabilityTabs: true,
         semanticNodeInteraction: selectedSemanticNodeId,
         researchTopKIndependence: {
           researchTopK: researchTopKState.selectedTopK,
           alternateAvailable: researchTopKState.alternateAvailable,
-          skippedReason: researchTopKState.alternateAvailable ? null : 'detected artifacts expose only Top 15',
+          missingDataTopK: researchTopKState.missingDataTopK,
           caseTopK: caseTopKAfterResearch,
         },
+        advancedChartViews: advancedViews,
+        lazyFullResearchReport: true,
         staleReviewGuard: true,
         darkTheme: themeState,
         browserErrors: client.errors.length,

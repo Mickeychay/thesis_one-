@@ -50,12 +50,12 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({
         <span className="text-slate-400">Mean:</span>{' '}
         <span className="font-mono tabular-nums">{data.mean.toFixed(3)}</span>
       </p>
-      <p className="text-slate-100 text-xs">
+      {Number.isFinite(data.ci95Lower) && Number.isFinite(data.ci95Upper) && data.ci95Lower <= data.mean && data.ci95Upper >= data.mean && <p className="text-slate-100 text-xs">
         <span className="text-slate-400">95% CI:</span>{' '}
         <span className="font-mono tabular-nums">
           [{data.ci95Lower.toFixed(3)}, {data.ci95Upper.toFixed(3)}]
         </span>
-      </p>
+      </p>}
       {data.significance && (
         <p className="text-orange-400 text-xs mt-1 font-medium">
           {data.significance}
@@ -90,7 +90,9 @@ const MetricPanel: React.FC<MetricPanelProps> = ({
     ci95Lower: score.ci95Lower,
     ci95Upper: score.ci95Upper,
     significance: score.significance,
-    errorArray: [score.ci95Lower, score.ci95Upper],
+    // Recharts expects distances below/above the mean, not absolute CI bounds.
+    errorArray: Number.isFinite(score.ci95Lower) && Number.isFinite(score.ci95Upper) && score.ci95Lower <= score.mean && score.ci95Upper >= score.mean
+      ? [score.mean - score.ci95Lower, score.ci95Upper - score.mean] : null,
   }));
 
   const systemColorMap = useMemo(() => {

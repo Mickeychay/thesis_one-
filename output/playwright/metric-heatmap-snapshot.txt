@@ -1,0 +1,282 @@
+### Page
+- Page URL: http://127.0.0.1:5173/?vizScope=overall&vizOverall=metrics&vizChart=heatmap&vizMetric=nDCG%4010&vizFormat=raw&vizSystem=h2l-hybrid&vizBaseline=basic#/visualizations
+- Page Title: H2L Clinical Social Work
+### Snapshot
+```yaml
+- generic [ref=e118]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=e119] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=e175]:
+    - generic [ref=e176]:
+      - button "เปิดเมนูหลัก" [ref=e2588] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e2589]: menu
+      - strong [ref=e2601]: H2L
+    - generic [ref=e182]:
+      - 'button "สถานะระบบ: ระบบพร้อม. กดเพื่อตรวจสอบอีกครั้ง" [ref=e183] [cursor=pointer]'
+      - button "เปลี่ยนเป็นโหมดมืด" [ref=e186] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e187]: dark_mode
+      - 'button "เมนูผู้ใช้งาน: นพ. สมชาย ใจดี" [ref=e190] [cursor=pointer]':
+        - generic [aria-hidden] [ref=e191]: นใ
+        - generic [aria-hidden] [ref=e195]: expand_more
+  - main [ref=e196]:
+    - generic [ref=e728]:
+      - generic [ref=e730]:
+        - paragraph [ref=e731]: H2L / VISUAL ANALYTICS
+        - heading "สำรวจผลการค้นคืน" [level=1] [ref=e732]
+        - paragraph [ref=e733]: จากภาพรวมสู่รายละเอียด เปรียบเทียบผลจริงของ Baseline และ H2L พร้อมตัวเลขและที่มาที่ตรวจสอบได้
+      - group "ขอบเขตผลการประเมิน" [ref=e736]:
+        - button "Current Case ประเมินรายเคส · ยังไม่มีผลครั้งนี้" [ref=e737] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e738]: clinical_notes
+          - generic [ref=e739]:
+            - text: Current Case
+            - generic [ref=e740]: ประเมินรายเคส · ยังไม่มีผลครั้งนี้
+        - button "Overall Evaluation ผลรวมจากข้อมูลที่ทดสอบ" [pressed] [ref=e741] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e742]: monitoring
+          - generic [ref=e743]:
+            - text: Overall Evaluation
+            - generic [ref=e744]: ผลรวมจากข้อมูลที่ทดสอบ
+      - generic [ref=e745]:
+        - generic [ref=e746]:
+          - text: COMPLETE TEST SET
+          - heading "Baseline vs H2L" [level=2] [ref=e747]
+          - paragraph [ref=e748]: แสดงผลการทดสอบที่บันทึกไว้ของ 4 คู่โมเดล แยกจากผลเคสที่กำลังประเมิน แต่ละกราฟใช้ค่าจากชุดข้อมูลและขอบเขตที่ระบุ
+        - group "รูปแบบการอ่านผลภาพรวม" [ref=e749]:
+          - button "Model Comparison" [ref=e750] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e751]: compare_arrows
+            - text: Model Comparison
+          - button "Metric Explorer" [pressed] [ref=e752] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e753]: query_stats
+            - text: Metric Explorer
+      - generic [ref=e754]:
+        - generic [aria-hidden] [ref=e755]: info
+        - generic [ref=e756]:
+          - strong [ref=e757]: บริบทของชุดข้อมูลนี้
+          - paragraph [ref=e758]: ผลย้อนหลังจากอันดับค้นคืนเดิม ไม่ใช่การค้นคืนใหม่ · taxonomy ต่างจากรุ่นปัจจุบัน
+          - paragraph [ref=e759]: relevance จากการจับคู่คำอัตโนมัติ ไม่ใช่การตัดสินจากผู้เชี่ยวชาญ · ground truth 2 เคสต้องให้ผู้เชี่ยวชาญทบทวน
+      - generic [ref=e5007]:
+        - generic [aria-hidden] [ref=e5008]: database
+        - generic [ref=e5009]:
+          - text: ชุดผลการประเมินที่บันทึกไว้
+          - strong [ref=e5010]: ผลค้นคืนเทียบ Corpus qrels อัตโนมัติ
+        - button "ดูที่มาของข้อมูล" [ref=e5011] [cursor=pointer]:
+          - text: ดูที่มาของข้อมูล
+          - generic [aria-hidden] [ref=e5012]: arrow_downward
+      - generic [ref=e5013]:
+        - generic [ref=e5014]:
+          - text: ตัวอย่างในชุดทดสอบ
+          - strong [ref=e5015]:
+            - text: "101"
+            - generic [ref=e5016]: ตัวอย่าง
+        - generic [ref=e5017]:
+          - text: ระบบที่มีผลบันทึก
+          - strong [ref=e5018]:
+            - text: "12"
+            - generic [ref=e5019]: ระบบ
+        - generic [ref=e5020]:
+          - text: มาตรวัดที่อ่านได้
+          - strong [ref=e5021]:
+            - text: "15"
+            - generic [ref=e5022]: มาตรวัด
+        - generic [ref=e5023]:
+          - text: ขอบเขตการค้นคืน
+          - strong [ref=e5024]:
+            - text: Top 15
+            - generic [ref=e5025]: test
+      - generic [ref=e5026]:
+        - generic [ref=e5027]:
+          - text: มาตรวัดที่ต้องการอ่าน
+          - combobox "มาตรวัดที่ต้องการอ่าน" [ref=e5028]:
+            - option "MAP"
+            - option "MRR"
+            - option "P@3"
+            - option "R@3"
+            - option "F1@3"
+            - option "nDCG@3"
+            - option "P@5"
+            - option "R@5"
+            - option "F1@5"
+            - option "nDCG@5"
+            - option "P@10"
+            - option "R@10"
+            - option "F1@10"
+            - option "nDCG@10" [selected]
+            - option "เวลา retrieval"
+        - generic [ref=e5029]:
+          - text: ระบบที่สนใจ
+          - combobox "ระบบที่สนใจ" [ref=e5030]:
+            - option "bm25_only"
+            - option "expand-bm25"
+            - option "h2l-bm25"
+            - option "naive_rag"
+            - option "expand-naive_rag"
+            - option "h2l-naive_rag"
+            - option "hyde"
+            - option "expand-hyde"
+            - option "h2l-hyde"
+            - option "basic"
+            - option "expand-hybrid"
+            - option "h2l-hybrid" [selected]
+        - generic [ref=e5031]:
+          - text: เทียบกับ
+          - combobox "เทียบกับ" [ref=e5032]:
+            - option "bm25_only"
+            - option "expand-bm25"
+            - option "h2l-bm25"
+            - option "naive_rag"
+            - option "expand-naive_rag"
+            - option "h2l-naive_rag"
+            - option "hyde"
+            - option "expand-hyde"
+            - option "h2l-hyde"
+            - option "basic" [selected]
+            - option "expand-hybrid"
+            - option "h2l-hybrid"
+        - generic [ref=e5033]:
+          - text: การแสดงคะแนน
+          - combobox "การแสดงคะแนน" [ref=e5034]:
+            - option "ค่าดิบ 0–1" [selected]
+            - option "ค่าดิบ × 100 (%)"
+      - generic [ref=e5035]:
+        - region "nDCG@10 by Test Record" [ref=e5183]:
+          - generic [ref=e5037]:
+            - generic [ref=e5038]:
+              - text: EVIDENCE EXPLORER
+              - heading "nDCG@10 by Test Record" [level=2] [ref=e5184]
+            - button "ส่งออก CSV" [ref=e5040] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e5041]: download
+          - group "รูปแบบกราฟ" [ref=e5043]:
+            - button "Radar" [ref=e5044] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e5045]: radar
+            - button "Heatmap" [active] [pressed] [ref=e5047] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e5048]: grid_on
+            - button "Comparison" [ref=e5050] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e5051]: bar_chart
+            - button "Quality × Latency" [ref=e5053] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e5054]: scatter_plot
+          - generic [ref=e5056]:
+            - generic [ref=e5057]: h2l-hybrid
+            - generic [ref=e5059]: basic
+          - generic [ref=e5185]:
+            - generic [ref=e5186]: เฉดเข้ม = คะแนนมาก
+            - generic [ref=e5187]:
+              - generic [ref=e5188]: "0"
+              - generic [ref=e5190]: "1"
+              - generic [ref=e5191]: — ไม่มีค่า
+          - table "Heatmap nDCG@10 รายตัวอย่างทดสอบ กดที่ค่าเพื่ออ่านผล" [ref=e5193]:
+            - caption [ref=e5194]: Heatmap nDCG@10 รายตัวอย่างทดสอบ กดที่ค่าเพื่ออ่านผล
+            - rowgroup [ref=e5195]:
+              - row [ref=e5196]:
+                - columnheader "ตัวอย่างทดสอบ" [ref=e5197]
+                - columnheader "h2l-hybrid" [ref=e5198]
+                - columnheader "basic" [ref=e5199]
+            - rowgroup [ref=e5200]:
+              - row [ref=e5201]:
+                - rowheader "CHILD_004" [ref=e5202]
+                - cell [ref=e5203]:
+                  - 'button "CHILD_004, h2l-hybrid, nDCG@10: 0.2632" [ref=e5204] [cursor=pointer]': "0.2632"
+                - cell [ref=e5205]:
+                  - 'button "CHILD_004, basic, nDCG@10: 0.2856" [ref=e5206] [cursor=pointer]': "0.2856"
+              - row [ref=e5207]:
+                - rowheader "ELDER_002" [ref=e5208]
+                - cell [ref=e5209]:
+                  - 'button "ELDER_002, h2l-hybrid, nDCG@10: 0.543" [ref=e5210] [cursor=pointer]': "0.543"
+                - cell [ref=e5211]:
+                  - 'button "ELDER_002, basic, nDCG@10: 0.2831" [ref=e5212] [cursor=pointer]': "0.2831"
+              - row [ref=e5213]:
+                - rowheader "ELDER_009" [ref=e5214]
+                - cell [ref=e5215]:
+                  - 'button "ELDER_009, h2l-hybrid, nDCG@10: 0.0862" [ref=e5216] [cursor=pointer]': "0.0862"
+                - cell [ref=e5217]:
+                  - 'button "ELDER_009, basic, nDCG@10: 0.0745" [ref=e5218] [cursor=pointer]': "0.0745"
+              - row [ref=e5219]:
+                - rowheader "DISABLED_004" [ref=e5220]
+                - cell [ref=e5221]:
+                  - 'button "DISABLED_004, h2l-hybrid, nDCG@10: 0.0552" [ref=e5222] [cursor=pointer]': "0.0552"
+                - cell [ref=e5223]:
+                  - 'button "DISABLED_004, basic, nDCG@10: 0.0221" [ref=e5224] [cursor=pointer]': "0.0221"
+              - row [ref=e5225]:
+                - rowheader "DISABLED_006" [ref=e5226]
+                - cell [ref=e5227]:
+                  - 'button "DISABLED_006, h2l-hybrid, nDCG@10: 0.2502" [ref=e5228] [cursor=pointer]': "0.2502"
+                - cell [ref=e5229]:
+                  - 'button "DISABLED_006, basic, nDCG@10: 0.1973" [ref=e5230] [cursor=pointer]': "0.1973"
+              - row [ref=e5231]:
+                - rowheader "HOMELESS_003" [ref=e5232]
+                - cell [ref=e5233]:
+                  - 'button "HOMELESS_003, h2l-hybrid, nDCG@10: 0.1748" [ref=e5234] [cursor=pointer]': "0.1748"
+                - cell [ref=e5235]:
+                  - 'button "HOMELESS_003, basic, nDCG@10: 0.1071" [ref=e5236] [cursor=pointer]': "0.1071"
+              - row [ref=e5237]:
+                - rowheader "MENTAL_006" [ref=e5238]
+                - cell [ref=e5239]:
+                  - 'button "MENTAL_006, h2l-hybrid, nDCG@10: 0.301" [ref=e5240] [cursor=pointer]': "0.301"
+                - cell [ref=e5241]:
+                  - 'button "MENTAL_006, basic, nDCG@10: 0.3333" [ref=e5242] [cursor=pointer]': "0.3333"
+              - row [ref=e5243]:
+                - rowheader "MENTAL_008" [ref=e5244]
+                - cell [ref=e5245]:
+                  - 'button "MENTAL_008, h2l-hybrid, nDCG@10: 0.4824" [ref=e5246] [cursor=pointer]': "0.4824"
+                - cell [ref=e5247]:
+                  - 'button "MENTAL_008, basic, nDCG@10: 0.1214" [ref=e5248] [cursor=pointer]': "0.1214"
+              - row [ref=e5249]:
+                - rowheader "MENTAL_009" [ref=e5250]
+                - cell [ref=e5251]:
+                  - 'button "MENTAL_009, h2l-hybrid, nDCG@10: 0.2512" [ref=e5252] [cursor=pointer]': "0.2512"
+                - cell [ref=e5253]:
+                  - 'button "MENTAL_009, basic, nDCG@10: 0.1726" [ref=e5254] [cursor=pointer]': "0.1726"
+              - row [ref=e5255]:
+                - rowheader "SUBSTANCE_003" [ref=e5256]
+                - cell [ref=e5257]:
+                  - 'button "SUBSTANCE_003, h2l-hybrid, nDCG@10: 0.2025" [ref=e5258] [cursor=pointer]': "0.2025"
+                - cell [ref=e5259]:
+                  - 'button "SUBSTANCE_003, basic, nDCG@10: 0.2785" [ref=e5260] [cursor=pointer]': "0.2785"
+              - row [ref=e5261]:
+                - rowheader "NCD_001" [ref=e5262]
+                - cell [ref=e5263]:
+                  - 'button "NCD_001, h2l-hybrid, nDCG@10: 0" [ref=e5264] [cursor=pointer]': "0"
+                - cell [ref=e5265]:
+                  - 'button "NCD_001, basic, nDCG@10: 0" [ref=e5266] [cursor=pointer]': "0"
+              - row [ref=e5267]:
+                - rowheader "NCD_004" [ref=e5268]
+                - cell [ref=e5269]:
+                  - 'button "NCD_004, h2l-hybrid, nDCG@10: 0.0992" [ref=e5270] [cursor=pointer]': "0.0992"
+                - cell [ref=e5271]:
+                  - 'button "NCD_004, basic, nDCG@10: 0.0849" [ref=e5272] [cursor=pointer]': "0.0849"
+          - generic [ref=e5273]:
+            - paragraph [ref=e5274]: 1–12 จาก 101 ตัวอย่างทดสอบ
+            - generic [ref=e5275]:
+              - button "ตัวอย่างทดสอบหน้าก่อนหน้า" [disabled] [ref=e5276]:
+                - generic [aria-hidden] [ref=e5277]: chevron_left
+              - button "ตัวอย่างทดสอบหน้าถัดไป" [ref=e5278] [cursor=pointer]:
+                - generic [aria-hidden] [ref=e5279]: chevron_right
+        - complementary [ref=e5161]:
+          - text: READ THE RESULT
+          - heading "nDCG@10 Interpretation" [level=2] [ref=e5162]
+          - paragraph [ref=e5163]: h2l-hybrid
+          - generic [ref=e5164]: 0.3232/ 1
+          - paragraph [ref=e5165]: ค่าเฉลี่ยจาก 101 รายการที่มีค่า
+          - heading "How to Read This Metric" [level=3] [ref=e5167]
+          - paragraph [ref=e5168]: nDCG@10 = 0.3232 · ยิ่งสูงยิ่งใกล้การจัดอันดับอุดมคติของชุดเอกสารที่ใช้ตัดสิน ต้องตรวจว่า IDCG มาจากทั้งคลังหรือเฉพาะผลที่ค้นคืน
+          - paragraph [ref=e5169]: คุณภาพการเรียงหลักฐาน 10 อันดับแรก ตามระดับความเกี่ยวข้อง
+          - generic [ref=e5170]:
+            - text: วิธีคำนวณ
+            - paragraph [ref=e5171]: DCG@10 = Σᵢ₌₁…10 (2^relᵢ − 1) / log₂(i + 1); nDCG@10 = DCG@10 / IDCG@10; evaluator กำหนด 0 เมื่อ IDCG = 0
+          - generic [ref=e5172]:
+            - generic [ref=e5173]: ผลต่างจาก basic
+            - strong [ref=e5174]: +0.0941 คะแนน
+            - paragraph [ref=e5175]: ผลต่างเชิงพรรณนา ยังไม่แสดงนัยสำคัญทางสถิติหรือช่วงความเชื่อมั่นที่ไม่ได้บันทึกไว้
+          - paragraph [ref=e5177]:
+            - generic [aria-hidden] [ref=e5178]: info
+            - text: มาตรวัดนี้ประเมินระบบค้นคืนเอกสาร ไม่ใช่คะแนนสุขภาพจิตหรือระดับความเสี่ยงของผู้รับบริการ
+      - group [ref=e5179]:
+        - generic "ที่มาของข้อมูลและข้อจำกัด" [ref=e5180] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e5181]: fact_check
+          - text: ที่มาของข้อมูลและข้อจำกัด
+          - generic [aria-hidden] [ref=e5182]: expand_more
+      - generic [ref=e1147]:
+        - generic [ref=e1148]: "แหล่งข้อมูล: ผลการทดสอบที่บันทึกไว้ · รายละเอียดแหล่งอ้างอิงอยู่ในแต่ละมุมมอง"
+        - generic [ref=e1149]: ข้อมูลที่ไม่มีแสดงเป็น —
+    - generic [ref=e232]:
+      - generic [ref=e233]: H2L Clinical Social Work
+      - generic [ref=e234]: ผลการวิเคราะห์ต้องผ่านการทบทวนโดยผู้ปฏิบัติงาน
+```

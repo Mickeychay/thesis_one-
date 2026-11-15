@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { formatRole } from '../mockAuthApi.js';
+import { NavLink } from './NavLinkShim.jsx';
 
 function initials(name) {
   if (!name) return '?';
@@ -109,10 +110,8 @@ export function UserMenu() {
           </div>
 
           <div className="p-1.5" role="none">
-            <MenuItem icon="account_circle" label="ข้อมูลส่วนตัว" disabled />
-            <MenuItem icon="shield_lock" label="เปลี่ยนรหัสผ่าน" disabled />
-            <MenuItem icon="verified_user" label="ตั้งค่า 2FA" disabled />
-            <MenuItem icon="help" label="ศูนย์ช่วยเหลือ" disabled />
+            <p className="px-3 py-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">บัญชีสาธิตในเบราว์เซอร์นี้ · ยังไม่มีระบบจัดการบัญชีของหน่วยงาน</p>
+            <NavLink className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-on-surface hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-teal-600 dark:hover:bg-slate-800" role="menuitem" to="/help"><span aria-hidden="true" className="material-symbols-outlined text-[19px] text-teal-600">help</span>คู่มือเริ่มใช้งาน</NavLink>
             <div className="my-1 h-px bg-slate-100 dark:bg-slate-800" />
             <button
               className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 dark:text-red-300 dark:hover:bg-red-950/40"
@@ -131,20 +130,5 @@ export function UserMenu() {
         </div>
       )}
     </div>
-  );
-}
-
-function MenuItem({ icon, label, disabled }) {
-  return (
-    <button
-      className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-on-surface hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-slate-800"
-      disabled={disabled}
-      role="menuitem"
-      type="button"
-    >
-      <span aria-hidden="true" className="material-symbols-outlined text-[19px] text-slate-500 dark:text-slate-400">{icon}</span>
-      <span className="flex-1 text-left">{label}</span>
-      {disabled && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">เร็วๆ นี้</span>}
-    </button>
   );
 }

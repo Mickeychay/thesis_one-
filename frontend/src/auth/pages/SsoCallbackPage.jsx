@@ -31,8 +31,8 @@ export function SsoCallbackPage({ onNavigate, provider = 'google' }) {
   }, [provider, socialLogin, onNavigate]);
 
   const stageInfo = {
-    verifying: { icon: 'security', label: 'กำลังตรวจสอบสิทธิ์', tone: 'text-teal-700 dark:text-teal-300' },
-    exchanging: { icon: 'sync', label: 'กำลังแลกเปลี่ยนโทเค็น', tone: 'text-sky-700 dark:text-sky-300' },
+    verifying: { icon: 'science', label: 'กำลังจำลองการตรวจสอบสิทธิ์', tone: 'text-teal-700 dark:text-teal-300' },
+    exchanging: { icon: 'sync', label: 'กำลังสร้างเซสชันสาธิต', tone: 'text-sky-700 dark:text-sky-300' },
     done: { icon: 'task_alt', label: 'เข้าสู่ระบบสำเร็จ', tone: 'text-emerald-700 dark:text-emerald-300' },
     error: { icon: 'error', label: 'ไม่สามารถเข้าสู่ระบบได้', tone: 'text-red-700 dark:text-red-300' },
   }[stage];
@@ -46,16 +46,16 @@ export function SsoCallbackPage({ onNavigate, provider = 'google' }) {
           </span>
         </div>
         <div>
-          <h2 className="font-headline text-2xl font-bold text-on-surface">กำลังเข้าสู่ระบบผ่าน SSO</h2>
+          <h2 className="font-headline text-2xl font-bold text-on-surface">กำลังทดลองขั้นตอน SSO</h2>
           <p className={`mt-2 text-sm ${stageInfo.tone}`}>{stageInfo.label}</p>
           <p className="mt-1 text-xs text-on-surface-variant">
-            ผู้ให้บริการ: {provider === 'google' ? 'Google Workspace' : 'Hospital SSO'} · กรุณาอย่าปิดหน้าต่างนี้
+            โปรไฟล์จำลอง: {provider === 'google' ? 'Google Workspace' : 'Hospital SSO'} · ไม่มีการเชื่อมต่อผู้ให้บริการจริง
           </p>
         </div>
 
         <ul className="space-y-2 text-left text-sm">
-          <Step label="ตรวจสอบสิทธิ์กับผู้ให้บริการ" state={stage} target="verifying" />
-          <Step label="แลกเปลี่ยนโทเค็นและสร้างเซสชัน" state={stage} target="exchanging" />
+          <Step label="จำลองขั้นตอนตรวจสอบสิทธิ์" state={stage} target="verifying" />
+          <Step label="สร้างเซสชันทดสอบในเบราว์เซอร์" state={stage} target="exchanging" />
           <Step label="เข้าสู่แดชบอร์ด" state={stage} target="done" />
         </ul>
 

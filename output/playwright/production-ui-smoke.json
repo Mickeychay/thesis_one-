@@ -1,0 +1,76 @@
+{
+  "status": "ok",
+  "dashboardUrl": "http://127.0.0.1:8000/",
+  "checks": {
+    "demonstrationLogin": "existing browser session",
+    "responsiveDrawerNavigation": true,
+    "mobileLayout": {
+      "viewport": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "emptyCaseGuard": true,
+    "sampleCaseLoading": true,
+    "advancedSettingsDefaults": {
+      "open": true,
+      "summary": "tune\nการตั้งค่าการวิเคราะห์ขั้นสูง\nh2l-hybrid · L2 h2l/typhoon2-8b-instruct:latest · Top 15 · ตำแหน่งคำสำคัญ 0\nexpand_more",
+      "topK": "15",
+      "l2": true,
+      "hybrid": true,
+      "enhanced": true
+    },
+    "analyzeDoubleSubmit": {
+      "requestCount": 1,
+      "secondClickAttempted": true,
+      "disabledDuringAttempt": true
+    },
+    "clinicalCaseResult": true,
+    "findingReviewWorkflow": {
+      "findingCount": 5,
+      "complete": true,
+      "selectedStates": [
+        "รับไว้",
+        "ต้องทบทวน",
+        "ไม่นำไปใช้"
+      ],
+      "auditPrepared": true,
+      "finalized": true,
+      "reviewerNotePreserved": true
+    },
+    "processingWaitState": {
+      "indeterminate": true,
+      "actualElapsed": true,
+      "requestSnapshot": true,
+      "estimatedProgress": false
+    },
+    "explainabilityTabs": true,
+    "semanticNodeInteraction": "F43.2",
+    "researchTopKIndependence": {
+      "researchTopK": 10,
+      "alternateAvailable": false,
+      "missingDataTopK": [
+        1,
+        3,
+        5,
+        10,
+        20
+      ],
+      "caseTopK": "15"
+    },
+    "advancedChartViews": [
+      "เส้นทางหลายมิติ",
+      "ผลต่างรายคู่",
+      "การกระจายรายเคส",
+      "คุณภาพ × เวลา"
+    ],
+    "lazyFullResearchReport": true,
+    "staleReviewGuard": true,
+    "darkTheme": {
+      "darkClass": true,
+      "storedTheme": "dark",
+      "bodyBackground": "rgb(13, 19, 31)",
+      "textareaBackground": "rgb(24, 34, 53)"
+    },
+    "browserErrors": 0
+  }
+}

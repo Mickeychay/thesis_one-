@@ -178,3 +178,11 @@ class TestShuffleReachesThePrompt:
         assert plain, "expected a discovery allowlist to be rendered"
         assert set(plain) == set(shuffled), "membership must be identical"
         assert plain != shuffled, "order must actually change"
+
+    def test_prompt_ignores_scalar_taxonomy_metadata_without_changing_code_membership(self, detector):
+        det, _config, text = detector
+        taxonomy = {code: info for code, info in det.get_taxonomy().items() if isinstance(info, dict)}
+        clean = det.l2_detector._format_l1_context([], [], {}, taxonomy=taxonomy, full_text=text)
+        mixed = {**taxonomy, "_comment": "Taxonomy source note", "_revision": 3, "_optional": None}
+        with_metadata = det.l2_detector._format_l1_context([], [], {}, taxonomy=mixed, full_text=text)
+        assert with_metadata == clean

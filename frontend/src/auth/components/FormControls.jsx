@@ -38,7 +38,7 @@ export function TextInput({ id, type = 'text', autoComplete, value, onChange, on
         aria-invalid={invalid || undefined}
         autoComplete={autoComplete}
         autoFocus={autoFocus}
-        className="min-h-12 w-full bg-transparent px-3 py-2 text-base text-on-surface placeholder:text-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-12 min-w-0 w-full rounded-lg border-0 bg-transparent px-3 py-2 text-base text-on-surface placeholder:text-slate-400 focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60"
         id={id}
         inputMode={inputMode}
         maxLength={maxLength}
@@ -58,7 +58,7 @@ export function TextInput({ id, type = 'text', autoComplete, value, onChange, on
   );
 }
 
-export function PasswordInput({ id, value, onChange, onBlur, invalid, autoComplete = 'current-password', placeholder, autoFocus, showStrength = false }) {
+export function PasswordInput({ id, value, onChange, onBlur, invalid, autoComplete = 'current-password', placeholder, autoFocus, showStrength = false, type = 'password' }) {
   return (
     <div className="space-y-2">
       <div className={`flex items-center rounded-lg border bg-white transition-all focus-within:ring-2 dark:bg-slate-950 ${
@@ -71,12 +71,12 @@ export function PasswordInput({ id, value, onChange, onBlur, invalid, autoComple
           aria-invalid={invalid || undefined}
           autoComplete={autoComplete}
           autoFocus={autoFocus}
-          className="min-h-12 w-full bg-transparent px-3 py-2 text-base text-on-surface placeholder:text-slate-400 focus:outline-none"
+          className="min-h-12 min-w-0 w-full rounded-lg border-0 bg-transparent py-2 pl-3 pr-12 text-base text-on-surface placeholder:text-slate-400 focus:outline-none focus:ring-0"
           id={id}
           onBlur={onBlur}
           onChange={onChange}
           placeholder={placeholder}
-          type="password"
+          type={type}
           value={value}
         />
       </div>

@@ -1,0 +1,173 @@
+Baseline git HEAD: 99058c8151c5904314cefbf375772294aad605db
+Isolated git archive; no modified source files or local .env included.
+Command: -m pytest tests/test_l2_allowlist_shuffle.py::TestShuffleReachesThePrompt::test_prompt_order_changes_but_membership_does_not tests/test_thai_family_education_rules.py::test_complex_social_crisis_case tests/test_thesis_evidence_claims.py::test_methodology_formula_matches_the_implemented_scoring -q
+
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_ TestShuffleReachesThePrompt.test_prompt_order_changes_but_membership_does_not _
+
+self = <test_l2_allowlist_shuffle.TestShuffleReachesThePrompt object at 0x1065862d0>
+detector = (<h2l.detector.H2LDetectorV3 object at 0x11a6aafd0>, <h2l.config.Config object at 0x11a58df90>, 'เด็กชายอายุ 12 ปี ป.6...านบริษัทเอกชน กลับบ้านดึก ไม่ทราบเรื่องการทารุณกรรม บิดาเลี้ยงมีประวัติดื่มสุรา เด็กกลัวกลับบ้านและขอให้อยู่โรงพยาบาล')
+
+    def test_prompt_order_changes_but_membership_does_not(self, detector):
+        import re
+    
+        det, config, text = detector
+        l2 = det.l2_detector
+        taxonomy = det.get_taxonomy()
+        marker = "— หมวดที่ L1 ยังไม่พบ (ต้องอนุมานจากบริบท) —"
+    
+        def offered(seed):
+            config.L2_ALLOWLIST_SHUFFLE_SEED = seed
+            info = l2._format_l1_context(
+                [], [], {}, taxonomy=taxonomy, full_text=text
+            )
+            return re.findall(r"^\s{2}(\S+):", info.split(marker)[-1], re.M)
+    
+        try:
+>           plain = offered(None)
+                    ^^^^^^^^^^^^^
+
+tests/test_l2_allowlist_shuffle.py:173: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_l2_allowlist_shuffle.py:167: in offered
+    info = l2._format_l1_context(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <h2l.detector.L2SemanticDetector object at 0x11938e010>, candidates = []
+needs_validation = [], conflicts = {}
+taxonomy = {'0101': {'category': '01: ปัญหาคู่สมรสและการครองเรือน', 'context_validation': {'check_temporal_context': True}, 'keyw...', 'ผูกพันครอบครัวเดิม', 'ญาติวุ่นวาย'], 'name': 'ฝ่ายใดฝ่ายหนึ่งไม่รับผิดชอบ/ผูกพันครอบครัวเดิม', 'severity': 3}, ...}
+full_text = 'เด็กชายอายุ 12 ปี ป.6 เข้ารับการรักษาจากอาการท้องเสียรุนแรง ตรวจพบว่าได้รับการทารุณกรรมจากบิดาเลี้ยง มีรอยช้ำที่แขนแล...งานบริษัทเอกชน กลับบ้านดึก ไม่ทราบเรื่องการทารุณกรรม บิดาเลี้ยงมีประวัติดื่มสุรา เด็กกลัวกลับบ้านและขอให้อยู่โรงพยาบาล'
+
+    def _format_l1_context(
+        self,
+        candidates: List[DetectedProblem],
+        needs_validation: List[str],
+        conflicts: Dict[str, List[str]],
+        taxonomy: Optional[Dict] = None,
+        full_text: str = "",
+    ) -> str:
+        """Format L1 results for LLM"""
+        lines = ["📊 L1 Detection Results:"]
+    
+        for p in candidates:
+            status = "⚠️ NEEDS_VALIDATION" if p.code in needs_validation else "✅"
+            lines.append(f"  {status} [{p.code}] {p.name} (conf: {p.confidence:.0%})")
+            if p.validation_notes:
+                lines.append(f"      Note: {p.validation_notes}")
+    
+        if conflicts:
+            lines.append("\n⚡ Conflicts detected:")
+            for code, conflict_with in conflicts.items():
+                lines.append(f"  - {code} conflicts with {conflict_with}")
+    
+        if taxonomy and self.implicit_mode != "off":
+            covered_categories = {p.category for p in candidates}
+            covered: List[Tuple[str, Dict]] = []
+            uncovered: Dict[str, List[Tuple[str, Dict]]] = {}
+    
+            for code, info in taxonomy.items():
+>               cat = info.get("category", "")
+                      ^^^^^^^^
+E               AttributeError: 'str' object has no attribute 'get'
+
+h2l/detector.py:4228: AttributeError
+------------------------------ Captured log setup ------------------------------
+WARNING  h2l.detector:detector.py:3763 ⚠️ ccsk- key detected but MaxPlus AI models unavailable, falling back to local
+_______________________ test_complex_social_crisis_case ________________________
+
+detector = <h2l.detector.H2LDetectorV3 object at 0x1064bf750>
+
+    def test_complex_social_crisis_case(detector):
+        """
+        Comprehensive benchmark for multi-problem clinical narrative:
+        - Primary High-Risk Problem: 0206 (Child physical abuse)
+        - Co-occurring Problem: 0202 (Parental neglect / lack of attention)
+        - Disallowed / False Positives: 0101 (Spouse comm), 0102 (Spouse violence), 1101 (Disinterest), F32 (Past depression)
+        """
+        narrative = (
+            "ยายแจ้งว่ามารดาเคยป่วยเป็นโรคซึมเศร้าแต่ปัจจุบันหายแล้ว "
+            "และยังมีการทำร้ายร่างกายโดยการตีเด็กอยู่ "
+            "พ่อไม่สนใจและติดสุราสารเสพติด "
+            "เด็กขาดเรียนบ่อย"
+        )
+    
+        res = detector.detect_with_metadata(narrative, use_l2=True)
+        detected = {p["code"] for p in res["problems"]}
+        filtered = {p["code"] for p in res["filtered_out"]}
+    
+        # 1. Primary problems
+        assert "0206" in detected, "0206 (Child physical abuse) must be detected as active problem"
+        assert "0202" in detected, "0202 (Parental upbringing/neglect) must be detected from 'พ่อไม่สนใจ'"
+    
+        # 2. Prevented / Filtered false positives
+        assert "0101" not in detected, "0101 must NOT be detected"
+        assert "0102" not in detected, "0102 must NOT be detected as active problem"
+        assert "1101" not in detected, "1101 must NOT be detected as active problem"
+        assert "F32" not in detected, "F32 must NOT be detected as active problem"
+    
+        # 3. Verified in filtered_out list
+        assert "0102" in filtered, "0102 must be documented in filtered_out"
+>       assert "1101" in filtered, "1101 must be documented in filtered_out"
+E       AssertionError: 1101 must be documented in filtered_out
+E       assert '1101' in {'0102'}
+
+tests/test_thai_family_education_rules.py:125: AssertionError
+___________ test_methodology_formula_matches_the_implemented_scoring ___________
+
+    def test_methodology_formula_matches_the_implemented_scoring():
+        """Chapter 3 must describe the formula the code actually runs.
+    
+        ch3 documented an additive form —
+        ``base × (1 + problem_boost + severity_weight + specificity_bonus +
+        temporal_factor) × polarity_penalty`` — plus a four-level polarity_penalty
+        lookup table. None of those terms exist anywhere in h2l/, eval/ or api/, and
+        `temporal_factor` has no implementation at all. The implemented form is
+        log-linear with five weighted features. A reader following ch3 would have
+        been unable to reproduce or even locate the scoring path.
+    
+        The retracted names may still appear inside correction notes, so this checks
+        they are not presented as the active formula.
+        """
+        import re
+    
+        ch3 = (ROOT / "md_report/chapters/ch3_methodology.md").read_text(encoding="utf-8")
+    
+        stale_terms = (
+            "problem_boost",
+            "severity_weight",
+            "specificity_bonus",
+            "temporal_factor",
+            "polarity_penalty",
+        )
+    
+        # 1. None of the stale terms exist in the code they claim to describe.
+        for directory in ("h2l", "eval", "api"):
+            for path in (ROOT / directory).rglob("*.py"):
+                source = path.read_text(encoding="utf-8", errors="ignore")
+                for term in stale_terms:
+                    assert term not in source, (
+                        f"{term} now exists in {path.relative_to(ROOT)}; "
+                        "ch3 may describe it as active again"
+                    )
+    
+        # 2. In ch3, each mention must sit inside a correction note (blockquote).
+        for line_number, line in enumerate(ch3.splitlines(), start=1):
+            if any(term in line for term in stale_terms):
+                assert line.lstrip().startswith(">"), (
+                    f"ch3:{line_number} states a retracted formula term outside a "
+                    f"correction note: {line[:120]}"
+                )
+    
+        # 3. The implemented formula and its feature weights must be present.
+        for expected in ("S_{final}", "S_{rerank}", "log-linear"):
+>           assert expected in ch3, f"ch3 lost the implemented formula marker {expected!r}"
+E           AssertionError: ch3 lost the implemented formula marker 'S_{final}'
+E           assert 'S_{final}' in '# บทที่ 3: วิธีดำเนินการวิจัยและการออกแบบระบบ H2L\n\nการวิจัยนี้พัฒนาระบบ **H2L (Hierarchical Two-Level approach)** ส...s to advance general Chinese embedding. *arXiv preprint arXiv:2309.07597*. https://doi.org/10.48550/arXiv.2309.07597\n'
+
+tests/test_thesis_evidence_claims.py:497: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_l2_allowlist_shuffle.py::TestShuffleReachesThePrompt::test_prompt_order_changes_but_membership_does_not
+FAILED tests/test_thai_family_education_rules.py::test_complex_social_crisis_case
+FAILED tests/test_thesis_evidence_claims.py::test_methodology_formula_matches_the_implemented_scoring
+3 failed in 2.85s

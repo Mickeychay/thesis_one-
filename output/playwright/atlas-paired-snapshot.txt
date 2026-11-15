@@ -1,0 +1,257 @@
+### Page
+- Page URL: http://127.0.0.1:5173/?vizScope=overall&vizOverall=comparison&vizChart=radar&vizMetric=nDCG%4010&vizFormat=raw#/visualizations
+- Page Title: H2L Clinical Social Work
+### Snapshot
+```yaml
+- generic [ref=e118]:
+  - link "ข้ามไปยังเนื้อหาหลัก" [ref=e119] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary [ref=e120]:
+    - generic [ref=e130]:
+      - strong [ref=e131]: H2LClinical
+      - generic [ref=e132]: CLINICAL RESEARCH WORKSPACE
+    - generic [ref=e133]: พื้นที่ทำงานวิจัยและทบทวนเคส
+    - navigation "เมนูหลัก" [ref=e135]:
+      - generic [ref=e136]:
+        - paragraph [ref=e137]: งานสังคมสงเคราะห์คลินิก
+        - button "ทบทวนเคส Case review and professional assessment" [ref=e138] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e139]: clinical_notes
+          - generic [ref=e140]:
+            - strong [ref=e141]: ทบทวนเคส
+            - generic [ref=e142]: Case review and professional assessment
+          - generic [aria-hidden] [ref=e143]: "01"
+      - generic [ref=e144]:
+        - paragraph [ref=e145]: ความโปร่งใสและการตรวจสอบ
+        - button "เหตุผลของระบบ Language, evidence map and processing trace" [ref=e146] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e147]: manage_search
+          - generic [ref=e148]:
+            - strong [ref=e149]: เหตุผลของระบบ
+            - generic [ref=e150]: Language, evidence map and processing trace
+          - generic [aria-hidden] [ref=e151]: "02"
+      - generic [ref=e152]:
+        - paragraph [ref=e153]: คุณภาพและงานวิจัย
+        - button "หลักฐานงานวิจัย Benchmark, statistics and provenance" [ref=e154] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e155]: query_stats
+          - generic [ref=e156]:
+            - strong [ref=e157]: หลักฐานงานวิจัย
+            - generic [ref=e158]: Benchmark, statistics and provenance
+          - generic [aria-hidden] [ref=e159]: "03"
+        - button "Visualize · อ่านค่าผลประเมิน กราฟ ค่าจริง และที่มาของผลการประเมิน" [ref=e160] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e161]: insert_chart
+          - generic [ref=e162]:
+            - strong [ref=e163]: Visualize · อ่านค่าผลประเมิน
+            - generic [ref=e164]: กราฟ ค่าจริง และที่มาของผลการประเมิน
+          - generic [aria-hidden] [ref=e165]: "04"
+    - generic [ref=e166]:
+      - generic [ref=e167]:
+        - generic [aria-hidden] [ref=e168]: verified_user
+        - paragraph [ref=e169]:
+          - text: ข้อมูลช่วยตัดสินใจ
+          - strong [ref=e170]: ทบทวนด้วยวิจารณญาณวิชาชีพ
+      - button "ตรวจสอบระบบ" [ref=e171] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e172]: monitor_heart
+        - text: ตรวจสอบระบบ
+      - paragraph [ref=e174]: H2L · Human-in-the-loop research
+  - banner [ref=e175]:
+    - generic [ref=e177]:
+      - generic [ref=e178]: พื้นที่ทำงาน
+      - generic [aria-hidden] [ref=e179]: chevron_right
+      - strong [ref=e180]: Visualize · อ่านค่าผลประเมิน
+      - generic [ref=e181]: VISUAL ANALYTICS
+    - generic [ref=e182]:
+      - 'button "สถานะระบบ: ระบบพร้อม. กดเพื่อตรวจสอบอีกครั้ง" [ref=e183] [cursor=pointer]':
+        - generic [ref=e185]: ระบบพร้อม
+      - button "เปลี่ยนเป็นโหมดมืด" [ref=e186] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e187]: dark_mode
+      - generic [ref=e188]: ยังไม่ได้ประเมิน
+      - 'button "เมนูผู้ใช้งาน: นพ. สมชาย ใจดี" [ref=e190] [cursor=pointer]':
+        - generic [aria-hidden] [ref=e191]: นใ
+        - generic [ref=e192]:
+          - generic [ref=e193]: นพ. สมชาย ใจดี
+          - generic [ref=e194]: นักสังคมสงเคราะห์
+        - generic [aria-hidden] [ref=e195]: expand_more
+  - main [ref=e196]:
+    - generic [ref=e728]:
+      - generic [ref=e729]:
+        - generic [ref=e730]:
+          - paragraph [ref=e731]: H2L / VISUAL ANALYTICS
+          - heading "สำรวจผลการค้นคืน" [level=1] [ref=e732]
+          - paragraph [ref=e733]: จากภาพรวมสู่รายละเอียด เปรียบเทียบผลจริงของ Baseline และ H2L พร้อมตัวเลขและที่มาที่ตรวจสอบได้
+        - generic [ref=e734]:
+          - generic [aria-hidden] [ref=e735]: analytics
+          - text: Recorded Results
+      - group "ขอบเขตผลการประเมิน" [ref=e736]:
+        - button "Current Case ประเมินรายเคส · ยังไม่มีผลครั้งนี้" [ref=e737] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e738]: clinical_notes
+          - generic [ref=e739]:
+            - text: Current Case
+            - generic [ref=e740]: ประเมินรายเคส · ยังไม่มีผลครั้งนี้
+        - button "Overall Evaluation ผลรวมจากข้อมูลที่ทดสอบ" [pressed] [ref=e741] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e742]: monitoring
+          - generic [ref=e743]:
+            - text: Overall Evaluation
+            - generic [ref=e744]: ผลรวมจากข้อมูลที่ทดสอบ
+      - generic [ref=e745]:
+        - generic [ref=e746]:
+          - text: COMPLETE TEST SET
+          - heading "Baseline vs H2L" [level=2] [ref=e747]
+          - paragraph [ref=e748]: แสดงผลการทดสอบที่บันทึกไว้ของ 4 คู่โมเดล แยกจากผลเคสที่กำลังประเมิน แต่ละกราฟใช้ค่าจากชุดข้อมูลและขอบเขตที่ระบุ
+        - group "รูปแบบการอ่านผลภาพรวม" [ref=e749]:
+          - button "Model Comparison" [pressed] [ref=e750] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e751]: compare_arrows
+            - text: Model Comparison
+          - button "Metric Explorer" [ref=e752] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e753]: query_stats
+            - text: Metric Explorer
+      - generic [ref=e754]:
+        - generic [aria-hidden] [ref=e755]: info
+        - generic [ref=e756]:
+          - strong [ref=e757]: บริบทของชุดข้อมูลนี้
+          - paragraph [ref=e758]: ผลย้อนหลังจากอันดับค้นคืนเดิม ไม่ใช่การค้นคืนใหม่ · taxonomy ต่างจากรุ่นปัจจุบัน
+          - paragraph [ref=e759]: relevance จากการจับคู่คำอัตโนมัติ ไม่ใช่การตัดสินจากผู้เชี่ยวชาญ · ground truth 2 เคสต้องให้ผู้เชี่ยวชาญทบทวน
+      - region "อ่านหลักฐานให้เห็นภาพรวม" [ref=e760]:
+        - generic [ref=e761]:
+          - generic [ref=e762]:
+            - generic [ref=e763]: RETRIEVAL INTELLIGENCE / EVIDENCE ATLAS
+            - heading "อ่านหลักฐานให้เห็นภาพรวม" [level=2] [ref=e764]
+            - paragraph [ref=e765]: สำรวจผลจริงแบบเชื่อมโยง · เลือกระบบหรือจุดข้อมูลเพื่ออ่านตัวเลข
+          - generic [ref=e766]: Recorded data only
+        - generic [ref=e768]:
+          - generic [ref=e769]:
+            - strong [ref=e770]: "12"
+            - generic [ref=e771]: ระบบที่มีผลบันทึก
+          - generic [ref=e772]:
+            - strong [ref=e773]: "101"
+            - generic [ref=e774]: ตัวอย่างในชุดทดสอบ
+          - generic [ref=e775]:
+            - strong [ref=e776]: "6"
+            - generic [ref=e777]: มิติคุณภาพในภาพรวม
+          - generic [ref=e778]:
+            - text: มาตรวัดที่สนใจ
+            - combobox "มาตรวัดที่สนใจ" [ref=e779]:
+              - option "MAP"
+              - option "MRR"
+              - option "P@3"
+              - option "R@3"
+              - option "F1@3"
+              - option "nDCG@3"
+              - option "P@5"
+              - option "R@5"
+              - option "F1@5"
+              - option "nDCG@5"
+              - option "P@10"
+              - option "R@10"
+              - option "F1@10"
+              - option "nDCG@10" [selected]
+        - group "กราฟวิเคราะห์ขั้นสูง" [ref=e780]:
+          - button "เส้นทางหลายมิติ Parallel coordinates" [ref=e781] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e782]: polyline
+            - generic [ref=e783]:
+              - text: เส้นทางหลายมิติ
+              - generic [ref=e784]: Parallel coordinates
+          - button "ผลต่างรายคู่ Paired dumbbell" [active] [pressed] [ref=e785] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e786]: compare_arrows
+            - generic [ref=e787]:
+              - text: ผลต่างรายคู่
+              - generic [ref=e788]: Paired dumbbell
+          - button "การกระจายรายเคส Raincloud distribution" [ref=e789] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e790]: waterfall_chart
+            - generic [ref=e791]:
+              - text: การกระจายรายเคส
+              - generic [ref=e792]: Raincloud distribution
+          - button "คุณภาพ × เวลา Pareto frontier" [ref=e793] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e794]: scatter_plot
+            - generic [ref=e795]:
+              - text: คุณภาพ × เวลา
+              - generic [ref=e796]: Pareto frontier
+        - generic [ref=e797]:
+          - generic [ref=e798]:
+            - generic [ref=e799]:
+              - generic [ref=e800]:
+                - generic [ref=e801]: Paired dumbbell
+                - heading "เห็นผลต่างของ H2L ในแต่ละกลยุทธ์" [level=3] [ref=e1150]
+              - generic [ref=e803]: nDCG@10
+            - group "ผลต่าง nDCG@10 ของ Baseline และ H2L ในแต่ละตระกูล" [ref=e1152]:
+              - generic [ref=e1153]:
+                - generic [ref=e1154]: "0.00"
+                - generic [ref=e1156]: "0.25"
+                - generic [ref=e1158]: "0.50"
+                - generic [ref=e1160]: "0.75"
+                - generic [ref=e1162]: "1.00"
+              - generic [ref=e1164]: H2L − Baseline
+              - 'button "BM25: Baseline 0.160, H2L 0.318, ผลต่าง 0.157" [ref=e1165] [cursor=pointer]':
+                - generic [ref=e1167]: BM25
+                - generic [ref=e1168]: "0.160"
+                - generic [ref=e1171]: "0.318"
+                - generic [ref=e1174]: "+0.157"
+              - 'button "Dense: Baseline 0.143, H2L 0.167, ผลต่าง 0.024" [ref=e1175] [cursor=pointer]':
+                - generic [ref=e1177]: Dense
+                - generic [ref=e1178]: "0.143"
+                - generic [ref=e1181]: "0.167"
+                - generic [ref=e1184]: "+0.024"
+              - 'button "HyDE: Baseline 0.022, H2L 0.016, ผลต่าง -0.007" [ref=e1185] [cursor=pointer]':
+                - generic [ref=e1187]: HyDE
+                - generic [ref=e1188]: "0.022"
+                - generic [ref=e1191]: "0.016"
+                - generic [ref=e1194]: "-0.007"
+              - 'button "Hybrid: Baseline 0.229, H2L 0.323, ผลต่าง 0.094" [ref=e1195] [cursor=pointer]':
+                - generic [ref=e1197]: Hybrid
+                - generic [ref=e1198]: "0.229"
+                - generic [ref=e1201]: "0.323"
+                - generic [ref=e1204]: "+0.094"
+              - generic [ref=e1205]: nDCG@10 · คะแนนจริง 0–1 · วงกลมโปร่ง Baseline / วงกลมทึบ H2L
+            - generic "เลือกระบบเพื่อเน้นข้อมูล" [ref=e1076]:
+              - button "BM25" [ref=e1077] [cursor=pointer]
+              - button "QE · BM25" [ref=e1080] [cursor=pointer]
+              - button "H2L · BM25" [ref=e1083] [cursor=pointer]
+              - button "Dense" [ref=e1086] [cursor=pointer]
+              - button "QE · Dense" [ref=e1089] [cursor=pointer]
+              - button "H2L · Dense" [ref=e1092] [cursor=pointer]
+              - button "HyDE" [ref=e1095] [cursor=pointer]
+              - button "QE · HyDE" [ref=e1098] [cursor=pointer]
+              - button "H2L · HyDE" [ref=e1101] [cursor=pointer]
+              - button "Hybrid" [ref=e1104] [cursor=pointer]
+              - button "QE · Hybrid" [ref=e1107] [cursor=pointer]
+              - button "H2L · Hybrid" [pressed] [ref=e1110] [cursor=pointer]
+          - complementary [ref=e1113]:
+            - generic [ref=e1114]: SELECTED MEASUREMENT
+            - generic [ref=e1115]: H2L · Hybrid
+            - heading "nDCG@10" [level=3] [ref=e1117]
+            - generic [ref=e1118]: 0.3232/ 1
+            - paragraph [ref=e1119]: ค่าเฉลี่ยจาก 101 รายการที่มีค่า
+            - generic [ref=e1121]:
+              - term [ref=e1122]: Baseline ของตระกูล
+              - definition [ref=e1123]: "0.2291"
+              - term [ref=e1124]: H2L ของตระกูล
+              - definition [ref=e1125]: "0.3232"
+              - term [ref=e1126]: H2L − Baseline
+              - definition [ref=e1127]: "+0.0941"
+            - paragraph [ref=e1128]: คุณภาพการเรียงหลักฐาน 10 อันดับแรก ตามระดับความเกี่ยวข้อง
+            - paragraph [ref=e1129]: เป็นมาตรวัดการค้นคืนเอกสาร ไม่ใช่คะแนนสุขภาพจิตหรือผลวินิจฉัย
+        - generic [ref=e1130]:
+          - generic [aria-hidden] [ref=e1131]: info
+          - paragraph [ref=e1132]: ระยะระหว่างจุดคือผลต่างของค่าเฉลี่ยที่บันทึกจริง เป็นการเปรียบเทียบเชิงพรรณนา ไม่ใช่ผลทดสอบนัยสำคัญ
+        - generic [ref=e1133]:
+          - generic [ref=e1134]: ประยาว ○ Baseline · ประจุด ◇ Query expansion · ทึบ ● H2L
+          - button "ดูค่าจริงทุกระบบ" [ref=e1135] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e1136]: table_chart
+            - text: ดูค่าจริงทุกระบบ
+      - group [ref=e1137]:
+        - generic "ที่มาของข้อมูลและข้อจำกัด ตรวจสอบย้อนกลับ" [ref=e1138] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e1139]: fact_check
+          - text: ที่มาของข้อมูลและข้อจำกัด
+          - generic [ref=e1140]: ตรวจสอบย้อนกลับ
+          - generic [aria-hidden] [ref=e1141]: expand_more
+      - group [ref=e1142]:
+        - generic "รายงานฉบับเต็มและไฟล์ดาวน์โหลด เปิดเมื่อจำเป็น" [ref=e1143] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e1144]: description
+          - text: รายงานฉบับเต็มและไฟล์ดาวน์โหลด
+          - generic [ref=e1145]: เปิดเมื่อจำเป็น
+          - generic [aria-hidden] [ref=e1146]: expand_more
+      - generic [ref=e1147]:
+        - generic [ref=e1148]: "แหล่งข้อมูล: ผลการทดสอบที่บันทึกไว้ · รายละเอียดแหล่งอ้างอิงอยู่ในแต่ละมุมมอง"
+        - generic [ref=e1149]: ข้อมูลที่ไม่มีแสดงเป็น —
+    - generic [ref=e232]:
+      - generic [ref=e233]: H2L Clinical Social Work
+      - generic [ref=e234]: ผลการวิเคราะห์ต้องผ่านการทบทวนโดยผู้ปฏิบัติงาน
+```

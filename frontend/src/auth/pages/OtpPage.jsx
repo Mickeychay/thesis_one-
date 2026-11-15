@@ -123,10 +123,10 @@ export function OtpPage({ onNavigate, pendingUser, hint }) {
   return (
     <AuthLayout footerNote={null}>
       <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">ยืนยันตัวตนสองชั้น</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">ทดลองยืนยันตัวตนสองชั้น</p>
         <h2 className="mt-1 font-headline text-2xl font-bold text-on-surface">กรอกรหัส OTP 6 หลัก</h2>
         <p className="mt-1.5 text-sm text-on-surface-variant">
-          ระบบได้ส่งรหัสยืนยันไปยังอีเมล <strong>{pendingUser.email}</strong> กรุณากรอกภายในเวลาที่กำหนด
+          ใช้รหัสสาธิตที่แสดงด้านล่างสำหรับบัญชี <strong>{pendingUser.email}</strong> ไม่มีการส่งอีเมลจริง
         </p>
       </header>
 
@@ -156,7 +156,7 @@ export function OtpPage({ onNavigate, pendingUser, hint }) {
                 aria-label={`หลักที่ ${idx + 1}`}
                 aria-invalid={Boolean(formError) || undefined}
                 autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-                className="h-14 w-12 rounded-lg border border-slate-300 bg-white text-center font-headline text-2xl font-bold text-on-surface shadow-sm transition-all focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/30 dark:border-slate-700 dark:bg-slate-950"
+                className="h-14 min-w-0 max-w-12 flex-1 rounded-lg border border-slate-300 bg-white text-center font-headline text-2xl font-bold text-on-surface shadow-sm transition-all focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/30 dark:border-slate-700 dark:bg-slate-950"
                 inputMode="numeric"
                 key={`otp-${idx}`}
                 maxLength={1}
@@ -178,7 +178,7 @@ export function OtpPage({ onNavigate, pendingUser, hint }) {
             onClick={handleResend}
             type="button"
           >
-            {resendBusy ? 'กำลังส่งรหัสใหม่...' : 'ส่งรหัส OTP อีกครั้ง'}
+            {resendBusy ? 'กำลังสร้างรหัสใหม่...' : 'สร้างรหัส OTP สาธิตใหม่'}
           </button>
           <button
             className="font-semibold text-slate-600 hover:text-slate-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 rounded dark:text-slate-300 dark:hover:text-white"

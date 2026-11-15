@@ -1,0 +1,117 @@
+........................................................................ [  8%]
+........................................................................ [ 16%]
+........................................................................ [ 25%]
+........................................................................ [ 33%]
+........................................................................ [ 42%]
+........................................................................ [ 50%]
+........................................................................ [ 59%]
+........................................................................ [ 67%]
+........................................................................ [ 76%]
+........................................................................ [ 84%]
+........................................................................ [ 93%]
+............F..............F............................                 [100%]
+=================================== FAILURES ===================================
+_______________________ test_complex_social_crisis_case ________________________
+
+detector = <h2l.detector.H2LDetectorV3 object at 0x136723e50>
+
+    def test_complex_social_crisis_case(detector):
+        """
+        Comprehensive benchmark for multi-problem clinical narrative:
+        - Primary High-Risk Problem: 0206 (Child physical abuse)
+        - Co-occurring Problem: 0202 (Parental neglect / lack of attention)
+        - Disallowed / False Positives: 0101 (Spouse comm), 0102 (Spouse violence), 1101 (Disinterest), F32 (Past depression)
+        """
+        narrative = (
+            "ยายแจ้งว่ามารดาเคยป่วยเป็นโรคซึมเศร้าแต่ปัจจุบันหายแล้ว "
+            "และยังมีการทำร้ายร่างกายโดยการตีเด็กอยู่ "
+            "พ่อไม่สนใจและติดสุราสารเสพติด "
+            "เด็กขาดเรียนบ่อย"
+        )
+    
+        res = detector.detect_with_metadata(narrative, use_l2=True)
+        detected = {p["code"] for p in res["problems"]}
+        filtered = {p["code"] for p in res["filtered_out"]}
+    
+        # 1. Primary problems
+        assert "0206" in detected, "0206 (Child physical abuse) must be detected as active problem"
+        assert "0202" in detected, "0202 (Parental upbringing/neglect) must be detected from 'พ่อไม่สนใจ'"
+    
+        # 2. Prevented / Filtered false positives
+        assert "0101" not in detected, "0101 must NOT be detected"
+        assert "0102" not in detected, "0102 must NOT be detected as active problem"
+        assert "1101" not in detected, "1101 must NOT be detected as active problem"
+        assert "F32" not in detected, "F32 must NOT be detected as active problem"
+    
+        # 3. Verified in filtered_out list
+        assert "0102" in filtered, "0102 must be documented in filtered_out"
+>       assert "1101" in filtered, "1101 must be documented in filtered_out"
+E       AssertionError: 1101 must be documented in filtered_out
+E       assert '1101' in {'0102'}
+
+tests/test_thai_family_education_rules.py:125: AssertionError
+___________ test_methodology_formula_matches_the_implemented_scoring ___________
+
+    def test_methodology_formula_matches_the_implemented_scoring():
+        """Chapter 3 must describe the formula the code actually runs.
+    
+        ch3 documented an additive form —
+        ``base × (1 + problem_boost + severity_weight + specificity_bonus +
+        temporal_factor) × polarity_penalty`` — plus a four-level polarity_penalty
+        lookup table. None of those terms exist anywhere in h2l/, eval/ or api/, and
+        `temporal_factor` has no implementation at all. The implemented form is
+        log-linear with five weighted features. A reader following ch3 would have
+        been unable to reproduce or even locate the scoring path.
+    
+        The retracted names may still appear inside correction notes, so this checks
+        they are not presented as the active formula.
+        """
+        import re
+    
+        ch3 = (ROOT / "md_report/chapters/ch3_methodology.md").read_text(encoding="utf-8")
+    
+        stale_terms = (
+            "problem_boost",
+            "severity_weight",
+            "specificity_bonus",
+            "temporal_factor",
+            "polarity_penalty",
+        )
+    
+        # 1. None of the stale terms exist in the code they claim to describe.
+        for directory in ("h2l", "eval", "api"):
+            for path in (ROOT / directory).rglob("*.py"):
+                source = path.read_text(encoding="utf-8", errors="ignore")
+                for term in stale_terms:
+                    assert term not in source, (
+                        f"{term} now exists in {path.relative_to(ROOT)}; "
+                        "ch3 may describe it as active again"
+                    )
+    
+        # 2. In ch3, each mention must sit inside a correction note (blockquote).
+        for line_number, line in enumerate(ch3.splitlines(), start=1):
+            if any(term in line for term in stale_terms):
+                assert line.lstrip().startswith(">"), (
+                    f"ch3:{line_number} states a retracted formula term outside a "
+                    f"correction note: {line[:120]}"
+                )
+    
+        # 3. The implemented formula and its feature weights must be present.
+        for expected in ("S_{final}", "S_{rerank}", "log-linear"):
+>           assert expected in ch3, f"ch3 lost the implemented formula marker {expected!r}"
+E           AssertionError: ch3 lost the implemented formula marker 'S_{final}'
+E           assert 'S_{final}' in '# บทที่ 3: วิธีดำเนินการวิจัยและการออกแบบระบบ H2L\n\nการวิจัยนี้พัฒนาระบบ **H2L (Hierarchical Two-Level approach)** ส...s to advance general Chinese embedding. *arXiv preprint arXiv:2309.07597*. https://doi.org/10.48550/arXiv.2309.07597\n'
+
+tests/test_thesis_evidence_claims.py:497: AssertionError
+=============================== warnings summary ===============================
+tests/test_baseline_construction.py::TestBaselinesConstructInBothRunners::test_both_runners_pick_the_same_class_per_baseline
+  <frozen importlib._bootstrap>:241: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/test_baseline_construction.py::TestBaselinesConstructInBothRunners::test_both_runners_pick_the_same_class_per_baseline
+  <frozen importlib._bootstrap>:241: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_thai_family_education_rules.py::test_complex_social_crisis_case
+FAILED tests/test_thesis_evidence_claims.py::test_methodology_formula_matches_the_implemented_scoring
+2 failed, 846 passed, 1 deselected, 2 warnings in 54.99s

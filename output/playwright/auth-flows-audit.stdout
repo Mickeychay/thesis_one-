@@ -1,0 +1,151 @@
+{
+  "timestamp": "2026-11-15T11:55:55.973Z",
+  "dashboardUrl": "http://127.0.0.1:8000/",
+  "status": "passed",
+  "passedChecks": 25,
+  "totalChecks": 25,
+  "checks": [
+    {
+      "name": "Registration fits 320px",
+      "status": "passed",
+      "details": {
+        "viewport": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320
+      }
+    },
+    {
+      "name": "Registration validates empty required fields",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Register dummy researcher creates local session",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Logout clears browser session",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Registered account can sign in",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Logout clears browser session",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Forgot password explicitly sends no email",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Password reset fits 320px",
+      "status": "passed",
+      "details": {
+        "viewport": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320
+      }
+    },
+    {
+      "name": "Reset password completes for local dummy account",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Previous password is rejected after reset",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "New password signs in after reset",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Logout clears browser session",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Supervisor requires OTP before session",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "OTP resend is locked while code is valid",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "OTP fits 320px",
+      "status": "passed",
+      "details": {
+        "viewport": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320
+      }
+    },
+    {
+      "name": "Wrong OTP is rejected without session",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Correct OTP creates supervisor session and clears code",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Logout clears browser session",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "google simulated SSO creates matching local profile",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Logout clears browser session",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "hospital simulated SSO creates matching local profile",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Logout clears browser session",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Auth flows send no mutation requests to external services",
+      "status": "passed",
+      "details": []
+    },
+    {
+      "name": "Auth flows send no analyze requests",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "No uncaught browser exceptions",
+      "status": "passed",
+      "details": []
+    }
+  ],
+  "limitations": [
+    "All auth flows are browser-local demonstrations using synthetic data.",
+    "OTP resend cooldown was checked; five-minute expiration was not waited out.",
+    "No real OAuth, email or backend authorization was verified."
+  ]
+}

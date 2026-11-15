@@ -4,6 +4,7 @@ import { AuthLayout } from '../components/AuthLayout.jsx';
 import { AuthSidePanel } from '../components/AuthSidePanel.jsx';
 import { FieldError, Label, PasswordInput, TextInput } from '../components/FormControls.jsx';
 import { scorePassword } from '../components/FormControls.jsx';
+import { NavLink } from '../components/NavLinkShim.jsx';
 
 const ROLE_OPTIONS = [
   { id: 'social_worker', label: 'นักสังคมสงเคราะห์', icon: 'volunteer_activism' },
@@ -75,7 +76,7 @@ export function RegisterPage({ onNavigate }) {
   return (
     <AuthLayout
       sidePanel={<AuthSidePanel />}
-      footerNote={<span>การสมัครสมาชิกจะใช้เวลาตรวจสอบข้อมูลไม่เกิน 1 วันทำการ</span>}
+      footerNote={<span>บัญชีสาธิตสร้างและใช้งานในเบราว์เซอร์นี้ได้ทันที ไม่มีการส่งข้อมูลให้หน่วยงานตรวจสอบ</span>}
     >
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">สมัครสมาชิกใหม่</p>
@@ -184,11 +185,12 @@ export function RegisterPage({ onNavigate }) {
               onChange={(event) => update('password', event.target.value)}
               placeholder="อย่างน้อย 8 ตัว มีตัวอักษรและตัวเลข"
               showStrength
+              type={showPassword ? 'text' : 'password'}
               value={form.password}
             />
             <button
               aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:text-slate-400 dark:hover:bg-slate-800"
+              className="absolute right-3 top-6 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:text-slate-400 dark:hover:bg-slate-800"
               onClick={() => setShowPassword((v) => !v)}
               type="button"
             >
@@ -229,7 +231,7 @@ export function RegisterPage({ onNavigate }) {
           </span>
           <span>
             <span className="font-semibold text-on-surface">เปิดใช้งาน Two-Factor Authentication (2FA)</span>
-            <span className="block text-xs text-on-surface-variant">แนะนำสำหรับผู้ใช้ระดับ Supervisor และผู้ดูแลระบบ ระบบจะส่ง OTP ทุกครั้งที่ล็อกอิน</span>
+            <span className="block text-xs text-on-surface-variant">ทดลองขั้นตอนยืนยันรหัสในเบราว์เซอร์ ไม่มีการส่ง OTP ไปยังบริการภายนอก</span>
           </span>
         </label>
 
@@ -248,10 +250,9 @@ export function RegisterPage({ onNavigate }) {
           </span>
           <span>
             ฉันได้อ่านและยอมรับ
-            <a className="font-semibold text-teal-700 hover:underline dark:text-teal-300" href="#" onClick={(event) => event.preventDefault()}> ข้อกำหนดการใช้งาน </a>
+            <NavLink className="font-semibold text-teal-700 hover:underline dark:text-teal-300" to="/terms"> ข้อกำหนดการใช้งาน </NavLink>
             และ
-            <a className="font-semibold text-teal-700 hover:underline dark:text-teal-300" href="#" onClick={(event) => event.preventDefault()}> นโยบายความเป็นส่วนตัว</a>
-            รวมถึงการจัดการข้อมูลผู้รับบริการตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล
+            <NavLink className="font-semibold text-teal-700 hover:underline dark:text-teal-300" to="/privacy"> ข้อมูลความเป็นส่วนตัวของรุ่นสาธิต</NavLink>
           </span>
         </label>
         <FieldError id="reg-terms-error">{errors.acceptTerms}</FieldError>

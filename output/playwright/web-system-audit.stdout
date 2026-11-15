@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "dashboardUrl": "http://127.0.0.1:8000/",
+  "passedChecks": 89,
+  "totalChecks": 89,
+  "failedChecks": [],
+  "selectionCombinations": 32,
+  "responsiveCombinations": 24,
+  "browserErrors": 0,
+  "report": "/Users/rischen/Documents/GitHub/thesis_one-/output/playwright/web-system-audit.json",
+  "limitations": [
+    "The 32 strategy/Top-K combinations are UI selection checks; they do not represent 32 live retrieval/model executions.",
+    "Authentication, OTP, recovery and SSO remain explicitly local demonstrations.",
+    "No real case or external user information is used."
+  ]
+}

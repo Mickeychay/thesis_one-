@@ -1,0 +1,43 @@
+npm notice run frontend@0.0.0 prebuild
+npm notice run npm run dashboard:build
+npm notice run frontend@0.0.0 dashboard:build
+npm notice run python3 ../scripts/build_clinical_dashboard_data.py && python3 ../scripts/build_clinical_dashboard_html.py
+Wrote /Users/rischen/Documents/GitHub/thesis_one-/frontend/public/clinical-dashboard-data.json: 101 test queries, 4 Baseline/H2L pairs, top 15
+Browserslist: caniuse-lite is outdated. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+Rebuilding...
+
+Done in 128ms.
+frontend/public/clinical-dashboard.html
+npm notice run frontend@0.0.0 build
+npm notice run vite build
+vite v8.0.8 building client environment for production...
+[2Ktransforming...Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+✓ 631 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                       0.81 kB │ gzip:   0.47 kB
+dist/assets/noto-sans-thai-400-B8nGVs7j.ttf          45.66 kB
+dist/assets/noto-sans-thai-700-DtIYBTuD.ttf          45.66 kB
+dist/assets/noto-sans-thai-500-Cv7C6f6V.ttf          45.74 kB
+dist/assets/noto-sans-thai-600-C6gV1leG.ttf          45.75 kB
+dist/assets/material-symbols-outlined-BZzgguU8.ttf  961.55 kB
+dist/assets/VisualizationDashboard-Dtb7IyLF.css      27.99 kB │ gzip:   5.94 kB
+dist/assets/index-CWsvE4tq.css                      106.77 kB │ gzip:  19.49 kB
+dist/assets/clinicalFinding-CWAOrNHx.js              10.19 kB │ gzip:   4.06 kB
+dist/assets/VisualizationDashboard-CAjzU_xr.js      505.55 kB │ gzip: 130.26 kB
+dist/assets/index-C5Ulrhr7.js                       615.93 kB │ gzip: 148.25 kB
+
+✓ built in 595ms
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

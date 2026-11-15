@@ -11,6 +11,7 @@ import { detectorScore } from '../services/clinicalFinding.js';
 import { currentCaseComparison, visualizationContext } from '../utils/visualizationContext.js';
 import './VisualizationDashboard.css';
 import ClinicalResearchDashboard from './ClinicalResearchDashboard.jsx';
+import AdvancedEvidenceAtlas from '../visualizations/AdvancedEvidenceAtlas.jsx';
 
 const CHARTS = [
   { id: 'radar', icon: 'radar', label: 'Radar', detail: 'ภาพรวมหลายมิติ' },
@@ -87,6 +88,14 @@ function RelevanceProvenance({ source, selected }) {
     {source.groundTruthHash && <><dt>SHA-256 ของ ground truth</dt><dd>{source.groundTruthHash} · {hashReading(source.freshness?.ground_truth_hash_match)}</dd></>}
     {relevance.groundTruthCodeConflicts?.length > 0 && <><dt>รหัส ground truth ที่ต้องทบทวน</dt><dd>{relevance.groundTruthCodeConflicts.map((row, index) => <div key={`${row.caseId}-${row.code}-${index}`}>{row.caseId || 'ไม่ระบุเคส'} · {row.code || 'ไม่ระบุรหัส'}: บันทึกเดิม {row.recordedLabel || 'ไม่ระบุ'} · หมวดปัจจุบัน {row.currentLabel || 'ไม่ระบุ'}<br />{row.status === 'requires_expert_adjudication_before_current_taxonomy_benchmark' ? 'ต้องให้ผู้เชี่ยวชาญ adjudicate ก่อนประเมินด้วย taxonomy ปัจจุบัน' : row.status || 'ไม่มีบันทึกสถานะการทบทวน'}</div>)}</dd></>}
   </dl>;
+}
+
+function LegacyReportDisclosure() {
+  const [expanded, setExpanded] = useState(false);
+  return <details className="ve-provenance ve-legacy-report" onToggle={(event) => setExpanded(event.currentTarget.open)}>
+    <summary>{icon('description')}รายงานฉบับเต็มและไฟล์ดาวน์โหลด<span>เปิดเมื่อจำเป็น</span>{icon('expand_more')}</summary>
+    {expanded && <div><ClinicalResearchDashboard /></div>}
+  </details>;
 }
 
 function CaseView({ result }) {
@@ -217,11 +226,11 @@ export const VisualizationDashboard = ({ result = null }) => {
   const [request, setRequest] = useState(0);
   const [state, setState] = useState({ status: 'loading', data: null, error: null });
   useEffect(() => {
-    if (scope !== 'overall' || overallView !== 'metrics') return;
+    if (scope !== 'overall') return;
     const controller = new AbortController();
     fetchVisualizationData({ signal: controller.signal }).then((data) => { if (!controller.signal.aborted) setState({ status: 'ready', data, error: null }); }).catch((error) => { if (!controller.signal.aborted) setState({ status: 'error', data: null, error: error.message }); });
     return () => controller.abort();
-  }, [request, scope, overallView]);
+  }, [request, scope]);
   useEffect(() => {
     const url = new URL(window.location.href);
     for (const [key, value] of Object.entries({ vizScope: scope, vizOverall: overallView, vizChart: chart, vizMetric: metricId, vizFormat: percent ? 'percent' : 'raw' })) url.searchParams.set(key, value);
@@ -244,13 +253,13 @@ export const VisualizationDashboard = ({ result = null }) => {
   }, [state.data]);
   const retry = () => { setState({ status: 'loading', data: null, error: null }); setRequest((value) => value + 1); };
   return <div className="ve-dashboard">
-    <header className="ve-header"><div><p className="ve-eyebrow">H2L / VISUAL ANALYTICS</p><h1>Clinical Analytics</h1><p>เลือกดูผลของเคสที่เพิ่งประเมิน หรือเปรียบเทียบ Baseline กับ H2L จากชุดทดสอบทั้งหมด พร้อมตรวจสอบค่าจริงและวิธีอ่านผล</p></div><span className="ve-status">{icon('analytics')}Recorded Results</span></header>
+    <header className="ve-header"><div><p className="ve-eyebrow">H2L / VISUAL ANALYTICS</p><h1>สำรวจผลการค้นคืน</h1><p>จากภาพรวมสู่รายละเอียด เปรียบเทียบผลจริงของ Baseline และ H2L พร้อมตัวเลขและที่มาที่ตรวจสอบได้</p></div><span className="ve-status">{icon('analytics')}Recorded Results</span></header>
     <div className="ve-scope" role="group" aria-label="ขอบเขตผลการประเมิน"><button type="button" aria-pressed={scope === 'case'} onClick={() => setScope('case')}>{icon('clinical_notes')}<span>Current Case<small>ประเมินรายเคส · {result ? result.case_id : 'ยังไม่มีผลครั้งนี้'}</small></span></button><button type="button" aria-pressed={scope === 'overall'} onClick={() => setScope('overall')}>{icon('monitoring')}<span>Overall Evaluation<small>ผลรวมจากข้อมูลที่ทดสอบ</small></span></button></div>
     <div className="ve-scope-context"><div><span className="ve-eyebrow">{scope === 'case' ? 'CURRENT ASSESSMENT' : 'COMPLETE TEST SET'}</span><h2>{scope === 'case' ? 'Current Case Results' : 'Baseline vs H2L'}</h2><p>{scope === 'case' ? 'แสดงเฉพาะผลตอบกลับของเคสที่ประเมินครั้งล่าสุดในเซสชันนี้ เมื่อแก้ไขข้อมูลเคสหรือค่าการประเมิน ต้องประเมินใหม่ก่อนอ่านผล' : 'แสดงผลการทดสอบที่บันทึกไว้ของ 4 คู่โมเดล แยกจากผลเคสที่กำลังประเมิน แต่ละกราฟใช้ค่าจากชุดข้อมูลและขอบเขตที่ระบุ'}</p></div>{scope === 'overall' && <div className="ve-overall-views" role="group" aria-label="รูปแบบการอ่านผลภาพรวม"><button type="button" aria-pressed={overallView === 'comparison'} onClick={() => setOverallView('comparison')}>{icon('compare_arrows')}Model Comparison</button><button type="button" aria-pressed={overallView === 'metrics'} onClick={() => setOverallView('metrics')}>{icon('query_stats')}Metric Explorer</button></div>}</div>
-    {scope === 'case' ? <CaseView result={result} /> : overallView === 'comparison' ? <ClinicalResearchDashboard /> : <>
+    {scope === 'case' ? <CaseView result={result} /> : <>
       {state.status === 'loading' && <div className="ve-loading" role="status"><span className="ve-loading-dot" /><strong>กำลังอ่านผลการประเมิน…</strong><p>รอข้อมูลจากแหล่งบันทึกผลก่อนแสดงกราฟ</p></div>}
       {state.status === 'error' && <div role="alert"><EmptyState title="Evaluation Data Unavailable" action={<button type="button" className="ve-button ve-primary-button" onClick={retry}>{icon('refresh')}ลองโหลดใหม่</button>}>ตรวจสอบการเชื่อมต่อ API แล้วลองอีกครั้ง · {state.error}</EmptyState></div>}
-      {state.status === 'ready' && <>{sourceContext.length > 0 && <div className="ve-notice ve-source-warning">{icon('info')}<div><strong>บริบทของชุดข้อมูลนี้</strong>{sourceContext.map((fact) => <p key={fact}>{fact}</p>)}</div></div>}<BenchmarkView data={state.data} chart={chart} setChart={setChart} metricId={metricId} setMetricId={setMetricId} percent={percent} setPercent={setPercent} /></>}
+      {state.status === 'ready' && <>{sourceContext.length > 0 && <div className="ve-notice ve-source-warning">{icon('info')}<div><strong>บริบทของชุดข้อมูลนี้</strong>{sourceContext.map((fact) => <p key={fact}>{fact}</p>)}</div></div>}{overallView === 'comparison' ? <><AdvancedEvidenceAtlas data={state.data} /><details className="ve-provenance"><summary>{icon('fact_check')}ที่มาของข้อมูลและข้อจำกัด<span>ตรวจสอบย้อนกลับ</span>{icon('expand_more')}</summary><div><RelevanceProvenance source={state.data.source} selected="h2l-hybrid" />{state.data.warnings.length > 0 && <ul>{state.data.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}</div></details><LegacyReportDisclosure /></> : <BenchmarkView data={state.data} chart={chart} setChart={setChart} metricId={metricId} setMetricId={setMetricId} percent={percent} setPercent={setPercent} />}</>}
     </>}
     <footer className="ve-footer"><span>{scope === 'case' ? 'แหล่งข้อมูล: ผลการประเมินเคสครั้งล่าสุดในเซสชันนี้' : 'แหล่งข้อมูล: ผลการทดสอบที่บันทึกไว้ · รายละเอียดแหล่งอ้างอิงอยู่ในแต่ละมุมมอง'}</span><span>ข้อมูลที่ไม่มีแสดงเป็น —</span></footer>
   </div>;

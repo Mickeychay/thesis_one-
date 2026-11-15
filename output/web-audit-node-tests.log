@@ -1,0 +1,414 @@
+TAP version 13
+# Subtest: remembered demonstration sessions last 30 days and expose current last-login time
+ok 1 - remembered demonstration sessions last 30 days and expose current last-login time
+  ---
+  duration_ms: 2.368125
+  type: 'test'
+  ...
+# Subtest: non-remembered demonstration sessions last eight hours and logout clears the session
+ok 2 - non-remembered demonstration sessions last eight hours and logout clears the session
+  ---
+  duration_ms: 0.644083
+  type: 'test'
+  ...
+# Subtest: demonstration recovery does not claim to send real email
+ok 3 - demonstration recovery does not claim to send real email
+  ---
+  duration_ms: 0.180417
+  type: 'test'
+  ...
+# Subtest: OTP demonstration login requires the generated code before a session exists
+ok 4 - OTP demonstration login requires the generated code before a session exists
+  ---
+  duration_ms: 0.384792
+  type: 'test'
+  ...
+# Subtest: missing ground-truth measurements do not turn into zero
+ok 5 - missing ground-truth measurements do not turn into zero
+  ---
+  duration_ms: 1.069833
+  type: 'test'
+  ...
+# Subtest: unavailable counts and scores remain absent and operational counts are not recall
+ok 6 - unavailable counts and scores remain absent and operational counts are not recall
+  ---
+  duration_ms: 0.119542
+  type: 'test'
+  ...
+# Subtest: comparison keeps raw negative scores, missing values, actual zero and milliseconds honest
+ok 7 - comparison keeps raw negative scores, missing values, actual zero and milliseconds honest
+  ---
+  duration_ms: 0.177583
+  type: 'test'
+  ...
+# Subtest: missing and invalid clinical system quantities never become low severity or zero confidence
+ok 8 - missing and invalid clinical system quantities never become low severity or zero confidence
+  ---
+  duration_ms: 0.843667
+  type: 'test'
+  ...
+# Subtest: local concepts and category ranges cannot be presented as individual ICD diagnoses
+ok 9 - local concepts and category ranges cannot be presented as individual ICD diagnoses
+  ---
+  duration_ms: 0.301917
+  type: 'test'
+  ...
+# Subtest: lexical evidence counts use actual recorded arrays and preserve missing counts
+ok 10 - lexical evidence counts use actual recorded arrays and preserve missing counts
+  ---
+  duration_ms: 0.15075
+  type: 'test'
+  ...
+# (node:56837) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: keeps measured zero distinct from missing and never invents k=15 from k=5
+ok 11 - keeps measured zero distinct from missing and never invents k=15 from k=5
+  ---
+  duration_ms: 10.253459
+  type: 'test'
+  ...
+# Subtest: rejects invalid numbers without coercing, clamping, or replacing them with defaults
+ok 12 - rejects invalid numbers without coercing, clamping, or replacing them with defaults
+  ---
+  duration_ms: 0.35675
+  type: 'test'
+  ...
+# Subtest: empty artifacts remain empty without fake cases, scores, timestamps, or uncertainty
+ok 13 - empty artifacts remain empty without fake cases, scores, timestamps, or uncertainty
+  ---
+  duration_ms: 0.532209
+  type: 'test'
+  ...
+# Subtest: repeated observations aggregate only within the same recorded case and system
+ok 14 - repeated observations aggregate only within the same recorded case and system
+  ---
+  duration_ms: 0.415
+  type: 'test'
+  ...
+# Subtest: supports the older artifact response without inventing case-level data or F1
+ok 15 - supports the older artifact response without inventing case-level data or F1
+  ---
+  duration_ms: 0.166333
+  type: 'test'
+  ...
+# Subtest: HTTP and payload failures surface to the page instead of returning samples
+ok 16 - HTTP and payload failures surface to the page instead of returning samples
+  ---
+  duration_ms: 0.60325
+  type: 'test'
+  ...
+# Subtest: a stalled request times out after 30 seconds, aborts fetch and gives retry guidance
+ok 17 - a stalled request times out after 30 seconds, aborts fetch and gives retry guidance
+  ---
+  duration_ms: 0.649041
+  type: 'test'
+  ...
+# Subtest: timeout also bounds a stalled response body and a retry can return real data
+ok 18 - timeout also bounds a stalled response body and a retry can return real data
+  ---
+  duration_ms: 1.414292
+  type: 'test'
+  ...
+# Subtest: caller cancellation retains its reason and is distinct from timeout
+ok 19 - caller cancellation retains its reason and is distinct from timeout
+  ---
+  duration_ms: 0.514083
+  type: 'test'
+  ...
+# Subtest: automated corpus qrels expose judgment method and never imply expert validation
+ok 20 - automated corpus qrels expose judgment method and never imply expert validation
+  ---
+  duration_ms: 0.756584
+  type: 'test'
+  ...
+# Subtest: backend provenance preserves true verification and denominator scope when case rows are absent
+ok 21 - backend provenance preserves true verification and denominator scope when case rows are absent
+  ---
+  duration_ms: 0.3695
+  type: 'test'
+  ...
+# Subtest: derived corpus-qrels artifact retains every recorded aggregate without inventing clinical scores
+ok 22 - derived corpus-qrels artifact retains every recorded aggregate without inventing clinical scores
+  ---
+  duration_ms: 116.065334
+  type: 'test'
+  ...
+# Subtest: real repository artifacts round-trip every recorded aggregate and case score
+ok 23 - real repository artifacts round-trip every recorded aggregate and case score
+  ---
+  duration_ms: 32.456667
+  type: 'test'
+  ...
+# Subtest: actual findings and retrieval remain visible when embeddings are unavailable
+ok 24 - actual findings and retrieval remain visible when embeddings are unavailable
+  ---
+  duration_ms: 0.777125
+  type: 'test'
+  ...
+# Subtest: list includes every actual result even when the semantic projection is truncated
+ok 25 - list includes every actual result even when the semantic projection is truncated
+  ---
+  duration_ms: 0.61425
+  type: 'test'
+  ...
+# Subtest: missing scores are missing and an unanalysed case has no invented nodes
+ok 26 - missing scores are missing and an unanalysed case has no invented nodes
+  ---
+  duration_ms: 0.131583
+  type: 'test'
+  ...
+# Subtest: document identity wins over a conflicting rank and zero final score is preserved
+ok 27 - document identity wins over a conflicting rank and zero final score is preserved
+  ---
+  duration_ms: 0.099167
+  type: 'test'
+  ...
+# Subtest: document ID zero matches exactly and a stale ID cannot transfer semantic metrics by rank
+ok 28 - document ID zero matches exactly and a stale ID cannot transfer semantic metrics by rank
+  ---
+  duration_ms: 0.088167
+  type: 'test'
+  ...
+# Subtest: selecting a list item outside the measured projection cannot highlight another node
+ok 29 - selecting a list item outside the measured projection cannot highlight another node
+  ---
+  duration_ms: 0.061041
+  type: 'test'
+  ...
+# Subtest: a missing paired measurement remains missing, while a recorded zero is preserved
+ok 30 - a missing paired measurement remains missing, while a recorded zero is preserved
+  ---
+  duration_ms: 0.872167
+  type: 'test'
+  ...
+# Subtest: parallel dimensions use the requested cutoff and never silently substitute another Top-K
+ok 31 - parallel dimensions use the requested cutoff and never silently substitute another Top-K
+  ---
+  duration_ms: 0.692375
+  type: 'test'
+  ...
+# Subtest: Pareto frontier retains equal optimal measurements and rejects slower lower-quality systems
+ok 32 - Pareto frontier retains equal optimal measurements and rejects slower lower-quality systems
+  ---
+  duration_ms: 0.30325
+  type: 'test'
+  ...
+# Subtest: distribution quartiles are computed from observed cases and do not create synthetic observations
+ok 33 - distribution quartiles are computed from observed cases and do not create synthetic observations
+  ---
+  duration_ms: 1.110583
+  type: 'test'
+  ...
+# Subtest: unchanged analysis inputs remain reviewable
+ok 34 - unchanged analysis inputs remain reviewable
+  ---
+  duration_ms: 0.347791
+  type: 'test'
+  ...
+# Subtest: changing caseText invalidates saved analysis and review actions
+ok 35 - changing caseText invalidates saved analysis and review actions
+  ---
+  duration_ms: 0.094292
+  type: 'test'
+  ...
+# Subtest: changing spanSignature invalidates saved analysis and review actions
+ok 36 - changing spanSignature invalidates saved analysis and review actions
+  ---
+  duration_ms: 0.041959
+  type: 'test'
+  ...
+# Subtest: changing strategy invalidates saved analysis and review actions
+ok 37 - changing strategy invalidates saved analysis and review actions
+  ---
+  duration_ms: 0.451708
+  type: 'test'
+  ...
+# Subtest: changing enableL2 invalidates saved analysis and review actions
+ok 38 - changing enableL2 invalidates saved analysis and review actions
+  ---
+  duration_ms: 0.109375
+  type: 'test'
+  ...
+# Subtest: changing l2Model invalidates saved analysis and review actions
+ok 39 - changing l2Model invalidates saved analysis and review actions
+  ---
+  duration_ms: 0.052042
+  type: 'test'
+  ...
+# Subtest: changing topK invalidates saved analysis and review actions
+ok 40 - changing topK invalidates saved analysis and review actions
+  ---
+  duration_ms: 0.04075
+  type: 'test'
+  ...
+# Subtest: a ready runtime does not hide a degraded case result
+ok 41 - a ready runtime does not hide a degraded case result
+  ---
+  duration_ms: 0.514292
+  type: 'test'
+  ...
+# Subtest: fallback, incomplete L2, and retrieval errors remain visible independently
+ok 42 - fallback, incomplete L2, and retrieval errors remain visible independently
+  ---
+  duration_ms: 0.074417
+  type: 'test'
+  ...
+# Subtest: missing and nominal results do not invent case degradation
+ok 43 - missing and nominal results do not invent case degradation
+  ---
+  duration_ms: 0.168709
+  type: 'test'
+  ...
+# Subtest: cutoff metrics use the exact K without substituting @5 or @10
+ok 44 - cutoff metrics use the exact K without substituting @5 or @10
+  ---
+  duration_ms: 0.66725
+  type: 'test'
+  ...
+# Subtest: a different cutoff cannot fill a missing metric at the requested K
+ok 45 - a different cutoff cannot fill a missing metric at the requested K
+  ---
+  duration_ms: 0.727083
+  type: 'test'
+  ...
+# Subtest: missing runs, rows, nulls, and nonnumeric values never become zero
+ok 46 - missing runs, rows, nulls, and nonnumeric values never become zero
+  ---
+  duration_ms: 0.299083
+  type: 'test'
+  ...
+# Subtest: a single recorded side remains readable while comparisons stay missing
+ok 47 - a single recorded side remains readable while comparisons stay missing
+  ---
+  duration_ms: 0.258167
+  type: 'test'
+  ...
+# Subtest: recorded zeros are valid values, with no percentage gain for a zero baseline
+ok 48 - recorded zeros are valid values, with no percentage gain for a zero baseline
+  ---
+  duration_ms: 0.181875
+  type: 'test'
+  ...
+# Subtest: negative differences and percentage changes keep their signs
+ok 49 - negative differences and percentage changes keep their signs
+  ---
+  duration_ms: 0.0735
+  type: 'test'
+  ...
+# Subtest: MAP and MRR use the source and exact run size without a cutoff suffix
+ok 50 - MAP and MRR use the source and exact run size without a cutoff suffix
+  ---
+  duration_ms: 0.122042
+  type: 'test'
+  ...
+# Subtest: iframe shrinks directly to actual content after a mobile to desktop resize
+ok 51 - iframe shrinks directly to actual content after a mobile to desktop resize
+  ---
+  duration_ms: 0.419917
+  type: 'test'
+  ...
+# Subtest: frame borders are included so reported size does not trigger a resize feedback loop
+ok 52 - frame borders are included so reported size does not trigger a resize feedback loop
+  ---
+  duration_ms: 0.058042
+  type: 'test'
+  ...
+# Subtest: unavailable content uses the validated report with existing size bounds
+ok 53 - unavailable content uses the validated report with existing size bounds
+  ---
+  duration_ms: 0.051417
+  type: 'test'
+  ...
+# Subtest: a metric is read at its exact cutoff without substituting a different evaluation
+ok 54 - a metric is read at its exact cutoff without substituting a different evaluation
+  ---
+  duration_ms: 0.934292
+  type: 'test'
+  ...
+# Subtest: unknown values never become observed zeroes
+ok 55 - unknown values never become observed zeroes
+  ---
+  duration_ms: 0.169125
+  type: 'test'
+  ...
+# Subtest: current assessment is the default when its fresh result is available
+ok 56 - current assessment is the default when its fresh result is available
+  ---
+  duration_ms: 0.668125
+  type: 'test'
+  ...
+# Subtest: historical research and benchmark bookmarks remain within overall evaluation
+ok 57 - historical research and benchmark bookmarks remain within overall evaluation
+  ---
+  duration_ms: 0.129458
+  type: 'test'
+  ...
+# Subtest: explicit current case never changes to overall when a fresh result is missing
+ok 58 - explicit current case never changes to overall when a fresh result is missing
+  ---
+  duration_ms: 0.389084
+  type: 'test'
+  ...
+# Subtest: current case comparison uses only the paired runtime response
+ok 59 - current case comparison uses only the paired runtime response
+  ---
+  duration_ms: 0.237458
+  type: 'test'
+  ...
+# Subtest: a failed paired retrieval is missing data rather than a successful zero
+ok 60 - a failed paired retrieval is missing data rather than a successful zero
+  ---
+  duration_ms: 0.076875
+  type: 'test'
+  ...
+# Subtest: runtime counts and times preserve genuine zero but reject invalid values
+ok 61 - runtime counts and times preserve genuine zero but reject invalid values
+  ---
+  duration_ms: 0.119542
+  type: 'test'
+  ...
+# Subtest: cross-family or mislabeled strategies cannot become a current-case pair
+ok 62 - cross-family or mislabeled strategies cannot become a current-case pair
+  ---
+  duration_ms: 0.111625
+  type: 'test'
+  ...
+# Subtest: duplicate runtime strategy rows are ambiguous rather than silently selecting one
+ok 63 - duplicate runtime strategy rows are ambiguous rather than silently selecting one
+  ---
+  duration_ms: 0.057375
+  type: 'test'
+  ...
+# Subtest: visualization bookmarks open the visualization workspace
+ok 64 - visualization bookmarks open the visualization workspace
+  ---
+  duration_ms: 0.456666
+  type: 'test'
+  ...
+# Subtest: direct visualization paths survive reload and authentication
+ok 65 - direct visualization paths survive reload and authentication
+  ---
+  duration_ms: 0.115209
+  type: 'test'
+  ...
+# Subtest: hash navigation takes precedence over the initial visualization pathname
+ok 66 - hash navigation takes precedence over the initial visualization pathname
+  ---
+  duration_ms: 0.053625
+  type: 'test'
+  ...
+# Subtest: existing workspaces and safe fallback remain available
+ok 67 - existing workspaces and safe fallback remain available
+  ---
+  duration_ms: 0.057625
+  type: 'test'
+  ...
+1..67
+# tests 67
+# suites 0
+# pass 67
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 214.633042

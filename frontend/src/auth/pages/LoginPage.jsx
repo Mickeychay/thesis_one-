@@ -118,6 +118,7 @@ export function LoginPage({ onNavigate }) {
               onBlur={() => setErrors((prev) => ({ ...prev, password: validators.password(password) }))}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="กรอกรหัสผ่าน"
+              type={showPassword ? 'text' : 'password'}
               value={password}
             />
             <button
@@ -177,7 +178,7 @@ export function LoginPage({ onNavigate }) {
         </button>
       </form>
 
-      <DividerWithLabel>หรือเข้าสู่ระบบด้วย</DividerWithLabel>
+      <DividerWithLabel>หรือทดลองขั้นตอน SSO</DividerWithLabel>
       <OAuthButtons busyProvider={busyProvider} disabled={busy} onSocialLogin={handleSocial} />
 
       <div className="mt-6 rounded-lg border border-dashed border-teal-300 bg-teal-50/60 p-3 text-xs text-teal-900 dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-200">

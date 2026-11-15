@@ -3375,9 +3375,15 @@ def _serialize_retrieved_docs(results: List[Any], problems: List[Dict]) -> List[
             "score": final_score,
             "base_score": base_score,
             "rerank_score": rerank_score,
+            "rerank_fallback": meta.get("rerank_fallback"),
             "h2l_final_score": final_score,
             "h2l_breakdown": breakdown or {},
             "h2l_semantic_used": bool(getattr(result, "h2l_semantic_used", False)),
+            "hyde_generation_fallback": (
+                result.get("hyde_generation_fallback")
+                if isinstance(result, dict)
+                else getattr(result, "hyde_generation_fallback", None)
+            ),
             "matched_problem_evidence": matched,
             "reason": (
                 f"อันดับ {rank}: score retrieval สูง"
@@ -3390,6 +3396,21 @@ def _serialize_retrieved_docs(results: List[Any], problems: List[Dict]) -> List[
             },
         })
     return docs
+
+
+def _retrieval_runtime_warnings(strategy: str, retriever: Any, docs: List[Dict[str, Any]]) -> List[str]:
+    """Expose per-request fallback provenance even when retrieval returns docs."""
+    warnings = []
+    if any(doc.get("rerank_fallback") for doc in docs):
+        warnings.append("Cross-encoder reranking failed; the original candidate order was retained.")
+    if strategy in {"hyde", "h2l-hyde"}:
+        fallback = any(doc.get("hyde_generation_fallback") is True for doc in docs)
+        if not docs:
+            generator = getattr(retriever, "base_retriever", retriever)
+            fallback = bool(getattr(generator, "last_generation_fallback", False))
+        if fallback:
+            warnings.append("HyDE generation fell back to the original query; hypothetical-document generation did not complete.")
+    return warnings
 
 
 def _candidate_trace(problems: List[Dict], filtered_out: List[Dict], metadata: Dict[str, Any]) -> Dict[str, Any]:
@@ -3575,6 +3596,7 @@ def _case_comparison_payload(
                         top_k_override=top_k,
                     )
                 docs = _serialize_retrieved_docs(retrieval_results[:top_k], problems)
+                errors.extend(_retrieval_runtime_warnings(strategy, retriever, docs))
             except Exception as exc:
                 logger.exception("Case comparison retrieval failed for %s", strategy)
                 errors.append(str(exc))
@@ -6024,7 +6046,9 @@ def analyze_case(req: CaseRequest):
         extra_polarity_filter=extra_polarity_filter_requested,
         runtime_generation=runtime_manager.generation,
     )
-    cached = _analysis_cache_get(cache_key)
+    # A fallback shares its effective retrieval inputs with a nominal request,
+    # but must retain the original request and degraded execution provenance.
+    cached = _analysis_cache_get(cache_key) if effective_strategy == requested_strategy else None
     if cached is not None:
         # A fresh case_id per response keeps the audit/finalize flow working
         # (those look the case up by id), while the analysis content is reused.
@@ -6040,6 +6064,7 @@ def analyze_case(req: CaseRequest):
     else:
         detector = get_detector(enable_l2=True)
 
+    l2_execution_error = None
     try:
         detection = detector.detect_with_metadata(
             case_description,
@@ -6050,6 +6075,7 @@ def analyze_case(req: CaseRequest):
     except Exception as exc:
         logger.exception("Detector analysis failed")
         if enable_l2_effective:
+            l2_execution_error = str(exc)
             detection = detector.detect_with_metadata(
                 case_description,
                 use_l2=False,
@@ -6061,7 +6087,8 @@ def analyze_case(req: CaseRequest):
 
     problems = detection.get("problems", [])
     filtered_out = detection.get("filtered_out", [])
-    metadata = detection.get("metadata", {})
+    metadata = dict(detection.get("metadata", {}))
+    metadata["l2_degraded"] = bool(metadata.get("l2_degraded") or l2_execution_error is not None)
     user_adjusted_problem_count = _apply_user_adjusted_spans_to_candidates(
         problems,
         case_description,
@@ -6132,6 +6159,7 @@ def analyze_case(req: CaseRequest):
         retrieval_errors.append(str(exc))
 
     retrieved_docs = _serialize_retrieved_docs(retrieval_results[:requested_top_k], problems)
+    retrieval_errors.extend(_retrieval_runtime_warnings(effective_strategy, retriever, retrieved_docs))
     retrieval_ms = round((time.perf_counter() - retrieval_started_perf) * 1000, 2)
     metrics = _calculate_metrics(problems, filtered_out, retrieved_docs)
     comparison_pair = next(
@@ -6163,13 +6191,17 @@ def analyze_case(req: CaseRequest):
     }
 
     strategy_degraded = effective_strategy != requested_strategy
-    degradation_reason = None
+    degradation_reasons = []
     if strategy_degraded:
-        degradation_reason = f"Requested strategy '{requested_strategy}' fell back to '{effective_strategy}' because dense embedding or reranker runtime components are unavailable."
-    elif retrieval_errors:
-        degradation_reason = f"Retrieval encountered errors: {'; '.join(retrieval_errors)}"
+        degradation_reasons.append(f"Requested strategy '{requested_strategy}' fell back to '{effective_strategy}' because dense embedding or reranker runtime components are unavailable.")
+    if retrieval_errors:
+        degradation_reasons.append(f"Retrieval encountered errors: {'; '.join(retrieval_errors)}")
+    if metadata["l2_degraded"]:
+        degradation_reasons.append("L2 semantic validation did not complete; deterministic detection results are retained for review."
+                                   + (f" Error: {l2_execution_error}" if l2_execution_error else ""))
+    degradation_reason = " ".join(degradation_reasons) or None
 
-    overall_status = "degraded" if (retrieval_errors or strategy_degraded) else "ok"
+    overall_status = "degraded" if degradation_reasons else "ok"
 
     result = {
         "status": overall_status,
@@ -6240,6 +6272,7 @@ def analyze_case(req: CaseRequest):
             "l2_client_ready": bool(metadata.get("l2_ready", False)),
             "l2_semantic_ready": runtime_status_after.get("l2_ready", False),
             "l2_degraded": bool(metadata.get("l2_degraded", False)),
+            "l2_error": l2_execution_error,
             "final_count": len(problems),
             "filtered_count": len(filtered_out),
             "l1_count": metadata.get("l1_count", 0),
@@ -6285,7 +6318,7 @@ def prepare_audit(req: AuditRequest):
         raise HTTPException(status_code=404, detail="Run analysis first or provide a valid case_id.")
 
     packet = {
-        "audit_id": f"AUDIT_{int(time.time())}",
+        "audit_id": f"AUDIT_{uuid4().hex}",
         "case_id": analysis.get("case_id"),
         "prepared_at": _utc_now_iso(),
         "objective": "รวบรวมข้อมูลสำหรับ secondary human audit โดยไม่สรุปแทนผู้ทบทวน",
@@ -6379,8 +6412,10 @@ def finalize_case(req: FinalizeRequest):
         "export_json": {
             "case_id": req.case_id,
             "status": req.final_status,
+            "reviewer_note": req.reviewer_note,
             "selected_findings": selected,
             "finding_review_states": review_states,
+            "expert_override_added": req.expert_override_added,
             "expert_override_rejected": rejected,
             "zero_finding_acknowledged": req.zero_finding_acknowledged,
             "severity_level": analysis.get("severity_level"),
@@ -6444,6 +6479,7 @@ def _signoff_markdown(
         f"Status: {req.final_status}",
         f"Reviewer note: {req.reviewer_note or 'N/A'}",
         f"Selected findings: {', '.join(findings) if findings else 'None'}",
+        f"Expert-added findings: {', '.join(req.expert_override_added) if req.expert_override_added else 'None'}",
         f"Excluded findings: {', '.join(rejected_findings) if rejected_findings else 'None'}",
         f"Zero-finding acknowledged: {'Yes' if req.zero_finding_acknowledged else 'No'}",
         f"Severity: {analysis.get('severity_level')}",
@@ -6456,11 +6492,16 @@ def _signoff_markdown(
 
 
 def _serve_frontend_file(path: str = "index.html"):
-    requested = FRONTEND_DIST / path
+    frontend_root = FRONTEND_DIST.resolve()
+    requested = (frontend_root / path).resolve()
+    if not requested.is_relative_to(frontend_root):
+        raise HTTPException(status_code=404, detail="Frontend file not found.")
     if requested.exists() and requested.is_file():
         return FileResponse(requested)
 
-    index_file = FRONTEND_DIST / "index.html"
+    index_file = (frontend_root / "index.html").resolve()
+    if not index_file.is_relative_to(frontend_root):
+        raise HTTPException(status_code=404, detail="Frontend file not found.")
     if index_file.exists():
         return FileResponse(index_file)
 

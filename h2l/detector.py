@@ -4225,6 +4225,8 @@ __VALIDATION_DIRECTIVE__
             uncovered: Dict[str, List[Tuple[str, Dict]]] = {}
 
             for code, info in taxonomy.items():
+                if not isinstance(info, dict):
+                    continue
                 cat = info.get("category", "")
                 if cat in covered_categories:
                     covered.append((code, info))

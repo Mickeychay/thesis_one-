@@ -1,0 +1,1038 @@
+{
+  "timestamp": "2026-11-15T11:56:24.055Z",
+  "dashboardUrl": "http://127.0.0.1:8000/",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "Explicit local demonstration notice",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Login mobile width",
+      "status": "passed",
+      "details": {
+        "width": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "Terms link opens a useful dialog",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Login password reveal",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Login password hide",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Registration password reveal",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Fresh local demonstration sign-in reaches workspace",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "bm25_only L2 control policy",
+      "status": "passed",
+      "details": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    {
+      "name": "bm25_only Top 5 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "bm25_only Top 10 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "bm25_only Top 15 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "bm25_only Top 20 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-bm25 L2 control policy",
+      "status": "passed",
+      "details": {
+        "checked": true,
+        "disabled": false
+      }
+    },
+    {
+      "name": "h2l-bm25 Top 5 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-bm25 Top 10 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-bm25 Top 15 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-bm25 Top 20 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "naive_rag L2 control policy",
+      "status": "passed",
+      "details": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    {
+      "name": "naive_rag Top 5 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "naive_rag Top 10 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "naive_rag Top 15 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "naive_rag Top 20 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-naive_rag L2 control policy",
+      "status": "passed",
+      "details": {
+        "checked": true,
+        "disabled": false
+      }
+    },
+    {
+      "name": "h2l-naive_rag Top 5 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-naive_rag Top 10 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-naive_rag Top 15 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-naive_rag Top 20 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "hyde L2 control policy",
+      "status": "passed",
+      "details": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    {
+      "name": "hyde Top 5 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "hyde Top 10 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "hyde Top 15 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "hyde Top 20 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-hyde L2 control policy",
+      "status": "passed",
+      "details": {
+        "checked": true,
+        "disabled": false
+      }
+    },
+    {
+      "name": "h2l-hyde Top 5 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-hyde Top 10 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-hyde Top 15 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-hyde Top 20 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "basic L2 control policy",
+      "status": "passed",
+      "details": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    {
+      "name": "basic Top 5 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "basic Top 10 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "basic Top 15 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "basic Top 20 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-hybrid L2 control policy",
+      "status": "passed",
+      "details": {
+        "checked": true,
+        "disabled": false
+      }
+    },
+    {
+      "name": "h2l-hybrid Top 5 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-hybrid Top 10 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-hybrid Top 15 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "h2l-hybrid Top 20 selection",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Workspace navigation keywords",
+      "status": "passed",
+      "details": {
+        "active": "manage_searchเหตุผลของระบบLanguage, evidence map and processing trace02",
+        "heading": "เหตุผลและเส้นทางการประมวลผล"
+      }
+    },
+    {
+      "name": "Workspace navigation pipeline",
+      "status": "passed",
+      "details": {
+        "active": "manage_searchเหตุผลของระบบLanguage, evidence map and processing trace02",
+        "heading": "เหตุผลและเส้นทางการประมวลผล"
+      }
+    },
+    {
+      "name": "Workspace navigation vectors",
+      "status": "passed",
+      "details": {
+        "active": "manage_searchเหตุผลของระบบLanguage, evidence map and processing trace02",
+        "heading": "เหตุผลและเส้นทางการประมวลผล"
+      }
+    },
+    {
+      "name": "Workspace navigation evaluation",
+      "status": "passed",
+      "details": {
+        "active": "query_statsหลักฐานงานวิจัยBenchmark, statistics and provenance03",
+        "heading": "หลักฐานงานวิจัยที่ตรวจสอบได้"
+      }
+    },
+    {
+      "name": "Workspace navigation visualizations",
+      "status": "passed",
+      "details": {
+        "active": "insert_chartVisualize · อ่านค่าผลประเมินกราฟ ค่าจริง และที่มาของผลการประเมิน04",
+        "heading": "สำรวจผลการค้นคืน"
+      }
+    },
+    {
+      "name": "Workspace navigation analysis",
+      "status": "passed",
+      "details": {
+        "active": "clinical_notesทบทวนเคสCase review and professional assessment01",
+        "heading": "ประเมินเคสสังคมสงเคราะห์ทางคลินิก"
+      }
+    },
+    {
+      "name": "analysis responsive width 320",
+      "status": "passed",
+      "details": {
+        "width": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "keywords responsive width 320",
+      "status": "passed",
+      "details": {
+        "width": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "pipeline responsive width 320",
+      "status": "passed",
+      "details": {
+        "width": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "vectors responsive width 320",
+      "status": "passed",
+      "details": {
+        "width": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "evaluation responsive width 320",
+      "status": "passed",
+      "details": {
+        "width": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "visualizations responsive width 320",
+      "status": "passed",
+      "details": {
+        "width": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "analysis responsive width 390",
+      "status": "passed",
+      "details": {
+        "width": 390,
+        "documentWidth": 390,
+        "bodyWidth": 390,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "keywords responsive width 390",
+      "status": "passed",
+      "details": {
+        "width": 390,
+        "documentWidth": 390,
+        "bodyWidth": 390,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "pipeline responsive width 390",
+      "status": "passed",
+      "details": {
+        "width": 390,
+        "documentWidth": 390,
+        "bodyWidth": 390,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "vectors responsive width 390",
+      "status": "passed",
+      "details": {
+        "width": 390,
+        "documentWidth": 390,
+        "bodyWidth": 390,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "evaluation responsive width 390",
+      "status": "passed",
+      "details": {
+        "width": 390,
+        "documentWidth": 390,
+        "bodyWidth": 390,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "visualizations responsive width 390",
+      "status": "passed",
+      "details": {
+        "width": 390,
+        "documentWidth": 390,
+        "bodyWidth": 390,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "analysis responsive width 768",
+      "status": "passed",
+      "details": {
+        "width": 768,
+        "documentWidth": 768,
+        "bodyWidth": 768,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "keywords responsive width 768",
+      "status": "passed",
+      "details": {
+        "width": 768,
+        "documentWidth": 768,
+        "bodyWidth": 768,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "pipeline responsive width 768",
+      "status": "passed",
+      "details": {
+        "width": 768,
+        "documentWidth": 768,
+        "bodyWidth": 768,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "vectors responsive width 768",
+      "status": "passed",
+      "details": {
+        "width": 768,
+        "documentWidth": 768,
+        "bodyWidth": 768,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "evaluation responsive width 768",
+      "status": "passed",
+      "details": {
+        "width": 768,
+        "documentWidth": 768,
+        "bodyWidth": 768,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "visualizations responsive width 768",
+      "status": "passed",
+      "details": {
+        "width": 768,
+        "documentWidth": 768,
+        "bodyWidth": 768,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "analysis responsive width 1440",
+      "status": "passed",
+      "details": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "bodyWidth": 1440,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "keywords responsive width 1440",
+      "status": "passed",
+      "details": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "bodyWidth": 1440,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "pipeline responsive width 1440",
+      "status": "passed",
+      "details": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "bodyWidth": 1440,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "vectors responsive width 1440",
+      "status": "passed",
+      "details": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "bodyWidth": 1440,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "evaluation responsive width 1440",
+      "status": "passed",
+      "details": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "bodyWidth": 1440,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "visualizations responsive width 1440",
+      "status": "passed",
+      "details": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "bodyWidth": 1440,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "Explainability keyboard ArrowRight → pipeline",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Explainability keyboard ArrowRight → vectors",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Explainability keyboard Home → keywords",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Explainability keyboard End → vectors",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Explainability keyboard ArrowRight → keywords",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Explainability keyboard ArrowLeft → vectors",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Mobile navigation drawer fits viewport",
+      "status": "passed",
+      "details": {
+        "left": 0,
+        "width": 320,
+        "viewport": 390
+      }
+    },
+    {
+      "name": "Mobile drawer receives focus",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Mobile drawer traps reverse Tab",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Mobile drawer traps forward Tab",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "Mobile drawer Escape closes and restores focus",
+      "status": "passed",
+      "details": null
+    },
+    {
+      "name": "No uncaught browser exceptions",
+      "status": "passed",
+      "details": []
+    }
+  ],
+  "selectionMatrix": [
+    {
+      "strategy": "bm25_only",
+      "topK": 5,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "bm25_only",
+      "topK": 10,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "bm25_only",
+      "topK": 15,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "bm25_only",
+      "topK": 20,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-bm25",
+      "topK": 5,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-bm25",
+      "topK": 10,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-bm25",
+      "topK": 15,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-bm25",
+      "topK": 20,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "naive_rag",
+      "topK": 5,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "naive_rag",
+      "topK": 10,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "naive_rag",
+      "topK": 15,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "naive_rag",
+      "topK": 20,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-naive_rag",
+      "topK": 5,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-naive_rag",
+      "topK": 10,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-naive_rag",
+      "topK": 15,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-naive_rag",
+      "topK": 20,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "hyde",
+      "topK": 5,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "hyde",
+      "topK": 10,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "hyde",
+      "topK": 15,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "hyde",
+      "topK": 20,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-hyde",
+      "topK": 5,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-hyde",
+      "topK": 10,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-hyde",
+      "topK": 15,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-hyde",
+      "topK": 20,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "basic",
+      "topK": 5,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "basic",
+      "topK": 10,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "basic",
+      "topK": 15,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "basic",
+      "topK": 20,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-hybrid",
+      "topK": 5,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-hybrid",
+      "topK": 10,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-hybrid",
+      "topK": 15,
+      "status": "ui-selection-passed",
+      "submitted": false
+    },
+    {
+      "strategy": "h2l-hybrid",
+      "topK": 20,
+      "status": "ui-selection-passed",
+      "submitted": false
+    }
+  ],
+  "responsiveMatrix": [
+    {
+      "route": "analysis",
+      "requestedWidth": 320,
+      "width": 320,
+      "documentWidth": 320,
+      "bodyWidth": 320,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "keywords",
+      "requestedWidth": 320,
+      "width": 320,
+      "documentWidth": 320,
+      "bodyWidth": 320,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "pipeline",
+      "requestedWidth": 320,
+      "width": 320,
+      "documentWidth": 320,
+      "bodyWidth": 320,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "vectors",
+      "requestedWidth": 320,
+      "width": 320,
+      "documentWidth": 320,
+      "bodyWidth": 320,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "evaluation",
+      "requestedWidth": 320,
+      "width": 320,
+      "documentWidth": 320,
+      "bodyWidth": 320,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "visualizations",
+      "requestedWidth": 320,
+      "width": 320,
+      "documentWidth": 320,
+      "bodyWidth": 320,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "analysis",
+      "requestedWidth": 390,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "keywords",
+      "requestedWidth": 390,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "pipeline",
+      "requestedWidth": 390,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "vectors",
+      "requestedWidth": 390,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "evaluation",
+      "requestedWidth": 390,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "visualizations",
+      "requestedWidth": 390,
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "analysis",
+      "requestedWidth": 768,
+      "width": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "keywords",
+      "requestedWidth": 768,
+      "width": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "pipeline",
+      "requestedWidth": 768,
+      "width": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "vectors",
+      "requestedWidth": 768,
+      "width": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "evaluation",
+      "requestedWidth": 768,
+      "width": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "visualizations",
+      "requestedWidth": 768,
+      "width": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "analysis",
+      "requestedWidth": 1440,
+      "width": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "keywords",
+      "requestedWidth": 1440,
+      "width": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "pipeline",
+      "requestedWidth": 1440,
+      "width": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "vectors",
+      "requestedWidth": 1440,
+      "width": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "evaluation",
+      "requestedWidth": 1440,
+      "width": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440,
+      "exceptions": 0,
+      "status": "passed"
+    },
+    {
+      "route": "visualizations",
+      "requestedWidth": 1440,
+      "width": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440,
+      "exceptions": 0,
+      "status": "passed"
+    }
+  ],
+  "limitations": [
+    "The 32 strategy/Top-K combinations are UI selection checks; they do not represent 32 live retrieval/model executions.",
+    "Authentication, OTP, recovery and SSO remain explicitly local demonstrations.",
+    "No real case or external user information is used."
+  ]
+}
