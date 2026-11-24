@@ -1,17 +1,19 @@
 /* eslint-disable no-unused-vars, no-useless-escape */
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import ClinicalShell from './components/ClinicalShell.jsx';
+import LexicalEvidenceReader from './components/LexicalEvidenceReader.jsx';
+import { caseRoleContext, mentionPresentation } from './utils/caseRoleContext.js';
 import { CaseComparisonVisuals, CaseOperationalProfile } from './components/PerformanceLandscape3D.jsx';
 import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
 import { AuthRouter } from './auth/AuthRouter.jsx';
 import { UserMenu } from './auth/components/UserMenu.jsx';
 import { workspaceFromHash, workspaceFromLocation } from './utils/workspaceNavigation.js';
-import { pairMetricValue, recordedNumber } from './utils/recordedMetrics.js';
+import { recordedNumber } from './utils/recordedMetrics.js';
 import { codingPresentation, detectorScore, lexicalEvidenceCount, taxonomyWeight } from './services/clinicalFinding.js';
 import { buildEvidenceNodeList, evidenceDocument, selectedProjectedNode } from './services/evidenceNodes.js';
 import { matchesAnalysisInputs } from './utils/analysisIdentity.js';
 import { isDegradedAnalysis } from './utils/analysisStatus.js';
-import { getDocScalingPoint } from './utils/docScalingData.js';
+import ResearchEvidence from './pages/ResearchEvidence.jsx';
 
 const VisualizationDashboard = lazy(() => import('./pages/VisualizationDashboard.jsx'));
 
@@ -97,38 +99,11 @@ const emptyResult = {
 };
 
 const navItems = [
-  {
-    id: 'analysis',
-    label: 'ทบทวนเคส',
-    description: 'Case review and professional assessment',
-    icon: 'clinical_notes',
-    group: 'clinical',
-    groupLabel: 'งานสังคมสงเคราะห์คลินิก',
-  },
-  {
-    id: 'explainability',
-    label: 'เหตุผลของระบบ',
-    description: 'Language, evidence map and processing trace',
-    icon: 'manage_search',
-    group: 'explainability',
-    groupLabel: 'ความโปร่งใสและการตรวจสอบ',
-  },
-  {
-    id: 'evaluation',
-    label: 'หลักฐานงานวิจัย',
-    description: 'Benchmark, statistics and provenance',
-    icon: 'query_stats',
-    group: 'research',
-    groupLabel: 'คุณภาพและงานวิจัย',
-  },
-  {
-    id: 'visualizations',
-    label: 'Visualize · อ่านค่าผลประเมิน',
-    description: 'กราฟ ค่าจริง และที่มาของผลการประเมิน',
-    icon: 'insert_chart',
-    group: 'research',
-    groupLabel: 'คุณภาพและงานวิจัย',
-  },
+  { id: 'analysis', label: 'ทบทวนเคส', description: 'ประเมินและทบทวนผลของเคส', icon: 'clinical_notes', group: 'case', groupLabel: 'เคสปัจจุบัน' },
+  { id: 'explainability', label: 'เหตุผลของเคส', description: 'ข้อความ บทบาท และหลักฐานที่เชื่อมโยง', icon: 'manage_search', group: 'case', groupLabel: 'เคสปัจจุบัน' },
+  { id: 'case-visualizations', label: 'กราฟและรายละเอียดเคส', description: 'เปิดดูค่าจากการประเมินครั้งนี้', icon: 'insert_chart', group: 'case', groupLabel: 'เคสปัจจุบัน' },
+  { id: 'visualizations', label: 'ภาพรวมผลของระบบ', description: 'เปรียบเทียบโมเดลและสำรวจมาตรวัด', icon: 'monitoring', group: 'system', groupLabel: 'ระบบ' },
+  { id: 'evaluation', label: 'หลักฐานงานวิจัย', description: 'ข้อค้นพบ วิธีทดลอง และแหล่งอ้างอิง', icon: 'menu_book', group: 'system', groupLabel: 'ระบบ' },
 ];
 
 const explainabilityTabs = [
@@ -162,30 +137,6 @@ function formatDurationMs(value) {
   if (!Number.isFinite(duration) || duration <= 0) return 'n/a';
   if (duration < 1000) return `${duration >= 100 ? duration.toFixed(0) : duration.toFixed(1)} ms`;
   return `${(duration / 1000).toFixed(duration >= 10000 ? 1 : 2)} s`;
-}
-
-function formatDateTime(value) {
-  if (!value) return 'N/A';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-  return new Intl.DateTimeFormat('th-TH', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
-
-function shortArtifactLabel(value) {
-  if (!value) return 'N/A';
-  const text = String(value);
-  const parts = text.split('/');
-  return parts[parts.length - 1] || text;
-}
-
-function progressCountLabel(completed, total) {
-  const done = Number(completed);
-  const all = Number(total);
-  if (!Number.isFinite(done) || !Number.isFinite(all) || all <= 0) return 'N/A';
-  return `${done}/${all}`;
 }
 
 function strategyDisplayName(strategy) {
@@ -2038,6 +1989,8 @@ function AnalysisTab({ displayResult, findingReviewStates, onFindingReviewChange
         </aside>
       </div>
 
+      <a className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-teal-600/30 bg-teal-50 px-5 py-4 text-sm font-semibold text-teal-800 dark:bg-teal-950/30 dark:text-teal-200" href="#/case-visualizations"><span>เปิดกราฟและรายละเอียดของเคสนี้</span><span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
+
       <SocialWorkCarePlanSection carePlan={displayResult.care_plan} />
 
       <EvidenceSection activeFindingCode={activeFindingCode} displayResult={displayResult} onClearFinding={() => setFocusedFindingCode('')} />
@@ -2143,13 +2096,9 @@ function KeywordsTab({ displayResult }) {
     if (matchingEvents.length) return;
     const rolesForMention = mention.roles || [];
     if (!rolesForMention.some((role) => role === 'agent' || role === 'target')) return;
-    const mentionType = rolesForMention.includes('agent') ? 'agent' : 'target';
+    const mentionType = 'mention';
     supportEntries.push({
-      type: mentionType,
-      label: mentionType === 'agent' ? 'Agent' : 'Target',
-      detail: mentionType === 'agent'
-        ? 'บทบาทผู้กระทำที่ระบบพบจาก mention นี้ แต่ยังไม่ได้ผูกเข้ากับ event ชัดเจน'
-        : 'บทบาทผู้ถูกกระทำที่ระบบพบจาก mention นี้ แต่ยังไม่ได้ผูกเข้ากับ event ชัดเจน',
+      ...mentionPresentation(mention),
       start,
       end,
       value: caseText.slice(start, end),
@@ -2244,6 +2193,22 @@ function KeywordsTab({ displayResult }) {
     }).filter(Boolean)
   ));
 
+  // Some detectors record one long evidence span for several matched keywords.
+  // Keep each exact occurrence selectable, including the shorter overlapping term.
+  (analysis.unique_keywords || []).forEach((keyword) => {
+    findAllSpanOccurrences(caseText, keyword).forEach(({ start, end }) => {
+      if (keywordTokens.some((token) => token.start === start && token.end === end)) return;
+      const linked = candidateRows.filter((row) => row.keywords.includes(keyword));
+      keywordTokens.push({
+        type: 'keyword', value: caseText.slice(start, end), label: 'Keyword', start, end,
+        detail: 'คำสำคัญที่ตัวตรวจจับบันทึกไว้ เลือกดูแยกได้แม้ซ้อนกับคำที่ยาวกว่าในข้อความ',
+        relatedEvents: events.filter((event) => spanOverlaps(start, end, Number(event.span_start), Number(event.span_end))),
+        relatedProblems: uniqueProblemSummaries(linked),
+        relatedPolarity: polarityRows.filter((row) => linked.some((problem) => problem.code === row.code)),
+      });
+    });
+  });
+
   const lexicalTokens = [
     ...Array.from(supportTokensBySpan.values()).map((token) => {
       const relatedProblems = candidateRows
@@ -2279,9 +2244,11 @@ function KeywordsTab({ displayResult }) {
     ...negationTokens,
     ...keywordTokens,
   ];
-  const tokenizedParts = tokenizeCaseText(caseText, lexicalTokens).map((token, index) => {
-    const tokenKey = `${token.type}-${token.start}-${token.end}-${index}`;
+  const inspectTokens = lexicalTokens.map((token, index) => ({ ...token, tokenKey: `${token.type}-${token.start}-${token.end}-${index}` }));
+  const tokenizedParts = tokenizeCaseText(caseText, inspectTokens).map((token, index) => {
+    const tokenKey = token.tokenKey || `plain-${index}`;
     if (token.type === 'plain') return { ...token, tokenKey };
+    if (token.type === 'mention') return { ...token, tokenKey, relatedEvents: [] };
 
     let contextNote = null;
     let filteredRelatedEvents = token.relatedEvents || [];
@@ -2329,8 +2296,19 @@ function KeywordsTab({ displayResult }) {
   const [detectorGroupState, setDetectorGroupState] = useState({ scope: '', groups: {} });
   const selectedTokenKey = tokenSelection.caseKey === caseKey ? tokenSelection.tokenKey : null;
   const selectedEventIndex = eventSelection.caseKey === caseKey ? eventSelection.index : 0;
-  const activeToken = interactiveTokens.find((token) => token.tokenKey === selectedTokenKey) || interactiveTokens[0] || null;
-  const activeEvent = events[selectedEventIndex] || events[0] || null;
+  const activeToken = tokenSelection.caseKey === caseKey
+    ? interactiveTokens.find((token) => token.tokenKey === selectedTokenKey) || inspectTokens.find((token) => token.tokenKey === selectedTokenKey) || null
+    : interactiveTokens[0] || null;
+  const roleContext = caseRoleContext(profile, activeToken, events[selectedEventIndex]);
+  const selectLexicalToken = (token) => {
+    setTokenSelection({ caseKey, tokenKey: token.tokenKey });
+    const index = events.findIndex((event) => token.relatedEvents?.some((linked) => linked.event_id === event.event_id));
+    if (index >= 0) setEventSelection({ caseKey, index });
+  };
+  const selectLexicalEvent = (index) => {
+    setEventSelection({ caseKey, index });
+    setTokenSelection({ caseKey, tokenKey: null });
+  };
   const sortedDetectorRows = [...rows].sort((a, b) => {
     if (detectorSortMode === 'category') {
       return problemCodeGroup(a.code).localeCompare(problemCodeGroup(b.code), undefined, { numeric: true })
@@ -2351,21 +2329,6 @@ function KeywordsTab({ displayResult }) {
   })();
   const detectorGroupScope = `${caseKey}::${detectorSortMode}`;
   const collapsedDetectorGroups = detectorGroupState.scope === detectorGroupScope ? detectorGroupState.groups : {};
-  const activeTokenTypeClass = activeToken?.type === 'negation'
-    ? 'bg-error-container text-on-error-container'
-    : activeToken?.type === 'agent'
-      ? 'bg-yellow-100 text-slate-950 dark:bg-yellow-900/60 dark:text-yellow-100'
-      : activeToken?.type === 'target'
-        ? 'bg-green-100 text-green-950 dark:bg-green-950/60 dark:text-green-100'
-        : activeToken?.type === 'action'
-          ? 'bg-indigo-100 text-indigo-950 dark:bg-indigo-950/60 dark:text-indigo-100'
-          : 'bg-teal-100 text-teal-950 dark:bg-teal-950/60 dark:text-teal-100';
-
-  const focusToken = (matcher) => {
-    const token = interactiveTokens.find(matcher);
-    if (token) setTokenSelection({ caseKey, tokenKey: token.tokenKey });
-  };
-
   const toggleDetectorGroup = (group) => {
     setDetectorGroupState((current) => {
       const groups = current.scope === detectorGroupScope ? current.groups : {};
@@ -2408,197 +2371,10 @@ function KeywordsTab({ displayResult }) {
     <div className="space-y-6">
       <section className="space-y-6">
         <div className="rounded-xl bg-surface-container-lowest p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-headline text-lg font-bold">Lexical Breakdown</h2>
-              <p className="mt-1 text-xs text-on-surface-variant">ผูกกับ case_id: {displayResult.case_id || 'ยังไม่มี case id'} · วิเคราะห์บทบาททางภาษาและผลกระทบของคำปฏิเสธ</p>
-            </div>
-            <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-green-50 px-2 py-1 dark:bg-green-950/40"><span className="h-2.5 w-2.5 rounded-full bg-green-500" />ผู้รับผลกระทบ (Target)</span>
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-yellow-50 px-2 py-1 dark:bg-yellow-950/40"><span className="h-2.5 w-2.5 rounded-full bg-yellow-500" />ผู้กระทำ (Agent)</span>
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-50 px-2 py-1 dark:bg-indigo-950/40"><span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />กริยา (Action)</span>
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-50 px-2 py-1 dark:bg-rose-950/40"><span className="h-2.5 w-2.5 rounded-full bg-rose-600" />คำปฏิเสธ (Negation)</span>
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-teal-50 px-2 py-1 dark:bg-teal-950/40"><span className="h-2.5 w-2.5 rounded-full bg-teal-500" />คำสำคัญ (Keyword)</span>
-            </div>
-          </div>
-          <div className="rounded-xl bg-surface-container-low p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Analyzed Case Text</div>
-              <StatusBadge label={interactiveTokens.length ? `${interactiveTokens.length} interactive tokens` : 'no token'} tone={interactiveTokens.length ? 'live' : 'neutral'} />
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">
-              กดหรือชี้คำที่ถูกไฮไลต์เพื่อดูว่าระบบตีความคำนั้นอย่างไร และเชื่อมกับ problem code ไหนบ้างแบบ realtime
-            </p>
-            <div className="mt-3 text-xl leading-[2.1]">
-              {tokenizedParts.length ? tokenizedParts.map((token, index) => (
-                token.type === 'plain' ? (
-                  <span key={`${token.type}-${token.start}-${index}`} className="whitespace-pre-wrap text-on-surface">
-                    {token.value}
-                  </span>
-                ) : (
-                  <button
-                    className={`mb-1 mr-1 inline-flex items-center rounded-lg px-2.5 py-1 font-headline font-semibold transition-all hover:-translate-y-0.5 hover:shadow-sm ${
-                      token.type === 'negation' ? 'bg-rose-100 text-rose-900 ring-1 ring-rose-300 dark:bg-rose-950/70 dark:text-rose-100 dark:ring-rose-800'
-                        : token.type === 'agent' ? 'bg-yellow-100 text-amber-950 ring-1 ring-yellow-300 dark:bg-yellow-900/60 dark:text-yellow-100 dark:ring-yellow-700'
-                          : token.type === 'target' ? 'bg-green-100 text-emerald-950 ring-1 ring-green-300 dark:bg-green-950/60 dark:text-green-100 dark:ring-green-800'
-                            : token.type === 'action' ? 'bg-indigo-100 text-indigo-950 ring-1 ring-indigo-300 dark:bg-indigo-950/60 dark:text-indigo-100 dark:ring-indigo-800'
-                              : 'bg-teal-100 text-teal-950 ring-1 ring-teal-300 dark:bg-teal-950/60 dark:text-teal-100 dark:ring-teal-800'
-                    } ${activeToken?.tokenKey === token.tokenKey ? 'ring-2 ring-teal-600 ring-offset-2 ring-offset-surface-container-low' : ''}`}
-                    key={token.tokenKey}
-                    onClick={() => setTokenSelection({ caseKey, tokenKey: token.tokenKey })}
-                    onFocus={() => setTokenSelection({ caseKey, tokenKey: token.tokenKey })}
-                    onMouseEnter={() => setTokenSelection({ caseKey, tokenKey: token.tokenKey })}
-                    type="button"
-                  >
-                    {token.value}
-                  </button>
-                )
-              )) : <span className="text-sm text-on-surface-variant">Run analysis to extract polarity roles.</span>}
-            </div>
-            <div className="mt-4 rounded-xl bg-surface-container-lowest p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Live Token Inspector</div>
-                  <h3 className="mt-1 font-headline text-base font-bold text-on-surface">
-                    {activeToken ? activeToken.value : 'เลือกคำที่ไฮไลต์'}
-                  </h3>
-                </div>
-                {activeToken && (
-                  <span className={`rounded-lg px-2.5 py-1 text-xs font-bold ${activeTokenTypeClass}`}>
-                    {activeToken.type === 'negation' ? 'คำปฏิเสธ (Negation Marker)'
-                      : activeToken.type === 'agent' ? 'ผู้กระทำ / บุคคล (Agent Role)'
-                        : activeToken.type === 'target' ? 'ผู้ถูกกระทำ / ผู้รับผล (Target Role)'
-                          : activeToken.type === 'action' ? 'กริยา / การกระทำ (Action)'
-                            : 'คำสำคัญระบุปัญหา (Problem Keyword)'}
-                  </span>
-                )}
-              </div>
-              {activeToken ? (
-                <>
-                  {activeToken.contextNote && (
-                    <div className="mt-4 flex items-center gap-1.5 rounded-lg bg-yellow-50 p-2.5 text-[11px] font-medium text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-200 border border-yellow-200/50">
-                      <span aria-hidden="true" className="material-symbols-outlined text-sm">info</span>
-                      {activeToken.contextNote}
-                    </div>
-                  )}
-                  <div className="mt-4 grid gap-3 sm:grid-cols-4">
-                    <MetricTile label="ประเภท" value={activeToken.label || activeToken.type} hint={`ตำแหน่งตัวอักษร: ${activeToken.start}-${activeToken.end}`} tone="bg-surface-container-low" />
-                    <MetricTile label="รหัสปัญหาที่เชื่อมโยง" value={activeToken.relatedProblems?.length || 0} hint="problem codes ที่ใช้คำนี้" tone="bg-surface-container-low" />
-                    <MetricTile label="โครงสร้างประโยค" value={activeToken.relatedEvents?.length || 0} hint="event frames ที่พบใน clause" tone="bg-surface-container-low" />
-                    <MetricTile label="แถว Polarity" value={activeToken.relatedPolarity?.length || 0} hint="การประเมิน negation gate" tone="bg-surface-container-low" />
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-on-surface-variant">{activeToken.detail}</p>
-
-                  {activeToken.relatedProblems?.length > 0 && (
-                    <div className="mt-4">
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">รหัสปัญหาที่เชื่อมโยงกับคำนี้ (Linked Problem Codes)</div>
-                      <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                        {activeToken.relatedProblems.map((item, itemIndex) => (
-                          <div className="rounded-xl bg-surface-container-low p-3.5 border border-slate-200/60 dark:border-slate-800" key={`${activeToken.tokenKey}-problem-${item.code}-${itemIndex}`}>
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
-                                <span className="font-headline font-extrabold text-teal-700 dark:text-teal-300">{item.code}</span>
-                                <span className="text-xs text-on-surface-variant">{item.name}</span>
-                              </div>
-                              <span className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${item.decision === 'filtered' ? 'bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'}`}>
-                                {item.decision === 'filtered' ? '🚫 Filtered (กรองออก)' : '✅ Accepted (ยอมรับ)'}
-                              </span>
-                            </div>
-                            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">{compactText(item.reasoning, 180)}</p>
-                            <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-on-surface-variant border-t border-slate-200/50 pt-2 dark:border-slate-800">
-                              <span>คะแนน detector: <strong>{formatDetectorScore(item.confidence)}</strong></span>
-                              <span>สถานะ: {item.decision === 'filtered' ? 'ถูกลดน้ำหนัก/ตัดออก' : 'สรุปเป็นปัญหาหลัก'}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {activeToken.relatedEvents?.length > 0 && (
-                    <div className="mt-4">
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">โครงสร้างเหตุการณ์ (Related Event Frames)</div>
-                      <div className="mt-2 space-y-3">
-                        {activeToken.relatedEvents.map((event, eventIndex) => (
-                          <div className="rounded-xl bg-surface-container-low p-3" key={`${activeToken.tokenKey}-event-${eventIndex}`}>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-on-surface">{event.agent || 'ไม่ระบุ'} → {event.action || 'ไม่ระบุ'} → {event.target || 'ไม่ระบุ'}</span>
-                              <StatusBadge label={event.pattern || 'event'} tone={event.needs_review ? 'warning' : 'live'} />
-                            </div>
-                            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">{event.evidence_span}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {activeToken.relatedPolarity?.length > 0 && (
-                    <div className="mt-4">
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">ผลการประเมิน Negation Scope (Polarity Evaluation)</div>
-                      <div className="mt-2 space-y-2">
-                        {activeToken.relatedPolarity.map((row, rowIndex) => (
-                          <div className="rounded-xl bg-surface-container-low p-3" key={`${activeToken.tokenKey}-polarity-${row.code}-${rowIndex}`}>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-on-surface">{row.code} · {row.actor || 'ไม่ระบุ'} → {row.action || 'ไม่ระบุ'} → {row.target || 'ไม่ระบุ'}</span>
-                              <span className="text-xs font-bold text-on-surface">คะแนน Gate: {formatNumber(row.after_polarity_gate ?? row.gate)}</span>
-                            </div>
-                            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">{compactText(row.explanation, 180)}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className="mt-3 text-sm text-on-surface-variant">ยังไม่มี token ให้ inspect จากเคสปัจจุบัน</p>
-              )}
-            </div>
-            {matchedKeywords.length > 0 && (
-              <div className="mt-4 rounded-lg bg-surface-container-lowest p-3">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Matched Keywords (คำสำคัญที่สกัดได้ทั้งหมด)</div>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {matchedKeywords.map((keyword) => (
-                    <button
-                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${activeToken?.type === 'keyword' && activeToken.value === keyword ? 'bg-teal-600 text-white' : 'bg-teal-100 text-teal-950 dark:bg-teal-950/60 dark:text-teal-100'}`}
-                      key={keyword}
-                      onClick={() => focusToken((token) => token.type === 'keyword' && token.value === keyword)}
-                      onMouseEnter={() => focusToken((token) => token.type === 'keyword' && token.value === keyword)}
-                      type="button"
-                    >
-                      {keyword}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">
-                  ถ้าคำสั้นซ้อนอยู่ในคำยาว เช่น <strong className="text-on-surface">เครียด</strong> อยู่ใน <strong className="text-on-surface">เครียดมาก</strong>
-                  ตัวไฮไลต์ในประโยคจะโชว์คำยาวก่อนเพื่อไม่ให้กล่องทับกัน แต่ระบบยังนับ keyword ทั้งสองคำตามรายการนี้
-                </p>
-              </div>
-            )}
-          </div>
-          <div className="mt-4 grid gap-4 lg:grid-cols-3">
-            <MetricTile label="ผู้ถูกกระทำ / Target" value={targets.join(', ') || 'ไม่พบชัดเจน'} hint="noun phrase ก่อน/หลัง passive marker" />
-            <MetricTile label="ผู้กระทำ / Agent" value={agents.join(', ') || 'ไม่พบชัดเจน'} hint="บุคคลที่สัมพันธ์กับ action" />
-            <MetricTile label="Action" value={actions.join(', ') || 'ไม่พบชัดเจน'} hint={roles.relation_summary || 'no relation'} />
-          </div>
-          <div className="mt-4 space-y-4">
-            <div className="rounded-xl bg-surface-container-low p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Case Signal Overview</div>
-                  <h3 className="mt-1 font-headline text-base font-bold text-on-surface">Sentence Profile</h3>
-                </div>
-                <StatusBadge label={roles.voice || 'active'} tone={(profile.negation_markers || []).length ? 'warning' : 'live'} />
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">สรุปสัญญาณของประโยคแบบเต็มแถว เพื่อไม่ให้ข้อมูลเรื่องความยาว, negation และ relation ถูกบีบในคอลัมน์แคบ</p>
-              <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                <MetricTile label="Sentence Length" value={profile.length ?? 'N/A'} hint={profile.length_category} />
-                <MetricTile label="Negation Markers" value={(profile.negation_markers || []).length} hint={(profile.negation_markers || []).join(', ') || 'ไม่พบคำปฏิเสธ'} tone={(profile.negation_markers || []).length ? 'bg-yellow-50 dark:bg-yellow-950/40' : 'bg-green-50 dark:bg-green-950/40'} />
-                <MetricTile label="Relation" value={roles.relation_summary || 'N/A'} hint={`voice=${roles.voice || 'active'}`} />
-                <MetricTile label="Role Mentions" value={(roles.mentions || []).length || (agents.length + targets.length + actions.length)} hint={`agent ${agents.length} · target ${targets.length} · action ${actions.length}`} />
-              </div>
-            </div>
-
+          <LexicalEvidenceReader caseId={displayResult.case_id} parts={tokenizedParts} tokens={inspectTokens} activeToken={activeToken} context={roleContext} profile={profile} events={events} onToken={selectLexicalToken} onEvent={selectLexicalEvent} keywords={matchedKeywords} />
+          <details className="clinical-details mt-6">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold"><span>รายการตรวจจับทั้งหมดของเคส · {rows.length} รายการ</span><span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+            <div className="mt-4 space-y-4">
             <div className="rounded-xl bg-surface-container-low p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -2680,103 +2456,11 @@ function KeywordsTab({ displayResult }) {
               ) : <p className="mt-4 text-sm text-on-surface-variant">No keyword rows yet.</p>}
             </div>
           </div>
-          <div className="mt-4 rounded-xl bg-surface-container-low p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-headline text-sm font-bold text-on-surface">Event Frames</h3>
-                <p className="mt-1 text-xs text-on-surface-variant">แยกเหตุการณ์ตาม clause เพื่อไม่ลากผู้พูดถึงคนละช่วงมาเป็นผู้กระทำ</p>
-              </div>
-              <StatusBadge label={`${events.length} events`} tone={events.length ? 'live' : 'neutral'} />
-            </div>
-            {events.length ? (
-              <div className="mt-4 space-y-4">
-                <div className="rounded-xl bg-surface-container-lowest p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Selected Event</div>
-                      <h4 className="mt-1 break-words font-headline text-sm font-bold text-on-surface">
-                        {activeEvent?.agent} → {activeEvent?.action} → {activeEvent?.target}
-                      </h4>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <StatusBadge label={activeEvent?.event_type || 'event'} tone="live" />
-                      <StatusBadge label={activeEvent?.pattern || 'pattern'} tone={activeEvent?.needs_review ? 'warning' : 'neutral'} />
-                    </div>
-                  </div>
-                  <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                    <MetricTile label="คะแนนตัวตรวจจับเหตุการณ์" value={formatDetectorScore(activeEvent?.confidence)} hint="ค่าจากระบบ ไม่ใช่ความน่าจะเป็นทางคลินิก" tone="bg-surface-container-low" />
-                    <MetricTile label="Agent" value={activeEvent?.agents?.length || (activeEvent?.agent ? 1 : 0)} hint={activeEvent?.agent || 'ไม่พบ'} tone="bg-surface-container-low" />
-                    <MetricTile label="Target" value={activeEvent?.targets?.length || (activeEvent?.target ? 1 : 0)} hint={activeEvent?.target || 'ไม่พบ'} tone="bg-surface-container-low" />
-                    <MetricTile label="Context Actors" value={activeEvent?.context_actors?.length || 0} hint="ตัวแปรแวดล้อมของ clause" tone="bg-surface-container-low" />
-                  </div>
-                  <div className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-                    <div className="rounded-xl bg-surface-container-low p-4">
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Evidence Span</div>
-                      <p className="mt-2 text-sm leading-relaxed text-on-surface">{activeEvent?.evidence_span || 'ไม่มี evidence span'}</p>
-                      {activeEvent?.note && <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">{activeEvent.note}</p>}
-                    </div>
-                    <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-1">
-                      {[
-                        { type: 'agent', label: 'Agent', value: activeEvent?.agent },
-                        { type: 'action', label: 'Action', value: activeEvent?.action },
-                        { type: 'target', label: 'Target', value: activeEvent?.target },
-                      ].map((item) => (
-                        <button
-                          className="rounded-xl bg-surface-container-low p-4 text-left transition-colors hover:bg-surface-container"
-                          key={`${item.type}-${item.value}`}
-                          onClick={() => item.value && focusToken((token) => token.type === item.type && token.value === item.value)}
-                          type="button"
-                        >
-                          <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">{item.label}</div>
-                          <div className="mt-2 break-words text-sm font-bold text-on-surface">{item.value || 'ไม่พบ'}</div>
-                          <div className="mt-2 text-xs text-teal-700 dark:text-teal-300">กดเพื่อโฟกัสคำนี้ใน Analyzed Case Text</div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {(activeEvent?.context_actors || []).length > 0 && (
-                    <div className="mt-4">
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Context Actors</div>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {activeEvent.context_actors.map((actor) => (
-                          <span className="rounded-lg bg-surface-container-low px-2.5 py-1 text-xs font-bold text-on-surface" key={`${activeEvent.event_type}-${actor}`}>
-                            {actor}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {events.map((event, index) => {
-                    const isActive = index === selectedEventIndex;
-                    return (
-                      <button
-                        className={`rounded-xl border p-4 text-left transition-all ${isActive ? 'border-teal-500 bg-teal-50 shadow-sm dark:bg-teal-950/30' : 'border-outline-variant/20 bg-surface-container-lowest hover:border-teal-400/40 hover:bg-surface-container'}`}
-                        key={`${event.event_type}-${index}`}
-                        onClick={() => setEventSelection({ caseKey, index })}
-                        onMouseEnter={() => setEventSelection({ caseKey, index })}
-                        type="button"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="text-[10px] font-bold uppercase tracking-widest text-teal-700 dark:text-teal-300">{event.event_type}</div>
-                            <div className="mt-1 break-words text-sm font-semibold leading-relaxed text-on-surface">{event.agent} → {event.action} → {event.target}</div>
-                          </div>
-                          <StatusBadge label={event.pattern} tone={event.needs_review ? 'warning' : 'live'} />
-                        </div>
-                        <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">{compactText(event.evidence_span, 200)}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : <div className="mt-3 rounded-lg bg-surface-container-lowest p-3 text-sm text-on-surface-variant">ยังไม่มี event frame จากเคสปัจจุบัน</div>}
-          </div>
+          </details>
         </div>
 
-        <div className="rounded-xl bg-surface-container-low p-6">
+        <details className="clinical-details rounded-xl bg-surface-container-low p-5">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold"><span>การคัดกรองบริบทและคำปฏิเสธทั้งหมดของเคส</span><span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-headline text-lg font-bold">เมื่อมี Sentence Polarity แล้วผลเปลี่ยนอย่างไร</h2>
@@ -2807,7 +2491,7 @@ function KeywordsTab({ displayResult }) {
               )) : <div className="px-4 py-5 text-sm text-on-surface-variant">ยังไม่มีผลจาก polarity gate</div>}
             </div>
           </div>
-        </div>
+        </details>
       </section>
     </div>
   );
@@ -4206,828 +3890,6 @@ function ProcessingCasePanel({ request, runtimeStatus }) {
   );
 }
 
-function DocScalingPlot({ runs, selectedTopK, onSelectTopK }) {
-  const [metric, setMetric] = useState('MAP');
-  const [source, setSource] = useState('detected');
-  const [hoveredK, setHoveredK] = useState(null);
-
-  const topKOptions = [1, 3, 5, 10, 15, 20];
-
-  const metricOptions = [
-    { id: 'nDCG', label: 'nDCG@K', desc: 'Normalized Discounted Cumulative Gain — คุณภาพการจัดลำดับเอกสารอันดับต้น' },
-    { id: 'MAP', label: 'MAP', desc: 'Mean Average Precision — ความแม่นยำเฉลี่ยตลอดทั้งรายการค้นคืน' },
-    { id: 'MRR', label: 'MRR', desc: 'Mean Reciprocal Rank — ความเร็วในการพบเอกสารที่ถูกต้องชิ้นแรก' },
-    { id: 'P', label: 'Precision@K', desc: 'Precision at K — สัดส่วนเอกสารที่ตรงประเด็นใน K อันดับแรก' },
-    { id: 'R', label: 'Recall@K', desc: 'Recall at K — สัดส่วนการครอบคลุมเอกสารที่เกี่ยวข้องทั้งหมด' },
-    { id: 'F1', label: 'F1@K', desc: 'F1-Score at K — ค่าเฉลี่ยฮาร์มอนิกของ Precision และ Recall' },
-  ];
-
-  const activeMetricObj = metricOptions.find((m) => m.id === metric) || metricOptions[0];
-
-  const scalingData = topKOptions.map((k) => getDocScalingPoint(runs, source, metric, k));
-  const activeK = hoveredK || Number(selectedTopK || 5);
-  const activeItem = scalingData.find((d) => d.topK === activeK) || scalingData[2];
-
-  // SVG dimensions
-  const svgWidth = 720;
-  const svgHeight = 260;
-  const padding = { left: 55, right: 35, top: 30, bottom: 45 };
-  const plotWidth = svgWidth - padding.left - padding.right;
-  const plotHeight = svgHeight - padding.top - padding.bottom;
-
-  const validValues = scalingData.flatMap((d) => [d.base, d.h2l]).filter((v) => typeof v === 'number' && Number.isFinite(v));
-  const minVal = validValues.length ? Math.max(0, Math.min(...validValues) - 0.05) : 0;
-  const maxVal = validValues.length ? Math.min(1.0, Math.max(...validValues) + 0.05) : 1;
-
-  const getX = (k) => {
-    const idx = topKOptions.indexOf(k);
-    return padding.left + (idx / (topKOptions.length - 1 || 1)) * plotWidth;
-  };
-
-  const getY = (val) => {
-    if (val === null || !Number.isFinite(val)) return padding.top + plotHeight;
-    const norm = (val - minVal) / (maxVal - minVal || 1);
-    return padding.top + plotHeight * (1 - norm);
-  };
-
-  const validData = scalingData.filter((d) => !d.unavailable && Number.isFinite(d.h2l) && Number.isFinite(d.base));
-  const linePath = (key) => scalingData.map((d, index) => d.unavailable ? '' : `${index > 0 && !scalingData[index - 1].unavailable ? 'L' : 'M'}${getX(d.topK)},${getY(d[key])}`).join(' ');
-
-  return (
-    <div className="flex h-full flex-col justify-between rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-5 shadow-sm">
-      <div>
-        {/* Header & Controls */}
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200/60 pb-4 dark:border-slate-800">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[20px] text-teal-600 dark:text-teal-400">stacked_line_chart</span>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Top-K Scaling Analysis</div>
-            </div>
-            <h3 className="mt-1 font-headline text-lg sm:text-xl font-extrabold text-on-surface">
-              ความสัมพันธ์ของประสิทธิภาพตามจำนวนหลักฐาน (Top 1 – 20)
-            </h3>
-            <p className="mt-0.5 text-xs text-on-surface-variant max-w-xl">{activeMetricObj.desc}</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Metric Switcher */}
-            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200/80 bg-surface-container-low p-1 dark:border-slate-800">
-              {metricOptions.map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => setMetric(m.id)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
-                    metric === m.id
-                      ? 'bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-950'
-                      : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Source Switcher */}
-            <div className="flex items-center rounded-lg border border-slate-200/80 bg-surface-container-low p-1 text-xs font-bold dark:border-slate-800">
-              <button
-                onClick={() => setSource('detected')}
-                className={`rounded-md px-2.5 py-1 transition-all ${source === 'detected' ? 'bg-teal-600 text-white shadow-sm' : 'text-on-surface-variant'}`}
-              >
-                ตรวจพบจริง
-              </button>
-              <button
-                onClick={() => setSource('gold')}
-                className={`rounded-md px-2.5 py-1 transition-all ${source === 'gold' ? 'bg-amber-600 text-white shadow-sm' : 'text-on-surface-variant'}`}
-              >
-                Ground Truth
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Dynamic Chart Container */}
-        <div className="relative mt-4 overflow-hidden rounded-xl border border-slate-200/60 bg-surface-container-low/60 p-4 dark:border-slate-800/80">
-          {validData.length === 0 && <p className="mb-3 rounded-lg bg-surface-container-lowest p-3 text-sm text-on-surface-variant" role="status">ยังไม่มีผล {activeMetricObj.label} ที่ตรงกับค่า K ในชุดข้อมูลนี้ เลือกมาตรวัดอื่นหรือเพิ่มผลประเมินที่บันทึกจริง</p>}
-          <div className="overflow-x-auto" role="region" aria-label="กราฟผลประเมินตาม Top-K เลื่อนแนวนอนได้" tabIndex={0}>
-          <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="h-[260px] w-full min-w-[720px]" role="img" aria-label={`ผล ${activeMetricObj.label} ตามค่า Top-K มีข้อมูลเปรียบเทียบ ${validData.length} ค่า`}>
-            {/* Grid Horizontal Ticks */}
-            {[minVal, (minVal + maxVal) / 2, maxVal].map((val, idx) => (
-              <g key={idx}>
-                <line
-                  x1={padding.left}
-                  y1={getY(val)}
-                  x2={svgWidth - padding.right}
-                  y2={getY(val)}
-                  stroke="currentColor"
-                  strokeOpacity={0.12}
-                  strokeDasharray="4 4"
-                />
-                <text
-                  x={padding.left - 10}
-                  y={getY(val) + 4}
-                  textAnchor="end"
-                  fill="currentColor"
-                  className="text-xs font-mono font-bold text-on-surface-variant"
-                >
-                  {val.toFixed(2)}
-                </text>
-              </g>
-            ))}
-
-            {/* Baseline Curve (Dashed Slate) */}
-            <path
-              d={linePath('base')}
-              fill="none"
-              stroke="#64748b"
-              strokeWidth="2.5"
-              strokeDasharray="6 6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-
-            {/* H2L Curve (Solid Teal) */}
-            <path
-              d={linePath('h2l')}
-              fill="none"
-              stroke="#0d9488"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-
-            {/* Vertical Active Line */}
-            <line
-              x1={getX(activeK)}
-              y1={padding.top}
-              x2={getX(activeK)}
-              y2={padding.top + plotHeight}
-              stroke="#0d9488"
-              strokeWidth="1.5"
-              strokeDasharray="4 4"
-              opacity="0.7"
-            />
-
-            {/* Data Points on Curve */}
-            {scalingData.map((d) => {
-              const x = getX(d.topK);
-              const yH = getY(d.h2l);
-              const yB = getY(d.base);
-              const isSelected = d.topK === Number(selectedTopK);
-              const isHovered = d.topK === hoveredK;
-
-              return (
-                <g key={d.topK} className="cursor-pointer" onClick={() => onSelectTopK?.(d.topK)}>
-                  {/* Baseline Dot */}
-                  {!d.unavailable && <circle cx={x} cy={yB} r="4" fill="#64748b" />}
-
-                  {/* H2L Outer Glow Ring if Selected */}
-                  {!d.unavailable && (isSelected || isHovered) && (
-                    <circle cx={x} cy={yH} r="10" fill="none" stroke="#14b8a6" strokeWidth="2" opacity="0.6" />
-                  )}
-
-                  {/* H2L Dot */}
-                  {!d.unavailable && <circle
-                    cx={x}
-                    cy={yH}
-                    r={isSelected ? 6 : 5}
-                    fill={isSelected ? '#0f766e' : '#14b8a6'}
-                    stroke="#ffffff"
-                    strokeWidth="2"
-                    onMouseEnter={() => setHoveredK(d.topK)}
-                    onMouseLeave={() => setHoveredK(null)}
-                  />}
-
-                  {/* X-axis Label */}
-                  <text
-                    x={x}
-                    y={padding.top + plotHeight + 22}
-                    textAnchor="middle"
-                    fill="currentColor"
-                    className={`text-xs font-bold transition-colors ${isSelected ? 'text-teal-700 dark:text-teal-300 font-extrabold' : 'text-on-surface-variant'}`}
-                  >
-                    Top {d.topK}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-          </div>
-
-          {/* Chart Legend */}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-on-surface-variant border-t border-slate-200/50 pt-2 dark:border-slate-800">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-6 rounded-full bg-teal-600" />
-                <span className="text-teal-800 dark:text-teal-200">H2L-enhanced</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-0.5 w-6 border-t-2 border-dashed border-slate-500" />
-                <span>Baseline</span>
-              </span>
-            </div>
-            <span className="text-[11px] text-teal-700 dark:text-teal-300 font-semibold">
-              เลือก Top-K สำหรับผลประเมินนี้จากปุ่มด้านล่าง
-            </span>
-          </div>
-        </div>
-
-        {/* Recorded Top-K comparison values */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
-          {scalingData.map((d) => {
-            const isSelected = d.topK === Number(selectedTopK);
-            return (
-              <button
-                key={d.topK}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => onSelectTopK?.(d.topK)}
-                className={`rounded-xl border p-3 text-left transition-all ${
-                  isSelected
-                    ? 'border-teal-600 bg-teal-50/90 shadow-md ring-2 ring-teal-600/30 dark:bg-teal-950/60 dark:border-teal-500'
-                    : 'border-slate-200/70 bg-surface-container-low hover:border-teal-500/50 dark:border-slate-800'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-on-surface">Top {d.topK}</span>
-                </div>
-                {d.unavailable ? (
-                  <div className="mt-2 text-[11px] text-on-surface-variant italic">
-                    ไม่มีข้อมูล Top-{d.topK}
-                  </div>
-                ) : (
-                  <>
-                    <div className="mt-2 text-base font-extrabold text-teal-700 dark:text-teal-300">
-                      {d.h2l.toFixed(3)}
-                    </div>
-                    <div className="mt-0.5 flex items-center justify-between text-[11px] text-on-surface-variant">
-                      <span>Base: {d.base.toFixed(3)}</span>
-                      <span className={`font-bold ${d.delta < 0 ? 'text-amber-700 dark:text-amber-300' : 'text-teal-600 dark:text-teal-400'}`}>{d.delta > 0 ? '+' : ''}{d.delta.toFixed(3)}</span>
-                    </div>
-                    <div className="mt-1 text-xs font-semibold text-on-surface-variant">
-                      {d.pct === null ? 'เทียบเป็นร้อยละไม่ได้ (Base = 0)' : `${d.pct > 0 ? '+' : ''}${d.pct.toFixed(1)}% เทียบ Baseline`}
-                    </div>
-                  </>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Tradeoff Interpretation Guide */}
-      <div className="mt-4 rounded-xl border border-teal-500/20 bg-teal-50/50 p-3.5 text-xs text-teal-950 dark:bg-teal-950/30 dark:border-teal-900/40 dark:text-teal-100">
-        <div className="flex items-start gap-2">
-          <span className="material-symbols-outlined mt-0.5 text-[18px] text-teal-600 dark:text-teal-400">lightbulb</span>
-          <div className="leading-relaxed">
-            <strong className="font-bold">หลักการตีความพฤติกรรม Top-K:</strong>
-            <span className="ml-1 text-on-surface-variant dark:text-slate-300">
-              Top-K คือจำนวนเอกสารที่ใช้พิจารณาในการทดลอง ไม่ใช่เกณฑ์คัดกรองทางคลินิก การเพิ่ม K อาจเปลี่ยนทั้งความแม่นยำ ความครอบคลุม และเวลา ควรสรุปความแตกต่างจากผลของแต่ละค่า K ที่บันทึกไว้จริง
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PairComparisonBarChart({ pairs, selectedNdcgKey }) {
-  const [selectedGroupId, setSelectedGroupId] = useState('ndcg');
-  const [metric, setMetric] = useState('nDCG@5');
-
-  const metricGroups = [
-    {
-      id: 'ndcg',
-      name: 'nDCG (Ranking Quality)',
-      measurement: 'วัดคุณภาพการจัดอันดับเอกสารตามลำดับความสำคัญ (ให้คะแนนสูงกับเอกสารตรงที่อยู่อันดับต้น)',
-      hasScale: true,
-      scales: [
-        { id: 'nDCG@1', label: '@1', fullLabel: 'nDCG@1', base: (pair) => pairMetricValue(pair, 'base', 'nDCG@1'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'nDCG@1'), meaning: 'nDCG@1 — คุณภาพของเอกสารอันดับแรกสุด' },
-        { id: 'nDCG@3', label: '@3', fullLabel: 'nDCG@3', base: (pair) => pairMetricValue(pair, 'base', 'nDCG@3'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'nDCG@3'), meaning: 'nDCG@3 — คุณภาพการจัดอันดับ 3 อันดับแรก' },
-        { id: 'nDCG@5', label: '@5', fullLabel: 'nDCG@5', base: (pair) => pairMetricValue(pair, 'base', 'nDCG@5'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'nDCG@5'), meaning: 'nDCG@5 — คุณภาพการจัดอันดับมาตรฐาน Top-5' },
-        { id: 'nDCG@10', label: '@10', fullLabel: 'nDCG@10', base: (pair) => pairMetricValue(pair, 'base', 'nDCG@10'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'nDCG@10'), meaning: 'nDCG@10 — คุณภาพการจัดอันดับขอบเขตกว้าง Top-10' },
-        { id: 'nDCG@15', label: '@15', fullLabel: 'nDCG@15', base: (pair) => pairMetricValue(pair, 'base', 'nDCG@15'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'nDCG@15'), meaning: 'nDCG@15 — คุณภาพการจัดอันดับแบบครอบคลุมลึก Top-15' },
-      ],
-      defaultMetricId: 'nDCG@5',
-    },
-    {
-      id: 'precision',
-      name: 'Precision (P@K - Accuracy)',
-      measurement: 'วัดสัดส่วนความถูกต้องแม่นยำของเอกสารที่ดึงมา (ลด Noise ไม่ดึงเอกสารขยะ)',
-      hasScale: true,
-      scales: [
-        { id: 'P@5', label: '@5', fullLabel: 'P@5', base: (pair) => pairMetricValue(pair, 'base', 'P@5'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'P@5'), meaning: 'Precision@5 — สัดส่วนเอกสารตรงใน 5 อันดับแรก' },
-        { id: 'P@15', label: '@15', fullLabel: 'P@15', base: (pair) => pairMetricValue(pair, 'base', 'P@15'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'P@15'), meaning: 'Precision@15 — สัดส่วนเอกสารตรงใน 15 อันดับแรก' },
-      ],
-      defaultMetricId: 'P@5',
-    },
-    {
-      id: 'recall',
-      name: 'Recall (R@K - Coverage)',
-      measurement: 'วัดสัดส่วนความครอบคลุมหลักฐานทั้งหมดที่ผู้ป่วยจำเป็นต้องได้รับ',
-      hasScale: true,
-      scales: [
-        { id: 'R@5', label: '@5', fullLabel: 'R@5', base: (pair) => pairMetricValue(pair, 'base', 'R@5'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'R@5'), meaning: 'Recall@5 — สัดส่วนการครอบคลุมหลักฐานที่ 5 อันดับแรก' },
-        { id: 'R@15', label: '@15', fullLabel: 'R@15', base: (pair) => pairMetricValue(pair, 'base', 'R@15'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'R@15'), meaning: 'Recall@15 — สัดส่วนการครอบคลุมหลักฐานสูงสุดที่ 15 อันดับแรก' },
-      ],
-      defaultMetricId: 'R@5',
-    },
-    {
-      id: 'f1',
-      name: 'F1 Score (Balanced Score)',
-      measurement: 'วัดความสมดุลระหว่างความแม่นยำ (Precision) และความครอบคลุม (Recall)',
-      hasScale: true,
-      scales: [
-        { id: 'F1@5', label: '@5', fullLabel: 'F1@5', base: (pair) => pairMetricValue(pair, 'base', 'F1@5'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'F1@5'), meaning: 'F1@5 — ความสมดุลระหว่าง Precision และ Recall ที่ Top-5' },
-        { id: 'F1@15', label: '@15', fullLabel: 'F1@15', base: (pair) => pairMetricValue(pair, 'base', 'F1@15'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'F1@15'), meaning: 'F1@15 — ความสมดุลระหว่าง Precision และ Recall ที่ Top-15' },
-      ],
-      defaultMetricId: 'F1@5',
-    },
-    {
-      id: 'global',
-      name: 'Global Metrics (MAP & MRR)',
-      measurement: 'วัดประสิทธิภาพภาพรวมตลอดรายการค้นคืน (MAP) และความเร็วพบเอกสารแรก (MRR)',
-      hasScale: false,
-      options: [
-        { id: 'MAP', label: 'MAP', fullLabel: 'MAP', base: (pair) => pairMetricValue(pair, 'base', 'MAP'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'MAP'), meaning: 'Mean Average Precision — ความแม่นยำรวมตลอดทั้งรายการค้นคืน' },
-        { id: 'MRR', label: 'MRR', fullLabel: 'MRR', base: (pair) => pairMetricValue(pair, 'base', 'MRR'), h2l: (pair) => pairMetricValue(pair, 'h2l', 'MRR'), meaning: 'Mean Reciprocal Rank — ความเร็วในการค้นพบเอกสารที่ถูกต้องชิ้นแรก' },
-      ],
-      defaultMetricId: 'MAP',
-    },
-  ];
-
-  const currentGroup = metricGroups.find((g) => g.id === selectedGroupId) || metricGroups[0];
-  const allMetricOptions = metricGroups.flatMap((g) => (g.hasScale ? g.scales : g.options));
-  const metricOption = allMetricOptions.find((item) => item.id === metric) || allMetricOptions[0];
-
-  const handleGroupChange = (groupId) => {
-    setSelectedGroupId(groupId);
-    const grp = metricGroups.find((g) => g.id === groupId) || metricGroups[0];
-    setMetric(grp.defaultMetricId);
-  };
-
-  const rows = (pairs || [])
-    .map((pair) => {
-      const baseValue = metricOption.base(pair);
-      const h2lValue = metricOption.h2l(pair);
-      const delta = Number.isFinite(h2lValue) && Number.isFinite(baseValue) ? h2lValue - baseValue : null;
-      const pct = baseValue > 0 && delta !== null ? (delta / baseValue) * 100 : null;
-      return {
-        ...pair,
-        base: baseValue,
-        h2l: h2lValue,
-        delta,
-        pct,
-      };
-    })
-    .filter((pair) => Number.isFinite(pair.base) || Number.isFinite(pair.h2l));
-  const [activeFamily, setActiveFamily] = useState(rows[0]?.family || '');
-  const activeRow = rows.find((item) => item.family === activeFamily) || rows[0] || null;
-  const maxVal = Math.max(0.4, ...rows.flatMap((r) => [r.base || 0, r.h2l || 0])) * 1.15;
-  const widthPct = (val) => `${Number.isFinite(val) ? Math.max(0, Math.min(100, (val / maxVal) * 100)) : 0}%`;
-
-  return (
-    <div className="flex h-full flex-col justify-between rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-4 sm:p-5">
-      <div>
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/60 pb-3 dark:border-slate-800">
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Pair Comparison</div>
-            <h3 className="mt-0.5 font-headline text-lg font-bold text-on-surface">Baseline vs H2L Head-to-Head</h3>
-            <div className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-teal-50/80 px-2 py-0.5 text-[11px] text-teal-900 dark:bg-teal-950/40 dark:text-teal-200 border border-teal-200/60 dark:border-teal-800/60">
-              <span><strong>{currentGroup.name}:</strong> {currentGroup.measurement} · {metricOption.meaning}</span>
-            </div>
-          </div>
-
-          {/* Group Dropdown + Scale Scrolling Strip */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="pair-metric-group-select" className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                กลุ่ม:
-              </label>
-              <select
-                id="pair-metric-group-select"
-                value={selectedGroupId}
-                onChange={(e) => handleGroupChange(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-on-surface outline-none cursor-pointer dark:border-slate-700 dark:bg-slate-900 shadow-sm"
-              >
-                {metricGroups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                {currentGroup.hasScale ? 'Scale:' : 'ตัวเลือก:'}
-              </span>
-              {currentGroup.hasScale ? (
-                <div className="flex items-center gap-1 overflow-x-auto py-1 max-w-[160px] sm:max-w-[220px] rounded-xl bg-surface-container-low/70 p-1 border border-slate-200/60 dark:border-slate-800">
-                  {currentGroup.scales.map((item) => (
-                    <button
-                      className={`rounded-lg px-2 py-0.5 text-xs font-bold whitespace-nowrap transition-all flex-shrink-0 ${metric === item.id ? 'bg-teal-600 text-white shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
-                      key={item.id}
-                      onClick={() => setMetric(item.id)}
-                      type="button"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex items-center gap-1 rounded-xl bg-surface-container-low/70 p-1 border border-slate-200/60 dark:border-slate-800">
-                  {currentGroup.options.map((item) => (
-                    <button
-                      className={`rounded-lg px-2.5 py-0.5 text-xs font-bold whitespace-nowrap transition-all ${metric === item.id ? 'bg-teal-600 text-white shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
-                      key={item.id}
-                      onClick={() => setMetric(item.id)}
-                      type="button"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Pair Cards List */}
-        <div className="mt-3.5 space-y-2.5">
-          {!rows.length && <p className="py-4 text-sm text-on-surface-variant">ยังไม่มีผล {metricOption.fullLabel} ใน artifact นี้</p>}
-          {rows.map((pair) => {
-            const isActive = pair.family === activeRow?.family;
-            const deltaPositive = Number(pair.delta) >= 0;
-            return (
-              <button
-                className={`w-full rounded-xl border p-3 text-left transition-all ${isActive ? 'border-teal-600 bg-teal-50/70 shadow-sm dark:border-teal-500/60 dark:bg-teal-950/40' : 'border-outline-variant/20 bg-surface-container-low/70 hover:border-teal-500/40'}`}
-                key={`pair-bar-${pair.family}`}
-                onClick={() => setActiveFamily(pair.family)}
-                type="button"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-headline text-sm font-bold text-on-surface">{pair.label || pair.family}</span>
-                    <span className="text-[10px] text-on-surface-variant font-mono">({pair.base_strategy} → {pair.h2l_strategy})</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${deltaPositive ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-200'}`}>
-                      {Number.isFinite(pair.delta) ? `${pair.delta >= 0 ? '+' : ''}${formatNumber(pair.delta, 3)}` : 'N/A'}
-                      {Number.isFinite(pair.pct) && <span className="ml-1 text-[10px] opacity-80">({pair.pct >= 0 ? '+' : ''}{pair.pct.toFixed(1)}%)</span>}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Comparative Dual Bars */}
-                <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-                  <div className="rounded-lg bg-surface-container-lowest p-2 border border-slate-200/40 dark:border-slate-800/40">
-                    <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500">
-                      <span>Baseline ({pair.base_strategy})</span>
-                      <strong className="font-mono text-slate-700 dark:text-slate-200">{Number.isFinite(pair.base) ? formatNumber(pair.base, 3) : 'N/A'}</strong>
-                    </div>
-                    <div className="mt-1.5 h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700">
-                      <div className="h-2 rounded-full bg-slate-500 dark:bg-slate-400 transition-all duration-300" style={{ width: widthPct(pair.base) }} />
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-surface-container-lowest p-2 border border-teal-200/50 dark:border-teal-900/40">
-                    <div className="flex items-center justify-between text-[10px] font-semibold text-teal-700 dark:text-teal-300">
-                      <span>H2L ({pair.h2l_strategy})</span>
-                      <strong className="font-mono text-teal-800 dark:text-teal-200">{Number.isFinite(pair.h2l) ? formatNumber(pair.h2l, 3) : 'N/A'}</strong>
-                    </div>
-                    <div className="mt-1.5 h-2 w-full rounded-full bg-teal-100 dark:bg-teal-950">
-                      <div className="h-2 rounded-full bg-gradient-to-r from-teal-600 to-cyan-500 transition-all duration-300" style={{ width: widthPct(pair.h2l) }} />
-                    </div>
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Compact Active Pair Insight Strip */}
-      {activeRow && (
-        <div className="mt-3.5 rounded-xl bg-surface-container-low p-3.5 border border-slate-200/60 dark:border-slate-800">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Active Summary: {activeRow.label}</span>
-            <span className="text-xs font-semibold text-teal-700 dark:text-teal-300">
-              {activeRow.delta === null ? 'ไม่มีข้อมูลครบคู่สำหรับเปรียบเทียบ' : activeRow.delta === 0 ? 'คะแนนเท่ากัน' : activeRow.delta > 0 ? 'H2L ได้คะแนนสูงกว่า' : 'Baseline ได้คะแนนสูงกว่า'}
-            </span>
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-            {`เปรียบเทียบ ${activeRow.base_strategy} กับ ${activeRow.h2l_strategy} สำหรับ ${metricOption.fullLabel}; ผลต่าง ${formatNumber(activeRow.delta, 4)} ไม่ใช่ข้อสรุปนัยสำคัญทางสถิติ`}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function QualityTradeoffScatter({ rows, selectedNdcgKey }) {
-  const [selectedGroupId, setSelectedGroupId] = useState('ndcg');
-  const [xMetric, setXMetric] = useState('nDCG@5');
-  const [activeStrategy, setActiveStrategy] = useState(rows[0]?.strategy || '');
-  const [hoveredPoint, setHoveredPoint] = useState(null);
-
-  const metricGroups = [
-    {
-      id: 'ndcg',
-      name: 'nDCG (Ranking Quality)',
-      measurement: 'วัดคุณภาพการจัดอันดับเอกสารตามลำดับความสำคัญ',
-      hasScale: true,
-      scales: [
-        { id: 'nDCG@1', label: '@1', fullLabel: 'nDCG@1' },
-        { id: 'nDCG@3', label: '@3', fullLabel: 'nDCG@3' },
-        { id: 'nDCG@5', label: '@5', fullLabel: 'nDCG@5' },
-        { id: 'nDCG@10', label: '@10', fullLabel: 'nDCG@10' },
-        { id: 'nDCG@15', label: '@15', fullLabel: 'nDCG@15' },
-      ],
-      defaultMetricId: 'nDCG@5',
-    },
-    {
-      id: 'precision',
-      name: 'Precision (P@K - Accuracy)',
-      measurement: 'วัดสัดส่วนความถูกต้องแม่นยำของเอกสารที่ดึงมา (ลด Noise)',
-      hasScale: true,
-      scales: [
-        { id: 'P@5', label: '@5', fullLabel: 'P@5' },
-        { id: 'P@15', label: '@15', fullLabel: 'P@15' },
-      ],
-      defaultMetricId: 'P@5',
-    },
-    {
-      id: 'recall',
-      name: 'Recall (R@K - Coverage)',
-      measurement: 'วัดสัดส่วนความครอบคลุมหลักฐานทั้งหมดของผู้ป่วย',
-      hasScale: true,
-      scales: [
-        { id: 'R@5', label: '@5', fullLabel: 'R@5' },
-        { id: 'R@15', label: '@15', fullLabel: 'R@15' },
-      ],
-      defaultMetricId: 'R@5',
-    },
-    {
-      id: 'f1',
-      name: 'F1 Score (Balanced Score)',
-      measurement: 'วัดความสมดุลระหว่างความแม่นยำและความครอบคลุม',
-      hasScale: true,
-      scales: [
-        { id: 'F1@5', label: '@5', fullLabel: 'F1@5' },
-        { id: 'F1@15', label: '@15', fullLabel: 'F1@15' },
-      ],
-      defaultMetricId: 'F1@5',
-    },
-    {
-      id: 'global',
-      name: 'Global Metrics (MAP & MRR)',
-      measurement: 'วัดประสิทธิภาพภาพรวมตลอดรายการค้นคืน (MAP) และความเร็วพบเอกสารแรก (MRR)',
-      hasScale: false,
-      options: [
-        { id: 'MAP', label: 'MAP', fullLabel: 'MAP' },
-        { id: 'MRR', label: 'MRR', fullLabel: 'MRR' },
-      ],
-      defaultMetricId: 'MAP',
-    },
-  ];
-
-  const currentGroup = metricGroups.find((g) => g.id === selectedGroupId) || metricGroups[0];
-  const handleGroupChange = (groupId) => {
-    setSelectedGroupId(groupId);
-    const grp = metricGroups.find((g) => g.id === groupId) || metricGroups[0];
-    setXMetric(grp.defaultMetricId);
-  };
-
-  const chart = { left: 55, right: 545, top: 30, bottom: 235 };
-  const plottedRows = rows
-    .map((row) => ({
-      ...row,
-      xValue: recordedNumber(row[xMetric] ?? row[xMetric.toLowerCase()]),
-      yValue: row.retrieval_time != null ? Number(row.retrieval_time) : null,
-    }))
-    .filter((row) => Number.isFinite(row.xValue) && Number.isFinite(row.yValue));
-
-  const resolvedActiveStrategy = plottedRows.some((row) => row.strategy === activeStrategy) ? activeStrategy : plottedRows[0]?.strategy;
-  const activePoint = plottedRows.find((row) => row.strategy === resolvedActiveStrategy) || plottedRows[0] || null;
-  const currentHover = hoveredPoint || activePoint;
-
-  const xValues = plottedRows.map((row) => row.xValue);
-  const yValues = plottedRows.map((row) => row.yValue);
-  const minX = xValues.length ? Math.max(0, Math.min(...xValues) - 0.03) : 0;
-  const maxX = xValues.length ? Math.min(1, Math.max(...xValues) + 0.03) : 1;
-  const minY = yValues.length ? Math.min(...yValues) : 0;
-  const maxY = yValues.length ? Math.max(...yValues) : 1;
-  const chartWidth = chart.right - chart.left;
-  const chartHeight = chart.bottom - chart.top;
-
-  const xFor = (value) => {
-    if (!Number.isFinite(value) || Math.abs(maxX - minX) < 0.000001) return chart.left + chartWidth / 2;
-    return chart.left + ((value - minX) / (maxX - minX)) * chartWidth;
-  };
-  const yFor = (value) => {
-    if (!Number.isFinite(value) || Math.abs(maxY - minY) < 0.000001) return chart.top + chartHeight / 2;
-    const speedScore = (maxY - value) / Math.max(0.000001, maxY - minY);
-    return chart.bottom - (speedScore * chartHeight);
-  };
-
-  const yTicks = [minY, minY + ((maxY - minY) / 2), maxY];
-  const xTicks = [minX, minX + ((maxX - minX) / 2), maxX];
-
-  return (
-    <div className="flex h-full flex-col justify-between rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-4 sm:p-5">
-      <div>
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/60 pb-3 dark:border-slate-800">
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Quality Tradeoff Scatter</div>
-            <h3 className="mt-0.5 font-headline text-lg font-bold text-on-surface">Quality vs Retrieval Time</h3>
-            <div className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-teal-50/80 px-2 py-0.5 text-[11px] text-teal-900 dark:bg-teal-950/40 dark:text-teal-200 border border-teal-200/60 dark:border-teal-800/60">
-              <span><strong>{currentGroup.name}:</strong> {currentGroup.measurement} · แกน X = {xMetric}, แกน Y = ความเร็ว</span>
-            </div>
-          </div>
-
-          {/* Group Dropdown + Scale Scrolling Strip */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="scatter-metric-group-select" className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                กลุ่ม:
-              </label>
-              <select
-                id="scatter-metric-group-select"
-                value={selectedGroupId}
-                onChange={(e) => handleGroupChange(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-on-surface outline-none cursor-pointer dark:border-slate-700 dark:bg-slate-900 shadow-sm"
-              >
-                {metricGroups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                {currentGroup.hasScale ? 'Scale:' : 'ตัวเลือก:'}
-              </span>
-              {currentGroup.hasScale ? (
-                <div className="flex items-center gap-1 overflow-x-auto py-1 max-w-[160px] sm:max-w-[220px] rounded-xl bg-surface-container-low/70 p-1 border border-slate-200/60 dark:border-slate-800">
-                  {currentGroup.scales.map((item) => (
-                    <button
-                      className={`rounded-lg px-2 py-0.5 text-xs font-bold whitespace-nowrap transition-all flex-shrink-0 ${xMetric === item.id ? 'bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-950' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
-                      key={item.id}
-                      onClick={() => setXMetric(item.id)}
-                      type="button"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex items-center gap-1 rounded-xl bg-surface-container-low/70 p-1 border border-slate-200/60 dark:border-slate-800">
-                  {currentGroup.options.map((item) => (
-                    <button
-                      className={`rounded-lg px-2.5 py-0.5 text-xs font-bold whitespace-nowrap transition-all ${xMetric === item.id ? 'bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-950' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
-                      key={item.id}
-                      onClick={() => setXMetric(item.id)}
-                      type="button"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Preserve the chart's readable scale and scroll within this panel. */}
-        <div className="mt-3.5 min-w-0 rounded-xl border border-slate-200/60 bg-surface-container-low/50 p-2 dark:border-slate-800">
-          <div className="max-w-full overflow-x-auto overscroll-x-contain" role="region" aria-label="กราฟคุณภาพเทียบเวลา เลื่อนแนวนอนเพื่ออ่านค่าทุกแกน" tabIndex={0}>
-          <svg
-            aria-label="Quality and time scatter plot"
-            className="block h-auto w-full min-w-[800px]"
-            viewBox="0 0 570 270"
-          >
-            <defs>
-              <linearGradient id="scatter-best-zone" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.14" />
-                <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.02" />
-              </linearGradient>
-            </defs>
-
-            {/* Background Grid & Best Zone */}
-            <rect x={chart.left} y={chart.top} width={chartWidth} height={chartHeight} rx="8" className="fill-surface-container-lowest/80" stroke="#94a3b8" strokeOpacity="0.2" />
-            <rect x={chart.left + chartWidth / 2} y={chart.top} width={chartWidth / 2} height={chartHeight / 2} fill="url(#scatter-best-zone)" rx="6" />
-
-            {/* Center Dividers (Quadrants) */}
-            <line x1={chart.left + chartWidth / 2} x2={chart.left + chartWidth / 2} y1={chart.top} y2={chart.bottom} stroke="#94a3b8" strokeDasharray="4 4" strokeOpacity="0.4" />
-            <line x1={chart.left} x2={chart.right} y1={chart.top + chartHeight / 2} y2={chart.top + chartHeight / 2} stroke="#94a3b8" strokeDasharray="4 4" strokeOpacity="0.4" />
-
-            {/* Quadrant Zone Subtle Badges (Cleanly placed in 4 corners) */}
-            <text x={chart.left + 8} y={chart.top + 14} className="fill-slate-400 text-[9px] font-semibold">คะแนนน้อยกว่า / เวลาเร็วกว่ากลางช่วง</text>
-            <text x={chart.right - 8} y={chart.top + 14} textAnchor="end" className="fill-teal-600 dark:fill-teal-300 text-[9px] font-bold">คะแนนมากกว่า / เวลาเร็วกว่ากลางช่วง</text>
-            <text x={chart.left + 8} y={chart.bottom - 8} className="fill-slate-400 text-[9px] font-semibold">คะแนนน้อยกว่า / เวลาช้ากว่ากลางช่วง</text>
-            <text x={chart.right - 8} y={chart.bottom - 8} textAnchor="end" className="fill-slate-400 text-[9px] font-semibold">คะแนนมากกว่า / เวลาช้ากว่ากลางช่วง</text>
-
-            {/* Y Axis Grid & Labels */}
-            {yTicks.map((tick, index) => (
-              <g key={`y-${index}`}>
-                <line x1={chart.left} x2={chart.right} y1={yFor(tick)} y2={yFor(tick)} stroke="#94a3b8" strokeOpacity="0.15" />
-                <text x={chart.left - 6} y={yFor(tick) + 3.5} textAnchor="end" className="fill-slate-400 font-mono text-[9px]">
-                  {(tick * 1000).toFixed(1)}ms
-                </text>
-              </g>
-            ))}
-
-            {/* X Axis Grid & Labels */}
-            {xTicks.map((tick, index) => (
-              <g key={`x-${index}`}>
-                <line x1={xFor(tick)} x2={xFor(tick)} y1={chart.top} y2={chart.bottom} stroke="#94a3b8" strokeOpacity="0.15" />
-                <text x={xFor(tick)} y={chart.bottom + 16} textAnchor="middle" className="fill-slate-400 font-mono text-[9px]">
-                  {formatNumber(tick, 3)}
-                </text>
-              </g>
-            ))}
-
-            <text x={chart.left + chartWidth / 2} y={chart.bottom + 28} textAnchor="middle" className="fill-slate-500 font-semibold text-[10px]">
-              {xMetric} Score (ยิ่งไปทางขวา = คุณภาพสูงขึ้น →)
-            </text>
-
-            {/* Strategy Scatter Points */}
-            {plottedRows.map((row) => {
-              const isSelected = row.strategy === currentHover?.strategy;
-              const isH2L = row.group === 'H2L-enhanced';
-              const cx = xFor(row.xValue);
-              const cy = yFor(row.yValue);
-
-              return (
-                <g
-                  key={`pt-${row.strategy}`}
-                  className="cursor-pointer transition-transform"
-                  onClick={() => setActiveStrategy(row.strategy)}
-                  onMouseEnter={() => setHoveredPoint(row)}
-                  onMouseLeave={() => setHoveredPoint(null)}
-                >
-                  {isSelected && (
-                    <circle cx={cx} cy={cy} r="14" fill="none" stroke={isH2L ? '#0d9488' : '#f59e0b'} strokeWidth="1.8" opacity="0.6" />
-                  )}
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={isSelected ? 7 : 5}
-                    fill={isH2L ? '#0d9488' : '#64748b'}
-                    stroke={isSelected ? '#ffffff' : isH2L ? '#2dd4bf' : '#334155'}
-                    strokeWidth={isSelected ? 2.2 : 1.2}
-                  />
-                </g>
-              );
-            })}
-          </svg>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-on-surface-variant sm:hidden">เลื่อนกราฟแนวนอนเพื่ออ่านทุกแกน →</p>
-
-          {/* Keep the exact reading visible without covering chart labels. */}
-          {currentHover && (
-            <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/90 p-3 text-xs">
-              <div className="flex items-center gap-1.5">
-                <span className={`h-2 w-2 rounded-full ${currentHover.group === 'H2L-enhanced' ? 'bg-teal-400' : 'bg-slate-400'}`} />
-                <strong className="font-bold text-white">{strategyDisplayName(currentHover.strategy)}</strong>
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-300 font-mono">
-                <span>{xMetric}: <strong className="text-teal-300">{formatNumber(currentHover.xValue, 3)}</strong></span>
-                <span>Time: <strong className="text-cyan-300">{(currentHover.yValue * 1000).toFixed(2)}ms</strong></span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Interactive Strategy Chip Grid */}
-        <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-          {plottedRows.map((row) => {
-            const isSelected = row.strategy === activePoint?.strategy;
-            const isH2L = row.group === 'H2L-enhanced';
-            return (
-              <button
-                key={`chip-${row.strategy}`}
-                onClick={() => setActiveStrategy(row.strategy)}
-                className={`flex items-center justify-between rounded-lg border p-2 text-left text-xs transition-all ${isSelected ? (isH2L ? 'border-teal-600 bg-teal-50 dark:border-teal-500 dark:bg-teal-950/60 font-bold' : 'border-slate-600 bg-slate-100 dark:border-slate-500 dark:bg-slate-800 font-bold') : 'border-outline-variant/15 bg-surface-container-low hover:border-slate-400'}`}
-                type="button"
-              >
-                <div className="flex items-center gap-1.5 truncate">
-                  <span className={`h-2 w-2 rounded-full ${isH2L ? 'bg-teal-600' : 'bg-slate-400'}`} />
-                  <span className="truncate text-on-surface">{strategyDisplayName(row.strategy)}</span>
-                </div>
-                <span className="font-mono text-[10px] text-on-surface-variant">{formatNumber(row.xValue, 3)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function ProblemDocumentMatrix({ caseText, problems, docs }) {
   const topProblems = useMemo(
     () => [...(problems || [])].sort((a, b) => Number(b.confidence || 0) - Number(a.confidence || 0)).slice(0, 6),
@@ -5247,689 +4109,6 @@ function ProblemDocumentMatrix({ caseText, problems, docs }) {
     </div>
   );
 }
-
-/* eslint-disable no-unused-vars */
-function EvaluationTab({ displayResult, evaluationSummary, runtimeStatus, selectedTopK, onSelectTopK, onRefreshPerformance, evaluationLastSyncedAt }) {
-  const summary = displayResult.evaluation_summary || evaluationSummary || {};
-  const proper = summary.proper_eval || {};
-  const polarity = summary.polarity_eval || {};
-  const research = summary.research_report || {};
-  const dataSources = summary.data_sources || {};
-  const datasetInfo = dataSources.dataset || research.provenance?.dataset || {};
-  const freshness = dataSources.freshness || research.provenance?.freshness || {};
-  const reviewActions = dataSources.review_actions || research.provenance?.review_actions || {};
-  const evaluationProgress = dataSources.evaluation_progress || summary.evaluation_progress || {};
-  const artifactInventory = dataSources.artifact_inventory || summary.artifact_inventory || {};
-  const thesisProtocol = summary.thesis_protocol || {};
-  const sensitivity = research.sensitivity || {};
-  const problemSourceRuns = summary.benchmark?.problem_source_runs || research.problem_source_runs || {};
-  const problemSourceRunRows = Object.values(problemSourceRuns || {}).filter((run) => ['detected', 'gold'].includes(run?.problem_source));
-  const docScaling = summary.benchmark?.doc_scaling || research.doc_scaling || {};
-  const fullStrategyReference = summary.benchmark?.full_strategy_reference || research.full_strategy_reference || {};
-  const isolatedPairRuns = summary.benchmark?.isolated_pair_runs || research.isolated_pair_runs || {};
-  const docScalingRuns = docScaling.runs || [];
-  const docScalingBySource = docScaling.by_problem_source || {};
-  const detectedDocScalingRuns = docScalingBySource.detected || [];
-  const selectedExperimentTopK = Number(selectedTopK || displayResult.top_k || proper.top_k || DEFAULT_DOC_TOP_K);
-  const selectedGoldRun = docScalingRuns.find((run) => run.problem_source === 'gold' && Number(run.top_k) === selectedExperimentTopK);
-  const selectedDetectedRun = docScalingRuns.find((run) => run.problem_source === 'detected' && Number(run.top_k) === selectedExperimentTopK);
-  const selectedReportRun = selectedDetectedRun || selectedGoldRun || null;
-  const selectedReportRows = selectedReportRun?.rows || [];
-  const selectedH2LRow = selectedReportRows.find((row) => row.strategy === 'h2l-hybrid') || {};
-  const selectedBaseRow = selectedReportRows.find((row) => row.strategy === 'basic') || {};
-  const selectedReportDelta = selectedReportRun?.delta_h2l_minus_basic || {};
-  const selectedReportAvailable = Boolean(selectedReportRun);
-  const selectedNdcgKey = selectedExperimentTopK >= 10 ? 'nDCG@10' : 'nDCG@5';
-  const selectedMetric = (key, fallback = null) => recordedNumber(selectedH2LRow[key]) ?? fallback;
-  let experimentDiagnostics = summary.benchmark?.experiment_diagnostics || research.experiment_diagnostics || {};
-  if (selectedReportRun?.experiment_diagnostics?.pairs?.length) {
-    experimentDiagnostics = selectedReportRun.experiment_diagnostics;
-  }
-  const experimentPair = experimentDiagnostics.pairs?.[0] || null;
-  const diagnosticMetrics = experimentPair?.metrics || [];
-  const detectorGapRun = detectedDocScalingRuns.find((run) => Number(run.top_k) === selectedExperimentTopK) || null;
-  const detectorGap = detectorGapRun?.detector_gap || {};
-  const currentProblemSource = selectedReportRun?.problem_source || proper.problem_source || experimentDiagnostics.metadata?.problem_source || 'legacy';
-  const benchmarkScopeLabel = selectedReportRun?.problem_source === 'gold' ? 'upper-bound benchmark' : 'test split benchmark';
-  const benchmarkSourceLabel = selectedReportRun?.source || proper.source || research.provenance?.benchmark?.source || 'ยังไม่มี benchmark artifact';
-  const benchmarkUpdatedAt = selectedReportRun?.timestamp || proper.timestamp || freshness.proper_eval_timestamp || null;
-  const datasetSource = datasetInfo.source || research.dataset_source || 'expanded_ground_truth.json';
-  const benchmarkNeedsRefresh = Boolean(freshness.needs_review);
-  const benchmarkFreshnessLabel = benchmarkNeedsRefresh ? 'benchmark needs review' : 'benchmark current';
-  const polaritySourceLabel = polarity.source || 'ยังไม่มี polarity artifact';
-  const polarityUpdatedAt = polarity.timestamp || freshness.polarity_eval_timestamp || null;
-  const evaluationSyncLabel = evaluationLastSyncedAt ? formatDateTime(evaluationLastSyncedAt) : 'ยังไม่ sync';
-  const properEvalProgress = evaluationProgress.proper_eval || {};
-  const polarityEvalProgress = evaluationProgress.sentence_polarity || {};
-  const progressRunning = evaluationProgress.status === 'running';
-  const categoryDiagnostics = [...(experimentPair?.by_category || [])]
-    .filter((row) => Number(row.n_cases) > 0)
-    .sort((a, b) => Math.abs(Number(b.MAP?.delta_mean || 0)) - Math.abs(Number(a.MAP?.delta_mean || 0)))
-    .slice(0, 6);
-  const significantDiagnosticMetrics = diagnosticMetrics.filter((row) => row.paired_test?.significant);
-  const runtime = runtimeStatus || {};
-  const metrics = displayResult.metrics || {};
-  const candidateTrace = displayResult.candidate_trace || {};
-  const reviewSummary = displayResult.review_summary || displayResult.detection_info?.review_summary || {};
-  const polarityRows = displayResult.polarity_effect?.rows || [];
-  const h2lTrace = displayResult.h2l_scoring_trace || [];
-  const currentCaseReady = displayResult.status === 'ok';
-  const sensitivityEntries = Object.entries(sensitivity || {});
-  const metricWinner = (baseValue, h2lValue, higherIsBetter = true) => {
-    const base = Number(baseValue);
-    const h2l = Number(h2lValue);
-    if (!Number.isFinite(base) || !Number.isFinite(h2l)) {
-      return { winner: 'N/A', label: 'ไม่มีข้อมูล', diff: null, className: 'bg-surface-container-high text-on-surface-variant' };
-    }
-    const diff = h2l - base;
-    if (Math.abs(diff) < 0.000001) {
-      return { winner: 'Tie', label: 'เสมอ', diff, className: 'bg-surface-container-high text-on-surface' };
-    }
-    const h2lWins = higherIsBetter ? h2l > base : h2l < base;
-    return {
-      winner: h2lWins ? 'H2L' : 'Baseline',
-      label: h2lWins ? 'H2L ชนะ' : 'Baseline ชนะ',
-      diff,
-      className: h2lWins ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/40 dark:text-teal-100' : 'bg-yellow-50 text-yellow-900 dark:bg-yellow-950/40 dark:text-yellow-100',
-    };
-  };
-  const selectedQualityDeltas = [selectedReportDelta.MAP, selectedReportDelta.MRR, selectedReportDelta[selectedNdcgKey]]
-    .map((value) => Number(value))
-    .filter((value) => Number.isFinite(value));
-  const selectedQualityWins = {
-    h2l: selectedQualityDeltas.filter((value) => value > 0.000001).length,
-    baseline: selectedQualityDeltas.filter((value) => value < -0.000001).length,
-    tie: selectedQualityDeltas.filter((value) => Math.abs(value) <= 0.000001).length,
-  };
-  const selectedHybridPair = selectedReportAvailable ? {
-    family: 'hybrid',
-    label: `Hybrid Top ${selectedExperimentTopK}`,
-    base_strategy: 'basic',
-    h2l_strategy: 'h2l-hybrid',
-    base_quality: selectedBaseRow.MAP,
-    h2l_quality: selectedH2LRow.MAP,
-    quality_delta: selectedReportDelta.MAP,
-    base_time: selectedBaseRow.retrieval_time,
-    h2l_time: selectedH2LRow.retrieval_time,
-    time_delta: selectedReportDelta.retrieval_time,
-    base_mrr: selectedBaseRow.MRR,
-    h2l_mrr: selectedH2LRow.MRR,
-    base_ndcg_at_5: selectedBaseRow[selectedNdcgKey],
-    h2l_ndcg_at_5: selectedH2LRow[selectedNdcgKey],
-    base_ndcg_at_10: selectedBaseRow['nDCG@10'],
-    h2l_ndcg_at_10: selectedH2LRow['nDCG@10'],
-    base_p_at_5: selectedBaseRow['P@5'],
-    h2l_p_at_5: selectedH2LRow['P@5'],
-    base_f1_at_5: selectedBaseRow['F1@5'],
-    h2l_f1_at_5: selectedH2LRow['F1@5'],
-    case_diagnostics: { quality_metric_wins: selectedQualityWins, metrics: [] },
-    interpretation: `อ่านจาก artifact ${selectedReportRun.problem_source} ที่ top_k ${selectedExperimentTopK}`,
-  } : null;
-  const pairHasData = (pair) => Number.isFinite(Number(pair?.base_quality)) && Number.isFinite(Number(pair?.h2l_quality));
-  const isolatedPairComparisonPairs = (isolatedPairRuns.comparison_pairs || []).filter(pairHasData);
-  const isolatedPairRows = isolatedPairRuns.rows || [];
-  const fullReferencePairs = (fullStrategyReference.comparison_pairs || []).filter(pairHasData);
-  const benchmarkPairs = (summary.benchmark?.comparison_pairs || []).filter(pairHasData);
-  const usingIsolatedPairRuns = isolatedPairComparisonPairs.length >= 2;
-  const usingFullReferencePairs = fullReferencePairs.length >= 2;
-  const comparisonTopK = usingIsolatedPairRuns
-    ? Number(isolatedPairRuns.top_k || selectedExperimentTopK)
-    : usingFullReferencePairs
-    ? Number(fullStrategyReference.top_k || selectedExperimentTopK)
-    : selectedExperimentTopK;
-  const comparisonProblemSource = usingIsolatedPairRuns
-    ? isolatedPairRuns.problem_source || currentProblemSource
-    : usingFullReferencePairs
-    ? fullStrategyReference.problem_source || 'legacy'
-    : currentProblemSource;
-  const reportComparisonPairs = usingIsolatedPairRuns
-    ? isolatedPairComparisonPairs
-    : fullReferencePairs.length >= 2
-    ? fullReferencePairs
-    : benchmarkPairs.length >= 2
-      ? benchmarkPairs
-      : selectedHybridPair
-        ? [selectedHybridPair]
-        : [];
-  const comparisonSourceLabel = usingIsolatedPairRuns
-    ? `isolated pair reruns · ${comparisonProblemSource} top ${comparisonTopK}`
-    : usingFullReferencePairs
-    ? `${comparisonProblemSource} top ${comparisonTopK} full matrix`
-    : benchmarkPairs.length >= 2
-      ? `${comparisonProblemSource} top ${comparisonTopK} matrix`
-      : selectedHybridPair
-        ? `${selectedReportRun.problem_source} hybrid pair`
-        : 'no pair artifact';
-  const comparisonTableRows = usingIsolatedPairRuns
-    ? isolatedPairRows
-    : usingFullReferencePairs
-    ? fullStrategyReference.rows || []
-    : selectedReportRows;
-  const comparisonNdcgKey = comparisonTopK >= 10 ? 'nDCG@10' : 'nDCG@5';
-  const strongestPair = reportComparisonPairs.length
-    ? [...reportComparisonPairs].sort((a, b) => Number(b.quality_delta || 0) - Number(a.quality_delta || 0))[0]
-    : null;
-  const bestRowBy = (field, higherIsBetter = true) => {
-    const validRows = comparisonTableRows.filter((row) => Number.isFinite(Number(row[field])));
-    if (!validRows.length) return null;
-    return [...validRows].sort((a, b) => higherIsBetter ? Number(b[field]) - Number(a[field]) : Number(a[field]) - Number(b[field]))[0];
-  };
-  const standoutRows = [
-    { label: 'MAP สูงสุด', field: 'MAP', row: bestRowBy('MAP'), meaning: `จาก ${comparisonSourceLabel}` },
-    { label: 'MRR สูงสุด', field: 'MRR', row: bestRowBy('MRR'), meaning: `จาก ${comparisonSourceLabel}` },
-    { label: 'nDCG สูงสุด', field: comparisonNdcgKey, row: bestRowBy(comparisonNdcgKey), meaning: `จาก ${comparisonSourceLabel}` },
-    { label: 'เร็วสุด', field: 'retrieval_time', row: bestRowBy('retrieval_time', false), meaning: 'ใช้เวลาน้อยกว่า' },
-  ];
-  const pairQualityWins = (pair) => pair?.case_diagnostics?.quality_metric_wins || {};
-  const h2lHelpfulPairs = reportComparisonPairs.filter((pair) => Number(pairQualityWins(pair).h2l || 0) > Number(pairQualityWins(pair).baseline || 0));
-  const baselineConcernPairs = reportComparisonPairs.filter((pair) => Number(pairQualityWins(pair).baseline || 0) > Number(pairQualityWins(pair).h2l || 0));
-  const balancedPairs = reportComparisonPairs.filter((pair) => Number(pairQualityWins(pair).baseline || 0) === Number(pairQualityWins(pair).h2l || 0));
-  const benchmarkInsightCards = [
-    {
-      id: 'h2l_advantage',
-      eyebrow: 'H2L Advantage Areas',
-      title: 'คู่ที่ H2L ช่วยด้านคุณภาพ ranking',
-      tone: 'bg-teal-50 dark:bg-teal-950/40',
-      description: `อ่านจาก ${comparisonSourceLabel}; ใช้ MAP, MRR และ ${selectedNdcgKey} เป็นแกนหลักของคุณภาพ ranking`,
-      items: h2lHelpfulPairs,
-      empty: 'artifact นี้ยังไม่มีคู่ที่ H2L ชนะคุณภาพชัดเจน',
-    },
-    {
-      id: 'baseline_advantage',
-      eyebrow: 'Baseline Advantage Areas',
-      title: 'คู่ที่ baseline ยังนำอยู่',
-      tone: 'bg-yellow-50 dark:bg-yellow-950/40',
-      description: 'ถ้า H2L แพ้ มักสะท้อนว่าการดัน problem-aware signal ยังไม่ตรง relevance judge หรือ detector ยังส่งปัญหาไม่ครบ',
-      items: baselineConcernPairs,
-      empty: 'ไม่มีคู่ที่ baseline นำด้านคุณภาพใน artifact นี้',
-    },
-    {
-      id: 'benchmark_synthesis',
-      eyebrow: 'Benchmark Synthesis',
-      title: 'ข้อสรุปที่ใช้เขียนผลได้อย่างมืออาชีพ',
-      tone: 'bg-surface-container-lowest',
-      description: 'ใช้ผลแบบจับคู่ใน test split เพื่อสรุปว่า H2L ช่วย backbone ใดบ้าง และต้องระวังการสรุปเกินจริงเมื่อ delta ยังเล็กหรือยังไม่ผ่าน significance',
-      footer: `คู่ที่ผลสูสี: ${balancedPairs.length ? balancedPairs.map((pair) => pair.label || pair.family).join(', ') : 'ไม่มี'}`,
-    },
-  ];
-  const experimentChecklist = [
-    {
-      id: 'proper_eval',
-      icon: 'fact_check',
-      title: 'ยืนยันผลรอบล่าสุด',
-      status: selectedReportAvailable ? 'done' : 'todo',
-      state: selectedReportAvailable ? 'พร้อม' : 'ค้าง',
-      summary: selectedReportAvailable
-        ? `artifact ${currentProblemSource} · ${selectedReportRun.num_cases ?? 'N/A'} cases · top ${selectedExperimentTopK}`
-        : `ยังไม่พบ proper evaluation สำหรับ top ${selectedExperimentTopK}`,
-      why: 'ก่อนเขียนผล ต้องแน่ใจว่า artifact ที่ใช้สรุปเป็นผลจริงหลังแก้ detector และตั้งค่า top_k ตรงกับที่จะรายงาน',
-      next: selectedReportAvailable
-        ? 'ถ้ามีการแก้ detector หรือ retriever หลัง artifact นี้ ควรรัน proper evaluation ซ้ำอีกครั้ง'
-        : `รัน proper evaluation ที่ top ${selectedExperimentTopK} สำหรับชุดที่ต้องใช้เขียนผล`,
-    },
-    {
-      id: 'problem_source',
-      icon: 'compare_arrows',
-      title: 'แยก detector ออกจาก scoring',
-      status: problemSourceRuns.gold && problemSourceRuns.detected ? 'done' : 'todo',
-      state: problemSourceRuns.gold && problemSourceRuns.detected ? 'พร้อม' : 'ค้าง',
-      summary: problemSourceRuns.gold && problemSourceRuns.detected
-        ? 'มีทั้ง gold และ detected runs'
-        : 'ยังไม่มี run แยก gold vs detected ครบ',
-      why: 'หัวข้อนี้ตอบให้ได้ว่าถ้า H2L ยังแพ้หรือชนะ สาเหตุมาจาก detector ส่งปัญหา หรือมาจาก retrieval/scoring กันแน่',
-      next: problemSourceRuns.gold && problemSourceRuns.detected
-        ? 'ใช้ delta ของ gold เทียบ detected เพื่อเขียน discussion เรื่อง detector gap'
-        : 'รันทั้ง --problem-source detected และ --problem-source gold',
-    },
-    {
-      id: 'significance',
-      icon: 'query_stats',
-      title: 'ทดสอบนัยสำคัญ',
-      status: diagnosticMetrics.length ? 'done' : 'todo',
-      state: diagnosticMetrics.length ? 'พร้อม' : 'ค้าง',
-      summary: diagnosticMetrics.length
-        ? `${significantDiagnosticMetrics.length}/${diagnosticMetrics.length} metrics มีนัยสำคัญ`
-        : 'ยังไม่มี paired significance / CI',
-      why: 'ช่วยกันการสรุปแรงเกินไปเมื่อค่าเฉลี่ยต่างกันนิดเดียว แต่ความไม่แน่นอนยังสูง',
-      next: diagnosticMetrics.length
-        ? 'ใช้เฉพาะ metric ที่มี paired test และ CI รองรับเมื่อเขียนคำว่า “ดีกว่า”'
-        : 'สร้าง experiment_diagnostics ที่มี paired test, bootstrap CI และ Bayesian signed-rank',
-    },
-    {
-      id: 'category_analysis',
-      icon: 'category',
-      title: 'วิเคราะห์ตามหมวดปัญหา',
-      status: categoryDiagnostics.length ? 'done' : 'todo',
-      state: categoryDiagnostics.length ? 'พร้อม' : 'ค้าง',
-      summary: categoryDiagnostics.length
-        ? `มี category rows ${experimentPair?.by_category?.length ?? categoryDiagnostics.length} กลุ่ม`
-        : 'ยังไม่มี category-level diagnostics',
-      why: 'ทำให้ discussion จับต้องได้ว่า H2L ช่วยกับกลุ่มไหน และยังเสียกับกลุ่มไหน',
-      next: categoryDiagnostics.length
-        ? 'เลือก 2-3 กลุ่มที่ดีขึ้น และ 1-2 กลุ่มที่ยังแพ้ไปเขียนอภิปราย'
-        : 'รัน evaluator ที่ export by-category diagnostics',
-    },
-    {
-      id: 'doc_scaling',
-      icon: 'tune',
-      title: 'ตรวจผลตาม top-k',
-      status: docScalingRuns.length
-        ? ((docScaling.missing_top_k || []).length || (docScaling.missing_by_problem_source?.detected || []).length || (docScaling.missing_by_problem_source?.gold || []).length ? 'partial' : 'done')
-        : 'todo',
-      state: docScalingRuns.length
-        ? ((docScaling.missing_top_k || []).length || (docScaling.missing_by_problem_source?.detected || []).length || (docScaling.missing_by_problem_source?.gold || []).length ? 'บางส่วน' : 'พร้อม')
-        : 'ค้าง',
-      summary: docScalingRuns.length
-        ? `กำลังอ่าน top ${selectedExperimentTopK}; available: ${docScaling.available_top_k?.join(', ') || 'N/A'}`
-        : 'ยังไม่มี doc scaling artifact',
-      why: 'ช่วยยืนยันว่าผลของ H2L ไม่ได้เกิดจากการเลือก top_k ที่เข้าทางเพียงค่าเดียว',
-      next: docScalingRuns.length
-        ? 'เลือก top_k หลักที่จะรายงาน และชี้แจงว่าค่านี้คงเส้นคงวาหรือไวต่อ scaling แค่ไหน'
-        : 'รัน doc scaling อย่างน้อย top 5, 10, 15, 20',
-    },
-  ];
-  const checklistCounts = experimentChecklist.reduce((acc, item) => {
-    acc[item.status] = (acc[item.status] || 0) + 1;
-    return acc;
-  }, { done: 0, partial: 0, todo: 0 });
-  const [activeChecklistFilter, setActiveChecklistFilter] = useState('open');
-  const [activeChecklistId, setActiveChecklistId] = useState('');
-  const checklistFilters = [
-    { id: 'open', label: 'ต้องทำต่อ', count: (checklistCounts.partial || 0) + (checklistCounts.todo || 0) },
-    { id: 'all', label: 'ทั้งหมด', count: experimentChecklist.length },
-    { id: 'done', label: 'พร้อมแล้ว', count: checklistCounts.done || 0 },
-  ];
-  const filteredChecklist = experimentChecklist.filter((item) => {
-    if (activeChecklistFilter === 'done') return item.status === 'done';
-    if (activeChecklistFilter === 'open') return item.status !== 'done';
-    return true;
-  });
-  const fallbackChecklist = filteredChecklist.find((item) => item.status !== 'done')
-    || filteredChecklist[0]
-    || experimentChecklist[0]
-    || null;
-  const activeChecklist = filteredChecklist.find((item) => item.id === activeChecklistId)
-    || experimentChecklist.find((item) => item.id === activeChecklistId)
-    || fallbackChecklist;
-  const checklistTone = (status) => (
-    status === 'done' ? 'live' : status === 'partial' ? 'warning' : 'neutral'
-  );
-  const checklistCardTone = (status, isActive) => {
-    if (isActive) return 'border-teal-600 bg-teal-50 text-teal-950 shadow-sm dark:bg-teal-950/40 dark:text-teal-100';
-    if (status === 'done') return 'border-emerald-500/30 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/25 dark:text-emerald-100';
-    if (status === 'partial') return 'border-yellow-500/30 bg-yellow-50 text-yellow-950 dark:bg-yellow-950/25 dark:text-yellow-100';
-    return 'border-outline-variant/20 bg-surface-container-low text-on-surface hover:border-teal-500/40';
-  };
-  const ablationLabel = (row) => row?.alpha ?? row?.variant ?? 'N/A';
-  const ablationBaselineRow = (key, rows) => {
-    if (!rows?.length) return null;
-    if (key === 'alpha') return rows.find((row) => String(row.alpha) === '0.0') || rows[0];
-    if (key === 'l2_filtering') return rows.find((row) => String(row.variant || '').toLowerCase().includes('l1 only')) || rows[0];
-    if (key === 'matching_method') return rows.find((row) => String(row.variant || '').toLowerCase().includes('keyword')) || rows[0];
-    if (key === 'prior') return rows.find((row) => String(row.variant || '').toLowerCase().includes('uniform')) || rows[0];
-    return rows[0];
-  };
-  const ablationQuestion = (key) => ({
-    alpha: 'ควรให้น้ำหนัก H2L มากแค่ไหน',
-    l2_filtering: 'L2 semantic validation ช่วยเพิ่มผลไหม',
-    matching_method: 'จับคู่แบบ semantic ดีกว่า keyword ตรง ๆ ไหม',
-    prior: 'ใช้ severity prior ดีกว่า uniform prior ไหม',
-  }[key] || 'องค์ประกอบนี้ส่งผลต่อคะแนนอย่างไร');
-  const ablationTakeaway = (key, block, baselineRow) => {
-    const best = block.best || {};
-    const bestName = ablationLabel(best);
-    const baseName = ablationLabel(baselineRow);
-    const bestMap = recordedNumber(best.map);
-    const baselineMap = recordedNumber(baselineRow?.map);
-    const bestNdcg = recordedNumber(best.ndcg_at_k);
-    const baselineNdcg = recordedNumber(baselineRow?.ndcg_at_k);
-    const mapDelta = bestMap !== null && baselineMap !== null ? bestMap - baselineMap : null;
-    const ndcgDelta = bestNdcg !== null && baselineNdcg !== null ? bestNdcg - baselineNdcg : null;
-    const hasDelta = Number.isFinite(mapDelta) || Number.isFinite(ndcgDelta);
-    if (!block.rows?.length || !block.best) return 'ยังไม่มีข้อมูลทดลองจริงสำหรับสรุปผลส่วนนี้';
-    if (hasDelta && Math.abs(mapDelta || 0) < 0.000001 && Math.abs(ndcgDelta || 0) < 0.000001) {
-      return `${bestName} และ ${baseName} ให้ผลใกล้เคียงกันใน artifact นี้ จึงควรอ่านว่า “ยังไม่เห็นความต่างชัด” มากกว่าจะสรุปว่าชนะเด็ดขาด`;
-    }
-    if (key === 'alpha') return `ค่า ${bestName} ให้ผลดีที่สุดใน artifact นี้ เมื่อเทียบกับ alpha ${baseName}; ใช้เพื่อเลือกน้ำหนัก H2L ที่ไม่แรงเกินจำเป็น`;
-    if (key === 'l2_filtering') return `${bestName} ให้ผลดีที่สุดเมื่อเทียบกับ ${baseName}; ใช้อธิบายว่า semantic validation ส่งผลต่อการจัดอันดับหรือไม่`;
-    if (key === 'matching_method') return `${bestName} มีคะแนนสูงสุดที่บันทึกใน artifact นี้เมื่อเทียบกับ ${baseName}; เป็นผลเฉพาะชุดข้อมูลและ relevance judgment นี้ ยังไม่ยืนยันว่าจับความหมายได้ดีกว่าในทุกบริบท`;
-    if (key === 'prior') return `${bestName} มีคะแนนสูงสุดที่บันทึกเมื่อเทียบกับ ${baseName}; prior มาจากน้ำหนักรหัส taxonomy ไม่ใช่ผลประเมินความรุนแรงของผู้รับบริการ`;
-    return `${bestName} ให้ผลดีที่สุดเมื่อเทียบกับ ${baseName} ใน artifact นี้`;
-  };
-  const protocolReadinessItems = thesisProtocol.readiness_items || [];
-  const protocolMetricGroups = Object.entries(thesisProtocol.metric_policy || {});
-  const baselineLimitationRows = thesisProtocol.baseline_limitations || [];
-  const capacityChecks = thesisProtocol.capacity_checks || [];
-
-  const hasCurrentCaseResult = displayResult.status === 'ok' || Boolean(displayResult.case_id);
-  const [evaluationScope, setEvaluationScope] = useState(hasCurrentCaseResult ? 'case' : 'system'); // 'system' | 'case'
-  const caseDocs = displayResult.retrieved_docs || [];
-  const caseProblems = displayResult.problems || [];
-  const caseMetrics = displayResult.metrics || {};
-  const caseFiltered = displayResult.filtered_out || [];
-  const caseComparison = displayResult.case_comparison || {};
-
-  return (
-    <div className="space-y-6">
-      {/* Scope Switcher: System Benchmark vs Current Case */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-surface-container-low p-2.5 dark:border-slate-800 shadow-sm">
-        <div className="flex items-center gap-2 px-3 py-1">
-          <span className="material-symbols-outlined text-teal-600 dark:text-teal-400 text-[22px]">tune</span>
-          <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">ขอบเขตข้อมูลที่แสดงผล:</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setEvaluationScope('system')}
-            aria-pressed={evaluationScope === 'system'}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all ${
-              evaluationScope === 'system'
-                ? 'bg-[#0d2734] text-white shadow-md dark:bg-teal-600'
-                : 'bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[18px]">public</span>
-            <span>ผลประเมินระดับระบบ (Benchmark / RQ1–RQ4)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setEvaluationScope('case')}
-            aria-pressed={evaluationScope === 'case'}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all ${
-              evaluationScope === 'case'
-                ? 'bg-[#0d2734] text-white shadow-md dark:bg-teal-600'
-                : 'bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[18px]">assignment_turned_in</span>
-            <span>ผลประเมินเคสปัจจุบัน (Current Case: {displayResult.case_id || 'Active Session'})</span>
-          </button>
-        </div>
-      </div>
-
-      {evaluationScope === 'system' ? (
-        <>
-          {/* 1. Hero Section & Benchmark Info */}
-          <section className="relative overflow-hidden rounded-xl bg-slate-900 p-6 text-white dark:bg-slate-950">
-            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="font-headline text-2xl font-bold">คุณภาพและผลประเมินระดับระบบ (System Benchmark)</h2>
-                <p className="mt-2 text-sm text-slate-300 max-w-2xl">
-                  รายงานผลความแม่นยำของการค้นคืน (Retrieval Quality) สำหรับใช้เป็นหลักฐานงานวิจัย
-                  โดยเทียบระหว่าง Baseline และ H2L บนชุดฝึก {datasetInfo.train_count ?? research.train_count ?? '—'} เคส และชุดทดสอบ {datasetInfo.test_count ?? research.test_count ?? '—'} เคส
-                  <span className="mt-1 block text-xs text-slate-400" title={datasetSource}>ชุดข้อมูลอ้างอิง · {shortArtifactLabel(datasetSource)}</span>
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  className="rounded-lg bg-white/12 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/18"
-                  onClick={() => onRefreshPerformance?.()}
-                  type="button"
-                >
-                  อัปเดตผลประเมิน
-                </button>
-                <StatusBadge label={runtime.status === 'ready' ? 'Runtime Ready' : 'Degraded'} tone={statusTone(runtime.status)} />
-                <StatusBadge label={summary.benchmark?.source ? 'Artifacts Loaded' : 'Missing'} tone={summary.benchmark?.source ? 'live' : 'warning'} />
-                {freshness && (
-                  <StatusBadge
-                    label={freshness.all_artifacts_current ? 'Artifacts Current' : 'Stale — Rerun Needed'}
-                    tone={freshness.all_artifacts_current ? 'live' : 'warning'}
-                  />
-                )}
-              </div>
-            </div>
-            
-            {/* Metric Summary Bar */}
-            <div className="mt-6 grid gap-4 grid-cols-2 md:grid-cols-4 border-t border-white/10 pt-5">
-              <div>
-                <div className="text-[10px] uppercase tracking-widest text-slate-400">Benchmark Source</div>
-                <div className="mt-1 font-semibold truncate text-sm">{shortArtifactLabel(benchmarkSourceLabel)}</div>
-              </div>
-              <div>
-                <div className="text-[10px] uppercase tracking-widest text-slate-400">Target Top K</div>
-                <div className="mt-1 font-semibold text-sm">Top {selectedExperimentTopK}</div>
-              </div>
-              <div>
-                <div className="text-[10px] uppercase tracking-widest text-slate-400">Problem Source</div>
-                <div className="mt-1 font-semibold text-sm">{comparisonProblemSource}</div>
-              </div>
-              <div>
-                <div className="text-[10px] uppercase tracking-widest text-slate-400">Last Updated</div>
-                <div className="mt-1 font-semibold text-sm">{formatDateTime(benchmarkUpdatedAt)}</div>
-              </div>
-            </div>
-          </section>
-
-          {/* 2. Key Performance Indicators */}
-          <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {standoutRows.slice(0, 3).map((item) => (
-              <div key={item.label} className={`rounded-xl p-5 ${item.row?.group === 'H2L-enhanced' ? 'bg-teal-50 dark:bg-teal-950/40 border border-teal-100 dark:border-teal-900/50' : 'bg-surface-container-low border border-slate-200/50 dark:border-slate-800'}`}>
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[20px] text-teal-600 dark:text-teal-400">emoji_events</span>
-                  <div className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">{item.label}</div>
-                </div>
-                <div className="mt-3 font-headline text-2xl font-extrabold text-on-surface">{item.row?.strategy || 'N/A'}</div>
-                <div className="mt-1 text-base font-bold text-teal-700 dark:text-teal-400">{item.row ? formatNumber(item.row[item.field], 3) : 'N/A'}</div>
-                <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">{item.meaning}</p>
-              </div>
-            ))}
-            {/* Direct comparison block */}
-            <div className="rounded-xl p-5 bg-surface-container-low border border-slate-200/50 dark:border-slate-800 flex flex-col justify-center">
-              <div className="text-xs font-bold uppercase tracking-widest text-on-surface-variant text-center mb-3">Head-to-Head Top {selectedExperimentTopK}</div>
-              <div className="flex items-center justify-between gap-2 px-2">
-                <div className="text-center">
-                  <div className="text-xs text-slate-500 font-semibold mb-1">Baseline</div>
-                  <div className="text-lg font-bold">{formatNumber(selectedBaseRow.MAP, 3)}</div>
-                </div>
-                <div className="text-center text-slate-300">vs</div>
-                <div className="text-center">
-                  <div className="text-xs text-teal-600 font-semibold mb-1">H2L Hybrid</div>
-                  <div className="text-lg font-bold text-teal-700">{formatNumber(selectedH2LRow.MAP, 3)}</div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* 3. Multi-metric benchmark comparison */}
-          <section className="mt-2">
-            <div className="mb-4">
-              <h3 className="font-headline text-lg font-bold text-on-surface flex items-center gap-2">
-                <span className="material-symbols-outlined text-teal-600">radar</span>
-                สำรวจคุณภาพการค้นคืนหลายมิติ
-              </h3>
-              <p className="text-sm text-on-surface-variant mt-1">เปรียบเทียบ MAP, MRR, nDCG, Precision และ F1 ของทุก Strategy จากผล benchmark เดียวกัน</p>
-            </div>
-            <a className="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" href="#/visualizations">เปิดพื้นที่สำรวจกราฟและค่าที่บันทึก</a>
-          </section>
-
-          {/* 4. Deep Dive Charts */}
-          <section className="grid gap-6 xl:grid-cols-2 mt-2">
-            <div className="rounded-xl bg-surface-container-lowest p-5 border border-slate-200/50 dark:border-slate-800">
-              <h3 className="font-headline text-base font-bold text-on-surface mb-4">คุณภาพเทียบเวลาค้นคืน</h3>
-              <QualityTradeoffScatter rows={comparisonTableRows} selectedNdcgKey={comparisonNdcgKey} />
-            </div>
-            <div className="rounded-xl bg-surface-container-lowest p-5 border border-slate-200/50 dark:border-slate-800">
-              <h3 className="font-headline text-base font-bold text-on-surface mb-4">ผลต่าง Baseline และ H2L</h3>
-              <PairComparisonBarChart pairs={reportComparisonPairs} selectedNdcgKey={comparisonNdcgKey} />
-            </div>
-          </section>
-          
-          {/* 5. Doc Scaling Plot */}
-          <section className="mt-2 rounded-xl bg-surface-container-lowest p-5 border border-slate-200/50 dark:border-slate-800">
-            <DocScalingPlot runs={docScalingRuns} selectedTopK={selectedExperimentTopK} onSelectTopK={onSelectTopK} />
-          </section>
-        </>
-      ) : (
-        /* Case-Level Evaluation View */
-        <div className="space-y-6">
-          {/* Current Case Header Card */}
-          <section className="rounded-xl border border-teal-500/30 bg-teal-50/40 p-6 dark:bg-teal-950/20 dark:border-teal-800">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-teal-600 px-2 py-0.5 text-xs font-mono font-bold text-white">
-                    {displayResult.case_id || 'เคสปัจจุบัน'}
-                  </span>
-                  <span className="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-200">
-                    Single Case Analysis & Evaluation
-                  </span>
-                </div>
-                <h3 className="mt-2 font-headline text-xl font-bold text-on-surface">
-                  ข้อความคำบรรยายเคส
-                </h3>
-                <p className="mt-2 rounded-lg bg-surface-container-lowest p-4 text-sm leading-relaxed text-on-surface border border-slate-200/60 dark:border-slate-800">
-                  {displayResult.case_description || 'ยังไม่ได้ระบุข้อความเคส'}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <StatusBadge label={`Top-${selectedExperimentTopK} Docs`} tone="live" />
-                <StatusBadge label={displayResult.requested_strategy || 'h2l-hybrid'} tone="neutral" />
-              </div>
-            </div>
-
-            {/* Interactive Top-K Cut Selector for Case View */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-teal-500/20 pt-4">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-teal-600">tune</span>
-                <span className="text-xs font-bold uppercase tracking-wider text-on-surface">เลือกระดับ Top-K (Scaling Cut):</span>
-              </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto py-1 max-w-[280px] sm:max-w-[400px] rounded-xl bg-surface-container-lowest p-1 border border-slate-200/60 dark:border-slate-800">
-                {DOC_SCALING_OPTIONS.map((k) => (
-                  <button
-                    key={`case-k-${k}`}
-                    onClick={() => onSelectTopK && onSelectTopK(k)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap transition-all flex-shrink-0 ${selectedExperimentTopK === k ? 'bg-teal-600 text-white shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
-                    type="button"
-                  >
-                    Top-{k}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-5">
-              <CaseOperationalProfile
-                caseId={displayResult.case_id}
-                metrics={caseMetrics}
-                retrievedDocsCount={caseMetrics.retrieved_docs_count ?? caseDocs.length}
-                topK={selectedExperimentTopK}
-              />
-            </div>
-
-            <div className="mt-6 border-t border-teal-500/20 pt-5">
-              <CaseComparisonVisuals comparison={caseComparison} topK={selectedExperimentTopK} />
-            </div>
-          </section>
-
-          {/* Case Retrieved Documents Ranked List (D1 to D15) */}
-          <section className="rounded-xl border border-slate-200/60 bg-surface-container-lowest p-6 dark:border-slate-800">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/60 pb-4 dark:border-slate-800">
-              <div>
-                <h3 className="font-headline text-lg font-bold text-on-surface flex items-center gap-2">
-                  <span className="material-symbols-outlined text-teal-600">article</span>
-                  รายการเอกสารหลักฐานที่ค้นคืนได้ ({caseDocs.length} รายการ)
-                </h3>
-                <p className="mt-0.5 text-xs text-on-surface-variant">
-                  จัดอันดับตามคะแนนความเกี่ยวข้อง (Similarity + Problem-Aware H2L Scoring)
-                </p>
-              </div>
-              <span className="rounded-lg bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
-                Top-K: {selectedExperimentTopK} รายการ
-              </span>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              {caseDocs.length > 0 ? (
-                caseDocs.slice(0, selectedExperimentTopK).map((doc, idx) => (
-                  <div
-                    key={doc.id || doc.doc_id || idx}
-                    className="rounded-xl border border-slate-200/60 bg-surface-container-low p-4 transition-all hover:border-teal-500/50 dark:border-slate-800"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-600 font-mono text-xs font-bold text-white shadow-sm">
-                          #{idx + 1}
-                        </span>
-                        <div>
-                          <strong className="text-sm font-bold text-on-surface">
-                            {doc.title || doc.document_title || doc.doc_id || `เอกสารหลักฐานชิ้นที่ ${idx + 1}`}
-                          </strong>
-                          <div className="flex items-center gap-2 text-xs text-on-surface-variant">
-                            <span>{doc.source_file || doc.source || 'คลังระเบียบและแนวปฏิบัติ สพฐ.'}</span>
-                            {doc.page && <span>· หน้า {doc.page}</span>}
-                            {doc.chunk_id && <span>· ช่วงที่ {doc.chunk_id}</span>}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-xs font-mono font-bold text-teal-700 dark:text-teal-300">
-                          Score: {doc.score != null ? formatNumber(doc.score, 3) : doc.similarity != null ? formatNumber(doc.similarity, 3) : '—'}
-                        </span>
-                      </div>
-                    </div>
-                    {doc.text && (
-                      <p className="mt-2.5 rounded-lg bg-surface-container-lowest p-3 text-xs leading-relaxed text-on-surface border border-slate-200/40 dark:border-slate-800/80">
-                        {doc.text}
-                      </p>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <div className="p-8 text-center text-sm text-on-surface-variant">
-                  ยังไม่มีรายการหลักฐานที่ดึงกลับมา (กรุณากดวิเคราะห์เคสในหน้าหลักก่อน)
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Clinical Finding Codes in this Case */}
-          <section className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/30 p-5 dark:bg-emerald-950/20 dark:border-emerald-800">
-              <h4 className="font-headline text-base font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
-                <span className="material-symbols-outlined text-[20px] text-emerald-600">check_circle</span>
-                ประเด็นปัญหาที่ระบบรับไว้ (Accepted Findings) · {caseProblems.length} รายการ
-              </h4>
-              <div className="mt-3 space-y-2">
-                {caseProblems.map((p, idx) => (
-                  <div key={p.code || idx} className="rounded-lg bg-surface-container-lowest p-3 text-xs border border-emerald-200/60 dark:border-emerald-900/60">
-                    <div className="flex items-center justify-between">
-                      <strong className="font-bold text-on-surface">{p.code}: {p.name || p.thai_name}</strong>
-                      <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">detector: {formatDetectorScore(p.confidence)}</span>
-                    </div>
-                    {p.explanation && <p className="mt-1 text-on-surface-variant">{p.explanation}</p>}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-slate-200/60 bg-surface-container-low p-5 dark:border-slate-800">
-              <h4 className="font-headline text-base font-bold text-on-surface flex items-center gap-2">
-                <span className="material-symbols-outlined text-[20px] text-slate-500">filter_alt_off</span>
-                ประเด็นที่คัดกรองออก (Filtered Out) · {caseFiltered.length} รายการ
-              </h4>
-              <div className="mt-3 space-y-2">
-                {caseFiltered.length > 0 ? (
-                  caseFiltered.map((p, idx) => (
-                    <div key={p.code || idx} className="rounded-lg bg-surface-container-lowest p-3 text-xs border border-slate-200/60 dark:border-slate-800 opacity-80">
-                      <div className="flex items-center justify-between">
-                        <strong className="font-bold text-slate-600 dark:text-slate-400">{p.code}: {p.name || p.thai_name}</strong>
-                        <span className="text-[10px] text-amber-700 dark:text-amber-300 font-bold">Filtered (Polarity/Threshold)</span>
-                      </div>
-                      {p.filter_reason && <p className="mt-1 text-on-surface-variant">{p.filter_reason}</p>}
-                    </div>
-                  ))
-                ) : (
-                  <div className="p-4 text-center text-xs text-on-surface-variant">ไม่มีประเด็นที่ถูกคัดออกในเคสนี้</div>
-                )}
-              </div>
-            </div>
-          </section>
-        </div>
-      )}
-    </div>
-  );
-}
-
 
 function AuditAndFinalizePanel({
   auditLoading,
@@ -6177,7 +4356,8 @@ function App() {
   const [activeTab, setActiveTab] = useState(() => workspaceFromLocation(window.location));
   const [evaluationSummary, setEvaluationSummary] = useState(null);
   const [evaluationLastSyncedAt, setEvaluationLastSyncedAt] = useState(null);
-  const [benchmarkTopK, setBenchmarkTopK] = useState(DEFAULT_DOC_TOP_K);
+  const [evaluationLoadError, setEvaluationLoadError] = useState(false);
+  const evaluationRequest = useRef(null);
   const [, setThesisStatus] = useState(null);
   const [runtimeStatus, setRuntimeStatus] = useState({ status: 'loading', stage: 'not-started', components: {}, errors: [] });
   const [theme, setTheme] = useState(() => localStorage.getItem('h2l-theme') || 'light');
@@ -6257,15 +4437,20 @@ function App() {
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [activeTab]);
 
-  const refreshEvaluationSummary = async () => {
-    try {
-      const data = await fetchJson('/evaluation-summary', {}, 20000);
-      setEvaluationSummary(data);
-      setEvaluationLastSyncedAt(new Date().toISOString());
-      return data;
-    } catch {
-      return null;
-    }
+  const refreshEvaluationSummary = () => {
+    evaluationRequest.current ??= fetchJson('/evaluation-summary', {}, 20000)
+      .then(data => {
+        setEvaluationSummary(data);
+        setEvaluationLastSyncedAt(new Date().toISOString());
+        setEvaluationLoadError(false);
+        return data;
+      })
+      .catch(() => {
+        setEvaluationLoadError(true);
+        return null;
+      })
+      .finally(() => { evaluationRequest.current = null; });
+    return evaluationRequest.current;
   };
 
   const refreshRuntime = async () => {
@@ -6509,26 +4694,6 @@ function App() {
       });
     } catch (err) {
       setActionMessage({ tone: 'error', title: 'ตรวจสอบระบบไม่สำเร็จ', detail: `${err.message} กรุณาตรวจสอบ backend แล้วลองอีกครั้ง` });
-    }
-  };
-
-  const reviewPerformanceSnapshot = async () => {
-    setActionMessage({
-      tone: 'neutral',
-      title: 'กำลังอัปเดตผลประเมินงานวิจัย',
-      detail: 'กำลังอ่าน evaluation artifacts ชุดล่าสุด…',
-    });
-    try {
-      const [evaluation, thesis] = await Promise.all([refreshEvaluationSummary(), refreshThesisStatus()]);
-      if (!evaluation) throw new Error('ไม่สามารถอ่าน evaluation artifacts ล่าสุดได้');
-      const freshness = evaluation?.data_sources?.freshness || {};
-      setActionMessage({
-        tone: freshness.needs_review ? 'warning' : 'live',
-        title: 'อัปเดตผลประเมินงานวิจัยแล้ว',
-        detail: freshness.interpretation || thesis?.interpretation || 'Updated evaluation summary from current artifacts.',
-      });
-    } catch (err) {
-      setActionMessage({ tone: 'error', title: 'อัปเดตผลประเมินไม่สำเร็จ', detail: `${err.message} กรุณาตรวจสอบ artifacts แล้วลองอีกครั้ง` });
     }
   };
 
@@ -7001,24 +5166,17 @@ function App() {
       )}
 
       {activeWorkspace === 'evaluation' && (
-        <div className="page-enter">
-          <header className="workspace-page-heading"><span className="workspace-eyebrow">RESEARCH EVIDENCE</span><h1>หลักฐานงานวิจัยที่ตรวจสอบได้</h1><p>เปรียบเทียบผลค้นคืน อ่านที่มาของตัวเลข และแยกผลทดสอบที่บันทึกไว้จากผลของเคสปัจจุบัน</p></header>
-          <EvaluationTab
-            key={hasFreshResult ? result.case_id : 'empty-evaluation'}
-            displayResult={hasFreshResult ? result : emptyResult}
-            evaluationLastSyncedAt={evaluationLastSyncedAt}
-            evaluationSummary={evaluationSummary}
-            onRefreshPerformance={reviewPerformanceSnapshot}
-            onSelectTopK={(topK) => setBenchmarkTopK(topK)}
-            runtimeStatus={runtimeStatus}
-            selectedTopK={benchmarkTopK}
-          />
-        </div>
+        <ResearchEvidence
+          evaluationSummary={evaluationSummary}
+          lastSyncedAt={evaluationLastSyncedAt}
+          loadError={evaluationLoadError}
+          onRefresh={refreshEvaluationSummary}
+        />
       )}
 
-      {activeTab === 'visualizations' && (
+      {['visualizations', 'case-visualizations'].includes(activeTab) && (
         <div className="page-enter">
-          <Suspense fallback={<div className="workspace-chart-loading" role="status"><span className="material-symbols-outlined" aria-hidden="true">monitoring</span>กำลังเตรียมพื้นที่สำรวจข้อมูล…</div>}><VisualizationDashboard result={hasFreshResult ? result : null} /></Suspense>
+          <Suspense fallback={<div className="workspace-chart-loading" role="status"><span className="material-symbols-outlined" aria-hidden="true">monitoring</span>กำลังเตรียมพื้นที่สำรวจข้อมูล…</div>}><VisualizationDashboard key={activeTab} scope={activeTab === 'case-visualizations' ? 'case' : 'overall'} result={hasFreshResult ? result : null} /></Suspense>
         </div>
       )}
 

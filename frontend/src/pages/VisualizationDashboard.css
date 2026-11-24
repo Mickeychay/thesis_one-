@@ -259,3 +259,8 @@
 .ve-research-links a:hover { text-decoration: underline; }
 .ve-research > .ve-notice { margin-bottom: 12px; }
 .ve-research > .ve-notice a { text-decoration: underline; }
+.ve-case-inspection { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--ve-grid); overflow-wrap: anywhere; }
+.ve-case-inspection > span { font-size: 11px; color: var(--ve-muted); }
+.ve-case-inspection details { margin-top: 16px; font-size: 12px; }
+.ve-case-inspection summary { cursor: pointer; font-weight: 600; min-height: 36px; }
+.ve-case-inspection details p { max-height: 300px; overflow: auto; white-space: pre-wrap; }

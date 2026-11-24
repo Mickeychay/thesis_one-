@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { pairedCaseOutcomes } from '../visualizations/caseOutcomes.js';
 import {
   fetchVisualizationData,
   formatMetricValue,
@@ -205,6 +206,30 @@ test('derived corpus-qrels artifact retains every recorded aggregate without inv
   assert.equal(result.source.relevance.independentHumanReview, null);
   assert.deepEqual(result.source.denominatorSources, ['corpus_qrels']);
   assert.ok(result.metrics.every(metric => metric.unit === 'score' || metric.unit === 'seconds'));
+});
+
+test('recorded nDCG@10 pairs reproduce the thesis counts and distinguish why both scores are zero', async () => {
+  const path = new URL('../../../evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json', import.meta.url);
+  const data = JSON.parse(await readFile(path, 'utf8'));
+  const cases = normalizeEvaluationData({ status: 'success', data }).cases;
+  const pairs = pairedCaseOutcomes(cases);
+  const counts = pairs.map(({ family, outcomes, zeroTies, noPositiveQrels, missedPositiveQrels }) => [
+    family, outcomes.better.length, outcomes.same.length, outcomes.worse.length, zeroTies, noPositiveQrels, missedPositiveQrels,
+  ]);
+  assert.deepEqual(counts, [
+    ['BM25', 62, 30, 9, 26, 15, 11],
+    ['Dense', 37, 47, 17, 39, 15, 24],
+    ['HyDE', 8, 87, 6, 86, 15, 71],
+    ['Hybrid', 53, 28, 20, 24, 15, 9],
+  ]);
+  const example = pairs[1].outcomes.worse.find(row => row.id === 'MENTAL_006');
+  assert.deepEqual([example.beforeRank, example.afterRank], [9, 'outside']);
+
+  const row = cases.find(entry => entry.id === example.id);
+  const missing = { ...row, values: { ...row.values, 'h2l-naive_rag': { 'nDCG@10': null } } };
+  const partial = pairedCaseOutcomes([missing]).find(pair => pair.family === 'Dense');
+  assert.equal(partial.total, 0);
+  assert.equal(partial.zeroTies, 0);
 });
 
 test('real repository artifacts round-trip every recorded aggregate and case score', async () => {

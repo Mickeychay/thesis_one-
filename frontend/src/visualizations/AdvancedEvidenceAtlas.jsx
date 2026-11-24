@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ATLAS_PAIRS, atlasMetrics, atlasSystem, atlasValue, distributionDensity, distributionSummary,
   isRecorded, pairedChanges, paretoPoints,
 } from './evidenceAtlasData.js';
 import './AdvancedEvidenceAtlas.css';
+import MeasurementInspector from './MeasurementInspector.jsx';
+import { atlasInspectionPoints } from './atlasInspection.js';
 
 const VIEWS = [
   { id: 'parallel', icon: 'polyline', name: 'เส้นทางหลายมิติ', english: 'Parallel coordinates' },
@@ -33,7 +35,12 @@ function NoMeasurements({ children }) {
   return <div className="ea-no-data">{glyph('query_stats')}<h3>ยังไม่มีค่าที่ใช้วาดมุมมองนี้</h3><p>{children}</p></div>;
 }
 
-function ParallelChart({ data, metrics, selected, onSelect }) {
+function MeasurementMarker({ inspection }) {
+  if (!inspection) return null;
+  return <g className="ea-inspect-marker" transform={`translate(${inspection.x} ${inspection.y})`} pointerEvents="none"><circle r="13" fill="none" stroke="var(--ea-teal)" strokeWidth="1.5" /><circle r="5" fill="var(--ea-teal)" stroke="var(--ea-stage)" strokeWidth="2" /><path d="M-23,0h7 M16,0h7 M0,-23v7 M0,16v7" stroke="var(--ea-teal)" strokeOpacity=".75" /></g>;
+}
+
+function ParallelChart({ data, metrics, selected, onSelect, inspection }) {
   if (metrics.length < 2) return <NoMeasurements>ต้องมีอย่างน้อยสองมาตรวัดคุณภาพที่บันทึกจริง ลองเลือกผลต่างรายคู่เพื่ออ่านค่าที่มีอยู่</NoMeasurements>;
   const x = (index) => 178 + index * 752 / (metrics.length - 1);
   const y = (value) => 365 - value * 289;
@@ -55,11 +62,11 @@ function ParallelChart({ data, metrics, selected, onSelect }) {
         </g>)}
       </g>;
     })}
-    <text className="ea-axis-caption" x="554" y="420" textAnchor="middle">ค่าคะแนนจริง 0–1 · ทุกแกนใช้สเกลเดียวกัน · ค่าสูงอยู่ด้านบน</text>
+    <MeasurementMarker inspection={inspection} /><text className="ea-axis-caption" x="554" y="420" textAnchor="middle">ค่าคะแนนจริง 0–1 · ทุกแกนใช้สเกลเดียวกัน · ค่าสูงอยู่ด้านบน</text>
   </svg></div>;
 }
 
-function PairedChart({ data, metric, onSelect }) {
+function PairedChart({ data, metric, onSelect, inspection }) {
   const pairs = pairedChanges(data, metric.id);
   if (!pairs.length) return <NoMeasurements>ยังไม่มีผล Baseline หรือ H2L ของมาตรวัดนี้</NoMeasurements>;
   const bottom = 80 + pairs.length * 86;
@@ -76,12 +83,15 @@ function PairedChart({ data, metric, onSelect }) {
         {pair.after !== null && <g><circle cx={x(pair.after)} cy={y} r="7" fill={pair.color} /><text className="ea-point-value" x={x(pair.after)} y={y + 27} textAnchor="middle">{fmt(pair.after)}</text></g>}
         <text className="ea-delta-value" x="915" y={y + 6} style={{ fill: pair.delta > 0 ? 'var(--ea-teal)' : pair.delta < 0 ? 'var(--ea-amber)' : 'var(--ea-muted)' }} textAnchor="end">{pair.delta === null ? '—' : `${pair.delta > 0 ? '+' : ''}${fmt(pair.delta)}`}</text>
       </g>;
-    })}<text className="ea-axis-caption" x="473" y={bottom + 67} textAnchor="middle">{metric.label} · คะแนนจริง 0–1 · วงกลมโปร่ง Baseline / วงกลมทึบ H2L</text>
+    })}<MeasurementMarker inspection={inspection} /><text className="ea-axis-caption" x="473" y={bottom + 67} textAnchor="middle">{metric.label} · คะแนนจริง 0–1 · วงกลมโปร่ง Baseline / วงกลมทึบ H2L</text>
   </svg></div>;
 }
 
-function DistributionChart({ data, metric, selected, onSelect }) {
-  const rows = data.systems.map((system) => ({ ...system, summary: distributionSummary(data.cases.map((row) => row.values?.[system.id]?.[metric.id])) })).filter((row) => row.summary.n);
+function DistributionChart({ data, metric, selected, onSelect, inspection }) {
+  const rows = useMemo(() => data.systems.map((system) => {
+    const summary = distributionSummary(data.cases.map((row) => row.values?.[system.id]?.[metric.id]));
+    return { ...system, summary, density: distributionDensity(summary) };
+  }).filter((row) => row.summary.n), [data, metric.id]);
   if (!rows.length) return <NoMeasurements>Raincloud ต้องใช้ค่ารายเคสจาก artifact เดียวกัน จึงไม่ประมาณการกระจายจากค่าเฉลี่ยรวม</NoMeasurements>;
   const x = (value) => 220 + value * 710;
   const bottom = 68 + rows.length * 68;
@@ -91,7 +101,7 @@ function DistributionChart({ data, metric, selected, onSelect }) {
       const meta = atlasSystem(row.id);
       const summary = row.summary;
       const y = 70 + index * 68;
-      const density = distributionDensity(summary);
+      const density = row.density;
       const maxDensity = Math.max(...density.map((point) => point.density), 1);
       const path = density.length ? `M${x(0)},${y} ${density.map((point) => `L${x(point.x)},${y - point.density / maxDensity * 25}`).join(' ')} L${x(1)},${y} Z` : '';
       return <g className="ea-distribution-row" key={row.id} opacity={row.id === selected ? 1 : 0.82} role="button" tabIndex="0" aria-label={`${meta.name}, ${summary.n} เคส, มัธยฐาน ${fmt(summary.median)}, ควอไทล์ ${fmt(summary.q1)} ถึง ${fmt(summary.q3)}`} onClick={() => onSelect(row.id)} onKeyDown={activate(() => onSelect(row.id))}>
@@ -102,11 +112,11 @@ function DistributionChart({ data, metric, selected, onSelect }) {
         <line x1={x(summary.median)} x2={x(summary.median)} y1={y + 5} y2={y + 23} stroke="var(--ea-text)" strokeWidth="2" />
         {summary.values.map((value, pointIndex) => <circle key={pointIndex} cx={x(value)} cy={y + 29 + (pointIndex % 4) * 1.5} r="1.5" fill={meta.color} opacity="0.45"><title>{meta.name} · ค่ารายเคส {fmt(value, 4)}</title></circle>)}
       </g>;
-    })}<text className="ea-axis-caption" x="575" y={bottom + 57} textAnchor="middle">{metric.label} · ค่ารายเคสจริง 0–1</text>
+    })}<MeasurementMarker inspection={inspection} /><text className="ea-axis-caption" x="575" y={bottom + 57} textAnchor="middle">{metric.label} · ค่ารายเคสจริง 0–1</text>
   </svg></div>;
 }
 
-function FrontierChart({ data, metric, selected, onSelect }) {
+function FrontierChart({ data, metric, selected, onSelect, inspection }) {
   const points = data.systems.map((system) => ({ id: system.id, x: atlasValue(data, system.id, 'retrieval_time'), y: atlasValue(data, system.id, metric.id) })).filter((point) => point.x !== null && point.y !== null);
   if (!points.length) return <NoMeasurements>ต้องมีคะแนนคุณภาพและเวลาค้นคืนของระบบเดียวกันจาก artifact นี้ จึงจะเปรียบเทียบ trade-off ได้</NoMeasurements>;
   const frontier = paretoPoints(points);
@@ -131,7 +141,7 @@ function FrontierChart({ data, metric, selected, onSelect }) {
         <SystemMarker meta={meta} x={x(point.x)} y={y(point.y)} radius={active ? 7 : 5} />
         {active && <><line x1={x(point.x)} x2={labelX} y1={y(point.y) - 11} y2={labelY + 6} stroke={meta.color} strokeOpacity="0.7" /><text className="ea-scatter-label" x={labelX} y={labelY} textAnchor="middle">{meta.name} · {fmt(point.y)} / {fmt(point.x, 2)} s</text></>}<title>{meta.name} · {metric.label} {fmt(point.y, 4)} · {fmt(point.x, 3)} วินาที</title>
       </g>;
-    })}<text className="ea-axis-caption" x="500" y="458" textAnchor="middle">← ค้นคืนเร็วกว่า · เวลาเฉลี่ยต่อครั้ง (วินาที) · แกนเวลาเป็นเชิงเส้น</text>
+    })}<MeasurementMarker inspection={inspection} /><text className="ea-axis-caption" x="500" y="458" textAnchor="middle">← ค้นคืนเร็วกว่า · เวลาเฉลี่ยต่อครั้ง (วินาที) · แกนเวลาเป็นเชิงเส้น</text>
   </svg></div>;
 }
 
@@ -140,21 +150,29 @@ export default function AdvancedEvidenceAtlas({ data }) {
   const [metricId, setMetricId] = useState('nDCG@10');
   const [systemId, setSystemId] = useState('h2l-hybrid');
   const [showValues, setShowValues] = useState(false);
+  const [inspectionState, setInspection] = useState(null);
+  const inspection = inspectionState?.view === view && inspectionState?.sourceMetric === metricId ? inspectionState : null;
   const quality = data.metrics.filter((metric) => metric.bounded);
-  const metric = quality.find((entry) => entry.id === metricId) || quality.find((entry) => entry.id.startsWith('nDCG@')) || quality[0];
+  const { metric, metrics, inspectionPoints } = useMemo(() => {
+    const available = data.metrics.filter((entry) => entry.bounded);
+    const metric = available.find((entry) => entry.id === metricId) || available.find((entry) => entry.id.startsWith('nDCG@')) || available[0];
+    const metrics = atlasMetrics(data, metric?.id);
+    return { metric, metrics, inspectionPoints: metric ? atlasInspectionPoints(data, view, metrics, metric) : [] };
+  }, [data, view, metricId]);
   const requestedSystem = data.systems.some((system) => system.id === systemId) ? systemId : data.systems[0]?.id;
-  const selected = view === 'paired' && atlasSystem(requestedSystem).expanded ? ATLAS_PAIRS.find((pair) => pair.expansion === requestedSystem)?.enhanced : requestedSystem;
-  const metrics = atlasMetrics(data, metric?.id);
+  const committed = view === 'paired' && atlasSystem(requestedSystem).expanded ? ATLAS_PAIRS.find((pair) => pair.expansion === requestedSystem)?.enhanced : requestedSystem;
+  const selected = inspection?.systemId || committed;
+  const readingMetric = data.metrics.find((entry) => entry.id === inspection?.metricId) || metric;
   if (!metric || !selected) return <NoMeasurements>artifact นี้ไม่มีค่าคุณภาพที่ใช้เปรียบเทียบได้</NoMeasurements>;
   const active = atlasSystem(selected);
-  const value = atlasValue(data, selected, metric.id);
-  const aggregate = data.aggregates.find((row) => row.systemId === selected && row.metricId === metric.id);
-  const paired = pairedChanges(data, metric.id).find((pair) => pair.family === active.family);
-  const selectedDistribution = distributionSummary(data.cases.map((row) => row.values?.[selected]?.[metric.id]));
+  const value = inspection?.caseId ? inspection.value : atlasValue(data, selected, readingMetric.id);
+  const aggregate = data.aggregates.find((row) => row.systemId === selected && row.metricId === readingMetric.id);
+  const paired = pairedChanges(data, readingMetric.id).find((pair) => pair.family === active.family);
+  const selectedDistribution = distributionSummary(data.cases.map((row) => row.values?.[selected]?.[readingMetric.id]));
   const selectedTime = atlasValue(data, selected, 'retrieval_time');
-  const frontier = paretoPoints(data.systems.map((system) => ({ id: system.id, x: atlasValue(data, system.id, 'retrieval_time'), y: atlasValue(data, system.id, metric.id) })));
+  const frontier = paretoPoints(data.systems.map((system) => ({ id: system.id, x: atlasValue(data, system.id, 'retrieval_time'), y: atlasValue(data, system.id, readingMetric.id) })));
   const legendSystems = view === 'paired' ? data.systems.filter((system) => ATLAS_PAIRS.some((pair) => pair.baseline === system.id || pair.enhanced === system.id)) : data.systems;
-  const onSelect = (id, selectedMetric) => { setSystemId(id); if (selectedMetric) setMetricId(selectedMetric); };
+  const onSelect = (id, selectedMetric) => { setInspection(null); setSystemId(id); if (selectedMetric) setMetricId(selectedMetric); };
   const reading = {
     parallel: { title: 'หนึ่งเส้นทาง · หลายมุมมองคุณภาพ', note: 'อ่านรูปแบบคะแนนแยกแต่ละแกน ไม่รวมความสูงหรือพื้นที่เป็นคะแนนเดียว เส้นขาดตรงช่องที่ไม่มีข้อมูล' },
     paired: { title: 'เห็นผลต่างของ H2L ในแต่ละกลยุทธ์', note: 'ระยะระหว่างจุดคือผลต่างของค่าเฉลี่ยที่บันทึกจริง เป็นการเปรียบเทียบเชิงพรรณนา ไม่ใช่ผลทดสอบนัยสำคัญ' },
@@ -163,17 +181,20 @@ export default function AdvancedEvidenceAtlas({ data }) {
   }[view];
   return <section className="ea-atlas" aria-labelledby="ea-title">
     <div className="ea-heading"><div><span className="ea-eyebrow">RETRIEVAL INTELLIGENCE / EVIDENCE ATLAS</span><h2 id="ea-title">อ่านหลักฐานให้เห็นภาพรวม</h2><p>สำรวจผลจริงแบบเชื่อมโยง · เลือกระบบหรือจุดข้อมูลเพื่ออ่านตัวเลข</p></div><div className="ea-recorded"><span />Recorded data only</div></div>
-    <div className="ea-topline"><div><strong>{data.systems.length}</strong><span>ระบบที่มีผลบันทึก</span></div><div><strong>{data.source.datasetSize ?? '—'}</strong><span>ตัวอย่างในชุดทดสอบ</span></div><div><strong>{metrics.length}</strong><span>มิติคุณภาพในภาพรวม</span></div><label>มาตรวัดที่สนใจ<select value={metric.id} onChange={(event) => setMetricId(event.target.value)}>{quality.map((entry) => <option value={entry.id} key={entry.id}>{entry.label}</option>)}</select></label></div>
-    <div className="ea-view-tabs" role="group" aria-label="กราฟวิเคราะห์ขั้นสูง">{VIEWS.map((entry) => <button type="button" key={entry.id} aria-pressed={view === entry.id} onClick={() => setView(entry.id)}>{glyph(entry.icon)}<span>{entry.name}<small>{entry.english}</small></span></button>)}</div>
+    <div className="ea-topline"><div><strong>{data.systems.length}</strong><span>ระบบที่มีผลบันทึก</span></div><div><strong>{data.source.datasetSize ?? '—'}</strong><span>ตัวอย่างในชุดทดสอบ</span></div><div><strong>{metrics.length}</strong><span>มิติคุณภาพในภาพรวม</span></div><label>มาตรวัดที่สนใจ<select value={metric.id} onChange={(event) => { setInspection(null); setMetricId(event.target.value); }}>{quality.map((entry) => <option value={entry.id} key={entry.id}>{entry.label}</option>)}</select></label></div>
+    <div className="ea-view-tabs" role="group" aria-label="กราฟวิเคราะห์ขั้นสูง">{VIEWS.map((entry) => <button type="button" key={entry.id} aria-pressed={view === entry.id} onClick={() => { setInspection(null); setView(entry.id); }}>{glyph(entry.icon)}<span>{entry.name}<small>{entry.english}</small></span></button>)}</div>
     <div className="ea-body"><div className="ea-chart-stage"><div className="ea-chart-heading"><div><span className="ea-eyebrow">{VIEWS.find((entry) => entry.id === view).english}</span><h3>{reading.title}</h3></div><span className="ea-unit-chip">{view === 'parallel' ? 'ทุกแกน 0–1' : metric.label}</span></div>
-      {view === 'parallel' && <ParallelChart data={data} metrics={metrics} selected={selected} onSelect={onSelect} />}
-      {view === 'paired' && <PairedChart data={data} metric={metric} onSelect={onSelect} />}
-      {view === 'distribution' && <DistributionChart data={data} metric={metric} selected={selected} onSelect={onSelect} />}
-      {view === 'frontier' && <FrontierChart data={data} metric={metric} selected={selected} onSelect={onSelect} />}
-      <div className="ea-legend" aria-label="เลือกระบบเพื่อเน้นข้อมูล">{legendSystems.map((system) => { const meta = atlasSystem(system.id); return <button type="button" key={system.id} aria-pressed={system.id === selected} onClick={() => setSystemId(system.id)} style={{ '--ea-line-color': meta.color }}><i className={meta.enhanced ? '' : meta.expanded ? 'ea-expansion' : 'ea-dashed'} /><span>{meta.name}</span></button>; })}</div>
-    </div><aside className="ea-reading" aria-live="polite" aria-atomic="true"><span className="ea-eyebrow">SELECTED MEASUREMENT</span><div className="ea-reading-name" style={{ '--ea-line-color': active.color }}><i />{active.name}</div><h3>{metric.label}</h3><div className="ea-big-number">{fmt(value, 4)}<small>/ 1</small></div><p className="ea-sample-size">ค่าเฉลี่ยจาก {aggregate?.n ?? 'ไม่ระบุจำนวน'} รายการที่มีค่า</p><div className="ea-reading-rule" />{view === 'frontier' ? <dl><dt>เวลาเฉลี่ยต่อครั้ง</dt><dd>{fmt(selectedTime, 3)} s</dd><dt>Pareto frontier</dt><dd>{selectedTime === null || value === null ? 'ไม่มีคู่ข้อมูล' : frontier.some((point) => point.id === selected) ? 'อยู่บน frontier' : 'มีระบบอื่นครอบงำ'}</dd><dt>มิติที่เปรียบเทียบ</dt><dd>คุณภาพ / เวลา</dd></dl> : view === 'distribution' ? <dl><dt>เคสที่มีค่าบันทึก</dt><dd>{selectedDistribution.n}</dd><dt>มัธยฐาน</dt><dd>{fmt(selectedDistribution.median, 4)}</dd><dt>ควอไทล์ 25–75%</dt><dd>{fmt(selectedDistribution.q1)} – {fmt(selectedDistribution.q3)}</dd></dl> : <dl><dt>Baseline ของตระกูล</dt><dd>{fmt(paired?.before, 4)}</dd><dt>H2L ของตระกูล</dt><dd>{fmt(paired?.after, 4)}</dd><dt>H2L − Baseline</dt><dd className={paired?.delta > 0 ? 'ea-positive' : ''}>{isRecorded(paired?.delta) ? `${paired.delta > 0 ? '+' : ''}${fmt(paired.delta, 4)}` : '—'}</dd></dl>}<p className="ea-metric-description">{metric.description}</p><p className="ea-reading-caution">เป็นมาตรวัดการค้นคืนเอกสาร ไม่ใช่คะแนนสุขภาพจิตหรือผลวินิจฉัย</p></aside></div>
+      <div className="ea-inspection-toolbar"><span>{glyph('drag_pan')}ชี้หรือลากเพื่ออ่านค่าจุดที่ใกล้ที่สุด · คลิกเพื่อปักหมุด</span>{inspection && <button type="button" onClick={() => setInspection(null)}>{glyph('close')}{inspection.pinned ? 'เลิกปักหมุด' : 'ล้างค่าที่ชี้'}</button>}</div>
+      <MeasurementInspector points={inspectionPoints} inspection={inspection} onInspect={(point) => setInspection(point ? { ...point, view, sourceMetric: metricId } : null)}>
+      {view === 'parallel' && <ParallelChart data={data} metrics={metrics} selected={selected} onSelect={onSelect} inspection={inspection} />}
+      {view === 'paired' && <PairedChart data={data} metric={metric} onSelect={onSelect} inspection={inspection} />}
+      {view === 'distribution' && <DistributionChart data={data} metric={metric} selected={selected} onSelect={onSelect} inspection={inspection} />}
+      {view === 'frontier' && <FrontierChart data={data} metric={metric} selected={selected} onSelect={onSelect} inspection={inspection} />}
+      </MeasurementInspector>
+      <div className="ea-legend" aria-label="เลือกระบบเพื่อเน้นข้อมูล">{legendSystems.map((system) => { const meta = atlasSystem(system.id); return <button type="button" key={system.id} aria-pressed={system.id === selected} onClick={() => onSelect(system.id)} style={{ '--ea-line-color': meta.color }}><i className={meta.enhanced ? '' : meta.expanded ? 'ea-expansion' : 'ea-dashed'} /><span>{meta.name}</span></button>; })}</div>
+    </div><aside className="ea-reading" aria-live="polite" aria-atomic="true"><span className="ea-eyebrow">{inspection?.pinned ? 'PINNED MEASUREMENT' : inspection ? 'LIVE MEASUREMENT' : 'SELECTED MEASUREMENT'}</span><div className="ea-reading-name" style={{ '--ea-line-color': active.color }}><i />{active.name}</div><h3>{readingMetric.label}</h3><div className="ea-big-number">{fmt(value, 4)}<small>/ 1</small></div><p className="ea-sample-size">{inspection?.caseId ? `ค่ารายเคส ${inspection.caseId} · จากข้อมูลที่บันทึกไว้` : `ค่าเฉลี่ยจาก ${aggregate?.n ?? 'ไม่ระบุจำนวน'} รายการที่มีค่า`}</p><div className="ea-reading-rule" />{view === 'frontier' ? <dl><dt>เวลาเฉลี่ยต่อครั้ง</dt><dd>{fmt(selectedTime, 3)} s</dd><dt>Pareto frontier</dt><dd>{selectedTime === null || value === null ? 'ไม่มีคู่ข้อมูล' : frontier.some((point) => point.id === selected) ? 'อยู่บน frontier' : 'มีระบบอื่นครอบงำ'}</dd><dt>มิติที่เปรียบเทียบ</dt><dd>คุณภาพ / เวลา</dd></dl> : view === 'distribution' ? <dl><dt>เคสที่มีค่าบันทึก</dt><dd>{selectedDistribution.n}</dd><dt>มัธยฐาน</dt><dd>{fmt(selectedDistribution.median, 4)}</dd><dt>ควอไทล์ 25–75%</dt><dd>{fmt(selectedDistribution.q1)} – {fmt(selectedDistribution.q3)}</dd></dl> : <dl><dt>Baseline ของตระกูล</dt><dd>{fmt(paired?.before, 4)}</dd><dt>H2L ของตระกูล</dt><dd>{fmt(paired?.after, 4)}</dd><dt>H2L − Baseline</dt><dd className={paired?.delta > 0 ? 'ea-positive' : ''}>{isRecorded(paired?.delta) ? `${paired.delta > 0 ? '+' : ''}${fmt(paired.delta, 4)}` : '—'}</dd></dl>}<p className="ea-metric-description">{readingMetric.description}</p><p className="ea-reading-caution">เป็นมาตรวัดการค้นคืนเอกสาร ไม่ใช่คะแนนสุขภาพจิตหรือผลวินิจฉัย</p></aside></div>
     <div className="ea-chart-explainer">{glyph('info')}<p>{reading.note}{view === 'distribution' && ' หากเคสเดียวมีหลายรายการ ใช้ค่าเฉลี่ยรายเคสตามสัญญาข้อมูลของ artifact'}</p></div>
     <div className="ea-values-toolbar"><span>ประยาว ○ Baseline · ประจุด ◇ Query expansion · ทึบ ● H2L</span><button type="button" aria-expanded={showValues} onClick={() => setShowValues(!showValues)}>{glyph(showValues ? 'expand_less' : 'table_chart')}{showValues ? 'ซ่อนตารางตัวเลข' : 'ดูค่าจริงทุกระบบ'}</button></div>
-    {showValues && <div className="ea-values"><table><caption>ค่าจริงจาก artifact · {metric.label} · ช่องที่ไม่มีข้อมูลแสดงเป็น —</caption><thead><tr><th scope="col">ระบบ</th>{metrics.map((entry) => <th scope="col" key={entry.id}>{entry.label}</th>)}</tr></thead><tbody>{data.systems.map((system) => <tr key={system.id}><th scope="row"><button type="button" onClick={() => setSystemId(system.id)} aria-pressed={system.id === selected}>{atlasSystem(system.id).name}</button></th>{metrics.map((entry) => <td key={entry.id}>{fmt(atlasValue(data, system.id, entry.id), 4)}</td>)}</tr>)}</tbody></table></div>}
+    {showValues && <div className="ea-values"><table><caption>ค่าจริงจาก artifact · {metric.label} · ช่องที่ไม่มีข้อมูลแสดงเป็น —</caption><thead><tr><th scope="col">ระบบ</th>{metrics.map((entry) => <th scope="col" key={entry.id}>{entry.label}</th>)}</tr></thead><tbody>{data.systems.map((system) => <tr key={system.id}><th scope="row"><button type="button" onClick={() => onSelect(system.id)} aria-pressed={system.id === selected}>{atlasSystem(system.id).name}</button></th>{metrics.map((entry) => <td key={entry.id}>{fmt(atlasValue(data, system.id, entry.id), 4)}</td>)}</tr>)}</tbody></table></div>}
   </section>;
 }

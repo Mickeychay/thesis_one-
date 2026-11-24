@@ -24,7 +24,7 @@ test('hash navigation takes precedence over the initial visualization pathname',
 });
 
 test('existing workspaces and safe fallback remain available', () => {
-  for (const workspace of ['analysis', 'keywords', 'pipeline', 'vectors', 'evaluation']) {
+  for (const workspace of ['analysis', 'keywords', 'pipeline', 'vectors', 'evaluation', 'case-visualizations']) {
     assert.equal(workspaceFromHash(`#/${workspace}`), workspace);
   }
   assert.equal(workspaceFromHash('#/explainability'), 'keywords');

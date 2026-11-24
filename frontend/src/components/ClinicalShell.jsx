@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import '../styles/workspace.css';
 
 const runtimeLabels = { ready: 'ระบบพร้อม', degraded: 'ระบบจำกัด', loading: 'กำลังเตรียมระบบ', error: 'ระบบขัดข้อง' };
-const workspaceLabels = { analysis: 'CASE WORKSPACE', explainability: 'EXPLAINABILITY', evaluation: 'RESEARCH EVIDENCE', visualizations: 'VISUAL ANALYTICS' };
+const workspaceLabels = { analysis: 'CASE WORKSPACE', explainability: 'EXPLAINABILITY', evaluation: 'RESEARCH EVIDENCE', visualizations: 'SYSTEM / VISUAL ANALYTICS', 'case-visualizations': 'CASE / VISUAL ANALYTICS' };
 
 function BrandMark({ compact = false }) {
   return <div className={`workspace-brand${compact ? ' workspace-brand-compact' : ''}`}>

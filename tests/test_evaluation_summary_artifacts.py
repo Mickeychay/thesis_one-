@@ -36,6 +36,13 @@ def test_evaluation_summary_prefers_complete_shared_qrels_to_obsolete_alias():
     assert inventory["proper_eval_history_count"] >= 0
     assert inventory["polarity_history_count"] >= 0
 
+    evidence = summary["research_evidence"]
+    inference = evidence["retrieval_inference"]["pairs"]
+    assert sum(len(comparison["significance"]) for comparison in inference) == 16
+    assert all("metrics" not in comparison for comparison in inference)
+    assert len(evidence["detection_ablation"]["results"]) == 30
+    assert evidence["human_agreement"]["metadata"]["pairs_judged_by_all"] == 100
+
 
 def _write_run(tmp_path, name, *, strategies, timestamp, cases_timestamp=None, qrels=False):
     folder = tmp_path / name

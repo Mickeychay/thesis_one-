@@ -4,6 +4,7 @@ const finiteNumber = value => typeof value === 'number' && Number.isFinite(value
 const sampleCount = value => Number.isInteger(value) && value >= 0 ? value : null;
 const textOrNull = value => typeof value === 'string' && value.trim() ? value : null;
 const booleanOrNull = value => typeof value === 'boolean' ? value : null;
+const categoryLabel = value => Array.isArray(value) ? value.map(textOrNull).filter(Boolean).join(', ') || null : textOrNull(value);
 
 export function metricDefinition(id) {
   const common = { id, label: id, bounded: true, domain: [0, 1], unit: 'score', direction: 'higher' };
@@ -166,12 +167,14 @@ export function normalizeEvaluationData(payload) {
         warnings.add('พบผลรายเคสที่ไม่มี case_id จึงไม่ใช้สร้างแถวหรือจับคู่ข้ามระบบ');
         continue;
       }
-      if (!caseMap.has(id)) caseMap.set(id, { id, category: textOrNull(row.category), complexity: textOrNull(row.complexity), observations: {} });
+      if (!caseMap.has(id)) caseMap.set(id, { id, category: categoryLabel(row.category), complexity: textOrNull(row.complexity), observations: {}, corpusRelevantCounts: new Set() });
       const target = caseMap.get(id);
       if (!target.observations[systemId]) target.observations[systemId] = [];
       else repeated = true;
       const metrics = isObject(row.metrics) ? row.metrics : {};
       if (textOrNull(metrics.total_relevant_source)) denominatorSources.add(metrics.total_relevant_source);
+      const corpusRelevantCount = metrics.total_relevant_source === 'corpus_qrels' ? sampleCount(metrics.total_relevant) : null;
+      if (corpusRelevantCount !== null) target.corpusRelevantCounts.add(corpusRelevantCount);
       target.observations[systemId].push(Object.fromEntries(definitions.map(metric => [metric.id, recordedMetric(metrics[metric.id], metric, warnings)])));
     }
   }
@@ -187,7 +190,8 @@ export function normalizeEvaluationData(payload) {
         values[id][metric.id] = observations.length ? observations.reduce((sum, value) => sum + value, 0) / observations.length : null;
       }
     }
-    return { id: row.id, category: row.category, complexity: row.complexity, values, counts };
+    const corpusRelevantCount = row.corpusRelevantCounts.size === 1 ? [...row.corpusRelevantCounts][0] : null;
+    return { id: row.id, category: row.category, complexity: row.complexity, corpusRelevantCount, values, counts };
   });
   if (repeated) warnings.add('ผลรายเคสที่บันทึกซ้ำแสดงค่าเฉลี่ยของรายการจริงภายใน case_id และระบบเดียวกัน พร้อมจำนวนรายการที่ใช้');
   if (denominatorSources.has('retrieved_only')) warnings.add('artifact ใช้ retrieved_only: MAP, Recall, F1 และ nDCG อ้างอิงชุดผลที่ค้นคืน ไม่ยืนยันความครอบคลุมเอกสารทั้งคลัง');

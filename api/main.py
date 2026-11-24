@@ -5146,6 +5146,54 @@ def _thesis_protocol_summary(
     }
 
 
+def _research_evidence_artifacts() -> Dict[str, Any]:
+    """Read the archived evidence referenced in Chapter 4 without shipping case data."""
+    results = Path("evaluation_results")
+    retrieval_path = results / "retrieval_qrels_derived_20260912" / "ch4_retrieval_tables.json"
+    ablation_path = results / "rq1_3arms_qrels_20260913_182316" / "rq1_pairwise_wilcoxon_holm.json"
+    agreement_path = results / "relevance_judgment_agreement.json"
+    retrieval = _read_json_path(retrieval_path)
+    ablation = _read_json_path(ablation_path)
+    agreement = _read_json_path(agreement_path)
+    evidence = {}
+
+    if isinstance(retrieval, dict) and isinstance(retrieval.get("pairs"), list) and retrieval["pairs"]:
+        metadata = retrieval.get("source_metadata")
+        evidence["retrieval_inference"] = {
+            "source": str(retrieval_path),
+            "generated_at": retrieval.get("generated_at"),
+            "source_artifact": retrieval.get("source_path"),
+            "qrels_source": metadata.get("qrels_path") if isinstance(metadata, dict) else None,
+            "pairs": [
+                {key: pair.get(key) for key in ("baseline", "h2l", "n_paired_cases", "significance")}
+                for pair in retrieval["pairs"] if isinstance(pair, dict)
+            ],
+        }
+
+    if isinstance(ablation, dict) and isinstance(ablation.get("results"), list) and ablation["results"]:
+        metadata_path = ablation_path.with_name("run_metadata.json")
+        metadata = _read_json_path(metadata_path)
+        qrels = metadata.get("corpus_qrels") if isinstance(metadata, dict) else None
+        evidence["detection_ablation"] = {
+            "source": str(ablation_path),
+            "generated_at": metadata.get("generated_at") if isinstance(metadata, dict) else None,
+            "source_artifact": ablation.get("artifact"),
+            "qrels_source": qrels.get("path") if isinstance(qrels, dict) else None,
+            "method": ablation.get("method"),
+            "correction": ablation.get("correction"),
+            "family_tests": ablation.get("family_tests"),
+            "results": ablation["results"],
+        }
+
+    if isinstance(agreement, dict) and agreement.get("inter_annotator"):
+        evidence["human_agreement"] = {
+            "source": str(agreement_path),
+            **{key: agreement.get(key) for key in ("metadata", "inter_annotator", "human_vs_keyword_judge")},
+        }
+
+    return evidence
+
+
 @_with_evaluation_artifact_reads
 def _evaluation_summary() -> Dict:
     proper_path, proper = _preferred_proper_summary()
@@ -5405,6 +5453,7 @@ def _evaluation_summary() -> Dict:
             "artifact_inventory": artifact_inventory,
         },
         "thesis_protocol": thesis_protocol,
+        "research_evidence": _research_evidence_artifacts(),
         "strategy_pairs": STRATEGY_PAIRS,
         "strategy_options": _strategy_options(),
         "evaluation_progress": evaluation_progress,
