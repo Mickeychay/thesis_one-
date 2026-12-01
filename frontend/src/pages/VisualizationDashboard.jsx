@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, PolarAngleAxis, PolarGrid,
-  PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Scatter, ScatterChart,
-  Tooltip, XAxis, YAxis,
+  PolarRadiusAxis, Radar, RadarChart, ReferenceArea, ReferenceLine, ResponsiveContainer,
+  Scatter, ScatterChart, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import {
   fetchVisualizationData, formatMetricValue, getMetricReading,
 } from '../services/evaluationData';
 import { detectorScore } from '../services/clinicalFinding.js';
 import { currentCaseComparison, visualizationContext } from '../utils/visualizationContext.js';
+import {
+  computeHeatmapRows, computeTradeoffLayout, radarMetricsForCutoff,
+  radarSuggestedCeiling, systemRoleMeta,
+} from '../visualizations/benchmarkExplorer.js';
 import './VisualizationDashboard.css';
 import ClinicalResearchDashboard from './ClinicalResearchDashboard.jsx';
 import AdvancedEvidenceAtlas from '../visualizations/AdvancedEvidenceAtlas.jsx';
@@ -16,9 +20,9 @@ import CaseOutcomeExplorer from '../visualizations/CaseOutcomeExplorer.jsx';
 
 const CHARTS = [
   { id: 'radar', icon: 'radar', label: 'Radar', detail: 'ภาพรวมหลายมิติ' },
-  { id: 'heatmap', icon: 'grid_on', label: 'Heatmap', detail: 'ข้อมูลรายตัวอย่างทดสอบ' },
+  { id: 'heatmap', icon: 'grid_on', label: 'Heatmap', detail: 'ผลรายเคสทดสอบ' },
   { id: 'compare', icon: 'bar_chart', label: 'Comparison', detail: 'เปรียบเทียบค่าจริง' },
-  { id: 'tradeoff', icon: 'scatter_plot', label: 'Quality × Latency', detail: 'คุณภาพและเวลาค้นคืน' },
+  { id: 'tradeoff', icon: 'scatter_plot', label: 'Quality × Latency', detail: 'คุณภาพและเวลา' },
 ];
 const number = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 4 });
 const count = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 });
@@ -56,7 +60,8 @@ function CaseAxisTick({ x, y, payload }) {
 }
 
 function DataTable({ rows, valueLabel = 'ค่าที่บันทึก', onSelect, selected }) {
-  return <div className="ve-table-wrap"><table className="ve-table"><caption className="sr-only">ค่าตัวเลขเดียวกับที่แสดงในกราฟ</caption><thead><tr><th scope="col">ระบบ / รายการ</th><th scope="col">{valueLabel}</th><th scope="col">จำนวนที่บันทึก</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id} className={selected === row.id ? 've-selected-row' : ''}><th scope="row">{onSelect ? <button type="button" className="ve-table-action" aria-pressed={selected === row.id} onClick={() => onSelect(row.id)}>{row.name}{selected === row.id && icon('arrow_back')}</button> : row.name}{row.detail && <span className="ve-row-detail">{row.detail}</span>}</th><td>{row.display}</td><td>{hasNumber(row.n) ? count.format(row.n) : '—'}</td></tr>)}</tbody></table></div>;
+  const showBar = rows.some((row) => hasNumber(row.ratio));
+  return <div className="ve-table-wrap"><table className="ve-table"><caption className="sr-only">ค่าตัวเลขเดียวกับที่แสดงในกราฟ</caption><thead><tr><th scope="col">ระบบ / รายการ</th><th scope="col">{valueLabel}</th>{showBar && <th scope="col" className="ve-bar-col">สัดส่วนคะแนน</th>}<th scope="col">จำนวนที่บันทึก</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id} className={selected === row.id ? 've-selected-row' : ''}><th scope="row">{onSelect ? <button type="button" className="ve-table-action" aria-pressed={selected === row.id} onClick={() => onSelect(row.id)}>{row.name}{selected === row.id && icon('arrow_back')}</button> : row.name}{row.detail && <span className="ve-row-detail">{row.detail}</span>}</th><td>{row.display}</td>{showBar && <td className="ve-bar-col"><div className="ve-mini-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(1, row.ratio ?? 0)) * 100}%` }} /></div></td>}<td>{hasNumber(row.n) ? count.format(row.n) : '—'}</td></tr>)}</tbody></table></div>;
 }
 
 function CurrentCasePair({ result }) {
@@ -144,39 +149,130 @@ function CaseView({ result }) {
   </div>;
 }
 
+function RadarAngleTick({ payload, x, y, cx, cy, textAnchor, rows, primaryId, activeMetricId, percent }) {
+  const row = rows.find((entry) => entry.name === payload?.value);
+  const dx = x - cx;
+  const dy = y - cy;
+  const dist = Math.hypot(dx, dy) || 1;
+  const topExtra = Math.abs(dx) < 12 && dy < 0 ? -9 : 0;
+  const nx = x + (dx / dist) * 14;
+  const ny = y + (dy / dist) * 12 + topExtra;
+  const isActive = row?.metricId === activeMetricId;
+  const score = row && primaryId && hasNumber(row[primaryId])
+    ? `${number.format(row[primaryId])}${percent ? '%' : ''}`
+    : null;
+  return <g transform={`translate(${nx},${ny})`}>
+    <text x={0} y={0} textAnchor={textAnchor} fill={isActive ? 'var(--ve-accent)' : 'var(--ve-text)'} fontSize={12.5} fontWeight={isActive ? 700 : 600}>
+      <tspan x={0} dy={score ? -3 : 4}>{payload?.value}</tspan>
+      {score && <tspan x={0} dy={15} fill={isActive ? 'var(--ve-accent)' : 'var(--ve-muted)'} fontSize={11} fontWeight={500}>{score}</tspan>}
+    </text>
+  </g>;
+}
+
+function RadarRadiusTick({ payload, x, y, percent }) {
+  if (!payload || payload.value === 0) return null;
+  const label = `${number.format(payload.value)}${percent ? '%' : ''}`;
+  return <text x={x + 10} y={y + 4} textAnchor="start" fill="var(--ve-muted)" fontSize={10.5} paintOrder="stroke" stroke="var(--ve-surface)" strokeWidth={4} strokeLinejoin="round">{label}</text>;
+}
+
 function RadarView({ data, selectedSystems, selectedMetric, percent, onRead }) {
-  const metricGroups = ['MAP', 'MRR', 'nDCG@', 'P@', 'R@', 'F1@'];
-  const selectedCutoff = selectedMetric.id.split('@')[1];
-  const metrics = metricGroups.map((prefix) => {
-    const family = data.metrics.filter((metric) => metric.bounded && (metric.id === prefix || metric.id.startsWith(prefix)));
-    return family.find((metric) => metric.id === selectedMetric.id)
-      || family.find((metric) => selectedCutoff && metric.id === `${prefix}${selectedCutoff}`)
-      || family.sort((a, b) => (Number(b.id.split('@')[1]) || 0) - (Number(a.id.split('@')[1]) || 0))[0];
-  }).filter(Boolean);
+  const [zoomScale, setZoomScale] = useState(false);
+  const metrics = radarMetricsForCutoff(data.metrics, selectedMetric);
   if (!selectedMetric.bounded) return <EmptyState title="Radar Requires Bounded Metrics">เวลามีหน่วยต่างจากคะแนน เลือกกราฟเปรียบเทียบเพื่ออ่านเวลา หรือเลือกมาตรวัดคุณภาพเพื่อดู Radar</EmptyState>;
   const available = metrics.filter((metric) => selectedSystems.every((id) => hasNumber(valueFor(data, id, metric.id)?.value)));
   const rows = available.map((metric) => ({ name: metric.label, metricId: metric.id, ...Object.fromEntries(selectedSystems.map((id) => [id, valueFor(data, id, metric.id).value * (percent ? 100 : 1)])) }));
   if (available.length < 3) return <EmptyState title="Insufficient Radar Measurements">ต้องมีอย่างน้อย 3 มาตรวัดในช่วง 0–1 ที่บันทึกครบทั้งสองระบบ เลือกกราฟเปรียบเทียบเพื่ออ่านค่าที่มีอยู่</EmptyState>;
-  return <><div className="ve-chart ve-radar" role="img" aria-label="Radar แสดงค่าหลายมาตรวัดของระบบที่เลือก ค่าจริงอยู่ในตารางใต้กราฟ"><ResponsiveContainer width="100%" height={350}><RadarChart data={rows} onMouseMove={(state) => { const row = state.activePayload?.[0]?.payload; if (row) onRead({ systemId: selectedSystems[0], metricId: row.metricId }); }} outerRadius="66%" margin={{ top: 20, right: 30, bottom: 20, left: 30 }}><PolarGrid stroke="var(--ve-grid)" /><PolarAngleAxis dataKey="name" tick={{ fill: 'var(--ve-text)', fontSize: 12 }} /><PolarRadiusAxis domain={[0, percent ? 100 : 1]} tickCount={5} axisLine={false} tick={{ fill: 'var(--ve-muted)', fontSize: 11 }} /><Tooltip content={<ChartTooltip percent={percent} />} />{selectedSystems.map((id, index) => <Radar key={id} name={systemName(data, id)} dataKey={id} stroke={`var(--ve-series-${index ? 'b' : 'a'})`} fill={`var(--ve-series-${index ? 'b' : 'a'})`} fillOpacity={0.08} strokeWidth={2} strokeDasharray={index ? '6 4' : undefined} dot={{ r: 3 }} isAnimationActive={false} />)}</RadarChart></ResponsiveContainer></div><p className="ve-chart-note">Radar แสดงหลายมาตรวัด · แผงอ่านค่าแสดง {selectedMetric.label} ที่เลือก · ทุกแกนใช้ช่วงเดียวกัน {percent ? '0–100 (ค่าดิบ × 100)' : '0–1'} · ดูรูปแบบรายมาตรวัด ไม่รวมพื้นที่เป็นคะแนนสุขภาพหรือคะแนนรวม{available.length < metrics.length ? ` · ละ ${metrics.length - available.length} มาตรวัดที่ข้อมูลไม่ครบ` : ''}</p><div className="ve-table-wrap"><table className="ve-table"><caption className="sr-only">ค่าจริงในกราฟ Radar</caption><thead><tr><th scope="col">มาตรวัด</th>{selectedSystems.map((id) => <th key={id} scope="col">{systemName(data, id)}</th>)}</tr></thead><tbody>{available.map((metric) => <tr key={metric.id} className={metric.id === selectedMetric.id ? 've-selected-row' : ''}><th scope="row">{metric.label}</th>{selectedSystems.map((id) => <td key={id}>{number.format(valueFor(data, id, metric.id).value * (percent ? 100 : 1))}{percent ? '%' : ''}</td>)}</tr>)}</tbody></table></div></>;
+  const fullCeiling = percent ? 100 : 1;
+  const suggestedCeiling = radarSuggestedCeiling(rows, selectedSystems, percent);
+  const canZoom = suggestedCeiling < fullCeiling;
+  const ceiling = canZoom && zoomScale ? suggestedCeiling : fullCeiling;
+  const primaryId = selectedSystems[0];
+  const compareId = selectedSystems[1];
+  return <>
+    <div className="ve-view-toolbar">
+      <span className="ve-toolbar-hint">แต่ละแกนแสดงค่าจริงของ {systemName(data, primaryId)} · ชี้จุดเพื่ออ่านค่าสด</span>
+      {canZoom && <div className="ve-segmented-toggle" role="group" aria-label="ปรับสเกลแกนรัศมีของ Radar">
+        <button type="button" aria-pressed={!zoomScale} onClick={() => setZoomScale(false)}>สเกล 0–{percent ? '100%' : '1'}</button>
+        <button type="button" aria-pressed={zoomScale} onClick={() => setZoomScale(true)}>ขยาย 0–{number.format(suggestedCeiling)}{percent ? '%' : ''}</button>
+      </div>}
+    </div>
+    <div className="ve-chart ve-radar" role="img" aria-label="Radar แสดงค่าหลายมาตรวัดของระบบที่เลือก ค่าจริงอยู่ในตารางใต้กราฟ"><ResponsiveContainer width="100%" height={405}><RadarChart data={rows} onMouseMove={(state) => { const row = state.activePayload?.[0]?.payload; if (row) onRead({ systemId: primaryId, metricId: row.metricId }); }} outerRadius="71%" margin={{ top: 34, right: 58, bottom: 28, left: 58 }}><defs><linearGradient id="ve-radar-fill-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--ve-series-a)" stopOpacity={0.34} /><stop offset="100%" stopColor="var(--ve-series-a)" stopOpacity={0.07} /></linearGradient></defs><PolarGrid stroke="var(--ve-grid)" /><PolarAngleAxis dataKey="name" tick={<RadarAngleTick rows={rows} primaryId={primaryId} activeMetricId={selectedMetric.id} percent={percent} />} /><PolarRadiusAxis angle={90} domain={[0, ceiling]} tickCount={5} axisLine={false} tick={<RadarRadiusTick percent={percent} />} /><Tooltip content={<ChartTooltip percent={percent} />} />{selectedSystems.map((id, index) => <Radar key={id} name={systemName(data, id)} dataKey={id} stroke={`var(--ve-series-${index ? 'b' : 'a'})`} fill={index ? 'var(--ve-series-b)' : 'url(#ve-radar-fill-a)'} fillOpacity={index ? 0.08 : 1} strokeWidth={index ? 2 : 2.5} strokeDasharray={index ? '6 4' : undefined} dot={{ r: index ? 3.5 : 4.5, strokeWidth: 2, stroke: 'var(--ve-surface)', fill: `var(--ve-series-${index ? 'b' : 'a'})` }} activeDot={{ r: 6 }} isAnimationActive={false} />)}</RadarChart></ResponsiveContainer></div>
+    <p className="ve-chart-note">Radar แสดงหลายมาตรวัด · แผงอ่านค่าแสดง {selectedMetric.label} ที่เลือก · ทุกแกนใช้ช่วงเดียวกัน 0–{number.format(ceiling)}{percent ? '%' : ''} · ดูรูปแบบรายมาตรวัด ไม่รวมพื้นที่เป็นคะแนนสุขภาพหรือคะแนนรวม{available.length < metrics.length ? ` · ละ ${metrics.length - available.length} มาตรวัดที่ข้อมูลไม่ครบ` : ''}</p>
+    <div className="ve-table-wrap"><table className="ve-table"><caption className="sr-only">ค่าจริงในกราฟ Radar</caption><thead><tr><th scope="col">มาตรวัด</th>{selectedSystems.map((id) => <th key={id} scope="col">{systemName(data, id)}</th>)}{compareId && <th scope="col">ผลต่าง (Δ)</th>}</tr></thead><tbody>{available.map((metric) => { const vA = valueFor(data, primaryId, metric.id).value; const vB = compareId ? valueFor(data, compareId, metric.id).value : null; const diff = hasNumber(vA) && hasNumber(vB) ? (vA - vB) * (percent ? 100 : 1) : null; return <tr key={metric.id} className={metric.id === selectedMetric.id ? 've-selected-row' : ''}><th scope="row"><button type="button" className="ve-table-action" aria-pressed={metric.id === selectedMetric.id} onClick={() => onRead({ systemId: primaryId, metricId: metric.id })}>{metric.label}{metric.id === selectedMetric.id && icon('arrow_back')}</button></th>{selectedSystems.map((id) => <td key={id}>{number.format(valueFor(data, id, metric.id).value * (percent ? 100 : 1))}{percent ? '%' : ''}</td>)}{compareId && <td className={diff > 0 ? 've-delta-up' : diff < 0 ? 've-delta-down' : 've-delta-flat'}>{hasNumber(diff) ? `${diff > 0 ? '+' : ''}${number.format(diff)}${percent ? '%' : ''}` : '—'}</td>}</tr>; })}</tbody></table></div></>;
 }
 
 function HeatmapView({ data, metric, selectedSystems, percent, onRead, selectedCase }) {
   const [page, setPage] = useState(0);
+  const [filter, setFilter] = useState('all');
+  const [sort, setSort] = useState('default');
   const pageSize = 12;
-  const totalPages = Math.ceil(data.cases.length / pageSize);
-  const currentPage = Math.min(page, Math.max(totalPages - 1, 0));
-  const shownCases = data.cases.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const hasPair = selectedSystems.length === 2;
+  const { rows: processedRows, counts } = useMemo(
+    () => computeHeatmapRows(data.cases, selectedSystems, metric.id, { filter: hasPair ? filter : 'all', sort }),
+    [data.cases, selectedSystems, metric.id, filter, sort, hasPair],
+  );
+  const totalPages = Math.max(1, Math.ceil(processedRows.length / pageSize));
+  const currentPage = Math.min(page, totalPages - 1);
+  const shownCases = processedRows.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
   const recorded = data.cases.flatMap((row) => selectedSystems.map((id) => row.values?.[id]?.[metric.id])).filter(hasNumber);
   const maxValue = metric.bounded ? 1 : Math.max(...recorded, 0);
   if (!data.cases.length) return <EmptyState title="Test Records Not Available">อ่านค่าเฉลี่ยที่กราฟเปรียบเทียบได้ ส่วน Heatmap ต้องใช้ค่ารายตัวอย่างทดสอบที่บันทึกจริง</EmptyState>;
-  return <><div className="ve-heatmap-key"><span>{metric.direction === 'lower' ? 'เฉดเข้ม = ใช้เวลามาก' : 'เฉดเข้ม = คะแนนมาก'}</span><div><span>0</span><i /><span>{number.format(maxValue * (percent ? 100 : 1))}{percent ? '%' : metric.unit === 'seconds' ? ' วินาที' : ''}</span><span>— ไม่มีค่า</span></div></div><div className="ve-table-wrap"><table className="ve-heatmap"><caption className="sr-only">Heatmap {metric.label} รายตัวอย่างทดสอบ กดที่ค่าเพื่ออ่านผล</caption><thead><tr><th scope="col">ตัวอย่างทดสอบ</th>{selectedSystems.map((id) => <th scope="col" key={id}>{systemName(data, id)}</th>)}</tr></thead><tbody>{shownCases.map((row) => <tr key={row.id}><th scope="row">{row.id}</th>{selectedSystems.map((id) => { const value = row.values?.[id]?.[metric.id]; const valid = hasNumber(value); const intensity = valid && maxValue > 0 ? Math.max(0, Math.min(1, value / maxValue)) : 0; return <td key={id}><button type="button" className={`ve-heat-cell${!valid ? ' ve-missing' : ''}`} style={valid ? { '--ve-intensity': `${Math.round(10 + intensity * 65)}%` } : undefined} aria-label={`${row.id}, ${systemName(data, id)}, ${metric.label}: ${valid ? number.format(value * (percent ? 100 : 1)) + (percent ? '%' : metric.unit === 'seconds' ? ' วินาที' : '') : 'ไม่มีข้อมูล'}`} aria-pressed={selectedCase?.id === row.id && selectedCase?.systemId === id} onPointerEnter={() => onRead({ id: row.id, systemId: id, value, count: row.counts?.[id]?.[metric.id] })} onFocus={() => onRead({ id: row.id, systemId: id, value, count: row.counts?.[id]?.[metric.id] })} onClick={() => onRead({ id: row.id, systemId: id, value, count: row.counts?.[id]?.[metric.id] })}>{valid ? `${number.format(value * (percent ? 100 : 1))}${percent ? '%' : ''}` : '—'}</button></td>; })}</tr>)}</tbody></table></div><div className="ve-pagination"><p>{count.format(currentPage * pageSize + 1)}–{count.format(Math.min((currentPage + 1) * pageSize, data.cases.length))} จาก {count.format(data.cases.length)} ตัวอย่างทดสอบ</p><div><button className="ve-button" type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} aria-label="ตัวอย่างทดสอบหน้าก่อนหน้า">{icon('chevron_left')}</button><button className="ve-button" type="button" disabled={currentPage >= totalPages - 1} onClick={() => setPage(currentPage + 1)} aria-label="ตัวอย่างทดสอบหน้าถัดไป">{icon('chevron_right')}</button></div></div></>;
+  return <>
+    <div className="ve-heatmap-toolbar">
+      {hasPair && <div className="ve-filter-pills" role="group" aria-label="กรองเคสตามผลเปรียบเทียบ">
+        {[['all', `ทั้งหมด (${count.format(counts.all)})`], ['improved', `ดีขึ้น (${count.format(counts.improved)})`], ['same', `เท่าเดิม (${count.format(counts.same)})`], ['worsened', `แย่ลง (${count.format(counts.worsened)})`]].map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={filter === key} onClick={() => { setFilter(key); setPage(0); }}>{label}</button>
+        ))}
+      </div>}
+      <label className="ve-inline-select">เรียงลำดับ<select value={sort} onChange={(event) => { setSort(event.target.value); setPage(0); }}>
+        <option value="default">ตามชุดข้อมูล</option>
+        {hasPair && <option value="deltaDesc">ผลต่างมาก → น้อย</option>}
+        {hasPair && <option value="deltaAsc">ผลต่างน้อย → มาก</option>}
+        <option value="scoreDesc">คะแนนมาก → น้อย</option>
+      </select></label>
+    </div>
+    <div className="ve-heatmap-key"><span>{metric.direction === 'lower' ? 'เฉดเข้ม = ใช้เวลามาก' : 'เฉดเข้ม = คะแนนมาก · 0 แยกโทนเทา'}</span><div><span>0</span><i /><span>{number.format(maxValue * (percent ? 100 : 1))}{percent ? '%' : metric.unit === 'seconds' ? ' วินาที' : ''}</span><span>— ไม่มีค่า</span></div></div>
+    {!shownCases.length ? <EmptyState title="ไม่มีตัวอย่างทดสอบในเงื่อนไขนี้">ลองเปลี่ยนตัวกรองด้านบนเพื่อดูตัวอย่างอื่น</EmptyState> : <>
+      <div className="ve-table-wrap"><table className="ve-heatmap"><caption className="sr-only">Heatmap {metric.label} รายตัวอย่างทดสอบ กดที่ค่าเพื่ออ่านผล</caption><thead><tr><th scope="col">ตัวอย่างทดสอบ</th>{selectedSystems.map((id) => <th scope="col" key={id}>{systemName(data, id)}</th>)}{hasPair && <th scope="col" className="ve-heat-delta-col">ผลต่าง (Δ)</th>}</tr></thead><tbody>{shownCases.map((item) => { const row = item.row; const deltaVal = hasNumber(item.delta) ? item.delta * (percent ? 100 : 1) : null; return <tr key={row.id}><th scope="row">{row.id}</th>{selectedSystems.map((id) => { const value = row.values?.[id]?.[metric.id]; const valid = hasNumber(value); const intensity = valid && maxValue > 0 ? Math.max(0, Math.min(1, value / maxValue)) : 0; return <td key={id}><button type="button" className={`ve-heat-cell${!valid ? ' ve-missing' : ''}`} data-zero={valid && value === 0 ? 'true' : undefined} style={valid && value > 0 ? { '--ve-intensity': `${Math.round(18 + intensity * 72)}%` } : undefined} aria-label={`${row.id}, ${systemName(data, id)}, ${metric.label}: ${valid ? number.format(value * (percent ? 100 : 1)) + (percent ? '%' : metric.unit === 'seconds' ? ' วินาที' : '') : 'ไม่มีข้อมูล'}`} aria-pressed={selectedCase?.id === row.id && selectedCase?.systemId === id} onPointerEnter={() => onRead({ id: row.id, systemId: id, value, count: row.counts?.[id]?.[metric.id] })} onFocus={() => onRead({ id: row.id, systemId: id, value, count: row.counts?.[id]?.[metric.id] })} onClick={() => onRead({ id: row.id, systemId: id, value, count: row.counts?.[id]?.[metric.id] })}>{valid ? `${number.format(value * (percent ? 100 : 1))}${percent ? '%' : ''}` : '—'}</button></td>; })}{hasPair && <td className={`ve-heat-delta ${deltaVal > 0 ? 've-delta-up' : deltaVal < 0 ? 've-delta-down' : 've-delta-flat'}`}>{hasNumber(deltaVal) ? `${deltaVal > 0 ? '+' : ''}${number.format(deltaVal)}${percent ? '%' : ''}` : '—'}</td>}</tr>; })}</tbody></table></div>
+      <div className="ve-pagination"><p>หน้า {count.format(currentPage + 1)} / {count.format(totalPages)} · แสดง {count.format(currentPage * pageSize + 1)}–{count.format(Math.min((currentPage + 1) * pageSize, processedRows.length))} จาก {count.format(processedRows.length)} ตัวอย่างทดสอบ</p><div><button className="ve-button" type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} aria-label="ตัวอย่างทดสอบหน้าก่อนหน้า">{icon('chevron_left')}</button><button className="ve-button" type="button" disabled={currentPage >= totalPages - 1} onClick={() => setPage(currentPage + 1)} aria-label="ตัวอย่างทดสอบหน้าถัดไป">{icon('chevron_right')}</button></div></div>
+    </>}
+  </>;
 }
 
-function TradeoffView({ data, metric, selected, percent, onRead }) {
+function TradeoffLabel({ x, y, value }) {
+  if (!value || !hasNumber(x) || !hasNumber(y)) return null;
+  const nearLeft = x < 95;
+  const nearRight = x > 620;
+  const anchor = nearLeft ? 'start' : nearRight ? 'end' : 'middle';
+  const lx = nearLeft ? x + 8 : nearRight ? x - 8 : x;
+  return <text x={lx} y={y - 11} textAnchor={anchor} fill="var(--ve-text)" fontSize={11} fontWeight={600} paintOrder="stroke" stroke="var(--ve-surface)" strokeWidth={4} strokeLinejoin="round">{value}</text>;
+}
+
+function TradeoffView({ data, metric, selected, baseline, percent, onRead, onSelectSystem }) {
   const timeMetric = data.metrics.find((entry) => entry.unit === 'seconds');
-  const points = data.systems.map((system) => ({ name: system.name, id: system.id, x: timeMetric ? valueFor(data, system.id, timeMetric.id)?.value : null, y: valueFor(data, system.id, metric.id)?.value })).filter((row) => hasNumber(row.x) && hasNumber(row.y)).map((row) => ({ ...row, y: row.y * (percent ? 100 : 1) }));
-  if (!timeMetric || metric.unit === 'seconds' || !points.length) return <EmptyState title="Matched Quality and Latency Required">เลือกมาตรวัดคุณภาพ ระบบจะแสดงเฉพาะกลยุทธ์ที่มีทั้งคะแนนและเวลาการค้นคืนจริง</EmptyState>;
-  return <><div className="ve-chart" role="img" aria-label={`${metric.label} เทียบเวลาเฉลี่ยการค้นคืน แกนนอนวินาที แกนตั้งคะแนน`}><ResponsiveContainer width="100%" height={340}><ScatterChart margin={{ top: 20, right: 25, left: 0, bottom: 28 }}><CartesianGrid stroke="var(--ve-grid)" /><XAxis type="number" dataKey="x" name="เวลา" unit=" s" tick={{ fill: 'var(--ve-muted)', fontSize: 12 }} label={{ value: 'เวลาการค้นคืนเฉลี่ย (วินาที)', position: 'bottom', fill: 'var(--ve-muted)', fontSize: 12 }} /><YAxis type="number" dataKey="y" name={metric.label} domain={metric.bounded ? [0, percent ? 100 : 1] : ['auto', 'auto']} tick={{ fill: 'var(--ve-muted)', fontSize: 12 }} width={45} /><Tooltip content={<ChartTooltip units={{ x: ' วินาที', y: percent ? '%' : ' คะแนน' }} />} cursor={{ strokeDasharray: '3 3' }} /><Scatter data={points} onMouseEnter={(point) => onRead({ systemId: point.payload?.id || point.id, metricId: metric.id })} onClick={(point) => onRead({ systemId: point.payload?.id || point.id, metricId: metric.id })} name="ระบบค้นคืน" isAnimationActive={false}>{points.map((point) => <Cell key={point.id} fill={point.id === selected ? 'var(--ve-series-a)' : 'var(--ve-series-b)'} />)}</Scatter></ScatterChart></ResponsiveContainer></div><p className="ve-chart-note">แนวนอนซ้าย = ใช้เวลาน้อย · แนวตั้งสูง = {metric.label} มาก ค่าทั้งสองเป็นค่าเฉลี่ยของระบบ ไม่ใช่คู่ข้อมูลของเคสปัจจุบัน</p><div className="ve-table-wrap"><table className="ve-table"><caption className="sr-only">ค่าจริงของกราฟคุณภาพและเวลา</caption><thead><tr><th scope="col">ระบบ</th><th scope="col">{metric.label}</th><th scope="col">เวลา (วินาที)</th></tr></thead><tbody>{points.map((point) => <tr key={point.id}><th scope="row">{point.name}</th><td>{number.format(point.y)}{percent ? '%' : ''}</td><td>{number.format(point.x)}</td></tr>)}</tbody></table></div></>;
+  const rawPoints = data.systems.map((system) => ({ name: system.name, id: system.id, x: timeMetric ? valueFor(data, system.id, timeMetric.id)?.value : null, y: valueFor(data, system.id, metric.id)?.value })).filter((row) => hasNumber(row.x) && hasNumber(row.y)).map((row) => ({ ...row, y: row.y * (percent ? 100 : 1) }));
+  if (!timeMetric || metric.unit === 'seconds' || !rawPoints.length) return <EmptyState title="Matched Quality and Latency Required">เลือกมาตรวัดคุณภาพ ระบบจะแสดงเฉพาะกลยุทธ์ที่มีทั้งคะแนนและเวลาการค้นคืนจริง</EmptyState>;
+  const layout = computeTradeoffLayout(rawPoints, { selectedId: selected, baselineId: baseline });
+  const xUpper = Math.max(0.5, Math.ceil(layout.maxX * 1.12 * 10) / 10);
+  const yCeiling = percent ? 100 : 1;
+  const pointColor = (point) => {
+    if (point.id === selected) return 'var(--ve-series-a)';
+    if (point.id === baseline) return 'var(--ve-compare-b)';
+    if (point.isFrontier) return 'var(--ve-tier-h2l)';
+    return 'var(--ve-series-b)';
+  };
+  return <>
+    <div className="ve-view-toolbar">
+      <div className="ve-tier-legend">
+        <span><i style={{ background: 'var(--ve-series-a)' }} />ระบบที่เลือก</span>
+        {baseline && baseline !== selected && <span><i style={{ background: 'var(--ve-compare-b)' }} />เทียบกับ ({systemName(data, baseline)})</span>}
+        <span><i style={{ background: 'var(--ve-tier-h2l)' }} />Pareto frontier</span>
+      </div>
+      <span className="ve-toolbar-hint">เป้าหมาย: ซ้ายบน (เร็ว + คุณภาพสูง)</span>
+    </div>
+    <div className="ve-chart" role="img" aria-label={`${metric.label} เทียบเวลาเฉลี่ยการค้นคืน แกนนอนวินาที แกนตั้งคะแนน`}><ResponsiveContainer width="100%" height={370}><ScatterChart margin={{ top: 24, right: 30, left: 4, bottom: 32 }}><CartesianGrid stroke="var(--ve-grid)" strokeDasharray="3 4" /><XAxis type="number" dataKey="x" name="เวลา" unit=" s" domain={[0, xUpper]} padding={{ left: 22, right: 18 }} tick={{ fill: 'var(--ve-muted)', fontSize: 12 }} label={{ value: 'เวลาการค้นคืนเฉลี่ย (วินาที)', position: 'bottom', offset: 12, fill: 'var(--ve-muted)', fontSize: 12 }} /><YAxis type="number" dataKey="y" name={metric.label} domain={metric.bounded ? [0, yCeiling] : ['auto', 'auto']} padding={{ top: 16, bottom: 16 }} tick={{ fill: 'var(--ve-muted)', fontSize: 12 }} width={48} />{metric.bounded && <ReferenceArea x1={0} x2={xUpper * 0.4} y1={yCeiling * 0.7} y2={yCeiling} fill="var(--ve-accent)" fillOpacity={0.06} stroke="var(--ve-accent)" strokeOpacity={0.25} strokeDasharray="4 4" />}{layout.frontier.slice(1).map((pt, idx) => <ReferenceLine key={pt.id} segment={[{ x: layout.frontier[idx].x, y: layout.frontier[idx].y }, { x: pt.x, y: pt.y }]} stroke="var(--ve-accent)" strokeOpacity={0.6} strokeDasharray="5 5" strokeWidth={1.8} />)}<Tooltip content={<ChartTooltip units={{ x: ' วินาที', y: percent ? '%' : ' คะแนน' }} />} cursor={{ strokeDasharray: '3 3' }} /><Scatter data={layout.points} onMouseEnter={(point) => onRead({ systemId: point.payload?.id || point.id, metricId: metric.id })} onClick={(point) => { const id = point.payload?.id || point.id; onRead({ systemId: id, metricId: metric.id }); if (onSelectSystem) onSelectSystem(id); }} name="ระบบค้นคืน" isAnimationActive={false}>{layout.points.map((point) => <Cell key={point.id} fill={pointColor(point)} />)}<LabelList dataKey="directLabel" content={<TradeoffLabel />} /></Scatter></ScatterChart></ResponsiveContainer></div>
+    <p className="ve-chart-note">แนวนอนซ้าย = ใช้เวลาน้อย · แนวตั้งสูง = {metric.label} มาก · เส้นประเชื่อมระบบบน Pareto frontier · ค่าทั้งสองเป็นค่าเฉลี่ยของระบบ ไม่ใช่คู่ข้อมูลของเคสปัจจุบัน</p>
+    <div className="ve-table-wrap"><table className="ve-table"><caption className="sr-only">ค่าจริงของกราฟคุณภาพและเวลา</caption><thead><tr><th scope="col">ระบบ</th><th scope="col">{metric.label}</th><th scope="col">เวลา (วินาที)</th></tr></thead><tbody>{layout.points.map((point) => <tr key={point.id} className={point.id === selected ? 've-selected-row' : ''}><th scope="row">{onSelectSystem ? <button type="button" className="ve-table-action" aria-pressed={point.id === selected} onClick={() => onSelectSystem(point.id)}>{point.name}{point.id === selected && icon('arrow_back')}</button> : point.name}<span className="ve-row-detail">{point.role.tierLabel}{point.isFrontier ? ' · Pareto frontier' : ''}</span></th><td>{number.format(point.y)}{percent ? '%' : ''}</td><td>{number.format(point.x)}</td></tr>)}</tbody></table></div></>;
 }
 
 function BenchmarkView({ data, chart, setChart, metricId, setMetricId, percent, setPercent }) {
@@ -184,6 +280,7 @@ function BenchmarkView({ data, chart, setChart, metricId, setMetricId, percent, 
   const [baselineId, setBaselineId] = useState(() => readParam('vizBaseline', 'basic'));
   const [selectedCase, setSelectedCase] = useState(null);
   const [hovered, setHovered] = useState(null);
+  const [compareSort, setCompareSort] = useState('family');
   const metric = data.metrics.find((entry) => entry.id === metricId) || data.metrics.find((entry) => entry.id.startsWith('nDCG@')) || data.metrics[0];
   const selected = data.systems.some((entry) => entry.id === systemId) ? systemId : data.systems[0]?.id;
   const baseline = data.systems.some((entry) => entry.id === baselineId) ? baselineId : data.systems.find((entry) => entry.id !== selected)?.id;
@@ -197,7 +294,36 @@ function BenchmarkView({ data, chart, setChart, metricId, setMetricId, percent, 
   const actualCase = chart === 'heatmap' && selectedCase?.metricId === metric?.id && selectedSystems.includes(selectedCase.systemId) ? selectedCase : null;
   const activeValue = actualCase ? actualCase.value : activeAggregate?.value;
   const delta = hasNumber(activeAggregate?.value) && hasNumber(comparison?.value) ? activeAggregate.value - comparison.value : null;
-  const rows = data.systems.map((system) => { const entry = valueFor(data, system.id, metric?.id); return { id: system.id, name: system.name, value: entry?.value, n: entry?.n, chartValue: hasNumber(entry?.value) ? entry.value * (usePercent ? 100 : 1) : null, display: usePercent && hasNumber(entry?.value) ? `${number.format(entry.value * 100)}%` : formatMetricValue(entry?.value, metric) }; });
+  const rawMax = Math.max(...data.systems.map((s) => valueFor(data, s.id, metric?.id)?.value).filter(hasNumber), 0);
+  const ratioBase = metric?.bounded ? 1 : (rawMax || 1);
+  const rows = data.systems.map((system) => {
+    const entry = valueFor(data, system.id, metric?.id);
+    const role = systemRoleMeta(system.id);
+    return {
+      id: system.id,
+      name: system.name,
+      detail: role.tierLabel,
+      tier: role.tier,
+      value: entry?.value,
+      n: entry?.n,
+      ratio: hasNumber(entry?.value) ? entry.value / ratioBase : null,
+      chartValue: hasNumber(entry?.value) ? entry.value * (usePercent ? 100 : 1) : null,
+      display: usePercent && hasNumber(entry?.value) ? `${number.format(entry.value * 100)}%` : formatMetricValue(entry?.value, metric),
+    };
+  });
+  const compareChartRows = rows
+    .filter((row) => hasNumber(row.chartValue))
+    .sort((a, b) => (compareSort === 'desc' ? b.chartValue - a.chartValue : 0));
+  const compareTableRows = compareSort === 'desc'
+    ? rows.slice().sort((a, b) => (b.chartValue ?? -Infinity) - (a.chartValue ?? -Infinity))
+    : rows;
+  const barColor = (row) => {
+    if (row.id === selected) return 'var(--ve-series-a)';
+    if (row.id === baseline) return 'var(--ve-compare-b)';
+    if (row.tier === 'h2l') return 'var(--ve-tier-h2l)';
+    if (row.tier === 'expansion') return 'var(--ve-tier-qe)';
+    return 'var(--ve-series-b)';
+  };
   useEffect(() => { const url = new URL(window.location.href); url.searchParams.set('vizSystem', systemId); url.searchParams.set('vizBaseline', baselineId); window.history.replaceState(window.history.state, '', url); }, [systemId, baselineId]);
   if (!metric || !selected) return <EmptyState title="Evaluation Measurements Not Available">ชุดข้อมูลนี้ไม่มีมาตรวัดหรือระบบที่มีผลการประเมิน</EmptyState>;
   const readPoint = (point) => setHovered({ ...point, chart, sourceMetric: metric.id });
@@ -207,28 +333,47 @@ function BenchmarkView({ data, chart, setChart, metricId, setMetricId, percent, 
     const url = URL.createObjectURL(new Blob(['\uFEFF', csvRows.map((row) => row.map(escape).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
     const link = document.createElement('a'); link.href = url; link.download = 'h2l-evaluation-recorded-values.csv'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+  const readingBarPct = hasNumber(activeValue) && readingMetric.bounded ? Math.max(0, Math.min(1, activeValue)) * 100 : null;
   return <>
     <div className="ve-source-line">{icon('database')}<span>ชุดผลการประเมินที่บันทึกไว้ <strong>{data.source.name}</strong></span><button type="button" className="ve-text-button" onClick={() => { const panel = document.getElementById('ve-provenance'); panel.open = true; panel.scrollIntoView({ block: 'start' }); }}>ดูที่มาของข้อมูล {icon('arrow_downward')}</button></div>
     <div className="ve-stats"><div><span>ตัวอย่างในชุดทดสอบ</span><strong>{hasNumber(data.source.datasetSize) ? count.format(data.source.datasetSize) : '—'}<small>ตัวอย่าง</small></strong></div><div><span>ระบบที่มีผลบันทึก</span><strong>{count.format(data.systems.length)}<small>ระบบ</small></strong></div><div><span>มาตรวัดที่อ่านได้</span><strong>{count.format(data.metrics.length)}<small>มาตรวัด</small></strong></div><div><span>ขอบเขตการค้นคืน</span><strong>{data.source.topK ? `Top ${data.source.topK}` : 'ตามไฟล์'}<small>{data.source.split || 'ไม่ระบุ split'}</small></strong></div></div>
     <div className="ve-controls"><label className="ve-field ve-metric-field">มาตรวัดที่ต้องการอ่าน<select value={metric.id} onChange={(event) => setMetricId(event.target.value)}>{data.metrics.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}</select></label><label className="ve-field">ระบบที่สนใจ<select value={selected} onChange={(event) => { setHovered(null); setSystemId(event.target.value); }}>{data.systems.map((system) => <option key={system.id} value={system.id}>{system.name}</option>)}</select></label><label className="ve-field">เทียบกับ<select value={baseline || ''} onChange={(event) => setBaselineId(event.target.value)}>{data.systems.map((system) => <option key={system.id} value={system.id}>{system.name}</option>)}</select></label><label className="ve-field">การแสดงคะแนน<select value={usePercent ? 'percent' : 'raw'} onChange={(event) => setPercent(event.target.value === 'percent')} disabled={!metric.bounded}><option value="raw">ค่าดิบ{metric.bounded ? ' 0–1' : ''}</option><option value="percent">ค่าดิบ × 100 (%)</option></select></label></div>
     <div className="ve-workspace">
       <section className="ve-panel ve-chart-panel" aria-labelledby="ve-chart-title">
-        <div className="ve-panel-heading"><div><span className="ve-eyebrow">EVIDENCE EXPLORER</span><h2 id="ve-chart-title">{chart === 'radar' ? 'Retrieval Quality Profile' : chart === 'heatmap' ? `${metric.label} by Test Record` : chart === 'tradeoff' ? `${metric.label} vs Retrieval Time` : `${metric.label} by System`}</h2></div><button type="button" className="ve-button ve-export" onClick={exportCsv}>{icon('download')}<span>ส่งออก CSV</span></button></div>
+        <div className="ve-panel-heading"><div><span className="ve-eyebrow">EVIDENCE EXPLORER</span><h2 id="ve-chart-title">{chart === 'radar' ? 'Retrieval Quality Profile' : chart === 'heatmap' ? `${metric.label} by Test Record` : chart === 'tradeoff' ? `${metric.label} vs Retrieval Time` : `${metric.label} by System`}</h2><p className="ve-panel-subtitle">{systemName(data, selected)}{baseline && baseline !== selected ? ` เทียบกับ ${systemName(data, baseline)}` : ''} · {metric.label}</p></div><button type="button" className="ve-button ve-export" onClick={exportCsv}>{icon('download')}<span>ส่งออก CSV</span></button></div>
         <div className="ve-chart-tabs" role="group" aria-label="รูปแบบกราฟ">{CHARTS.map((entry) => <button key={entry.id} type="button" aria-pressed={chart === entry.id} onClick={() => setChart(entry.id)}>{icon(entry.icon)}<span>{entry.label}<small>{entry.detail}</small></span></button>)}</div>
-        {(chart === 'radar' || chart === 'heatmap') && <div className="ve-legend">{selectedSystems.map((id, index) => <span key={id}><i className={index ? 've-legend-b' : ''} />{systemName(data, id)}</span>)}</div>}
+        {(chart === 'radar' || chart === 'heatmap') && <div className="ve-legend">{selectedSystems.map((id, index) => <span key={id} className="ve-legend-chip"><i className={index ? 've-legend-b' : ''} /><strong>{systemName(data, id)}</strong><small>{systemRoleMeta(id).tierLabel}</small></span>)}</div>}
         {chart === 'radar' && <RadarView data={data} selectedSystems={selectedSystems} selectedMetric={metric} percent={usePercent} onRead={readPoint} />}
         {chart === 'heatmap' && <HeatmapView data={data} metric={metric} selectedSystems={selectedSystems} percent={usePercent} selectedCase={actualCase} onRead={(entry) => setSelectedCase({ ...entry, metricId: metric.id })} />}
-        {chart === 'compare' && <><div className="ve-chart" role="img" aria-label={`กราฟแท่ง ${metric.label} ของแต่ละระบบ มีตารางตัวเลขด้านล่าง`}><ResponsiveContainer width="100%" height={Math.max(320, rows.length * 42)}><BarChart data={rows.filter((row) => hasNumber(row.chartValue))} onMouseMove={(state) => { const row = state.activePayload?.[0]?.payload; if (row) readPoint({ systemId: row.id, metricId: metric.id }); }} layout="vertical" margin={{ top: 12, right: 58, bottom: 20, left: 0 }}><CartesianGrid stroke="var(--ve-grid)" horizontal={false} /><XAxis type="number" domain={metric.bounded ? [0, usePercent ? 100 : 1] : [0, 'auto']} tick={{ fill: 'var(--ve-muted)', fontSize: 12 }} /><YAxis type="category" dataKey="name" width={112} tick={{ fill: 'var(--ve-text)', fontSize: 12 }} /><Tooltip content={<ChartTooltip percent={usePercent} />} cursor={{ fill: 'var(--ve-soft)' }} /><Bar dataKey="chartValue" name={metric.label} radius={[0, 3, 3, 0]} isAnimationActive={false}>{rows.filter((row) => hasNumber(row.chartValue)).map((row) => <Cell key={row.id} fill={row.id === selected ? 'var(--ve-series-a)' : 'var(--ve-series-b)'} />)}<LabelList dataKey="chartValue" position="right" formatter={(value) => number.format(value)} fill="var(--ve-text)" fontSize={12} /></Bar></BarChart></ResponsiveContainer><p className="ve-axis-caption">{metric.label}{usePercent ? ' (ค่าดิบ × 100)' : metric.unit === 'seconds' ? ' (วินาที)' : ' (0–1)'}</p></div><DataTable rows={rows} valueLabel={metric.label} onSelect={(id) => { setHovered(null); setSystemId(id); }} selected={selected} /></>}
-        {chart === 'tradeoff' && <TradeoffView data={data} metric={metric} selected={readingSystem} percent={usePercent} onRead={readPoint} />}
+        {chart === 'compare' && <>
+          <div className="ve-view-toolbar">
+            <div className="ve-tier-legend">
+              <span><i style={{ background: 'var(--ve-series-a)' }} />ระบบที่เลือก</span>
+              {baseline && baseline !== selected && <span><i style={{ background: 'var(--ve-compare-b)' }} />เทียบกับ</span>}
+              <span><i style={{ background: 'var(--ve-tier-h2l)' }} />H2L</span>
+              <span><i style={{ background: 'var(--ve-tier-qe)' }} />QE</span>
+              <span><i style={{ background: 'var(--ve-series-b)' }} />Baseline</span>
+            </div>
+            <div className="ve-segmented-toggle" role="group" aria-label="เรียงลำดับแท่งกราฟ">
+              <button type="button" aria-pressed={compareSort === 'family'} onClick={() => setCompareSort('family')}>ตามตระกูล</button>
+              <button type="button" aria-pressed={compareSort === 'desc'} onClick={() => setCompareSort('desc')}>มาก → น้อย</button>
+            </div>
+          </div>
+          <div className="ve-chart" role="img" aria-label={`กราฟแท่ง ${metric.label} ของแต่ละระบบ มีตารางตัวเลขด้านล่าง`}><ResponsiveContainer width="100%" height={Math.max(380, compareChartRows.length * 42)}><BarChart data={compareChartRows} onMouseMove={(state) => { const row = state.activePayload?.[0]?.payload; if (row) readPoint({ systemId: row.id, metricId: metric.id }); }} layout="vertical" margin={{ top: 12, right: 74, bottom: 24, left: 4 }}><CartesianGrid stroke="var(--ve-grid)" strokeDasharray="3 4" horizontal={false} /><XAxis type="number" domain={metric.bounded ? [0, usePercent ? 100 : 1] : [0, 'auto']} tick={{ fill: 'var(--ve-muted)', fontSize: 12 }} /><YAxis type="category" dataKey="name" width={132} tick={{ fill: 'var(--ve-text)', fontSize: 12 }} /><Tooltip content={<ChartTooltip percent={usePercent} />} cursor={{ fill: 'var(--ve-soft)' }} /><Bar dataKey="chartValue" name={metric.label} barSize={22} radius={[0, 6, 6, 0]} isAnimationActive={false}>{compareChartRows.map((row) => <Cell key={row.id} fill={barColor(row)} />)}<LabelList dataKey="chartValue" position="right" formatter={(value) => number.format(value)} fill="var(--ve-text)" fontSize={12} fontWeight={600} /></Bar></BarChart></ResponsiveContainer><p className="ve-axis-caption">{metric.label}{usePercent ? ' (ค่าดิบ × 100)' : metric.unit === 'seconds' ? ' (วินาที)' : ' (0–1)'}</p></div>
+          <DataTable rows={compareTableRows} valueLabel={metric.label} onSelect={(id) => { setHovered(null); setSystemId(id); }} selected={selected} />
+        </>}
+        {chart === 'tradeoff' && <TradeoffView data={data} metric={metric} selected={readingSystem} baseline={baseline} percent={usePercent} onRead={readPoint} onSelectSystem={(id) => { setHovered(null); setSystemId(id); }} />}
       </section>
       <aside className="ve-reading" aria-live="polite" aria-atomic="true">
         <span className="ve-eyebrow">{readingPoint ? 'LIVE MEASUREMENT' : 'READ THE RESULT'}</span><h2>{readingMetric.label} Interpretation</h2><p className="ve-reading-system">{actualCase ? `${actualCase.id} · ${systemName(data, actualCase.systemId)}` : systemName(data, readingSystem)}</p>
-        <div className="ve-main-value">{hasNumber(activeValue) ? number.format(activeValue * (usePercent ? 100 : 1)) : '—'}<span>{usePercent ? '%' : readingMetric.unit === 'seconds' ? 'วินาที' : '/ 1'}</span></div><p className="ve-value-context">{actualCase ? `ค่าเฉลี่ย ${readingMetric.caseLabel || readingMetric.label} ของตัวอย่างทดสอบนี้จาก ${hasNumber(actualCase.count) ? count.format(actualCase.count) : 'ไม่ระบุจำนวน'} รายการ` : `ค่าเฉลี่ยจาก ${hasNumber(activeAggregate?.n) ? count.format(activeAggregate.n) : 'ไม่ระบุจำนวน'} รายการที่มีค่า`}</p>
+        <div className="ve-main-value">{hasNumber(activeValue) ? number.format(activeValue * (usePercent ? 100 : 1)) : '—'}<span>{usePercent ? '%' : readingMetric.unit === 'seconds' ? 'วินาที' : '/ 1'}</span></div>
+        {readingBarPct !== null && <div className="ve-reading-bar" aria-hidden="true"><span style={{ width: `${readingBarPct}%` }} /></div>}
+        <p className="ve-value-context">{actualCase ? `ค่าเฉลี่ย ${readingMetric.caseLabel || readingMetric.label} ของตัวอย่างทดสอบนี้จาก ${hasNumber(actualCase.count) ? count.format(actualCase.count) : 'ไม่ระบุจำนวน'} รายการ` : `ค่าเฉลี่ยจาก ${hasNumber(activeAggregate?.n) ? count.format(activeAggregate.n) : 'ไม่ระบุจำนวน'} รายการที่มีค่า`}</p>
         {actualCase && <button className="ve-text-button" type="button" onClick={() => setSelectedCase(null)}>กลับไปอ่านค่าเฉลี่ยของระบบ {icon('arrow_forward')}</button>}
         <div className="ve-reading-divider" /><h3>How to Read This Metric</h3><p>{actualCase && ['MAP', 'MRR'].includes(readingMetric.id) && hasNumber(activeValue) ? `${readingMetric.caseLabel} ของตัวอย่างทดสอบนี้ = ${number.format(activeValue)} · ${readingMetric.interpretation}` : getMetricReading(readingMetric.id, activeValue)}</p><p>{readingMetric.description}</p>
         {readingMetric.formula && <div className="ve-formula"><span>วิธีคำนวณ</span><p>{readingMetric.formula}</p></div>}
         {usePercent && <p className="ve-notice">{hasNumber(activeValue) ? number.format(activeValue) : '—'} × 100 = {hasNumber(activeValue) ? number.format(activeValue * 100) : '—'}% เป็นการเปลี่ยนรูปแบบแสดงคะแนน ไม่ใช่ร้อยละโอกาสวินิจฉัยถูกต้อง</p>}
-        {!actualCase && baseline && baseline !== readingSystem && <div className="ve-comparison-reading"><span>ผลต่างจาก {systemName(data, baseline)}</span><strong>{hasNumber(delta) ? `${delta > 0 ? '+' : ''}${number.format(delta * (usePercent ? 100 : 1))}` : '—'}<small>{usePercent ? ' จุดร้อยละ' : readingMetric.unit === 'seconds' ? ' วินาที' : ' คะแนน'}</small></strong><p>ผลต่างเชิงพรรณนา ยังไม่แสดงนัยสำคัญทางสถิติหรือช่วงความเชื่อมั่นที่ไม่ได้บันทึกไว้</p></div>}
+        {!actualCase && baseline && baseline !== readingSystem && <div className="ve-comparison-reading"><span>ผลต่างจาก {systemName(data, baseline)}</span><strong className={delta > 0 ? 've-delta-up' : delta < 0 ? 've-delta-down' : ''}>{hasNumber(delta) ? `${delta > 0 ? '+' : ''}${number.format(delta * (usePercent ? 100 : 1))}` : '—'}<small>{usePercent ? ' จุดร้อยละ' : readingMetric.unit === 'seconds' ? ' วินาที' : ' คะแนน'}</small></strong><p>ผลต่างเชิงพรรณนา ยังไม่แสดงนัยสำคัญทางสถิติหรือช่วงความเชื่อมั่นที่ไม่ได้บันทึกไว้</p></div>}
         <div className="ve-reading-divider" /><p className="ve-domain-note">{icon('info')}มาตรวัดนี้ประเมินระบบค้นคืนเอกสาร ไม่ใช่คะแนนสุขภาพจิตหรือระดับความเสี่ยงของผู้รับบริการ</p>
       </aside>
     </div>
