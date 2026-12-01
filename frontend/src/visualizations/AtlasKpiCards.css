@@ -1,0 +1,142 @@
+/** KPI cards above the Evidence Atlas — recorded counts only, never estimates. */
+.ea-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.ea-kpi {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 15px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--ea-cyan) 18%, var(--ea-grid));
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--ea-panel) 96%, transparent), color-mix(in srgb, var(--ea-panel) 78%, transparent)),
+    radial-gradient(120% 160% at 12% -30%, color-mix(in srgb, var(--ea-cyan) 20%, transparent), transparent 60%);
+  box-shadow: 0 12px 28px -18px rgb(4 12 24 / 75%), inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+
+.ea-kpi::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ea-teal), color-mix(in srgb, var(--ea-cyan) 50%, var(--ea-violet)), transparent);
+  opacity: 0.85;
+}
+
+.ea-kpi-shine {
+  position: absolute;
+  top: -40%;
+  left: -60%;
+  width: 45%;
+  height: 180%;
+  transform: rotate(18deg);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 22%, transparent), transparent);
+  animation: ea-kpi-shine 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.ea-kpi:nth-child(2) .ea-kpi-shine { animation-delay: 1.3s; }
+.ea-kpi:nth-child(3) .ea-kpi-shine { animation-delay: 2.6s; }
+.ea-kpi:nth-child(4) .ea-kpi-shine { animation-delay: 3.9s; }
+
+.ea-kpi-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  font-size: 22px;
+  line-height: 1;
+  font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+  background: color-mix(in srgb, var(--ea-cyan) 18%, transparent);
+  color: var(--ea-cyan);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ea-cyan) 32%, transparent);
+}
+
+.ea-kpi-icon.ea-kpi-systems {
+  background: color-mix(in srgb, var(--ea-cyan) 18%, transparent);
+  color: var(--ea-cyan);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ea-cyan) 32%, transparent);
+}
+
+.ea-kpi-icon.ea-kpi-samples {
+  background: color-mix(in srgb, #38bdf8 18%, transparent);
+  color: #38bdf8;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #38bdf8 34%, transparent);
+}
+
+.ea-kpi-icon.ea-kpi-dimensions {
+  background: color-mix(in srgb, var(--ea-violet) 20%, transparent);
+  color: var(--ea-violet);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ea-violet) 34%, transparent);
+}
+
+.ea-kpi-icon.ea-kpi-improving {
+  background: color-mix(in srgb, var(--ea-teal) 18%, transparent);
+  color: var(--ea-teal);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ea-teal) 34%, transparent);
+}
+
+.ea-kpi-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ea-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ea-muted);
+}
+
+.ea-kpi-value {
+  font-size: clamp(22px, 1.5vw + 14px, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(120deg, var(--ea-text) 15%, var(--ea-teal) 60%, var(--ea-cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ea-kpi-caption {
+  font-size: 11.5px;
+  color: var(--ea-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes ea-kpi-shine {
+  0%, 60% { left: -60%; opacity: 0; }
+  70% { opacity: 0.5; }
+  100% { left: 130%; opacity: 0; }
+}
+
+@media (max-width: 960px) {
+  .ea-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 520px) {
+  .ea-kpis { gap: 8px; }
+  .ea-kpi { padding: 11px 12px; gap: 10px; border-radius: 13px; }
+  .ea-kpi-icon { width: 36px; height: 36px; border-radius: 10px; font-size: 18px; }
+  .ea-kpi-label { font-size: 11px; }
+  .ea-kpi-caption { font-size: 10.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ea-kpi-shine { animation: none; opacity: 0; }
+}

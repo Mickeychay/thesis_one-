@@ -16,7 +16,12 @@ export default function MeasurementInspector({ children, points, inspection, onI
     const box = svg.viewBox.baseVal;
     if (point.x < 0 || point.x > box.width || point.y < 0 || point.y > box.height) return;
     const bounds = event.currentTarget.getBoundingClientRect();
-    onInspect({ ...nearest, pinned, left: Math.max(8, Math.min(bounds.width - 225, event.clientX - bounds.left + 15)), top: Math.max(8, event.clientY - bounds.top - 100) });
+    onInspect({
+      ...nearest,
+      pinned,
+      left: Math.max(8, Math.min(Math.max(8, bounds.width - 225), event.clientX - bounds.left + 15)),
+      top: Math.max(8, Math.min(Math.max(8, bounds.height - 124), event.clientY - bounds.top - 100)),
+    });
   };
   return <div className={`ea-inspection-surface${inspection?.pinned ? ' is-pinned' : ''}`} onPointerMove={(event) => { if (event.pointerType !== 'touch' || dragging.current) read(event, false, dragging.current); }} onPointerLeave={() => { if (!dragging.current && !inspection?.pinned) onInspect(null); }} onPointerDown={(event) => {
     if (event.button !== 0 || !event.target.closest('svg')) return;
