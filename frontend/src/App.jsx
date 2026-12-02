@@ -2076,6 +2076,13 @@ function KeywordsTab({ displayResult }) {
       'Target',
       'บทบาทผู้ถูกกระทำหรือผู้ที่ได้รับผลจากเหตุการณ์ในประโยคนี้',
     ));
+    (event.participant_mentions || []).forEach((mention) => addSupportEntry(
+      mention,
+      event,
+      'participant',
+      'Participant',
+      'ผู้มีส่วนร่วมในเหตุการณ์ความขัดแย้งร่วมกันทั้งสองฝ่าย (mutual)',
+    ));
     (event.action_mentions || []).forEach((mention) => addSupportEntry(
       mention,
       event,
@@ -2092,10 +2099,11 @@ function KeywordsTab({ displayResult }) {
     const matchingEvents = events.filter((event) => (
       (event.agent_mentions || []).some((entry) => entry.mention_id === mention.mention_id)
       || (event.target_mentions || []).some((entry) => entry.mention_id === mention.mention_id)
+      || (event.participant_mentions || []).some((entry) => entry.mention_id === mention.mention_id)
     ));
     if (matchingEvents.length) return;
     const rolesForMention = mention.roles || [];
-    if (!rolesForMention.some((role) => role === 'agent' || role === 'target')) return;
+    if (!rolesForMention.some((role) => role === 'agent' || role === 'target' || role === 'reporter') && !mention.is_reporter) return;
     const mentionType = 'mention';
     supportEntries.push({
       ...mentionPresentation(mention),
@@ -2268,6 +2276,9 @@ function KeywordsTab({ displayResult }) {
         }
         if (token.type === 'target') {
           return (event.target_mentions || []).some((mention) => spanOverlaps(token.start, token.end, Number(mention.start || 0), Number(mention.end || 0)));
+        }
+        if (token.type === 'participant') {
+          return (event.participant_mentions || []).some((mention) => spanOverlaps(token.start, token.end, Number(mention.start || 0), Number(mention.end || 0)));
         }
         if (token.type === 'action') {
           return (event.action_mentions || []).some((mention) => spanOverlaps(token.start, token.end, Number(mention.start || 0), Number(mention.end || 0)));

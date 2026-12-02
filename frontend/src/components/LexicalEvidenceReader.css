@@ -12,6 +12,7 @@
 .lex-legend span { display: inline-flex; gap: 5px; align-items: center; font-size: 10px; color: #536a73; }
 .lex-reader [data-kind='agent'] { --lex-tint: #fff0c2; --lex-ink: #745109; --lex-accent: #ba8414; }
 .lex-reader [data-kind='target'] { --lex-tint: #d9f2e5; --lex-ink: #1a6245; --lex-accent: #368c67; }
+.lex-reader [data-kind='participant'] { --lex-tint: #e0f2fe; --lex-ink: #0c4a6e; --lex-accent: #0284c7; }
 .lex-reader [data-kind='action'] { --lex-tint: #e7e9ff; --lex-ink: #474397; --lex-accent: #7872c5; }
 .lex-reader [data-kind='negation'] { --lex-tint: #ffe4e7; --lex-ink: #a33649; --lex-accent: #c04c62; }
 .lex-reader [data-kind='keyword'] { --lex-tint: #d7f3f0; --lex-ink: #176c65; --lex-accent: #318c82; }
