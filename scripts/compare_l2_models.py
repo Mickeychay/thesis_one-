@@ -26,6 +26,7 @@ from evaluate_h2l_proper import (
     STRATEGY_CONFIGS,
     build_relevance_keywords,
     compute_all_metrics,
+    cutoff_values_for_top_k,
     judge_relevance,
     load_test_cases_from_ground_truth,
 )
@@ -586,7 +587,7 @@ def _retrieval_metrics(
         )
         for result in results
     ]
-    metrics = compute_all_metrics(grades, k_values=[3, 5, 10])
+    metrics = compute_all_metrics(grades, k_values=cutoff_values_for_top_k(top_k))
     doc_ids = []
     for result in results:
         doc = result.doc if hasattr(result, "doc") else result

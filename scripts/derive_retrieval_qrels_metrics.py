@@ -81,7 +81,7 @@ def main() -> int:
             all_grades = list(case_qrels.values())
             metrics = compute_all_metrics(
                 grades,
-                [3, 5, 10],
+                [3, 5, 10, 15],
                 corpus_total_relevant=sum(grade >= 1 for grade in all_grades),
                 corpus_qrel_grades=all_grades,
             )
@@ -115,6 +115,31 @@ def main() -> int:
         }
 
     source_paths = {path: ROOT / "evaluation_results" / path for path in set(STRATEGY_SOURCES.values())}
+    reference_meta = next(iter(source_payloads.values())).get("metadata", {})
+    try:
+        qrels_rel = str(args.qrels.resolve().relative_to(ROOT))
+    except ValueError:
+        qrels_rel = str(args.qrels)
+    inherited_fields = (
+        "ground_truth_path",
+        "ground_truth_sha256",
+        "taxonomy_path",
+        "taxonomy_sha256",
+        "corpus_sha256",
+        "evaluation_code_sha256",
+        "baselines_code_sha256",
+        "h2l_core_sha256",
+        "detector_code_sha256",
+        "retriever_code_sha256",
+        "embedding_model",
+        "rerank_model",
+        "use_rerank",
+        "llm",
+        "environment",
+        "generation_integrity",
+        "detection_snapshot_path",
+        "detection_snapshot_sha256",
+    )
     metadata = {
         "timestamp": datetime.now().astimezone().isoformat(),
         "status": "complete",
@@ -124,12 +149,23 @@ def main() -> int:
         "problem_source": "detected",
         "judgment_method": "automated_keyword_matching",
         "judgment_label": "automated_corpus_qrels_not_human_judgment",
-        "qrels_path": str(args.qrels),
+        "qrels_path": qrels_rel,
         "qrels_sha256": sha256(args.qrels),
         "qrels_metadata": qrels_payload.get("metadata", {}),
-        "source_artifacts": {path: sha256(full_path) for path, full_path in sorted(source_paths.items())},
-        "strategy_source_mapping": STRATEGY_SOURCES,
-        "note": "Rankings are taken from completed artifacts; relevance grades and metrics are recomputed against one shared corpus qrels file.",
+        "source_artifacts": {
+            f"evaluation_results/{path}": sha256(full_path)
+            for path, full_path in sorted(source_paths.items())
+        },
+        "strategy_source_mapping": {
+            strategy: f"evaluation_results/{path}"
+            for strategy, path in STRATEGY_SOURCES.items()
+        },
+        "note": "Rankings are taken from completed 101-case artifacts; relevance grades and derived metrics are recomputed against one shared corpus qrels file.",
+        **{
+            key: reference_meta[key]
+            for key in inherited_fields
+            if key in reference_meta
+        },
     }
     args.output_dir.mkdir(parents=True, exist_ok=True)
     payload = {"metadata": metadata, "per_strategy": per_strategy, "aggregates": aggregates}
@@ -145,7 +181,8 @@ def main() -> int:
         print(
             f"{strategy}: MAP={metrics['MAP']['mean']:.6f} "
             f"MRR={metrics['MRR']['mean']:.6f} "
-            f"nDCG@10={metrics['nDCG@10']['mean']:.6f}"
+            f"nDCG@10={metrics['nDCG@10']['mean']:.6f} "
+            f"nDCG@15={metrics['nDCG@15']['mean']:.6f}"
         )
     return 0
 

@@ -25,6 +25,20 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from h2l.clause_utils import (
+    DEFAULT_BOUNDARY_FOLLOW_CUES,
+    DEFAULT_COMPOUND_ACTOR_PIECES,
+    DISALLOWED_LEFT_ONLY_TOKENS,
+    GUARDED_BOUNDARY_MARKERS,
+    POLARITY_SCOPE_BREAKERS as _SHARED_POLARITY_SCOPE_BREAKERS,
+    REPORTING_VERB_CUES,
+    action_clause_bounds as _shared_action_clause_bounds,
+    find_bounded_term_spans as _find_bounded_term_spans,
+    polarity_clause_bounds as _shared_polarity_clause_bounds,
+    reference_clause_bounds as _shared_reference_clause_bounds,
+    scan_text_boundaries as _shared_scan_text_boundaries,
+    sentence_bounds_for_text as _shared_sentence_bounds,
+)
 from h2l.detector import H2LDetectorV3, classify_review_status_dict
 
 logger = logging.getLogger(__name__)
@@ -157,15 +171,7 @@ NEGATION_MARKERS = [
     "ไร้",
     "ปราศจาก",
 ]
-POLARITY_SCOPE_BREAKERS = [
-    ",", "，", ".", "。", ";", "；", "\n",
-    "แต่", " แต่", "ทว่า", " ทว่า", "อย่างไรก็ตาม", " อย่างไรก็ตาม",
-    "แล้ว", " แล้ว", "จึง", " จึง", "เลย", " เลย",
-    "เพราะ", " เพราะ", "เนื่องจาก", " เนื่องจาก",
-    "ทำให้", " ทำให้", "ส่งผลให้", " ส่งผลให้",
-    "และ", " และ", "และยัง", " และยัง", "รวมถึง", " รวมถึง", "พร้อมทั้ง", " พร้อมทั้ง",
-    "ยอมรับ", " ยอมรับ", "พบว่า", " พบว่า", "ระบุว่า", " ระบุว่า", "บอกว่า", " บอกว่า",
-]
+POLARITY_SCOPE_BREAKERS = list(_SHARED_POLARITY_SCOPE_BREAKERS)
 POLARITY_NEGATION_GATE = 0.4
 
 _BASE_DIR = Path(__file__).resolve().parent.parent
@@ -177,6 +183,9 @@ SOCIAL_ACTIONS_PATH = _BASE_DIR / "data" / "social_actions.json"
 def _social_actor_config() -> Dict[str, Dict[str, Any]]:
     fallback = {
         "[person]": {"roles": ["target"], "group": "client", "normalized": "ผู้รับบริการ/เด็ก"},
+        "ผู้รับบริการ": {"roles": ["target"], "group": "client", "normalized": "ผู้รับบริการ"},
+        "ผู้ป่วย": {"roles": ["target"], "group": "client", "normalized": "ผู้ป่วย"},
+        "คนไข้": {"roles": ["target"], "group": "client", "normalized": "ผู้ป่วย"},
         "เด็ก": {"roles": ["target"], "group": "child", "normalized": "ผู้รับบริการ/เด็ก"},
         "นักเรียน": {"roles": ["target"], "group": "school", "normalized": "ผู้รับบริการ/เด็ก"},
         "พ่อ": {"roles": ["agent", "target", "context"], "group": "family", "normalized": "พ่อ"},
@@ -190,6 +199,23 @@ def _social_actor_config() -> Dict[str, Dict[str, Any]]:
         "ครู": {"roles": ["agent", "context"], "group": "school", "normalized": "ครู"},
         "ผู้สูงอายุ": {"roles": ["target"], "group": "elder", "normalized": "ผู้สูงอายุ"},
         "ผู้พิการ": {"roles": ["target"], "group": "disability", "normalized": "ผู้พิการ"},
+        "ปู่": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "ปู่"},
+        "ย่า": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "ย่า"},
+        "ตา": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "ตา"},
+        "ยาย": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "ยาย"},
+        "ลุง": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "ลุง"},
+        "ป้า": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "ป้า"},
+        "น้า": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "น้า"},
+        "อา": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "อา"},
+        "พี่": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "พี่"},
+        "น้อง": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "น้อง"},
+        "หลาน": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "หลาน"},
+        "ญาติ": {"roles": ["agent", "target", "context"], "group": "relative", "normalized": "ญาติ"},
+        "พยาบาล": {"roles": ["reporter", "context"], "group": "medical", "normalized": "พยาบาล"},
+        "แพทย์": {"roles": ["reporter", "context"], "group": "medical", "normalized": "แพทย์"},
+        "หมอ": {"roles": ["reporter", "context"], "group": "medical", "normalized": "หมอ"},
+        "ตำรวจ": {"roles": ["reporter", "context"], "group": "authority", "normalized": "ตำรวจ"},
+        "นักสังคมสงเคราะห์": {"roles": ["reporter", "context"], "group": "medical", "normalized": "นักสังคมสงเคราะห์"},
     }
     path = Path(__file__).parent / SOCIAL_ACTOR_ROLES_PATH
     try:
@@ -211,11 +237,18 @@ def _social_action_config() -> Dict[str, Dict[str, Any]]:
         "รังแก": {"domain": "bullying", "pattern": "agent_action_target", "normalized": "รังแก"},
         "ด่าว่า": {"domain": "emotional_abuse", "pattern": "agent_action_target", "normalized": "ด่าว่า"},
         "ดุด่า": {"domain": "emotional_abuse", "pattern": "agent_action_target", "normalized": "ดุด่า"},
+        "ด่า": {"domain": "emotional_abuse", "pattern": "agent_action_target", "normalized": "ด่า"},
         "โพสต์รูปล้อเลียน": {"domain": "cyberbullying", "pattern": "agent_action_target", "normalized": "โพสต์รูปล้อเลียน"},
         "ทำร้าย": {"domain": "violence", "pattern": "agent_action_target", "normalized": "ทำร้าย"},
+        "ทำโทษ": {"domain": "violence", "pattern": "agent_action_target", "normalized": "ทำโทษ"},
+        "ตบตี": {"domain": "violence", "pattern": "agent_action_target", "normalized": "ตบตี"},
         "ตี": {"domain": "violence", "pattern": "agent_action_target", "normalized": "ตี"},
+        "ข่มขืน": {"domain": "sexual_abuse", "pattern": "agent_action_target", "normalized": "ข่มขืน"},
         "ทอดทิ้ง": {"domain": "neglect", "pattern": "agent_action_target", "normalized": "ทอดทิ้ง"},
         "ไม่ดูแล": {"domain": "neglect", "pattern": "agent_action_target", "normalized": "ไม่ดูแล"},
+        "ทะเลาะ": {"domain": "conflict", "pattern": "mutual", "normalized": "ทะเลาะ"},
+        "มีปากเสียง": {"domain": "conflict", "pattern": "mutual", "normalized": "มีปากเสียง"},
+        "ทำ": {"domain": "general_harm", "pattern": "proverb_harm", "normalized": "ทำ"},
         "ไม่รู้เรื่อง": {"domain": "family_context", "pattern": "context_only", "normalized": "ไม่รู้เรื่อง"},
         "ช็อก": {"domain": "family_context", "pattern": "context_only", "normalized": "ช็อก"},
     }
@@ -289,6 +322,8 @@ class CaseRequest(BaseModel):
     llm_model: Optional[str] = None
     top_k: int = Field(DEFAULT_DOC_TOP_K, ge=1, le=50)
     user_adjusted_spans: List[Dict[str, Any]] = Field(default_factory=list)
+    include_comparison: bool = True
+    include_evaluation_summary: bool = True
 
 
 class AuditRequest(BaseModel):
@@ -411,7 +446,7 @@ def _sanitize_pii(text: str) -> tuple[str, int]:
     title_pattern = "|".join(re.escape(term) for term in sorted(title_terms, key=len, reverse=True))
     name_pattern = re.compile(rf"(?<![ก-๙a-zA-Z])({title_pattern})\s+([ก-๙a-zA-Z]+)")
     actor_terms = set(_social_actor_config().keys())
-    action_terms = set(_social_action_config().keys())
+    action_terms = set(_social_action_config().keys()) - {"ทำ"}
     redaction_blockers = actor_terms | action_terms | {"ถูก", "โดน"}
 
     pieces: List[str] = []
@@ -641,6 +676,7 @@ def _analysis_cache_key(
     user_adjusted_spans: Any,
     extra_polarity_filter: bool,
     runtime_generation: int,
+    include_comparison: bool = True,
 ) -> Tuple:
     """Every field that can change the response is part of the key.
 
@@ -657,6 +693,7 @@ def _analysis_cache_key(
         json.dumps(user_adjusted_spans, sort_keys=True, ensure_ascii=False, default=str),
         bool(extra_polarity_filter),
         int(runtime_generation),
+        bool(include_comparison),
     )
 
 
@@ -1680,21 +1717,34 @@ def _sentence_profile(text: str) -> Dict:
         "คนดังกล่าว": {"roles": [], "group": "reference", "normalized": "คนดังกล่าว", "is_reference": True},
         "คนเดิม": {"roles": [], "group": "reference", "normalized": "คนเดิม", "is_reference": True},
     }
-    guarded_boundary_markers = {"และ", "โดย", "ว่า", "ส่วน"}
     boundary_follow_cues = tuple(sorted({
+        *DEFAULT_BOUNDARY_FOLLOW_CUES,
         *actor_terms,
         *action_terms,
         *reference_terms.keys(),
-        "ไม่", "ไม่ได้", "ไม่เคย", "เคย", "ผู้ป่วย", "ผู้รับบริการ", "เด็ก", "[person]",
+        "ไม่", "ไม่ได้", "ไม่เคย", "เคย", "ผู้ป่วย", "ผู้รับบริการ", "ผู้สูงอายุ", "ผู้พิการ", "คนไข้", "เด็ก", "[person]",
     }, key=len, reverse=True))
+    compound_actor_pieces = frozenset(DEFAULT_COMPOUND_ACTOR_PIECES)
 
-    def find_mentions(terms: List[str]) -> List[Dict]:
+    def find_mentions(
+        terms: List[str],
+        *,
+        is_actor_scan: bool = False,
+        left_only_terms: Optional[Set[str]] = None,
+        disallowed_left_tokens: Optional[Dict[str, Set[str]]] = None,
+    ) -> List[Dict]:
         mentions = []
         for term in terms:
-            start = text_lower.find(term)
-            while start >= 0:
-                mentions.append({"text": term, "start": start, "end": start + len(term)})
-                start = text_lower.find(term, start + len(term))
+            spans = _find_bounded_term_spans(
+                text_lower,
+                term,
+                one_side_min_len=5,
+                compound_pieces=compound_actor_pieces if is_actor_scan else None,
+                left_only_terms=left_only_terms,
+                disallowed_left_tokens=disallowed_left_tokens,
+            )
+            for start, end in spans:
+                mentions.append({"text": term, "start": start, "end": end})
         mentions = sorted(mentions, key=lambda item: (item["start"], -(item["end"] - item["start"])))
         non_overlapping = []
         for mention in mentions:
@@ -1710,9 +1760,10 @@ def _sentence_profile(text: str) -> Dict:
             enriched.append({
                 **mention,
                 "normalized": meta.get("normalized", mention["text"]),
-                "roles": meta.get("roles", []),
+                "roles": list(meta.get("roles", [])),
                 "group": meta.get("group", "unknown"),
                 "is_reference": bool(meta.get("is_reference", False)),
+                "is_reporter": False,
             })
         return enriched
 
@@ -1729,6 +1780,8 @@ def _sentence_profile(text: str) -> Dict:
         return enriched
 
     def has_role(mention: Dict[str, Any], role: str) -> bool:
+        if role == "agent" and mention.get("is_reporter"):
+            return False
         return role in mention.get("roles", [])
 
     def normalize_actor(mention: Dict[str, Any]) -> str:
@@ -1737,76 +1790,108 @@ def _sentence_profile(text: str) -> Dict:
     def unique(values: List[str]) -> List[str]:
         return [value for value in dict.fromkeys(values) if value]
 
-    def scan_boundaries(
-        position: int,
-        markers: List[str],
-        *,
-        marker_end_left: bool = True,
-    ) -> Tuple[int, int]:
-        left_boundaries = [0]
-        right_boundaries = [len(text_lower)]
-
-        def marker_is_boundary(found: int, marker: str) -> bool:
-            if marker not in guarded_boundary_markers:
-                return True
-            marker_end = found + len(marker)
-            prev_window = text_lower[max(0, found - 18):found]
-            next_window = text_lower[marker_end:min(len(text_lower), marker_end + 18)]
-            if marker == "ว่า":
-                return any(cue in prev_window for cue in ("บอก", "ระบุ", "แจ้ง", "เล่า", "ยืนยัน"))
-            return any(cue in next_window for cue in boundary_follow_cues)
-
-        for marker in markers:
-            search_at = 0
-            while True:
-                found = text_lower.find(marker, search_at)
-                if found < 0:
-                    break
-                marker_end = found + len(marker)
-                if not marker_is_boundary(found, marker):
-                    search_at = marker_end
-                    continue
-                left_value = marker_end if marker_end_left else found
-                if marker_end <= position:
-                    left_boundaries.append(left_value)
-                elif found >= position:
-                    right_boundaries.append(found)
-                search_at = marker_end
-        return max(left_boundaries), min(right_boundaries)
-
     def sentence_bounds(position: int) -> Tuple[int, int]:
-        left = 0
-        right = len(text_lower)
-        sentence_markers = [".", "。", "!", "?", "\n", ";", "；"]
-        for marker in sentence_markers:
-            search_at = 0
-            while True:
-                found = text_lower.find(marker, search_at)
-                if found < 0:
-                    break
-                marker_end = found + len(marker)
-                if marker_end <= position:
-                    left = max(left, marker_end)
-                elif found >= position:
-                    right = min(right, found)
-                    break
-                search_at = marker_end
-        return left, right
+        return _shared_sentence_bounds(text_lower, position)
 
     def reference_clause_bounds(position: int) -> Tuple[int, int]:
-        boundary_markers = [
-            ",", "，", ".", "。", ";", "；", "\n", "(", ")",
-            " แต่", " แล้ว", " จึง", " จน", " เพราะ", " เนื่องจาก",
-            " อย่างไรก็ตาม", " ขณะเดียวกัน", " ส่วน", " อีกทั้ง", " โดย", " และ", " ว่า", "ว่า",
-            "แต่", "แล้ว", "จึง", "จน", "เพราะ", "เนื่องจาก",
-            "อย่างไรก็ตาม", "ขณะเดียวกัน", "ส่วน", "อีกทั้ง", "โดย", "และ",
-        ]
-        return scan_boundaries(position, boundary_markers)
+        return _shared_reference_clause_bounds(text_lower, position, follow_cues=boundary_follow_cues)
+
+    def base_clause_bounds(position: int) -> Tuple[int, int]:
+        return _shared_action_clause_bounds(text_lower, position, follow_cues=boundary_follow_cues)
+
+    # First scan actors and actions cleanly with token/compound boundaries.
+    raw_actor_mentions = enrich_actor_mentions(
+        find_mentions(actor_terms + sorted(reference_terms.keys(), key=len, reverse=True), is_actor_scan=True)
+    )
+    raw_action_mentions = enrich_action_mentions(
+        find_mentions(
+            action_terms,
+            left_only_terms={"ตี", "ตบ"},
+            disallowed_left_tokens=DISALLOWED_LEFT_ONLY_TOKENS,
+        )
+    )
+    passive_markers = find_mentions(["ถูก", "โดน"], left_only_terms={"ถูก", "โดน"})
+
+    # Detect reporting constructions "<reporter>? <reporting_cue> ... ว่า <reported_clause>"
+    # so informants ("ญาติแจ้งว่า...", "เพื่อนแจ้งว่า...") are kept separate from perpetrators.
+    reporting_spans: List[Dict[str, Any]] = []
+    non_reporting_wa_prefixes = ("ด่า", "กล่าวหา", "ถือ")
+    for cue in REPORTING_VERB_CUES:
+        search_at = 0
+        while True:
+            cue_pos = text_lower.find(cue, search_at)
+            if cue_pos < 0:
+                break
+            cue_end = cue_pos + len(cue)
+            search_at = cue_end
+            # Require token-left start or post-actor/space start and no negation directly negating the cue.
+            prev_short = text_lower[max(0, cue_pos - 6):cue_pos]
+            if any(neg in prev_short for neg in ("ไม่ได้", "ไม่เคย", "ไม่", "ปฏิเสธ")):
+                continue
+            look_ahead = text_lower[cue_end:min(len(text_lower), cue_end + 20)]
+            wa_rel = look_ahead.find("ว่า")
+            if wa_rel < 0:
+                continue
+            if any(marker in look_ahead[:wa_rel] for marker in (".", "。", ";", "；", "\n", "!", "?")):
+                continue
+            wa_abs = cue_end + wa_rel
+            if any(text_lower[max(0, wa_abs - len(p)):wa_abs] == p for p in non_reporting_wa_prefixes):
+                continue
+            wa_end = wa_abs + len("ว่า")
+            sent_start, sent_end = sentence_bounds(cue_pos)
+            # Find speaker actor right before the reporting verb without any intervening action/passive.
+            preceding_actors = [
+                m for m in raw_actor_mentions
+                if sent_start <= m["start"] and m["end"] <= cue_pos and cue_pos - m["end"] <= 12
+                and not m.get("is_reference")
+            ]
+            reporter_candidates: List[Dict[str, Any]] = []
+            if preceding_actors:
+                nearest_speaker = preceding_actors[-1]
+                gap = text_lower[nearest_speaker["end"]:cue_pos]
+                intervening_action = any(
+                    nearest_speaker["end"] <= a["start"] < cue_pos
+                    for a in raw_action_mentions
+                )
+                intervening_passive = any(
+                    nearest_speaker["end"] <= pm["start"] < cue_pos
+                    for pm in passive_markers
+                )
+                # Do not swallow an agent inside "ถูกทำร้ายโดยพ่อและแจ้งว่า..."
+                if (
+                    not intervening_action
+                    and not intervening_passive
+                    and not any(breaker in gap for breaker in (".", ",", ";", "\n", "โดย", "และ"))
+                ):
+                    reporter_candidates.append(nearest_speaker)
+            # Include addressee actors sitting strictly between reporting cue and "ว่า" (e.g. "บอกมารดาว่า", "เล่าให้แพทย์ฟังว่า").
+            addressee_candidates = [
+                m for m in raw_actor_mentions
+                if cue_end <= m["start"] and m["end"] <= wa_abs and not m.get("is_reference")
+            ]
+            report_start = min([cue_pos, *[m["start"] for m in reporter_candidates]])
+            reporting_spans.append({
+                "report_start": report_start,
+                "cue_start": cue_pos,
+                "wa_start": wa_abs,
+                "wa_end": wa_end,
+                "sentence_end": sent_end,
+                "reporters": reporter_candidates,
+                "addressees": addressee_candidates,
+            })
+
+    reporting_spans.sort(key=lambda item: item["report_start"])
+    for rep in reporting_spans:
+        for speaker in rep["reporters"]:
+            speaker["is_reporter"] = True
+            speaker["roles"] = list(dict.fromkeys([*(speaker.get("roles") or []), "reporter"]))
+        for addressee in rep["addressees"]:
+            if not any(rep["wa_end"] <= m["start"] for m in [addressee]):
+                addressee["is_reporter"] = True
 
     def resolve_actor_references(mentions: List[Dict]) -> List[Dict]:
         pronoun_refs = {"เขา", "เธอ"}
         deferred_refs = {"รายนี้", "รายดังกล่าว", "รายเดิม", "คนนี้", "คนดังกล่าว", "คนเดิม"}
-        reporting_cues = ("บอก", "ระบุ", "แจ้ง", "เล่า", "ยืนยัน", "ว่า")
 
         def choose_antecedent(reference: Dict, explicit_mentions: List[Dict]) -> Optional[Dict]:
             candidates = [item for item in explicit_mentions if item["end"] <= reference["start"]]
@@ -1821,8 +1906,25 @@ def _sentence_profile(text: str) -> Dict:
                 item for item in candidates
                 if item["end"] <= sentence_start and sentence_start - item["end"] <= 180
             ]
-            reporting_context = any(cue in text_lower[sentence_start:reference["start"]] for cue in reporting_cues)
+            active_reporting = [
+                rep for rep in reporting_spans
+                if sentence_start <= rep["cue_start"] and rep["wa_end"] <= reference["start"]
+            ]
+            latest_report = active_reporting[-1] if active_reporting else None
+            reporting_context = bool(latest_report) or any(
+                cue in text_lower[sentence_start:reference["start"]]
+                for cue in (*REPORTING_VERB_CUES, "ว่า")
+            )
             sentence_subject = same_sentence[0] if same_sentence else None
+            # Check if an explicit actor appeared inside the reported "ว่า" clause before this pronoun.
+            reported_clause_actors = (
+                [
+                    item for item in same_sentence
+                    if latest_report["wa_end"] <= item["start"] < reference["start"]
+                ]
+                if latest_report is not None
+                else []
+            )
 
             best = None
             best_score = None
@@ -1836,13 +1938,21 @@ def _sentence_profile(text: str) -> Dict:
                 elif candidate in prev_sentence:
                     score += 70
 
-                if "agent" in candidate.get("roles", []) or "context" in candidate.get("roles", []):
-                    score += 20
+                if "agent" in candidate.get("roles", []) and not candidate.get("is_reporter"):
+                    score += 25
+                elif "context" in candidate.get("roles", []):
+                    score += 15
+
+                if candidate.get("is_reporter") and reported_clause_actors:
+                    score -= 80
 
                 if reference["text"] in deferred_refs and candidate in prev_sentence:
                     score += 35
 
-                if reporting_context and sentence_subject is not None:
+                if reported_clause_actors:
+                    if candidate is reported_clause_actors[-1]:
+                        score += 75
+                elif reporting_context and sentence_subject is not None:
                     if candidate is sentence_subject:
                         score += 55
                     elif len(same_sentence) > 1 and candidate is same_sentence[-1]:
@@ -1867,12 +1977,14 @@ def _sentence_profile(text: str) -> Dict:
             antecedent = choose_antecedent(mention, explicit_mentions)
 
             if antecedent:
+                resolved_roles = [r for r in (antecedent.get("roles") or []) if r != "reporter"]
                 resolved_mention = {
                     **mention,
                     "normalized": antecedent.get("normalized", antecedent.get("text", mention["text"])),
-                    "roles": antecedent.get("roles", []),
+                    "roles": resolved_roles,
                     "group": antecedent.get("group", "unknown"),
                     "is_reference": True,
+                    "is_reporter": False,
                     "resolved_from": mention["text"],
                     "antecedent": antecedent.get("normalized", antecedent.get("text", "")),
                     "antecedent_start": antecedent.get("start"),
@@ -1941,64 +2053,136 @@ def _sentence_profile(text: str) -> Dict:
             cluster.append(mention)
         return sorted(cluster, key=lambda item: int(item["start"]))
 
+    actor_mentions = assign_actor_instance_ids(resolve_actor_references(raw_actor_mentions))
+    action_mentions = assign_action_ids(raw_action_mentions)
+
+    # Filter contextual proverb "ทำ" mentions so ordinary uses never fire as harm actions,
+    # while "แจ้งว่าพ่อทำ" / "ครูฝึกทำ" inherit the prior harm event cleanly.
+    harm_domains = {"violence", "sexual_abuse", "emotional_abuse", "bullying", "cyberbullying", "neglect", "deprivation", "coercion", "exploitation"}
+    non_proverb_object_prefixes = (
+        "งาน", "อาหาร", "กับข้าว", "บุญ", "ทาน", "ดี", "ผิด", "ได้", "เป็น",
+        "ให้", "ตาม", "อะไร", "ความ", "การ", "ประวัติ", "มาหากิน", "อาชีพ", "หน้าที่",
+    )
+    resolved_actions: List[Dict[str, Any]] = []
+    for idx, action in enumerate(action_mentions):
+        if action["pattern"] != "proverb_harm":
+            resolved_actions.append(action)
+            continue
+        trailing = text_lower[action["end"]:min(len(text_lower), action["end"] + 16)].lstrip()
+        if trailing.startswith(non_proverb_object_prefixes):
+            continue
+        c_start, _c_end = base_clause_bounds(action["start"])
+        has_local_agent = any(
+            c_start <= m["start"] and m["end"] <= action["start"] and has_role(m, "agent")
+            for m in actor_mentions
+        )
+        prior_harm = [
+            prev for prev in resolved_actions
+            if prev["start"] < action["start"] and prev["domain"] in harm_domains
+        ]
+        in_reported_clause = any(
+            rep["wa_end"] <= action["start"] <= rep["sentence_end"]
+            for rep in reporting_spans
+        )
+        preceded_by_is_person = any(cue in text_lower[c_start:action["start"]] for cue in ("เป็นคน", "คนทำ", "ใคร"))
+        if (has_local_agent or preceded_by_is_person) and (prior_harm or passive_markers or in_reported_clause):
+            antecedent_act = prior_harm[-1] if prior_harm else None
+            resolved_actions.append({
+                **action,
+                "is_proverb_harm": True,
+                "domain": antecedent_act["domain"] if antecedent_act else "violence",
+                "normalized": antecedent_act["normalized"] if antecedent_act else action["normalized"],
+                "antecedent_action": antecedent_act["normalized"] if antecedent_act else None,
+                "pattern": "agent_action_target",
+            })
+    action_mentions = resolved_actions
+
+    new_subject_state_cues = (
+        "ไม่รู้", "ไม่อยาก", "ไม่เคย", "ไม่ได้", "เพิ่ง", "ช็อก", "มีประวัติ",
+        "เข้ารักษา", "มาหา", "มาเยี่ยม", "ติด", "ป่วย", "เป็นโรค", "หนี",
+        "แจ้งความ", "แจ้งเหตุ", "พามา", "พาไป", "มาพบ", "ขอความช่วยเหลือ",
+        "ปรึกษา", "ให้การ", "ร้องทุกข์", "ร้องเรียน", "นำส่ง",
+    )
+
+    def _new_subject_boundary_after(start_pos: int, *, require_prior_predicate: bool = True) -> int:
+        """Find where a new independent clause begins with a whitespace-separated actor subject."""
+        earliest = len(text_lower)
+        for rep in reporting_spans:
+            if start_pos <= rep["report_start"]:
+                earliest = min(earliest, rep["report_start"])
+        for actor in actor_mentions:
+            if actor["start"] <= start_pos:
+                continue
+            gap_before = text_lower[max(0, actor["start"] - 3):actor["start"]]
+            if not gap_before or not gap_before[-1].isspace():
+                continue
+            # Do not split coordinated lists ("และ", "กับ").
+            pre_ctx = text_lower[max(start_pos, actor["start"] - 10):actor["start"]].strip()
+            if pre_ctx.endswith(("และ", "กับ", "รวมทั้ง")):
+                continue
+            after_actor = text_lower[actor["end"]:min(len(text_lower), actor["end"] + 28)]
+            starts_new_predicate = any(after_actor.lstrip().startswith(cue) or cue in after_actor[:18] for cue in new_subject_state_cues)
+            follows_earlier_action = require_prior_predicate and any(start_pos <= a["end"] <= actor["start"] for a in action_mentions)
+            another_action_follows = any(actor["end"] <= a["start"] < actor["end"] + 24 for a in action_mentions)
+            if starts_new_predicate or (follows_earlier_action and (another_action_follows or "เด็ก" in after_actor[:8])):
+                # Cut before the whitespace preceding the new actor clause.
+                cut = actor["start"]
+                while cut > start_pos and text_lower[cut - 1].isspace():
+                    cut -= 1
+                earliest = min(earliest, cut)
+                break
+        return earliest
+
     def passive_clause_end(start: int) -> int:
         boundary_candidates = [len(text_lower)]
         punctuation = [",", "，", ".", "。", ";", "；", "\n", "(", ")"]
         boundary_phrases = [
-            " ไม่อยาก",
-            " ไม่รู้",
-            " แต่",
-            " แล้ว",
-            " จึง",
-            " จน",
-            " บิดา",
-            " มารดา",
-            " พ่อ",
-            " แม่",
-            " เพิ่ง",
-            " ช็อก",
-            " เข้ารักษา",
-            "ไม่อยาก",
-            "ไม่รู้",
-            "แต่",
-            "แล้ว",
-            "จึง",
-            "จน",
-            "เพิ่ง",
-            "ช็อก",
-            "เข้ารักษา",
+            " ไม่อยาก", " ไม่รู้", " แต่", " แล้ว", " จึง", " จน",
+            " เพิ่ง", " ช็อก", " เข้ารักษา", " เพราะ", " เนื่องจาก",
+            " อย่างไรก็ตาม", " ขณะเดียวกัน", " ส่วน", " อีกทั้ง", " ต่อมา", " ภายหลัง", " จากนั้น",
+            "ไม่อยาก", "ไม่รู้", "แต่", "แล้ว", "จึง", "จน", "เพิ่ง", "ช็อก", "เข้ารักษา",
+            "เพราะ", "เนื่องจาก", "อย่างไรก็ตาม", "ขณะเดียวกัน", "ส่วน", "อีกทั้ง", "ต่อมา", "ภายหลัง", "จากนั้น",
         ]
         for marker in punctuation + boundary_phrases:
             found = text_lower.find(marker, start)
             if found >= 0:
                 boundary_candidates.append(found)
+        boundary_candidates.append(_new_subject_boundary_after(start, require_prior_predicate=True))
         return min(boundary_candidates)
 
-    def clause_bounds(position: int) -> Tuple[int, int]:
-        boundary_markers = [
-            ",", "，", ".", "。", ";", "；", "\n", "(", ")",
-            " แต่", " แล้ว", " จึง", " จน", " เพราะ", " เนื่องจาก", " ว่า", "ว่า",
-            " ถูก", " โดน", " ไม่อยาก", " ไม่รู้", " เพิ่ง", " ช็อก",
-            "แต่", "แล้ว", "จึง", "จน", "เพราะ", "เนื่องจาก", "ว่า",
-            "ถูก", "โดน", "ไม่อยาก", "ไม่รู้", "เพิ่ง", "ช็อก",
-            "อย่างไรก็ตาม", "ขณะเดียวกัน", "ส่วน", "อีกทั้ง", "โดย", "และ",
-        ]
-        return scan_boundaries(position, boundary_markers)
+    def clause_bounds(position: int, *, anchor_end: Optional[int] = None) -> Tuple[int, int]:
+        start, end = base_clause_bounds(position)
+        scan_from = anchor_end if anchor_end is not None else position
+        end = min(end, _new_subject_boundary_after(scan_from, require_prior_predicate=False))
+        return start, end
 
-    def inferred_case_subject() -> str:
-        subject_signals = ["[person]", "เด็ก", "เด็กหญิง", "เด็กชาย", "14 ปี", "ม.2", "ตัดเอง", "รอยกรีด"]
-        if any(signal in text_lower for signal in subject_signals):
+    def inferred_case_subject(region_text: Optional[str] = None) -> str:
+        probe = (region_text if region_text is not None else text_lower)
+        elder_signals = ["ผู้สูงอายุ", "คนแก่"]
+        disability_signals = ["ผู้พิการ", "คนพิการ"]
+        adult_client_signals = ["ผู้ป่วย", "คนไข้", "ผู้รับบริการ", "ผู้มารับบริการ"]
+        child_signals = ["เด็กหญิง", "เด็กชาย", "ทารก", "นักเรียน", "เยาวชน", "วัยรุ่น", "14 ปี", "ม.2", "ตัดเอง", "รอยกรีด"]
+
+        for signal in child_signals:
+            if _find_bounded_term_spans(probe, signal, one_side_min_len=4):
+                return "ผู้รับบริการ/เด็ก"
+        if "[person]" in probe:
             return "ผู้รับบริการ/เด็ก"
+        if _find_bounded_term_spans(probe, "เด็ก", one_side_min_len=4):
+            return "ผู้รับบริการ/เด็ก"
+        if any(_find_bounded_term_spans(probe, sig, one_side_min_len=4) for sig in elder_signals):
+            return "ผู้สูงอายุ"
+        if any(_find_bounded_term_spans(probe, sig, one_side_min_len=4) for sig in disability_signals):
+            return "ผู้พิการ"
+        if any(_find_bounded_term_spans(probe, sig, one_side_min_len=4) for sig in adult_client_signals):
+            return "ผู้รับบริการ"
+        if region_text is not None and region_text != text_lower:
+            return inferred_case_subject(text_lower)
         return ""
 
     def evidence_span(start: int, end: int) -> str:
         return text[max(0, start):min(len(text), end)].strip()
 
-    actor_mentions = enrich_actor_mentions(find_mentions(actor_terms + sorted(reference_terms.keys(), key=len, reverse=True)))
-    actor_mentions = resolve_actor_references(actor_mentions)
-    actor_mentions = assign_actor_instance_ids(actor_mentions)
-    action_mentions = assign_action_ids(enrich_action_mentions(find_mentions(action_terms)))
-    passive_markers = find_mentions(["ถูก", "โดน"])
     actors = unique(mention["text"] for mention in actor_mentions)
     events: List[Dict[str, Any]] = []
     passive_spans: List[Tuple[int, int]] = []
@@ -2018,11 +2202,14 @@ def _sentence_profile(text: str) -> Dict:
         agent_mentions: Optional[List[Dict[str, Any]]] = None,
         target_mentions: Optional[List[Dict[str, Any]]] = None,
         action_mentions_meta: Optional[List[Dict[str, Any]]] = None,
+        participants: Optional[List[str]] = None,
+        participant_mentions: Optional[List[Dict[str, Any]]] = None,
     ) -> None:
         clean_agents = unique(agents)
         clean_targets = unique(targets)
         clean_actions = unique(actions)
-        if not (clean_agents or clean_targets or clean_actions or context_actors):
+        clean_participants = unique(participants or [])
+        if not (clean_agents or clean_targets or clean_actions or context_actors or clean_participants):
             return
         support_spans: List[Dict[str, Any]] = []
 
@@ -2038,7 +2225,15 @@ def _sentence_profile(text: str) -> Dict:
 
         add_support("agent", agent_mentions or [], id_key="mention_id", label_key="mention_text")
         add_support("target", target_mentions or [], id_key="mention_id", label_key="mention_text")
+        add_support("participant", participant_mentions or [], id_key="mention_id", label_key="mention_text")
         add_support("action", action_mentions_meta or [], id_key="action_id", label_key="mention_text")
+
+        agent_display = ", ".join(clean_agents) or (
+            f"คู่กรณีร่วม ({', '.join(clean_participants)})" if pattern == "mutual" and clean_participants else "ไม่ชัดเจน"
+        )
+        target_display = ", ".join(clean_targets) or (
+            "ร่วมกันทั้งสองฝ่าย" if pattern == "mutual" and clean_participants else "ไม่ชัดเจน"
+        )
 
         events.append({
             "event_id": f"evt{len(events) + 1}",
@@ -2046,8 +2241,9 @@ def _sentence_profile(text: str) -> Dict:
             "agents": clean_agents,
             "targets": clean_targets,
             "actions": clean_actions,
-            "agent": ", ".join(clean_agents) or "ไม่ชัดเจน",
-            "target": ", ".join(clean_targets) or "ไม่ชัดเจน",
+            "participants": clean_participants,
+            "agent": agent_display,
+            "target": target_display,
             "action": ", ".join(clean_actions) or "ไม่ชัดเจน",
             "pattern": pattern,
             "confidence": round(max(0.0, min(1.0, confidence)), 3),
@@ -2076,6 +2272,16 @@ def _sentence_profile(text: str) -> Dict:
                 }
                 for mention in (target_mentions or [])
             ],
+            "participant_mentions": [
+                {
+                    "mention_id": mention.get("mention_id"),
+                    "entity_instance_id": mention.get("entity_instance_id"),
+                    "label": mention.get("normalized") or mention.get("text"),
+                    "start": mention.get("start"),
+                    "end": mention.get("end"),
+                }
+                for mention in (participant_mentions or [])
+            ],
             "action_mentions": [
                 {
                     "action_id": mention.get("action_id"),
@@ -2096,10 +2302,16 @@ def _sentence_profile(text: str) -> Dict:
         for passive in passive_markers:
             clause_end = passive_clause_end(passive["end"])
             passive_spans.append((passive["start"], clause_end))
+            p_left_bound, _ = base_clause_bounds(passive["start"])
             before_passive = [
                 mention
                 for mention in actor_mentions
-                if mention["end"] <= passive["start"] and has_role(mention, "target")
+                if p_left_bound <= mention["end"] <= passive["start"]
+                and has_role(mention, "target")
+                and not any(
+                    mention["end"] <= a["start"] < passive["start"] and a["pattern"] != "context_only"
+                    for a in action_mentions
+                )
             ]
             in_clause_actors = [
                 mention
@@ -2119,7 +2331,7 @@ def _sentence_profile(text: str) -> Dict:
             passive_targets = [normalize_actor(mention) for mention in selected_passive_targets]
             passive_agents = [normalize_actor(mention) for mention in selected_passive_agents]
             passive_actions = [mention["normalized"] for mention in in_clause_actions]
-            inferred_subject = inferred_case_subject()
+            inferred_subject = inferred_case_subject(text_lower[p_left_bound:clause_end])
             if not passive_targets and inferred_subject:
                 passive_targets.append(inferred_subject)
             if passive_agents or passive_actions:
@@ -2139,14 +2351,24 @@ def _sentence_profile(text: str) -> Dict:
                     action_mentions_meta=in_clause_actions,
                 )
 
+    consumed_self_harm_actions: Set[str] = set()
     for action in action_mentions:
         if action["pattern"] not in {"self", "self_or_harm"}:
             continue
-        if action["pattern"] == "self_or_harm" and not any(marker in text_lower for marker in ["ตัวเอง", "ตนเอง", "เอง"]):
-            continue
-        start, end = clause_bounds(action["start"])
+        start, end = clause_bounds(action["start"], anchor_end=action["end"])
+        clause_text = text_lower[start:end]
+        if action["pattern"] == "self_or_harm":
+            if any(p_start <= action["start"] < p_end for p_start, p_end in passive_spans):
+                continue
+            has_local_agent = any(
+                start <= mention["end"] <= action["start"] and has_role(mention, "agent")
+                for mention in actor_mentions
+            )
+            if not any(marker in clause_text for marker in ["ตัวเอง", "ตนเอง", "เอง"]) or has_local_agent:
+                continue
+        consumed_self_harm_actions.add(action["action_id"])
         targets = [normalize_actor(mention) for mention in actor_mentions if start <= mention["start"] <= action["start"] and has_role(mention, "target")]
-        inferred_subject = inferred_case_subject()
+        inferred_subject = inferred_case_subject(clause_text)
         if not targets and inferred_subject:
             targets = [inferred_subject]
         append_event(
@@ -2164,11 +2386,47 @@ def _sentence_profile(text: str) -> Dict:
         )
 
     for action in action_mentions:
-        if action["pattern"] in {"self", "context_only", "evidence_mark"}:
+        if action["pattern"] != "mutual":
+            continue
+        start, end = clause_bounds(action["start"], anchor_end=action["end"])
+        before_participants = [
+            mention for mention in actor_mentions
+            if start <= mention["end"] <= action["start"] and (has_role(mention, "agent") or has_role(mention, "target"))
+        ]
+        after_participants = [
+            mention for mention in actor_mentions
+            if action["end"] <= mention["start"] < end and (has_role(mention, "agent") or has_role(mention, "target"))
+        ]
+        selected_before = contiguous_actor_cluster(before_participants, reverse=True)
+        selected_after = contiguous_actor_cluster(after_participants, reverse=False)
+        participant_mentions = [*selected_before, *selected_after]
+        participant_labels = [normalize_actor(mention) for mention in participant_mentions]
+        has_reciprocal = "กัน" in text_lower[action["end"]:min(len(text_lower), action["end"] + 12)]
+        if len(participant_labels) >= 2 or (len(participant_labels) == 1 and has_reciprocal):
+            append_event(
+                event_type=action["domain"],
+                agents=[],
+                targets=[],
+                actions=[action["normalized"]],
+                span_start=start,
+                span_end=end,
+                confidence=0.84,
+                pattern="mutual",
+                note="ความขัดแย้งร่วมกันทั้งสองฝ่าย (mutual) ไม่กำหนดผู้กระทำ/ผู้ถูกกระทำฝ่ายเดียว",
+                context_actors=participant_labels,
+                action_mentions_meta=[action],
+                participants=participant_labels,
+                participant_mentions=participant_mentions,
+            )
+
+    for action in action_mentions:
+        if action["pattern"] in {"self", "context_only", "evidence_mark", "mutual", "proverb_harm"}:
+            continue
+        if action.get("action_id") in consumed_self_harm_actions:
             continue
         if any(start <= action["start"] < end for start, end in passive_spans):
             continue
-        start, end = clause_bounds(action["start"])
+        start, end = clause_bounds(action["start"], anchor_end=action["end"])
         before_action = [
             mention
             for mention in actor_mentions
@@ -2196,15 +2454,108 @@ def _sentence_profile(text: str) -> Dict:
                 target_mentions=selected_after_action,
                 action_mentions_meta=[action],
             )
+        elif selected_before_action and (
+            action.get("is_proverb_harm")
+            or any(rep["wa_end"] <= action["start"] <= rep["sentence_end"] for rep in reporting_spans)
+        ):
+            # Reported perpetrator / anaphoric pro-verb (e.g. "ญาติแจ้งว่าพ่อทำ", "เพื่อนแจ้งว่าครูฝึกทำ").
+            prior_passives = [
+                ev for ev in events
+                if ev["pattern"] == "passive" and ev["span_start"] < action["start"]
+            ]
+            unresolved_passive = next(
+                (
+                    ev for ev in reversed(prior_passives)
+                    if not ev.get("agents")
+                    and (
+                        action.get("antecedent_action") in ev.get("actions", [])
+                        or ev.get("event_type") == action["domain"]
+                        or action.get("is_proverb_harm")
+                    )
+                ),
+                None,
+            )
+            if unresolved_passive is not None:
+                new_agents = unique([*(unresolved_passive.get("agents") or []), *(normalize_actor(m) for m in selected_before_action)])
+                unresolved_passive["agents"] = new_agents
+                unresolved_passive["agent"] = ", ".join(new_agents) or "ไม่ชัดเจน"
+                unresolved_passive["agent_mentions"] = [
+                    *(unresolved_passive.get("agent_mentions") or []),
+                    *[
+                        {
+                            "mention_id": mention.get("mention_id"),
+                            "entity_instance_id": mention.get("entity_instance_id"),
+                            "label": mention.get("normalized") or mention.get("text"),
+                            "start": mention.get("start"),
+                            "end": mention.get("end"),
+                        }
+                        for mention in selected_before_action
+                    ],
+                ]
+                if action["normalized"] not in (unresolved_passive.get("actions") or []):
+                    unresolved_passive["actions"] = unique([*(unresolved_passive.get("actions") or []), action["normalized"]])
+                    unresolved_passive["action"] = ", ".join(unresolved_passive["actions"])
+                unresolved_passive["action_mentions"] = [
+                    *(unresolved_passive.get("action_mentions") or []),
+                    {
+                        "action_id": action.get("action_id"),
+                        "label": action.get("normalized") or action.get("text"),
+                        "start": action.get("start"),
+                        "end": action.get("end"),
+                        "domain": action.get("domain"),
+                    },
+                ]
+                for mention in selected_before_action:
+                    unresolved_passive["support_spans"].append({
+                        "kind": "agent",
+                        "id": mention.get("mention_id"),
+                        "label": mention.get("mention_text") or mention.get("normalized") or mention.get("text"),
+                        "start": int(mention.get("start", 0) or 0),
+                        "end": int(mention.get("end", 0) or 0),
+                    })
+                unresolved_passive["support_spans"].append({
+                    "kind": "action",
+                    "id": action.get("action_id"),
+                    "label": action.get("mention_text") or action.get("normalized") or action.get("text"),
+                    "start": int(action.get("start", 0) or 0),
+                    "end": int(action.get("end", 0) or 0),
+                })
+                new_end = max(int(unresolved_passive["span_end"]), end)
+                unresolved_passive["span_end"] = new_end
+                unresolved_passive["clause_id"] = f"clause:{unresolved_passive['span_start']}-{new_end}"
+                unresolved_passive["evidence_span"] = evidence_span(unresolved_passive["span_start"], new_end)
+                unresolved_passive["confidence"] = 0.88 if unresolved_passive.get("targets") else 0.72
+                unresolved_passive["needs_review"] = unresolved_passive["confidence"] < 0.65
+                unresolved_passive["note"] = "passive event ที่ระบุผู้กระทำจากคำบอกเล่าในประโยคต่อมา"
+            else:
+                inherited_targets = prior_passives[-1]["targets"] if prior_passives else (
+                    [inferred_case_subject(text_lower)] if inferred_case_subject(text_lower) else []
+                )
+                append_event(
+                    event_type=action["domain"],
+                    agents=[normalize_actor(mention) for mention in selected_before_action],
+                    targets=inherited_targets,
+                    actions=[action["normalized"]],
+                    span_start=start,
+                    span_end=end,
+                    confidence=0.84 if inherited_targets else 0.7,
+                    pattern="active",
+                    note="reported clause attribution: ผู้กระทำจากคำบอกเล่าในประโยคต่อมา",
+                    agent_mentions=selected_before_action,
+                    action_mentions_meta=[action],
+                )
 
     for action in action_mentions:
         if action["pattern"] != "context_only":
             continue
-        start, end = clause_bounds(action["start"])
+        start, end = clause_bounds(action["start"], anchor_end=action["end"])
         context_mentions = [
             mention
             for mention in actor_mentions
-            if start <= mention["start"] < end and ("context" in mention.get("roles", []) or mention.get("group") == "family")
+            if start <= mention["start"] < end and (
+                "context" in mention.get("roles", [])
+                or mention.get("group") in {"family", "relative", "medical", "authority"}
+            )
         ]
         if context_mentions:
             append_event(
@@ -2221,10 +2572,13 @@ def _sentence_profile(text: str) -> Dict:
                 action_mentions_meta=[action],
             )
 
-    role_events = [event for event in events if event["pattern"] != "context_only"]
+    role_events = [event for event in events if event["pattern"] not in {"context_only", "mutual"}]
+    mutual_events = [event for event in events if event["pattern"] == "mutual"]
     agents = unique(agent for event in role_events for agent in event["agents"])
     targets = unique(target for event in role_events for target in event["targets"])
-    actions = unique(action for event in role_events for action in event["actions"])
+    actions = unique(action for event in events if event["pattern"] != "context_only" for action in event["actions"])
+    participants = unique(p for event in mutual_events for p in (event.get("participants") or []))
+    effective_voice = "mutual" if (mutual_events and not role_events) else voice
     if any(agent != "ตนเอง" for agent in agents):
         agents = [agent for agent in agents if agent != "ตนเอง"]
 
@@ -2232,6 +2586,8 @@ def _sentence_profile(text: str) -> Dict:
         relation_summary = f"{', '.join(agents)} -> {', '.join(actions[:2])} -> {', '.join(targets)}"
     elif agents and actions:
         relation_summary = f"{', '.join(agents)} -> {', '.join(actions[:2])}"
+    elif participants and actions:
+        relation_summary = f"ความขัดแย้งร่วม: {' <-> '.join(participants)} ({', '.join(actions[:2])})"
     elif targets:
         relation_summary = f"target: {', '.join(targets)}"
     else:
@@ -2255,7 +2611,8 @@ def _sentence_profile(text: str) -> Dict:
             "agents": agents,
             "targets": targets,
             "actions": actions,
-            "voice": voice,
+            "participants": participants,
+            "voice": effective_voice,
             "relation_summary": relation_summary,
             "mentions": actor_mentions,
         },
@@ -2275,13 +2632,8 @@ def _find_term_spans(text_lower: str, term: str) -> List[Tuple[int, int]]:
     return spans
 
 
-_GLOBAL_GUARDED_BOUNDARY_MARKERS = {"และ", "โดย", "ว่า", "ส่วน"}
-_GLOBAL_BOUNDARY_FOLLOW_CUES = (
-    "ไม่", "ไม่ได้", "ไม่เคย", "ถูก", "โดน", "เด็ก", "บุตร", "ลูก",
-    "ผู้ป่วย", "ผู้รับบริการ", "พ่อ", "แม่", "บิดา", "มารดา",
-    "สามี", "ภรรยา", "แฟน", "เพื่อน", "ญาติ", "ครู",
-    "ตี", "ดุด่า", "ทำร้าย", "ทุบตี", "รังแก", "ทอดทิ้ง",
-)
+_GLOBAL_GUARDED_BOUNDARY_MARKERS = GUARDED_BOUNDARY_MARKERS
+_GLOBAL_BOUNDARY_FOLLOW_CUES = DEFAULT_BOUNDARY_FOLLOW_CUES
 
 
 def _scan_text_boundaries(
@@ -2289,46 +2641,18 @@ def _scan_text_boundaries(
     position: int,
     markers: List[str],
 ) -> Tuple[int, int]:
-    left_boundaries = [0]
-    right_boundaries = [len(text_lower)]
-
-    def marker_is_boundary(found: int, marker: str) -> bool:
-        if marker not in _GLOBAL_GUARDED_BOUNDARY_MARKERS:
-            return True
-        marker_end = found + len(marker)
-        prev_window = text_lower[max(0, found - 18):found]
-        next_window = text_lower[marker_end:min(len(text_lower), marker_end + 18)]
-        if marker == "ว่า":
-            return any(cue in prev_window for cue in ("บอก", "ระบุ", "แจ้ง", "เล่า", "ยืนยัน"))
-        return any(cue in next_window for cue in _GLOBAL_BOUNDARY_FOLLOW_CUES)
-
-    for marker in markers:
-        search_at = 0
-        while True:
-            found = text_lower.find(marker, search_at)
-            if found < 0:
-                break
-            marker_end = found + len(marker)
-            if not marker_is_boundary(found, marker):
-                search_at = marker_end
-                continue
-            if marker_end <= position:
-                left_boundaries.append(marker_end)
-            elif found >= position:
-                right_boundaries.append(found)
-            search_at = marker_end
-    return max(left_boundaries), min(right_boundaries)
+    return _shared_scan_text_boundaries(
+        text_lower,
+        position,
+        markers,
+        guarded_markers=_GLOBAL_GUARDED_BOUNDARY_MARKERS,
+        follow_cues=_GLOBAL_BOUNDARY_FOLLOW_CUES,
+        polarity_mode=True,
+    )
 
 
 def _clause_bounds_for_text(text_lower: str, position: int) -> Tuple[int, int]:
-    boundary_markers = [
-        ",", "，", ".", "。", ";", "；", "\n", "(", ")",
-        " แต่", " แล้ว", " จึง", " จน", " เพราะ", " เนื่องจาก",
-        " อย่างไรก็ตาม", " ขณะเดียวกัน", " ส่วน", " อีกทั้ง", " โดย",
-        "แต่", "แล้ว", "จึง", "จน", "เพราะ", "เนื่องจาก",
-        "อย่างไรก็ตาม", "ขณะเดียวกัน", "ส่วน", "อีกทั้ง", "โดย", "และ",
-    ]
-    return _scan_text_boundaries(text_lower, position, boundary_markers)
+    return _shared_polarity_clause_bounds(text_lower, position)
 
 
 def _candidate_terms(item: Dict[str, Any]) -> List[str]:
@@ -2521,35 +2845,43 @@ def _event_support_spans(event: Dict[str, Any]) -> List[Tuple[int, int]]:
 
 
 def _positive_hardship_patterns(item: Dict[str, Any]) -> List[str]:
+    """Return negative-worded idioms that signify a genuine social-work problem (not a denial)."""
     code = str(item.get("code") or "")
     category = str(item.get("category") or "")
-    patterns = []
+    patterns = [
+        "ไม่กล้าแจ้งความ", "ไม่มีที่พึ่งพิง", "ไม่ได้รับความช่วยเหลือ", "ช่วยเหลือตัวเองไม่ได้",
+    ]
     if code.startswith("10") or "การเงิน" in category:
         patterns.extend([
             "ไม่มีเงิน", "เงินไม่พอ", "รายได้ไม่พอ", "รายได้ไม่เพียงพอ",
-            "จ่ายไม่ไหว", "หนี้", "หนี้สิน", "หนี้นอกระบบ", "กู้ยืม",
-            "ค้างชำระ", "ค่าเช่า", "ยังไม่ได้นำส่ง", "ไม่ได้นำส่ง", "ดอก",
-            "ค่าเทอม", "ค่าเทอมไม่พอ", "หาเงินค่าเทอมไม่พอ", "เงินค่าเทอม",
-            "ไม่มีเงินจ่ายค่าเทอม", "หาเงินไม่พอ", "เงินไม่พอใช้", "ขาดแคลนเงิน",
+            "จ่ายไม่ไหว", "ไม่สามารถชำระ", "ยังไม่ได้นำส่ง", "ไม่ได้นำส่ง",
+            "หาเงินไม่พอ", "เงินไม่พอใช้", "ขาดแคลนเงิน", "ไม่พอจ่าย",
+            "ไม่มีรายได้", "ไม่มีเงินกิน", "ไม่มีเงินจ่าย",
         ])
     if code.startswith("11") or "การศึกษา" in category:
         patterns.extend([
-            "ค่าเทอมไม่พอ", "ขาดค่าเทอม", "หาเงินค่าเทอมไม่พอ", "เงินค่าเทอม", "ไม่มีเงินจ่ายค่าเทอม",
+            "ค่าเทอมไม่พอ", "ขาดค่าเทอม", "หาเงินค่าเทอมไม่พอ", "ไม่มีเงินจ่ายค่าเทอม",
+            "ไม่สามารถจ่ายค่าเล่าเรียน", "ไม่มีเงินจ่ายค่าเล่าเรียน", "จ่ายค่าเล่าเรียนไม่พอ",
+            "ไม่อยากไปโรงเรียน", "ไม่อยากเรียน", "ไม่สนใจเรียน", "ไม่ได้เรียน", "ไม่ได้ไปโรงเรียน",
         ])
     if code.startswith("12") or "อาชีพ" in category:
         patterns.extend([
-            "ไม่มีงาน", "ว่างงาน", "ตกงาน", "ทำงานไม่ได้", "ไม่มีอาชีพ",
-            "งานไม่มั่นคง", "รายได้ไม่แน่นอน",
+            "ไม่มีงาน", "ทำงานไม่ได้", "หางานไม่ได้", "ไม่มีอาชีพ",
+            "งานไม่มั่นคง", "รายได้ไม่แน่นอน", "ไม่มีรายได้", "ไม่จ่ายค่าแรง", "ไม่ได้รับค่าจ้าง",
         ])
-    if code.startswith("08") or code.startswith("Z59") or "ที่อยู่อาศัย" in category:
-        patterns.extend(["ไม่มีที่อยู่", "ไม่มีที่อยู่อาศัย", "ไม่มีบ้าน", "ไร้ที่พึ่ง", "เร่ร่อน"])
-    if code.startswith("02") or "ครอบครัว" in category:
+    if code.startswith("08") or code.startswith("Z59") or code.startswith("07") or "ที่อยู่อาศัย" in category or "ผู้ดูแล" in category:
         patterns.extend([
-            "ไม่สนใจ", "ไม่ใส่ใจ", "ไม่ดูแล", "ไม่ยอมดูแล", "ทอดทิ้ง", "ปล่อยปละละเลย", "ไม่รับผิดชอบ",
+            "ไม่มีที่อยู่", "ไม่มีที่อยู่อาศัย", "ไม่มีบ้าน", "ไร้ที่พึ่ง",
+            "ไม่มีคนดูแล", "ไม่มีผู้ดูแล", "ดูแลไม่ไหว", "พักผ่อนไม่พอ",
         ])
-    if code.startswith("16") or "สารเสพติด" in category or "สุรา" in category:
+    if code.startswith("02") or code.startswith("01") or "ครอบครัว" in category or "มารดา" in category:
         patterns.extend([
-            "ติดสุรา", "ติดเหล้า", "ดื่มสุรา", "ดื่มเหล้า", "ติดยา", "ติดสารเสพติด", "เสพยา",
+            "ไม่สนใจ", "ไม่ใส่ใจ", "ไม่ดูแล", "ไม่ยอมดูแล", "ไม่รับผิดชอบ", "ไม่พูดคุยกัน",
+        ])
+    if code.startswith("13") or "กฎหมาย" in category:
+        patterns.extend([
+            "ไม่ส่งประกันสังคม", "ไม่จ่ายค่าแรง", "ไม่จ่ายเงินทดแทน", "เบิกประกันสังคมไม่ได้",
+            "ไม่มีเอกสาร", "ไม่มีสิทธิ",
         ])
     if code.startswith("14") or code.startswith("17") or code.startswith(("I", "G", "E")) or "สุขภาพ" in category or "อุปสรรค" in category:
         patterns.extend([
@@ -2557,6 +2889,7 @@ def _positive_hardship_patterns(item: Dict[str, Any]) -> List[str]:
             "ไม่กินยา", "ไม่ร่วมมือรักษา", "ไม่มาตามนัด", "ขาดนัด", "ขาดนัดหมาย",
             "ช่วยเหลือตัวเองไม่ได้", "พูดไม่ได้", "ควบคุมไม่ได้", "ปลดหนี้ไม่ได้",
             "กินยาไม่สม่ำเสมอ", "ไม่มีเวลาพักผ่อน", "ไม่ได้พักผ่อน", "เข้ากับเพื่อนบ้านไม่ได้",
+            "ไม่เข้าใจโรค", "ใช้สิทธิไม่ได้", "ไม่มีสิทธิรักษา",
         ])
     return patterns
 
@@ -2570,14 +2903,14 @@ def _candidate_allows_actor_relation(item: Dict[str, Any]) -> bool:
     relation_text = " ".join([code, category, name, terms])
     relation_markers = [
         "ความรุนแรง", "ทารุณ", "ทำร้าย", "ดุด่า", "ตี", "ทุบตี",
-        "ล่วงละเมิด", "ขัดแย้ง", "ทะเลาะ", "ความสัมพันธ์",
+        "ล่วงละเมิด", "ข่มขืน", "ขัดแย้ง", "ทะเลาะ", "ความสัมพันธ์",
         "บิดา", "มารดา", "บุตร", "คู่สมรส", "ครอบครัว",
     ]
-    if code in {"0101", "0102", "0201", "0206", "0401", "0502", "0901"}:
+    if code in {"0101", "0102", "0201", "0206", "0401", "0502", "0601", "0901", "T74", "T74.1", "T74.2"}:
         return True
-    if code.startswith(("01", "02", "04", "05", "09")) and any(marker in relation_text for marker in relation_markers):
+    if code.startswith(("01", "02", "04", "05", "06", "09", "T74")) and any(marker in relation_text for marker in relation_markers):
         return True
-    return any(marker in terms for marker in relation_markers[:7])
+    return any(marker in terms for marker in relation_markers[:8])
 
 
 def _candidate_event_action_matches(item: Dict[str, Any], event: Dict[str, Any]) -> bool:
@@ -2590,19 +2923,27 @@ def _candidate_event_action_matches(item: Dict[str, Any], event: Dict[str, Any])
     return any(action in term or term in action for action in actions for term in terms)
 
 
-def _candidate_relation(item: Dict[str, Any], case_text: str, sentence_profile: Dict[str, Any]) -> Dict[str, str]:
-    match_spans = _candidate_match_spans(item, case_text)
+def _select_best_event_for_item(
+    item: Dict[str, Any],
+    case_text: str,
+    events: List[Dict[str, Any]],
+    *,
+    extra_spans: Optional[List[Dict[str, Any]]] = None,
+    min_score: int = 200,
+) -> Optional[Dict[str, Any]]:
+    """Rank candidate events by span overlap/proximity and actor-domain alignment."""
+    if not events:
+        return None
     evidence_spans = _candidate_evidence_spans(item, case_text)
-    events = sentence_profile.get("events", []) or []
-    if not match_spans or not events or not _candidate_allows_actor_relation(item):
-        return {
-            "actor": "ไม่ชัดเจน",
-            "target": "ไม่ชัดเจน",
-            "action": "ไม่ชัดเจน",
-            "relation": "ไม่พบบทบาทผู้กระทำ/ผู้ถูกกระทำชัดเจน",
-            "event_id": "",
-            "event_span": "",
-        }
+    match_spans = _candidate_match_spans(item, case_text)
+    probe_spans = [*(extra_spans or []), *evidence_spans, *match_spans]
+    if not probe_spans:
+        return events[0]
+
+    code = str(item.get("code") or "")
+    parent_child_actors = {"พ่อ", "แม่", "บิดา", "มารดา", "ผู้ปกครอง", "พ่อเลี้ยง", "แม่เลี้ยง", "เด็ก", "ลูก", "บุตร", "ผู้รับบริการ/เด็ก"}
+    spouse_actors = {"สามี", "ภรรยา", "คู่สมรส", "แฟน", "คู่รัก"}
+    peer_only_actors = {"เพื่อน", "เพื่อนร่วมชั้น", "รุ่นพี่"}
 
     best_event = None
     best_score = None
@@ -2611,14 +2952,25 @@ def _candidate_relation(item: Dict[str, Any], case_text: str, sentence_profile: 
         event_end = int(event.get("span_end", 0) or 0)
         event_span = (event_start, event_end)
         support_spans = _event_support_spans(event)
-        if not _candidate_event_action_matches(item, event):
-            continue
+        ev_actors = set(event.get("agents") or []) | set(event.get("targets") or []) | set(event.get("participants") or [])
+
+        domain_bonus = 0
+        if code.startswith(("0206", "02")):
+            if ev_actors & parent_child_actors:
+                domain_bonus += 120
+            if (event.get("agents") or []) and set(event.get("agents") or []).issubset(peer_only_actors):
+                domain_bonus -= 90
+        elif code.startswith(("0102", "01")):
+            if ev_actors & spouse_actors:
+                domain_bonus += 120
+            elif ev_actors & parent_child_actors and not (ev_actors & spouse_actors):
+                domain_bonus -= 80
 
         local_score = None
-        for span in evidence_spans + match_spans:
+        for span in probe_spans:
             candidate_span = (int(span["start"]), int(span["end"]))
             distance = _span_distance(candidate_span, event_span)
-            score = max(0, 220 - distance)
+            score = max(0, 220 - distance) + domain_bonus
             if bool(span.get("user_adjusted")) or str(span.get("position_source", "")) == "user_adjusted":
                 score += 260
             if str(span.get("scope", "")) == "anchor":
@@ -2634,7 +2986,7 @@ def _candidate_relation(item: Dict[str, Any], case_text: str, sentence_profile: 
             elif support_distance is not None:
                 score += max(0, 120 - support_distance)
 
-            if span in evidence_spans:
+            if span in evidence_spans or (extra_spans and span in extra_spans):
                 score += 30
 
             if local_score is None or score > local_score:
@@ -2646,7 +2998,15 @@ def _candidate_relation(item: Dict[str, Any], case_text: str, sentence_profile: 
             best_event = event
             best_score = local_score
 
-    if not best_event or (best_score is not None and best_score < 200):
+    if best_score is not None and best_score < min_score:
+        return None
+    return best_event
+
+
+def _candidate_relation(item: Dict[str, Any], case_text: str, sentence_profile: Dict[str, Any]) -> Dict[str, str]:
+    match_spans = _candidate_match_spans(item, case_text)
+    events = sentence_profile.get("events", []) or []
+    if not match_spans or not events or not _candidate_allows_actor_relation(item):
         return {
             "actor": "ไม่ชัดเจน",
             "target": "ไม่ชัดเจน",
@@ -2656,9 +3016,35 @@ def _candidate_relation(item: Dict[str, Any], case_text: str, sentence_profile: 
             "event_span": "",
         }
 
+    matching_events = [event for event in events if _candidate_event_action_matches(item, event)]
+    best_event = _select_best_event_for_item(item, case_text, matching_events, min_score=200)
+    if not best_event:
+        return {
+            "actor": "ไม่ชัดเจน",
+            "target": "ไม่ชัดเจน",
+            "action": "ไม่ชัดเจน",
+            "relation": "ไม่พบบทบาทผู้กระทำ/ผู้ถูกกระทำชัดเจน",
+            "event_id": "",
+            "event_span": "",
+        }
+
+    action = best_event.get("action") or "ไม่ชัดเจน"
+    if best_event.get("pattern") == "mutual" and best_event.get("participants"):
+        participants = best_event.get("participants") or []
+        actor = ", ".join(participants)
+        target = "ร่วมกันทั้งสองฝ่าย"
+        relation = f"{' <-> '.join(participants)} ({action})"
+        return {
+            "actor": actor,
+            "target": target,
+            "action": action,
+            "relation": relation,
+            "event_id": str(best_event.get("event_id") or ""),
+            "event_span": f"{best_event.get('span_start', 0)}-{best_event.get('span_end', 0)}",
+        }
+
     actor = best_event.get("agent") or "ไม่ชัดเจน"
     target = best_event.get("target") or "ไม่ชัดเจน"
-    action = best_event.get("action") or "ไม่ชัดเจน"
     if actor != "ไม่ชัดเจน" and target != "ไม่ชัดเจน" and action != "ไม่ชัดเจน":
         relation = f"{actor} -> {action} -> {target}"
     elif actor != "ไม่ชัดเจน" and action != "ไม่ชัดเจน":
@@ -2673,6 +3059,20 @@ def _candidate_relation(item: Dict[str, Any], case_text: str, sentence_profile: 
         "event_id": str(best_event.get("event_id") or ""),
         "event_span": f"{best_event.get('span_start', 0)}-{best_event.get('span_end', 0)}",
     }
+
+
+_STRONG_API_NEGATION_MARKERS = {
+    "ไม่ได้", "ไม่เคย", "ไม่พบ", "ปฏิเสธ", "ไม่ใช่", "ยังไม่",
+    "ไม่แสดง", "ไม่ปรากฏ", "ไม่มีปัญหา", "ไม่มีอาการ", "ไม่มีความคิด", "ไม่มีประวัติ",
+}
+_ABSTRACT_OVERLAP_NEGATION_MARKERS = (
+    "ไม่มีปัญหา", "ไม่มีอาการ", "ไม่มีความคิด", "ไม่มีประวัติ",
+)
+_LACK_RESOURCE_TAIL_TERMS = (
+    "เงิน", "รายได้", "งาน", "อาชีพ", "ที่อยู่", "ที่อยู่อาศัย", "บ้าน",
+    "คนดูแล", "ผู้ดูแล", "ที่พึ่งพิง", "ค่าเทอม", "ค่าเล่าเรียน", "สิทธิ",
+    "อาหาร", "น้ำ", "ไฟฟ้า",
+)
 
 
 def _candidate_polarity_signal(
@@ -2694,7 +3094,8 @@ def _candidate_polarity_signal(
         }
 
     marker_spans: List[Tuple[int, int, str]] = []
-    for marker in negation_markers:
+    expanded_markers = list(dict.fromkeys([*negation_markers, *_ABSTRACT_OVERLAP_NEGATION_MARKERS]))
+    for marker in expanded_markers:
         for start, end in _find_term_spans(text_lower, marker.lower()):
             marker_spans.append((start, end, marker))
 
@@ -2702,21 +3103,34 @@ def _candidate_polarity_signal(
     for span in match_spans:
         term = str(span.get("keyword", "") or "").lower().strip()
         term_start = int(span["start"])
+        term_end = int(span["end"])
         clause_start, clause_end = _clause_bounds_for_text(text_lower, term_start)
         clause_text = text_lower[clause_start:clause_end]
-        for marker_start, marker_end, _marker in marker_spans:
-            if marker_start < clause_start or marker_end > clause_end:
+        for marker_start, marker_end, marker_label in marker_spans:
+            if marker_start < clause_start or marker_start > clause_end:
                 continue
-            if term_start < marker_end:
-                continue
-            if term_start - marker_end > 28:
-                continue
-            between = text_lower[marker_end:term_start]
-            if any(breaker in between for breaker in POLARITY_SCOPE_BREAKERS):
-                continue
+            is_abstract_overlap = (
+                marker_label in _ABSTRACT_OVERLAP_NEGATION_MARKERS
+                and marker_start < term_start < marker_end
+                and marker_end <= clause_end
+            )
+            if not is_abstract_overlap:
+                if marker_end > clause_end or term_start < marker_end:
+                    continue
+                between = text_lower[marker_end:term_start]
+                has_complement_wa = marker_label in _STRONG_API_NEGATION_MARKERS and "ว่า" in between
+                max_gap = 52 if has_complement_wa else 28
+                if term_start - marker_end > max_gap:
+                    continue
+                if any(breaker in between for breaker in POLARITY_SCOPE_BREAKERS):
+                    continue
+                if marker_label == "ไม่มี":
+                    tail_check = text_lower[marker_end:min(clause_end, term_end + 8)]
+                    if any(tail_check.lstrip().startswith(lack) or lack in between for lack in _LACK_RESOURCE_TAIL_TERMS):
+                        continue
             if hardship_patterns and any(pattern in clause_text for pattern in hardship_patterns):
                 continue
-            negated_terms.append(term or case_text[term_start:int(span["end"])])
+            negated_terms.append(term or case_text[term_start:term_end])
             break
 
     negated_terms = list(dict.fromkeys(negated_terms))
@@ -2850,16 +3264,41 @@ def _grounded_explanation(
         "action": str(item.get("polarity_action") or "ไม่ชัดเจน"),
     }
     evidence_spans = _candidate_evidence_spans(item, case_text)
+    linked_event = next(
+        (
+            event for event in (sentence_profile.get("events", []) or [])
+            if item.get("polarity_event_id") and event.get("event_id") == item.get("polarity_event_id")
+        ),
+        None,
+    )
     quote = ""
-    for span in evidence_spans:
-        start_value = span.get("start", -1)
-        end_value = span.get("end", -1)
-        start = int(start_value) if start_value is not None else -1
-        end = int(end_value) if end_value is not None else -1
-        if 0 <= start < end <= len(case_text):
-            quote = case_text[start:end].strip()
-            if quote:
-                break
+    if linked_event is not None:
+        ev_span = (int(linked_event.get("span_start", 0) or 0), int(linked_event.get("span_end", 0) or 0))
+        for span in evidence_spans:
+            start = int(span.get("start", -1) or -1)
+            end = int(span.get("end", -1) or -1)
+            if 0 <= start < end <= len(case_text) and _spans_overlap((start, end), ev_span):
+                candidate_quote = case_text[start:end].strip()
+                if candidate_quote:
+                    quote = candidate_quote
+                    break
+        if not quote:
+            event_quote = _event_exact_quote(linked_event, case_text)
+            if event_quote and any(
+                str(kw).strip().lower() in event_quote.lower()
+                for kw in (item.get("matched_keywords") or [])
+            ):
+                quote = event_quote
+    if not quote:
+        for span in evidence_spans:
+            start_value = span.get("start", -1)
+            end_value = span.get("end", -1)
+            start = int(start_value) if start_value is not None else -1
+            end = int(end_value) if end_value is not None else -1
+            if 0 <= start < end <= len(case_text):
+                quote = case_text[start:end].strip()
+                if quote:
+                    break
 
     indicator_scope = quote.lower() if quote else case_text.lower()
     indicators = [
@@ -2869,7 +3308,9 @@ def _grounded_explanation(
     ]
     indicators = list(dict.fromkeys(indicators))
     name = str(item.get("name") or item.get("code") or "ประเด็นที่เกี่ยวข้อง")
-    if relation["actor"] != "ไม่ชัดเจน" and relation["action"] != "ไม่ชัดเจน":
+    if relation["target"] == "ร่วมกันทั้งสองฝ่าย" and relation["actor"] != "ไม่ชัดเจน" and relation["action"] != "ไม่ชัดเจน":
+        lead = f"พบความขัดแย้งร่วมกัน ({relation['action']}) ระหว่าง {relation['actor']}"
+    elif relation["actor"] != "ไม่ชัดเจน" and relation["action"] != "ไม่ชัดเจน":
         target_suffix = f"ต่อ{relation['target']}" if relation["target"] != "ไม่ชัดเจน" else ""
         lead = f"{relation['actor']}มีการ{relation['action']}{target_suffix}"
     else:
@@ -2911,7 +3352,18 @@ def _abuse_evidence_aspects(
                 for term in indicators
             )
         ]
-        event = matching_events[0] if matching_events else None
+        indicator_spans = [
+            {"start": start, "end": end, "scope": "indicator"}
+            for term in indicators
+            for start, end in _find_term_spans(text_lower, term)
+        ]
+        event = _select_best_event_for_item(
+            item,
+            case_text,
+            matching_events,
+            extra_spans=indicator_spans,
+            min_score=0,
+        )
         quote = _event_exact_quote(event, case_text) if event else ""
         if not quote:
             for span in _candidate_evidence_spans(item, case_text):
@@ -3849,6 +4301,7 @@ def _preferred_artifact_alias(pattern: str) -> Optional[Path]:
 
 def _proper_summary_candidate_paths() -> List[Path]:
     paths: List[Path] = list(sorted(Path(".").glob("evaluation_results/proper_eval_summary_*.json")))
+    paths.extend(sorted(Path("evaluation_results").glob("proper_eval_current*/proper_eval_latest_summary.json")))
     # These are completed rankings re-scored against shared corpus qrels, not
     # fresh retrieval runs. They contain the corrected relevance denominators.
     paths.extend(sorted(Path("evaluation_results").glob("retrieval_qrels_derived*/retrieval_qrels_summary.json")))
@@ -4327,6 +4780,23 @@ def _latest_statistical_summary() -> Dict[str, Any]:
     }
 
 
+_SENSITIVITY_METRIC_ALIASES: Dict[str, Tuple[str, ...]] = {
+    "precision_at_k": ("precision_at_k", "P@10", "P@5"),
+    "recall_at_k": ("recall_at_k", "R@10", "R@5"),
+    "f1_at_k": ("f1_at_k", "F1@10", "F1@5"),
+    "ndcg_at_k": ("ndcg_at_k", "nDCG@10", "nDCG@5"),
+    "map": ("map", "MAP"),
+    "mrr": ("mrr", "MRR"),
+}
+
+
+def _first_existing_path(*candidates: Path) -> Path:
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+    return candidates[0]
+
+
 def _csv_group_summary(path: Path, group_key: str, metrics: List[str]) -> Dict[str, Any]:
     if not path.exists():
         return {"source": None, "rows": [], "best": None}
@@ -4336,12 +4806,16 @@ def _csv_group_summary(path: Path, group_key: str, metrics: List[str]) -> Dict[s
             reader = csv.DictReader(handle)
             for row in reader:
                 group = row.get(group_key)
-                if group is None:
+                if group is None or not str(group).strip():
                     continue
                 bucket = groups.setdefault(group, {"count": 0, "sums": {metric: 0.0 for metric in metrics}})
                 bucket["count"] += 1
                 for metric in metrics:
-                    value = _safe_number(row.get(metric))
+                    value = None
+                    for col in _SENSITIVITY_METRIC_ALIASES.get(metric, (metric,)):
+                        value = _safe_number(row.get(col))
+                        if value is not None:
+                            break
                     if value is not None:
                         bucket["sums"][metric] += value
     except Exception as exc:
@@ -4657,12 +5131,55 @@ def _proper_doc_scaling_runs() -> Dict[str, Any]:
     }
 
 
+_SENSITIVITY_SPECS: Tuple[Tuple[str, str, str, str, Tuple[str, ...], str], ...] = (
+    (
+        "alpha",
+        "alpha_sensitivity",
+        "Alpha sensitivity",
+        "alpha",
+        ("evaluation_results/ablation_current/rq2_results.csv", "ablation_results/rq2_α_parameter_sensitivity.csv"),
+        "ablation_study.py::RQ2_AlphaSensitivity",
+    ),
+    (
+        "l2_filtering",
+        "l2_filtering",
+        "L2 filtering impact",
+        "variant",
+        ("evaluation_results/rq1_current/rq1_results.csv", "ablation_results/rq1_l2_filtering_impact.csv"),
+        "ablation_study.py::RQ1_L2Filtering",
+    ),
+    (
+        "matching_method",
+        "matching_method",
+        "Soft vs hard matching",
+        "variant",
+        ("evaluation_results/ablation_current/rq3_results.csv", "ablation_results/rq3_soft_vs_hard_matching.csv"),
+        "ablation_study.py::RQ3_MatchingMethod",
+    ),
+    (
+        "prior",
+        "severity_prior",
+        "Severity prior impact",
+        "variant",
+        ("evaluation_results/ablation_current/rq4_results.csv", "ablation_results/rq4_prior_calculation_impact.csv"),
+        "ablation_study.py::RQ4_PriorCalculation",
+    ),
+)
+
+
+def _sensitivity_path(summary_key: str) -> Path:
+    for key, _, _, _, candidates, _ in _SENSITIVITY_SPECS:
+        if key == summary_key:
+            return _first_existing_path(*(Path(candidate) for candidate in candidates))
+    raise KeyError(summary_key)
+
+
 def _sensitivity_summary() -> Dict[str, Any]:
     metric_names = ["precision_at_k", "recall_at_k", "f1_at_k", "ndcg_at_k", "map", "mrr"]
-    alpha = _csv_group_summary(Path("ablation_results/rq2_α_parameter_sensitivity.csv"), "alpha", metric_names)
-    l2 = _csv_group_summary(Path("ablation_results/rq1_l2_filtering_impact.csv"), "variant", metric_names)
-    matching = _csv_group_summary(Path("ablation_results/rq3_soft_vs_hard_matching.csv"), "variant", metric_names)
-    prior = _csv_group_summary(Path("ablation_results/rq4_prior_calculation_impact.csv"), "variant", metric_names)
+    alpha = _csv_group_summary(_sensitivity_path("alpha"), "alpha", metric_names)
+    l2 = _csv_group_summary(_sensitivity_path("l2_filtering"), "variant", metric_names)
+    matching = _csv_group_summary(_sensitivity_path("matching_method"), "variant", metric_names)
+    prior = _csv_group_summary(_sensitivity_path("prior"), "variant", metric_names)
     return {
         "alpha": {
             **alpha,
@@ -5147,10 +5664,18 @@ def _thesis_protocol_summary(
 
 
 def _research_evidence_artifacts() -> Dict[str, Any]:
-    """Read the archived evidence referenced in Chapter 4 without shipping case data."""
+    """Read the retrieval and archived evaluation evidence without shipping case data."""
     results = Path("evaluation_results")
-    retrieval_path = results / "retrieval_qrels_derived_20260912" / "ch4_retrieval_tables.json"
-    ablation_path = results / "rq1_3arms_qrels_20260913_182316" / "rq1_pairwise_wilcoxon_holm.json"
+    current_retrieval_path = results / "proper_eval_current_k15" / "ch4_retrieval_tables.json"
+    retrieval_path = (
+        current_retrieval_path
+        if current_retrieval_path.exists()
+        else results / "retrieval_qrels_derived_20260912" / "ch4_retrieval_tables.json"
+    )
+    ablation_path = _first_existing_path(
+        results / "rq1_current" / "rq1_pairwise_wilcoxon_holm.json",
+        results / "rq1_3arms_qrels_20260913_182316" / "rq1_pairwise_wilcoxon_holm.json",
+    )
     agreement_path = results / "relevance_judgment_agreement.json"
     retrieval = _read_json_path(retrieval_path)
     ablation = _read_json_path(ablation_path)
@@ -5190,6 +5715,205 @@ def _research_evidence_artifacts() -> Dict[str, Any]:
             "source": str(agreement_path),
             **{key: agreement.get(key) for key in ("metadata", "inter_annotator", "human_vs_keyword_judge")},
         }
+
+    l1_variants_path = results / "l1_variants_evaluation.json"
+    l1_variants = _read_json_path(l1_variants_path)
+    if isinstance(l1_variants, dict) and isinstance(l1_variants.get("baseline"), dict) and isinstance(l1_variants.get("context_gated"), dict):
+        evidence["l1_variants"] = {
+            "source": str(l1_variants_path),
+            "baseline": l1_variants["baseline"],
+            "context_gated": l1_variants["context_gated"],
+        }
+
+    l2_comp_path = _first_existing_path(
+        results / "model_comparison" / "l2_model_comparison_current.json",
+        results / "model_comparison" / "l2_model_comparison_typhoon8b_vs_gemma4b.json",
+    )
+    l2_comp = _read_json_path(l2_comp_path)
+    if isinstance(l2_comp, dict) and isinstance(l2_comp.get("aggregates"), dict) and l2_comp["aggregates"]:
+        model_rows = []
+        for model_id, agg in l2_comp["aggregates"].items():
+            if not isinstance(agg, dict):
+                continue
+            model_rows.append({
+                "model": model_id,
+                "all_cases": agg.get("all_cases"),
+                "l2_triggered_subset": agg.get("l2_triggered_subset"),
+                "l2_attempt_rate": agg.get("l2_attempt_rate"),
+                "l2_degraded_rate": agg.get("l2_degraded_rate"),
+                "high_severity_false_negatives": agg.get("high_severity_false_negatives"),
+                "latency_ms": agg.get("latency_ms"),
+            })
+        pairwise_sig = []
+        per_case = l2_comp.get("per_case") if isinstance(l2_comp.get("per_case"), dict) else {}
+        model_ids = [row["model"] for row in model_rows if isinstance(per_case.get(row["model"]), list)]
+        if len(model_ids) >= 2:
+            try:
+                from scipy.stats import wilcoxon
+                from statsmodels.stats.multitest import multipletests
+
+                primary_id, secondary_id = model_ids[0], model_ids[1]
+                map_a = {c["case_id"]: c for c in per_case[primary_id] if isinstance(c, dict) and c.get("case_id")}
+                map_b = {c["case_id"]: c for c in per_case[secondary_id] if isinstance(c, dict) and c.get("case_id")}
+                shared_ids = sorted(set(map_a).intersection(map_b))
+                metric_specs = [
+                    ("precision", "Macro Precision"),
+                    ("recall", "Macro Recall"),
+                    ("f1", "Macro F1"),
+                    ("exact_match", "Exact Match"),
+                    ("jaccard", "Jaccard"),
+                ]
+                raw_ps = []
+                temp_rows = []
+                for key, label in metric_specs:
+                    diffs = [
+                        float(map_a[cid]["detector_metrics"][key]) - float(map_b[cid]["detector_metrics"][key])
+                        for cid in shared_ids
+                        if isinstance(map_a[cid].get("detector_metrics"), dict)
+                        and isinstance(map_b[cid].get("detector_metrics"), dict)
+                        and key in map_a[cid]["detector_metrics"]
+                        and key in map_b[cid]["detector_metrics"]
+                    ]
+                    nonzero = [d for d in diffs if abs(d) > 1e-12]
+                    p_val = float(wilcoxon(diffs, zero_method="wilcox").pvalue) if nonzero else 1.0
+                    raw_ps.append(p_val)
+                    temp_rows.append({
+                        "metric": key,
+                        "label": label,
+                        "primary_model": primary_id,
+                        "secondary_model": secondary_id,
+                        "mean_delta": (sum(diffs) / len(diffs)) if diffs else 0.0,
+                        "n_nonzero": len(nonzero),
+                        "raw_p": p_val,
+                    })
+                if raw_ps:
+                    _, holm_ps, _, _ = multipletests(raw_ps, method="holm")
+                    for idx, item in enumerate(temp_rows):
+                        item["holm_p"] = float(holm_ps[idx])
+                        item["significant_0_05"] = bool(holm_ps[idx] < 0.05)
+                    pairwise_sig = temp_rows
+            except Exception:
+                pairwise_sig = []
+        evidence["l2_model_comparison"] = {
+            "source": str(l2_comp_path),
+            "created_at": l2_comp.get("created_at"),
+            "test_cases": l2_comp.get("test_cases"),
+            "models": model_rows,
+            "pairwise_significance": pairwise_sig,
+        }
+
+    polarity_gate_path, polarity_gate = _latest_json("evaluation_results/polarity_gate_ablation_*.json")
+    if polarity_gate_path and isinstance(polarity_gate.get("conditions"), dict):
+        no_gate = polarity_gate["conditions"].get("no_gate", {})
+        with_gate = polarity_gate["conditions"].get("with_gate", {})
+        evidence["polarity_gate_ablation"] = {
+            "source": str(polarity_gate_path),
+            "timestamp": polarity_gate.get("metadata", {}).get("timestamp") if isinstance(polarity_gate.get("metadata"), dict) else None,
+            "no_gate": {
+                "overall": no_gate.get("overall"),
+                "adversarial_test": (no_gate.get("slice_summaries") or {}).get("adversarial_test") if isinstance(no_gate.get("slice_summaries"), dict) else None,
+            },
+            "with_gate": {
+                "overall": with_gate.get("overall"),
+                "adversarial_test": (with_gate.get("slice_summaries") or {}).get("adversarial_test") if isinstance(with_gate.get("slice_summaries"), dict) else None,
+            },
+        }
+
+    rq6_csv_path = _first_existing_path(
+        results / "ablation_current" / "rq6_results.csv",
+        results / "rq6_scorefix_20260912_v3" / "rq6_results.csv",
+    )
+    rq6_sig_path = rq6_csv_path.with_name("rq6_significance.csv")
+    if rq6_csv_path.exists():
+        try:
+            with rq6_csv_path.open("r", encoding="utf-8") as handle:
+                rq6_rows = list(csv.DictReader(handle))
+            sig_lookup: Dict[Tuple[str, str], Dict[str, Any]] = {}
+            if rq6_sig_path.exists():
+                with rq6_sig_path.open("r", encoding="utf-8") as handle:
+                    for srow in csv.DictReader(handle):
+                        sig_lookup[(str(srow.get("comparison", "")), str(srow.get("metric", "")))] = {
+                            "raw_p": _safe_number(srow.get("raw_p")),
+                            "holm_p": _safe_number(srow.get("holm_p")),
+                            "n_nonzero": int(float(srow.get("n_nonzero_differences") or 0)),
+                            "significant_0_05": str(srow.get("significant_0_05", "")).lower() == "true",
+                        }
+            grouped_rq6: Dict[str, List[Dict[str, str]]] = {}
+            for row in rq6_rows:
+                variant = str(row.get("variant") or "").strip()
+                if variant:
+                    grouped_rq6.setdefault(variant, []).append(row)
+            variants_out = []
+            for variant, vrows in grouped_rq6.items():
+                n_cases = len(vrows)
+                if not n_cases:
+                    continue
+                def _avg(col: str) -> Optional[float]:
+                    vals = [_safe_number(r.get(col)) for r in vrows]
+                    clean = [v for v in vals if v is not None]
+                    return sum(clean) / len(clean) if clean else None
+                variants_out.append({
+                    "variant": variant,
+                    "n_cases": n_cases,
+                    "nDCG@5": _avg("nDCG@5"),
+                    "nDCG@10": _avg("nDCG@10"),
+                    "MAP": _avg("MAP"),
+                    "MRR": _avg("MRR"),
+                    "h2l_mean_top5": _avg("h2l_mean_top5"),
+                    "rank_changed_at5": sum(1 for r in vrows if str(r.get("rank_changed_at5", "")).lower() == "true"),
+                    "rank_changed_at10": sum(1 for r in vrows if str(r.get("rank_changed_at10", "")).lower() == "true"),
+                    "significance_ndcg10": sig_lookup.get((variant, "nDCG@10")),
+                })
+            if variants_out:
+                evidence["rq6_component_ablation"] = {
+                    "source": str(rq6_csv_path),
+                    "significance_source": str(rq6_sig_path) if rq6_sig_path.exists() else None,
+                    "variants": variants_out,
+                }
+        except Exception:
+            pass
+
+    sens_csv_path = Path("sensitivity_results/sensitivity_raw.csv")
+    sens_meta_path = Path("sensitivity_results/run_metadata.json")
+    if sens_csv_path.exists():
+        try:
+            sens_meta = _read_json_path(sens_meta_path) if sens_meta_path.exists() else {}
+            with sens_csv_path.open("r", encoding="utf-8") as handle:
+                sens_rows = list(csv.DictReader(handle))
+            by_param: Dict[str, List[Dict[str, str]]] = {}
+            for row in sens_rows:
+                param = str(row.get("parameter") or "").strip()
+                if param:
+                    by_param.setdefault(param, []).append(row)
+            params_out = []
+            for param, prows in by_param.items():
+                deltas = [_safe_number(r.get("delta_score_pct")) for r in prows]
+                clean_deltas = [d for d in deltas if d is not None]
+                default_row = next((r for r in prows if str(r.get("is_default", "")).lower() == "true"), prows[0])
+                if not clean_deltas:
+                    continue
+                params_out.append({
+                    "parameter": param,
+                    "label": str(default_row.get("label") or param),
+                    "default_value": _safe_number(default_row.get("value")),
+                    "min_delta_pct": min(clean_deltas),
+                    "max_delta_pct": max(clean_deltas),
+                    "max_abs_delta_pct": max(abs(d) for d in clean_deltas),
+                    "n_scored": int(float(default_row.get("n_scored") or 0)),
+                })
+            params_out.sort(key=lambda item: item["max_abs_delta_pct"], reverse=True)
+            if params_out:
+                evidence["oat_parameter_sensitivity"] = {
+                    "source": str(sens_csv_path),
+                    "metadata_source": str(sens_meta_path) if sens_meta_path.exists() else None,
+                    "completed_at": sens_meta.get("completed_at") or sens_meta.get("created_at"),
+                    "mode": sens_meta.get("mode", "score_function_oat"),
+                    "retrieval_executed": bool(sens_meta.get("retrieval_executed", False)),
+                    "split": sens_meta.get("split", "train"),
+                    "parameters": params_out,
+                }
+        except Exception:
+            pass
 
     return evidence
 
@@ -5238,7 +5962,10 @@ def _evaluation_summary() -> Dict:
     sensitivity = _sensitivity_summary()
     evaluation_progress = _evaluation_progress_summary()
     artifact_inventory = _artifact_inventory_summary()
-    ablation_path = Path("ablation_results/ABLATION_STUDY_REPORT.md")
+    ablation_path = _first_existing_path(
+        Path("evaluation_results/ablation_current/ABLATION_STUDY_REPORT.md"),
+        Path("ablation_results/ABLATION_STUDY_REPORT.md"),
+    )
     ablation_excerpt = ""
     if ablation_path.exists():
         try:
@@ -5586,10 +6313,8 @@ def _thesis_status_payload() -> Dict[str, Any]:
     checks.append(statistical_check)
 
     sensitivity_specs = [
-        ("alpha_sensitivity", "Alpha sensitivity", Path("ablation_results/rq2_α_parameter_sensitivity.csv"), "ablation_study.py::AlphaSensitivityExperiment"),
-        ("l2_filtering", "L2 filtering impact", Path("ablation_results/rq1_l2_filtering_impact.csv"), "ablation_study.py::L2FilteringImpactExperiment"),
-        ("matching_method", "Soft vs hard matching", Path("ablation_results/rq3_soft_vs_hard_matching.csv"), "ablation_study.py::SoftVsHardMatchingExperiment"),
-        ("severity_prior", "Severity prior impact", Path("ablation_results/rq4_prior_calculation_impact.csv"), "ablation_study.py::PriorCalculationImpactExperiment"),
+        (check_id, label, _sensitivity_path(summary_key), source_function)
+        for summary_key, check_id, label, _, _, source_function in _SENSITIVITY_SPECS
     ]
     for check_id, label, path, source_function in sensitivity_specs:
         checks.append(_artifact_check(
@@ -6094,6 +6819,7 @@ def analyze_case(req: CaseRequest):
         user_adjusted_spans=user_adjusted_spans,
         extra_polarity_filter=extra_polarity_filter_requested,
         runtime_generation=runtime_manager.generation,
+        include_comparison=bool(req.include_comparison),
     )
     # A fallback shares its effective retrieval inputs with a nominal request,
     # but must retain the original request and degraded execution provenance.
@@ -6105,6 +6831,10 @@ def analyze_case(req: CaseRequest):
         replayed["case_id"] = _new_case_id()
         replayed["served_from_cache"] = True
         replayed["cache_stats"] = dict(_ANALYSIS_CACHE_STATS)
+        if req.include_evaluation_summary and replayed.get("evaluation_summary") is None:
+            replayed["evaluation_summary"] = _evaluation_summary()
+        elif not req.include_evaluation_summary:
+            replayed["evaluation_summary"] = None
         CASE_CACHE[replayed["case_id"]] = replayed
         return replayed
 
@@ -6215,17 +6945,27 @@ def analyze_case(req: CaseRequest):
         (item for item in STRATEGY_PAIRS if effective_strategy in (item["baseline"], item["enhanced"])),
         next((item for item in STRATEGY_PAIRS if item["family"] == "hybrid"), STRATEGY_PAIRS[0]),
     )
-    case_comparison = _case_comparison_payload(
-        case_description=case_description,
-        problems=problems,
-        filtered_out=filtered_out,
-        top_k=requested_top_k,
-        pair=comparison_pair,
-        initial_strategy=effective_strategy,
-        initial_docs=retrieved_docs,
-        initial_retrieval_ms=retrieval_ms,
-        initial_errors=retrieval_errors,
-    )
+    if req.include_comparison:
+        case_comparison = _case_comparison_payload(
+            case_description=case_description,
+            problems=problems,
+            filtered_out=filtered_out,
+            top_k=requested_top_k,
+            pair=comparison_pair,
+            initial_strategy=effective_strategy,
+            initial_docs=retrieved_docs,
+            initial_retrieval_ms=retrieval_ms,
+            initial_errors=retrieval_errors,
+        )
+    else:
+        case_comparison = {
+            "status": "deferred",
+            "reason": "comparison_not_requested",
+            "family": comparison_pair["family"],
+            "baseline_strategy": comparison_pair["baseline"],
+            "enhanced_strategy": comparison_pair["enhanced"],
+            "rows": [],
+        }
 
     execution_time = time.time() - start_time
     case_id = _new_case_id()
@@ -6309,7 +7049,7 @@ def analyze_case(req: CaseRequest):
         "vector_space": _vector_space(case_description, problems, retrieved_docs, runtime_manager),
         "detection_flow": _detection_flow(metadata, problems, filtered_out, phase_timings_ms),
         "phase_timings_ms": phase_timings_ms,
-        "evaluation_summary": _evaluation_summary(),
+        "evaluation_summary": _evaluation_summary() if req.include_evaluation_summary else None,
         "execution_time": execution_time,
         "detection_info": {
             "l1_candidates": candidate_trace["l1_candidates"],
@@ -6358,6 +7098,30 @@ def analyze_case(req: CaseRequest):
     if overall_status == "ok":
         _analysis_cache_put(cache_key, result)
     return result
+
+
+@app.post("/analyze/triage")
+def analyze_case_triage(req: CaseRequest):
+    """Fast, real deterministic Stage-1 triage (L1 + context gate + lexical H2L).
+
+    Runs the live H2L detector (`enable_l2=False`) and `h2l-bm25` statutory
+    retrieval without L2 LLM or CPU cross-encoder overhead so practitioners can
+    inspect real Stage-1 findings immediately while deep models run.
+    """
+    triage_req = CaseRequest(
+        case_description=req.case_description,
+        strategy="h2l-bm25",
+        enable_l2=False,
+        llm_model=None,
+        top_k=req.top_k,
+        user_adjusted_spans=req.user_adjusted_spans,
+        include_comparison=False,
+        include_evaluation_summary=False,
+    )
+    payload = dict(analyze_case(triage_req))
+    payload["is_triage_preview"] = True
+    payload["triage_stage"] = "stage1_l1_lexical_h2l"
+    return payload
 
 
 @app.post("/audit/prepare")

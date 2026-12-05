@@ -17,6 +17,7 @@ import './VisualizationDashboard.css';
 import ClinicalResearchDashboard from './ClinicalResearchDashboard.jsx';
 import AdvancedEvidenceAtlas from '../visualizations/AdvancedEvidenceAtlas.jsx';
 import CaseOutcomeExplorer from '../visualizations/CaseOutcomeExplorer.jsx';
+import TaskGroupedLabBenchmarks from '../visualizations/TaskGroupedLabBenchmarks.jsx';
 
 const CHARTS = [
   { id: 'radar', icon: 'radar', label: 'Radar', detail: 'ภาพรวมหลายมิติ' },
@@ -381,19 +382,33 @@ function BenchmarkView({ data, chart, setChart, metricId, setMetricId, percent, 
   </>;
 }
 
-export const VisualizationDashboard = ({ result = null, scope = 'overall' }) => {
+export const VisualizationDashboard = ({ result = null, scope = 'overall', evaluationSummary = null }) => {
   const [overallView, setOverallView] = useState(() => visualizationContext(window.location.search, Boolean(result)).overallView);
   const [chart, setChart] = useState(() => { const saved = readParam('vizChart', 'radar'); return CHARTS.some((entry) => entry.id === saved) ? saved : 'radar'; });
   const [metricId, setMetricId] = useState(() => readParam('vizMetric', 'nDCG@10'));
   const [percent, setPercent] = useState(() => readParam('vizFormat', 'raw') === 'percent');
   const [request, setRequest] = useState(0);
   const [state, setState] = useState({ status: 'loading', data: null, error: null });
+  const [fetchedSummary, setFetchedSummary] = useState(null);
+  const resolvedSummary = evaluationSummary || fetchedSummary;
   useEffect(() => {
     if (scope !== 'overall') return;
     const controller = new AbortController();
     fetchVisualizationData({ signal: controller.signal }).then((data) => { if (!controller.signal.aborted) setState({ status: 'ready', data, error: null }); }).catch((error) => { if (!controller.signal.aborted) setState({ status: 'error', data: null, error: error.message }); });
     return () => controller.abort();
   }, [request, scope]);
+  useEffect(() => {
+    if (scope !== 'overall' || evaluationSummary) return;
+    const controller = new AbortController();
+    const apiBase = (import.meta.env.VITE_API_BASE_URL?.trim() || (import.meta.env.DEV ? '/api' : '')).replace(/\/$/, '');
+    fetch(`${apiBase}/evaluation-summary`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!controller.signal.aborted && payload) setFetchedSummary(payload);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [request, scope, evaluationSummary]);
   useEffect(() => {
     const url = new URL(window.location.href);
     for (const [key, value] of Object.entries({ vizScope: scope, vizOverall: overallView, vizChart: chart, vizMetric: metricId, vizFormat: percent ? 'percent' : 'raw' })) url.searchParams.set(key, value);
@@ -417,11 +432,11 @@ export const VisualizationDashboard = ({ result = null, scope = 'overall' }) => 
   const retry = () => { setState({ status: 'loading', data: null, error: null }); setRequest((value) => value + 1); };
   return <div className="ve-dashboard">
     <header className="ve-header"><div><p className="ve-eyebrow">{scope === 'case' ? 'CURRENT CASE / VISUAL ANALYTICS' : 'SYSTEM / VISUAL ANALYTICS'}</p><h1>{scope === 'case' ? 'สำรวจผลของเคสนี้' : 'ภาพรวมผลของระบบ'}</h1><p>{scope === 'case' ? 'เปิดดูคะแนน เอกสาร และเวลาจากการประเมินเคสปัจจุบัน' : 'เปรียบเทียบ Baseline และ H2L จากชุดทดสอบที่บันทึกไว้'}</p></div><a className="ve-button" href={scope === 'case' ? '#/visualizations' : '#/case-visualizations'}>{icon(scope === 'case' ? 'monitoring' : 'clinical_notes')}{scope === 'case' ? 'ไปที่ภาพรวมระบบ' : 'เปิดผลเคสปัจจุบัน'}</a></header>
-    <div className="ve-scope-context"><div><span className="ve-eyebrow">{scope === 'case' ? 'CURRENT ASSESSMENT' : 'COMPLETE TEST SET'}</span><h2>{scope === 'case' ? 'Current Case Results' : 'Baseline vs H2L'}</h2><p>{scope === 'case' ? 'แสดงเฉพาะผลตอบกลับของเคสที่ประเมินครั้งล่าสุดในเซสชันนี้ เมื่อแก้ไขข้อมูลเคสหรือค่าการประเมิน ต้องประเมินใหม่ก่อนอ่านผล' : 'แสดงผลการทดสอบที่บันทึกไว้ของ 4 คู่โมเดล แยกจากผลเคสที่กำลังประเมิน แต่ละกราฟใช้ค่าจากชุดข้อมูลและขอบเขตที่ระบุ'}</p></div>{scope === 'overall' && <div className="ve-overall-views" role="group" aria-label="รูปแบบการอ่านผลภาพรวม"><button type="button" aria-pressed={overallView === 'comparison'} onClick={() => setOverallView('comparison')}>{icon('compare_arrows')}Model Comparison</button><button type="button" aria-pressed={overallView === 'metrics'} onClick={() => setOverallView('metrics')}>{icon('query_stats')}Metric Explorer</button></div>}</div>
+    <div className="ve-scope-context"><div><span className="ve-eyebrow">{scope === 'case' ? 'CURRENT ASSESSMENT' : 'COMPLETE TEST SET'}</span><h2>{scope === 'case' ? 'Current Case Results' : 'Baseline vs H2L'}</h2><p>{scope === 'case' ? 'แสดงเฉพาะผลตอบกลับของเคสที่ประเมินครั้งล่าสุดในเซสชันนี้ เมื่อแก้ไขข้อมูลเคสหรือค่าการประเมิน ต้องประเมินใหม่ก่อนอ่านผล' : 'แสดงผลการทดสอบที่บันทึกไว้ของ 4 คู่โมเดล แยกจากผลเคสที่กำลังประเมิน แต่ละกราฟใช้ค่าจากชุดข้อมูลและขอบเขตที่ระบุ'}</p></div>{scope === 'overall' && <div className="ve-overall-views" role="group" aria-label="รูปแบบการอ่านผลภาพรวม"><button type="button" aria-pressed={overallView === 'comparison'} onClick={() => setOverallView('comparison')}>{icon('compare_arrows')}Model Comparison</button><button type="button" aria-pressed={overallView === 'task-lab'} onClick={() => setOverallView('task-lab')}>{icon('science')}Task-Grouped Lab</button><button type="button" aria-pressed={overallView === 'metrics'} onClick={() => setOverallView('metrics')}>{icon('query_stats')}Metric Explorer</button></div>}</div>
     {scope === 'case' ? <CaseView key={result?.case_id || 'no-case'} result={result} /> : <>
       {state.status === 'loading' && <div className="ve-loading" role="status"><span className="ve-loading-dot" /><strong>กำลังอ่านผลการประเมิน…</strong><p>รอข้อมูลจากแหล่งบันทึกผลก่อนแสดงกราฟ</p></div>}
       {state.status === 'error' && <div role="alert"><EmptyState title="Evaluation Data Unavailable" action={<button type="button" className="ve-button ve-primary-button" onClick={retry}>{icon('refresh')}ลองโหลดใหม่</button>}>ตรวจสอบการเชื่อมต่อ API แล้วลองอีกครั้ง · {state.error}</EmptyState></div>}
-      {state.status === 'ready' && <>{sourceContext.length > 0 && <div className="ve-notice ve-source-warning">{icon('info')}<div><strong>บริบทของชุดข้อมูลนี้</strong>{sourceContext.map((fact) => <p key={fact}>{fact}</p>)}</div></div>}{overallView === 'comparison' ? <><CaseOutcomeExplorer data={state.data} /><AdvancedEvidenceAtlas data={state.data} /><details className="ve-provenance"><summary>{icon('fact_check')}ที่มาของข้อมูลและข้อจำกัด<span>ตรวจสอบย้อนกลับ</span>{icon('expand_more')}</summary><div><RelevanceProvenance source={state.data.source} selected="h2l-hybrid" />{state.data.warnings.length > 0 && <ul>{state.data.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}</div></details><LegacyReportDisclosure /></> : <BenchmarkView data={state.data} chart={chart} setChart={setChart} metricId={metricId} setMetricId={setMetricId} percent={percent} setPercent={setPercent} />}</>}
+      {state.status === 'ready' && <>{sourceContext.length > 0 && <div className="ve-notice ve-source-warning">{icon('info')}<div><strong>บริบทของชุดข้อมูลนี้</strong>{sourceContext.map((fact) => <p key={fact}>{fact}</p>)}</div></div>}{overallView === 'comparison' ? <><CaseOutcomeExplorer data={state.data} /><AdvancedEvidenceAtlas data={state.data} /><details className="ve-provenance"><summary>{icon('fact_check')}ที่มาของข้อมูลและข้อจำกัด<span>ตรวจสอบย้อนกลับ</span>{icon('expand_more')}</summary><div><RelevanceProvenance source={state.data.source} selected="h2l-hybrid" />{state.data.warnings.length > 0 && <ul>{state.data.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}</div></details><LegacyReportDisclosure /></> : overallView === 'task-lab' ? <TaskGroupedLabBenchmarks vizData={state.data} evaluationSummary={resolvedSummary} /> : <BenchmarkView data={state.data} chart={chart} setChart={setChart} metricId={metricId} setMetricId={setMetricId} percent={percent} setPercent={setPercent} />}</>}
     </>}
     <footer className="ve-footer"><span>{scope === 'case' ? 'แหล่งข้อมูล: ผลการประเมินเคสครั้งล่าสุดในเซสชันนี้' : 'แหล่งข้อมูล: ผลการทดสอบที่บันทึกไว้ · รายละเอียดแหล่งอ้างอิงอยู่ในแต่ละมุมมอง'}</span><span>ข้อมูลที่ไม่มีแสดงเป็น —</span></footer>
   </div>;

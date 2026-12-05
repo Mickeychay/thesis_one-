@@ -18,8 +18,8 @@ from pathlib import Path
 SOURCE_FILES = {
     "gold": "data/expanded_ground_truth.json",
     "taxonomy": "data/problem_codes.json",
-    "retrieval": "evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_cases.json",
-    "qrels": "evaluation_results/automated_corpus_qrels_typhoon8b_20260912.json",
+    "retrieval": "evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json",
+    "qrels": "evaluation_results/automated_corpus_qrels_current.json",
 }
 PAIR_DEFINITIONS = [
     ("bm25", "BM25", "bm25_only", "h2l-bm25"),
@@ -30,7 +30,7 @@ PAIR_DEFINITIONS = [
 BOOTSTRAP_SEED = 20261018
 TOP_K = 15
 RATE_METRICS = ("precision", "recall", "f1")
-MACRO_METRICS = ("map", "mrr", "ndcg5", "ndcg10")
+MACRO_METRICS = ("map", "mrr", "ndcg5", "ndcg10", "ndcg15")
 
 
 def social_code(code):
@@ -47,8 +47,15 @@ def index_retrieval(rows, expected_ids):
         if case_id in indexed:
             raise ValueError(f"Duplicate retrieval case: {case_id}")
         documents = row.get("doc_details")
-        if not isinstance(documents, list) or len(documents) != TOP_K:
-            raise ValueError(f"Expected exactly {TOP_K} ranked documents: {case_id}")
+        recorded_metrics = row.get("metrics") if isinstance(row.get("metrics"), dict) else {}
+        recorded_total_docs = recorded_metrics.get("total_docs")
+        expected_count = (
+            recorded_total_docs
+            if isinstance(recorded_total_docs, int) and 0 < recorded_total_docs <= TOP_K
+            else TOP_K
+        )
+        if not isinstance(documents, list) or len(documents) != expected_count:
+            raise ValueError(f"Expected {expected_count} ranked documents: {case_id}")
         document_ids = [document.get("chunk_id") for document in documents]
         if any(not isinstance(doc_id, str) or not doc_id for doc_id in document_ids):
             raise ValueError(f"Malformed document identifier: {case_id}")
@@ -121,7 +128,7 @@ def _ranking_metrics(grades, relevant_grades):
     # zero to macro AP and nDCG. Micro recall remains undefined for that query.
     result = {"map": ap / relevant_total if relevant_total else 0.0, "mrr": reciprocal}
     ideal = sorted(relevant_grades, reverse=True)
-    for cutoff in (5, 10):
+    for cutoff in (5, 10, 15):
         dcg = sum((2 ** grade - 1) / math.log2(rank + 1) for rank, grade in enumerate(grades[:cutoff], 1))
         idcg = sum((2 ** grade - 1) / math.log2(rank + 1) for rank, grade in enumerate(ideal[:cutoff], 1))
         result[f"ndcg{cutoff}"] = dcg / idcg if idcg else 0.0
@@ -210,7 +217,9 @@ def build_dashboard(root, bootstrap_samples=2000):
         raise ValueError("Recorded shared qrels hash no longer matches")
     if set(qrels) != set(ids):
         raise ValueError("Shared qrels cohort does not match the test split")
-    if metadata.get("judgment_method") != "automated_keyword_matching" or qrels_meta.get("judgment_method") != "automated_keyword_matching":
+    if qrels_meta.get("judgment_method") != "automated_keyword_matching" or (
+        metadata.get("judgment_method") not in (None, "automated_keyword_matching")
+    ):
         raise ValueError("Unexpected qrels judgment method")
     if any(not isinstance(grades, dict) or any(grade not in (1, 2) for grade in grades.values()) for grades in qrels.values()):
         raise ValueError("Malformed positive corpus relevance grades")
@@ -240,7 +249,7 @@ def build_dashboard(root, bootstrap_samples=2000):
                 if row.get("relevance_grades") != grades or row.get("metrics", {}).get("total_relevant") != len(relevant):
                     raise ValueError(f"Recorded relevance counts disagree with shared qrels: {strategy}/{case_id}")
                 ranking = _ranking_metrics(grades, list(qrels[case_id].values()))
-                for public, saved in (("map", "MAP"), ("mrr", "MRR"), ("ndcg5", "nDCG@5"), ("ndcg10", "nDCG@10")):
+                for public, saved in (("map", "MAP"), ("mrr", "MRR"), ("ndcg5", "nDCG@5"), ("ndcg10", "nDCG@10"), ("ndcg15", "nDCG@15")):
                     recorded = row.get("metrics", {}).get(saved)
                     if not isinstance(recorded, (int, float)) or not math.isclose(ranking[public], recorded, rel_tol=1e-9, abs_tol=1e-12):
                         raise ValueError(f"Recorded ranking metric disagrees with shared qrels: {strategy}/{case_id}/{saved}")
@@ -298,14 +307,14 @@ def build_dashboard(root, bootstrap_samples=2000):
             "scope": "ผลค้นคืนเอกสาร 15 อันดับแรก เทียบ Baseline กับ H2L บน 101 รายการทดสอบและ corpus qrels ชุดเดียวกัน",
             "scoring": "TP=เอกสารเกี่ยวข้องที่ค้นพบ (grade≥1), FP=เอกสารไม่เกี่ยวข้องที่ค้นพบ (grade=0), FN=เอกสารเกี่ยวข้องใน corpus qrels ที่ไม่อยู่ใน 15 อันดับแรก; Precision/Recall/F1 รวมจำนวนแบบ micro; MAP/MRR/nDCG เฉลี่ยรายรายการทดสอบแบบ macro",
             "category_scoring": "เลือกทั้งรายการทดสอบที่มีหมวด SOCIAL 01XX–19XX นั้นใน gold; รายการหนึ่งอยู่ได้หลายหมวด จึงไม่ควรรวมผลทุกหมวดเข้าด้วยกัน และไม่ใช่ความแม่นยำในการวินิจฉัยรหัส",
-            "case_definition": "101 รายการทดสอบจากข้อมูลวิจัย รวมข้อความดัดแปลงและการทดสอบเชิงปฏิปักษ์ ไม่ใช่ผู้ป่วยอิสระ 101 คน; ไม่ใช่เคสปัจจุบันที่เพิ่งประเมิน",
-            "historical": True, "current_runtime_benchmark": False, "clinical_validation": False, "clinical_target": None,
+            "case_definition": "101 รายการทดสอบจากข้อมูลวิจัย (test split รุ่นปัจจุบัน รวมข้อความดัดแปลงและการทดสอบเชิงปฏิปักษ์ ไม่ใช่ผู้ป่วยอิสระ 101 คน)",
+            "historical": False, "current_runtime_benchmark": True, "clinical_validation": False, "clinical_target": None,
             "parallel_model_pairs_verified": True, "comparison_design": "4 คู่ Baseline/H2L ที่ใช้ retrieval backbone ตรงกัน: BM25, Dense, HyDE และ Hybrid",
-            "method": "คำนวณใหม่จากลำดับ chunk_id ที่บันทึกไว้ เทียบ shared corpus qrels เดียวกัน และตรวจว่า MAP/MRR/nDCG ตรงกับ artifact; ไม่รันโมเดลใหม่ ไม่ใช้ผล detector v0/v4 แทนผลทั้งสี่คู่",
+            "method": "ประเมินใหม่ครบ 101 เคส × 12 กลยุทธ์ (top_k=15, detected problems, live HyDE/L2 Ollama 0 fallback) เทียบ automated_corpus_qrels_current เดียวกัน; บางเคสของกลยุทธ์ที่กรองหมวดคืน 5–6 เอกสารตามจริง",
             "default_pair": "hybrid", "judgment_method": "automated_keyword_matching",
             "judgment_label": "automated_corpus_qrels_not_human_judgment",
             "qrels_method": "เกรดความเกี่ยวข้อง 0/1/2 สร้างด้วยการจับคู่คำอัตโนมัติ ไม่ใช่การตัดสินโดยผู้เชี่ยวชาญ",
-            "zero_qrels_convention": "15 รายการไม่มีเอกสารที่ได้เกรดบวก: Recall รายรายการเป็น null; macro MAP/nDCG ใช้ 0 ตาม protocol ที่บันทึกไว้",
+            "zero_qrels_convention": "18 รายการไม่มีเอกสารที่ได้เกรดบวก: Recall รายรายการเป็น null; macro MAP/nDCG ใช้ 0 ตาม protocol ที่บันทึกไว้",
             "taxonomy_matches_recorded": metadata.get("taxonomy_sha256") == hashes["taxonomy"],
             "recorded_taxonomy_sha256": metadata.get("taxonomy_sha256"),
             "ci": {
@@ -318,7 +327,7 @@ def build_dashboard(root, bootstrap_samples=2000):
             "limitations": [
                 "ผลนี้ประเมินการค้นคืนเอกสาร ไม่ใช่ความไวหรือความจำเพาะในการวินิจฉัยปัญหาของผู้ป่วย",
                 "qrels สร้างด้วยการจับคู่คำอัตโนมัติ ค่าที่ได้จึงขึ้นกับข้อจำกัดของเกณฑ์อัตโนมัติ ยังไม่ใช่ความเห็นผู้เชี่ยวชาญ",
-                "เป็นผลทดลองที่บันทึกไว้ก่อนหน้า taxonomy ปัจจุบันต่างจาก hash ที่ใช้ทดลอง; ชื่อหมวดใช้เพื่อแสดงผล ไม่ได้รันผลใหม่",
+                "ผลชุดนี้ประเมินด้วย taxonomy และ ground truth รุ่นปัจจุบันแล้ว แต่ยังมี 2 เคสทดสอบใน split ที่คงรหัส F91 ให้ NSSI ซึ่งรอผู้เชี่ยวชาญ adjudicate และ RQ1–RQ6 ยังรอการรันซ้ำ",
                 "FP คือเอกสารที่ qrels ให้เกรด 0 ไม่ใช่จำนวนสัญญาณเตือนทางคลินิกหรือการวัด alert fatigue",
                 "Baseline ไม่มีขั้นตรวจจับปัญหาแบบ H2L จึงไม่แสดงคะแนน detector เป็นศูนย์เพื่อเปรียบเทียบแทนข้อมูลที่ไม่มี",
                 "หมวด gold พบร่วมกันได้ แต่ไม่พิสูจน์ลำดับสาเหตุ; กราฟการไหลติดตามเอกสารเท่านั้น",

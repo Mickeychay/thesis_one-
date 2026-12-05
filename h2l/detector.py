@@ -29,6 +29,14 @@ from pathlib import Path
 from typing import Any, Iterable, List, Dict, Optional, Sequence, Tuple, Set
 from dataclasses import dataclass, field
 
+from h2l.clause_utils import (
+    REPORTING_VERB_CUES,
+    action_clause_bounds as _shared_action_clause_bounds,
+    reference_clause_bounds as _shared_reference_clause_bounds,
+    scan_text_boundaries as _shared_scan_text_boundaries,
+    sentence_bounds_for_text as _shared_sentence_bounds,
+)
+
 logger = logging.getLogger(__name__)
 
 try:
@@ -1850,37 +1858,14 @@ class L1ContextAwareDetector:
         position: int,
         markers: List[str],
     ) -> Tuple[int, int]:
-        left_boundaries = [0]
-        right_boundaries = [len(text_lower)]
-        guarded_markers = {"และ", "โดย", "ว่า", "ส่วน"}
-        follow_cues = self._boundary_follow_cues()
-
-        def marker_is_boundary(found: int, marker: str) -> bool:
-            if marker not in guarded_markers:
-                return True
-            marker_end = found + len(marker)
-            prev_window = text_lower[max(0, found - 18):found]
-            next_window = text_lower[marker_end:min(len(text_lower), marker_end + 18)]
-            if marker == "ว่า":
-                return any(cue in prev_window for cue in ("บอก", "ระบุ", "แจ้ง", "เล่า", "ยืนยัน"))
-            return any(cue in next_window for cue in follow_cues)
-
-        for marker in markers:
-            search_at = 0
-            while True:
-                found = text_lower.find(marker, search_at)
-                if found < 0:
-                    break
-                marker_end = found + len(marker)
-                if not marker_is_boundary(found, marker):
-                    search_at = marker_end
-                    continue
-                if marker_end <= position:
-                    left_boundaries.append(marker_end)
-                elif found >= position:
-                    right_boundaries.append(found)
-                search_at = marker_end
-        return max(left_boundaries), min(right_boundaries)
+        return _shared_scan_text_boundaries(
+            text_lower,
+            position,
+            markers,
+            guarded_markers={"และ", "โดย", "ว่า", "ส่วน"},
+            follow_cues=self._boundary_follow_cues(),
+            polarity_mode=False,
+        )
 
     def _find_keyword_occurrences(self, text_lower: str, keywords: List[str]) -> List[Dict[str, int | str]]:
         occurrences: List[Dict[str, int | str]] = []
@@ -2300,33 +2285,10 @@ class L1ContextAwareDetector:
         return windows or [text_lower]
 
     def _sentence_bounds(self, text_lower: str, position: int) -> Tuple[int, int]:
-        left = 0
-        right = len(text_lower)
-        sentence_markers = [".", "。", "!", "?", "\n", ";", "；"]
-        for marker in sentence_markers:
-            search_at = 0
-            while True:
-                found = text_lower.find(marker, search_at)
-                if found < 0:
-                    break
-                marker_end = found + len(marker)
-                if marker_end <= position:
-                    left = max(left, marker_end)
-                elif found >= position:
-                    right = min(right, found)
-                    break
-                search_at = marker_end
-        return left, right
+        return _shared_sentence_bounds(text_lower, position)
 
     def _clause_bounds(self, text_lower: str, position: int) -> Tuple[int, int]:
-        boundary_markers = [
-            ",", "，", ".", "。", ";", "；", "\n", "(", ")",
-            " แต่", " แล้ว", " จึง", " จน", " เพราะ", " เนื่องจาก",
-            " อย่างไรก็ตาม", " ขณะเดียวกัน", " ส่วน", " อีกทั้ง", " โดย", " และ", " ว่า", "ว่า",
-            "แต่", "แล้ว", "จึง", "จน", "เพราะ", "เนื่องจาก",
-            "อย่างไรก็ตาม", "ขณะเดียวกัน", "ส่วน", "อีกทั้ง", "โดย", "และ",
-        ]
-        return self._scan_boundaries(text_lower, position, boundary_markers)
+        return _shared_action_clause_bounds(text_lower, position, follow_cues=self._boundary_follow_cues())
 
     def _evidence_segments(
         self,
@@ -2395,14 +2357,7 @@ class L1ContextAwareDetector:
         return sorted((actor for actor in actors if actor), key=len, reverse=True)
 
     def _reference_clause_bounds(self, text_lower: str, position: int) -> Tuple[int, int]:
-        boundary_markers = [
-            ",", "，", ".", "。", ";", "；", "\n", "(", ")",
-            " แต่", " แล้ว", " จึง", " จน", " เพราะ", " เนื่องจาก",
-            " อย่างไรก็ตาม", " ขณะเดียวกัน", " ส่วน", " อีกทั้ง", " โดย", " และ", " ว่า", "ว่า",
-            "แต่", "แล้ว", "จึง", "จน", "เพราะ", "เนื่องจาก",
-            "อย่างไรก็ตาม", "ขณะเดียวกัน", "ส่วน", "อีกทั้ง", "โดย", "และ",
-        ]
-        return self._scan_boundaries(text_lower, position, boundary_markers)
+        return _shared_reference_clause_bounds(text_lower, position, follow_cues=self._boundary_follow_cues())
 
     def _explicit_actor_mentions_before(self, text_lower: str, position: int) -> List[Dict[str, int | str]]:
         mentions: List[Dict[str, int | str]] = []
@@ -2431,7 +2386,21 @@ class L1ContextAwareDetector:
         ]
         reporting_context = any(
             cue in text_lower[sentence_start:position]
-            for cue in ("บอก", "ระบุ", "แจ้ง", "เล่า", "ยืนยัน", "ว่า")
+            for cue in (*REPORTING_VERB_CUES, "ว่า")
+        )
+        # Check if a reporting "ว่า" clause sits earlier in the sentence and already
+        # introduced an explicit actor inside the embedded clause before `position`.
+        wa_pos = -1
+        for cue in REPORTING_VERB_CUES:
+            cue_idx = text_lower.rfind(cue, sentence_start, position)
+            if cue_idx >= 0:
+                wa_idx = text_lower.find("ว่า", cue_idx + len(cue), position)
+                if wa_idx >= 0:
+                    wa_pos = max(wa_pos, wa_idx + len("ว่า"))
+        reported_clause_actors = (
+            [item for item in same_sentence if wa_pos <= int(item["start"]) < position]
+            if wa_pos >= 0
+            else []
         )
         sentence_subject = same_sentence[0] if same_sentence else None
         deferred_refs = {"รายนี้", "รายดังกล่าว", "รายเดิม", "คนนี้", "คนดังกล่าว", "คนเดิม"}
@@ -2449,7 +2418,12 @@ class L1ContextAwareDetector:
                 score += 70
             if reference_term in deferred_refs and candidate in prev_sentence:
                 score += 35
-            if reporting_context and sentence_subject is not None:
+            if reported_clause_actors:
+                if candidate is reported_clause_actors[-1]:
+                    score += 75
+                elif candidate is sentence_subject and int(candidate["start"]) < wa_pos:
+                    score -= 60
+            elif reporting_context and sentence_subject is not None:
                 if candidate is sentence_subject:
                     score += 55
                 elif len(same_sentence) > 1 and candidate is same_sentence[-1]:

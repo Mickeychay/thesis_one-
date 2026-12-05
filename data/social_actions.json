@@ -49,6 +49,11 @@
     "pattern": "agent_action_target",
     "normalized": "ดุด่า"
   },
+  "ด่า": {
+    "domain": "emotional_abuse",
+    "pattern": "agent_action_target",
+    "normalized": "ด่า"
+  },
   "ล้อเลียน": {
     "domain": "bullying",
     "pattern": "agent_action_target",
@@ -69,6 +74,16 @@
     "pattern": "agent_action_target",
     "normalized": "ข่มขู่"
   },
+  "ขู่ฆ่า": {
+    "domain": "violence",
+    "pattern": "agent_action_target",
+    "normalized": "ขู่ฆ่า"
+  },
+  "ขู่ทำร้าย": {
+    "domain": "violence",
+    "pattern": "agent_action_target",
+    "normalized": "ขู่ทำร้าย"
+  },
   "กดดัน": {
     "domain": "emotional_abuse",
     "pattern": "agent_action_target",
@@ -84,10 +99,20 @@
     "pattern": "agent_action_target",
     "normalized": "ทำร้าย"
   },
+  "ทำโทษ": {
+    "domain": "violence",
+    "pattern": "agent_action_target",
+    "normalized": "ทำโทษ"
+  },
   "ทุบตี": {
     "domain": "violence",
     "pattern": "agent_action_target",
     "normalized": "ทุบตี"
+  },
+  "ตบตี": {
+    "domain": "violence",
+    "pattern": "agent_action_target",
+    "normalized": "ตบตี"
   },
   "ตี": {
     "domain": "violence",
@@ -119,6 +144,26 @@
     "pattern": "agent_action_target",
     "normalized": "บังคับมีเพศสัมพันธ์"
   },
+  "ข่มขืน": {
+    "domain": "sexual_abuse",
+    "pattern": "agent_action_target",
+    "normalized": "ข่มขืน"
+  },
+  "ขืนใจ": {
+    "domain": "sexual_abuse",
+    "pattern": "agent_action_target",
+    "normalized": "ขืนใจ"
+  },
+  "ทำอนาจาร": {
+    "domain": "sexual_abuse",
+    "pattern": "agent_action_target",
+    "normalized": "ทำอนาจาร"
+  },
+  "ลวนลาม": {
+    "domain": "sexual_abuse",
+    "pattern": "agent_action_target",
+    "normalized": "ลวนลาม"
+  },
   "ทอดทิ้ง": {
     "domain": "neglect",
     "pattern": "agent_action_target",
@@ -144,6 +189,16 @@
     "pattern": "agent_action_target",
     "normalized": "บังคับ"
   },
+  "เอาเปรียบ": {
+    "domain": "exploitation",
+    "pattern": "agent_action_target",
+    "normalized": "เอาเปรียบ"
+  },
+  "บังคับใช้แรงงาน": {
+    "domain": "exploitation",
+    "pattern": "agent_action_target",
+    "normalized": "บังคับใช้แรงงาน"
+  },
   "ไม่ให้กิน": {
     "domain": "deprivation",
     "pattern": "agent_action_target",
@@ -154,14 +209,39 @@
     "pattern": "agent_action_target",
     "normalized": "ไม่ให้เรียน"
   },
+  "ไล่ออกจากบ้าน": {
+    "domain": "deprivation",
+    "pattern": "agent_action_target",
+    "normalized": "ไล่ออกจากบ้าน"
+  },
+  "ไล่ออก": {
+    "domain": "deprivation",
+    "pattern": "agent_action_target",
+    "normalized": "ไล่ออก"
+  },
+  "ทำ": {
+    "domain": "general_harm",
+    "pattern": "proverb_harm",
+    "normalized": "ทำ"
+  },
   "ทะเลาะ": {
     "domain": "conflict",
     "pattern": "mutual",
     "normalized": "ทะเลาะ"
   },
+  "มีปากเสียง": {
+    "domain": "conflict",
+    "pattern": "mutual",
+    "normalized": "มีปากเสียง"
+  },
   "ไม่รู้เรื่อง": {
     "domain": "family_context",
     "pattern": "context_only",
     "normalized": "ไม่รู้เรื่อง"
+  },
+  "ช็อก": {
+    "domain": "family_context",
+    "pattern": "context_only",
+    "normalized": "ช็อก"
   }
 }

@@ -20,14 +20,15 @@ def test_evaluation_summary_prefers_complete_shared_qrels_to_obsolete_alias():
     polarity = summary["polarity_eval"]
     data_sources = summary["data_sources"]
 
-    assert proper["source"].endswith("evaluation_results/retrieval_qrels_derived_20260912/retrieval_qrels_summary.json")
-    assert proper["cases_source"].endswith("retrieval_qrels_derived_20260912/retrieval_qrels_cases.json")
+    assert proper["source"].endswith("evaluation_results/proper_eval_current_k15/proper_eval_latest_summary.json")
+    assert proper["cases_source"].endswith("evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json")
     assert len(proper["strategies"]) == 12
     relevance = proper["relevance_provenance"]
     assert relevance["judgment_method"] == "automated_keyword_matching"
     assert relevance["denominator_sources"] == ["corpus_qrels"]
     assert relevance["qrels_hash_match"] is True
-    assert relevance["source_artifacts_hash_match"] is True
+    assert relevance["artifact_kind"] == "evaluation_run"
+    assert relevance["recorded_code_hashes_match"] is True
     assert proper["benchmark_current"] is False
     assert polarity["source"].endswith("evaluation_results/sentence_polarity_latest.json")
 
@@ -200,3 +201,26 @@ def test_statistical_artifact_requires_current_inputs_source_hash_and_two_sided(
         "ground-truth-current",
     )
     assert one_sided["current"] is False
+
+
+def test_sensitivity_summary_and_rq1_evidence_resolve_current_ablation_artifacts():
+    summary = main._evaluation_summary()
+    evidence = summary["research_evidence"]
+    sensitivity = summary["research_report"]["sensitivity"]
+
+    assert evidence["detection_ablation"]["source"].endswith("evaluation_results/rq1_current/rq1_pairwise_wilcoxon_holm.json")
+    assert len(evidence["detection_ablation"]["results"]) == 30
+    assert summary["research_report"]["ablation_source"].endswith("evaluation_results/ablation_current/ABLATION_STUDY_REPORT.md")
+
+    assert sensitivity["alpha"]["source"].endswith("evaluation_results/ablation_current/rq2_results.csv")
+    assert len(sensitivity["alpha"]["rows"]) == 8
+    assert all(row["alpha"] != "" for row in sensitivity["alpha"]["rows"])
+    assert sensitivity["alpha"]["best"]["map"] > 0
+
+    assert sensitivity["l2_filtering"]["source"].endswith("evaluation_results/rq1_current/rq1_results.csv")
+    assert len(sensitivity["l2_filtering"]["rows"]) == 3
+    assert sensitivity["matching_method"]["source"].endswith("evaluation_results/ablation_current/rq3_results.csv")
+    assert len(sensitivity["matching_method"]["rows"]) == 3
+    assert sensitivity["prior"]["source"].endswith("evaluation_results/ablation_current/rq4_results.csv")
+    assert len(sensitivity["prior"]["rows"]) == 2
+    assert summary["polarity_eval"]["benchmark_current"] is True

@@ -208,3 +208,34 @@ def test_audit_and_finalization_preserve_expert_additions_in_both_exports(runtim
     assert data["export_json"]["expert_override_added"] == ["MANUAL_1"]
     assert data["export_json"]["reviewer_note"] == "ผู้ทบทวนเพิ่มประเด็น"
     assert "Expert-added findings: MANUAL_1" in data["export_markdown"]
+
+
+def test_deferred_comparison_runs_single_retriever_and_triage_endpoint_uses_fast_lexical(runtime_client):
+    deferred_response = runtime_client.client.post("/analyze", json={
+        "case_description": "ข้อความทดสอบโหมดรันเร็ว",
+        "strategy": "h2l-hybrid",
+        "top_k": 10,
+        "enable_l2": False,
+        "include_comparison": False,
+        "include_evaluation_summary": False,
+    })
+    assert deferred_response.status_code == 200
+    deferred = deferred_response.json()
+    assert deferred["effective_strategy"] == "h2l-hybrid"
+    assert deferred["case_comparison"]["status"] == "deferred"
+    assert deferred["case_comparison"]["rows"] == []
+    assert deferred["evaluation_summary"] is None
+    assert runtime_client.retrieval_calls == [("h2l-hybrid", 10)]
+
+    triage_response = runtime_client.client.post("/analyze/triage", json={
+        "case_description": "ข้อความทดสอบ triage ด่วน",
+        "top_k": 5,
+    })
+    assert triage_response.status_code == 200
+    triage = triage_response.json()
+    assert triage["is_triage_preview"] is True
+    assert triage["triage_stage"] == "stage1_l1_lexical_h2l"
+    assert triage["effective_strategy"] == "h2l-bm25"
+    assert triage["detection_info"]["l2_applied"] is False
+    assert runtime_client.detector_calls[-1]["use_l2"] is False
+    assert runtime_client.retrieval_calls[-1] == ("h2l-bm25", 5)

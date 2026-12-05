@@ -203,3 +203,43 @@ def test_markdown_output_records_provenance(tmp_path):
     assert "fed987cba654" in text
     assert "ที่มาของตัวเลข" in text
     assert "ตารางที่ 4.6" in text and "ตารางที่ 4.7" in text and "ตารางที่ 4.8" in text
+
+
+def test_build_ch4_retrieval_tables_includes_at15_when_present(tmp_path):
+    h2l = _case("C1", 0.50, 0.60, 0.45, 0.80)
+    h2l["metrics"].update({"nDCG@15": 0.65, "P@15": 0.30, "R@15": 0.70, "F1@15": 0.42})
+    base = _case("C1", 0.30, 0.40, 0.25, 0.50)
+    base["metrics"].update({"nDCG@15": 0.44, "P@15": 0.20, "R@15": 0.45, "F1@15": 0.28})
+
+    payload = {
+        "metadata": {"split": "test", "top_k": 15, "problem_source": "detected"},
+        "per_strategy": {"basic": [base], "h2l-hybrid": [h2l]},
+    }
+    src = tmp_path / "at15.json"
+    src.write_text(json.dumps(payload), encoding="utf-8")
+
+    _meta, indexed = load_per_case(src)
+    pair = summarise_pair("basic", "h2l-hybrid", indexed["basic"], indexed["h2l-hybrid"])
+    for metric in ("nDCG@15", "P@15", "R@15", "F1@15"):
+        assert metric in pair["metrics"]
+        assert pair["metrics"][metric]["h2l_mean"] > pair["metrics"][metric]["baseline_mean"]
+
+    out_json = tmp_path / "tables_at15.json"
+    out_md = tmp_path / "tables_at15.md"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--source",
+            str(src),
+            "--output",
+            str(out_json),
+            "--markdown",
+            str(out_md),
+            "--allow-partial",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "nDCG@15" in out_md.read_text(encoding="utf-8")

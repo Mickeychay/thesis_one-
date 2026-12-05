@@ -38,7 +38,7 @@ PAIRS = [
     ("basic", "h2l-hybrid"),
 ]
 
-REPORT_METRICS = ["nDCG@5", "nDCG@10", "MAP", "MRR", "P@5", "R@5", "F1@5"]
+REPORT_METRICS = ["nDCG@5", "nDCG@10", "nDCG@15", "MAP", "MRR", "P@5", "R@5", "F1@5", "P@15", "R@15", "F1@15"]
 SIGNIFICANCE_METRICS = ["nDCG@5", "nDCG@10", "MAP", "MRR"]
 TIE_ATOL = 1e-9
 
@@ -202,13 +202,14 @@ def render_markdown(payload: dict[str, Any]) -> str:
     n = pairs[0]["n_paired_cases"] if pairs else 0
     lines: list[str] = []
 
+    has_ndcg15 = bool(pairs) and all("nDCG@15" in pair["metrics"] for pair in pairs)
+    cols = ["nDCG@5", "nDCG@10", *(["nDCG@15"] if has_ndcg15 else []), "MAP", "MRR"]
     lines.append(f"**ตารางที่ 4.6: Retrieval Performance — H2L vs Baseline (n = {n} เคส)**")
     lines.append("")
-    lines.append("| System | nDCG@5 | nDCG@10 | MAP | MRR |")
-    lines.append("|:---|---:|---:|---:|---:|")
+    lines.append("| System | " + " | ".join(cols) + " |")
+    lines.append("|:---|" + "---:|" * len(cols))
     for pair in pairs:
         m = pair["metrics"]
-        cols = ["nDCG@5", "nDCG@10", "MAP", "MRR"]
         lines.append(
             f"| **{pair['baseline']}** | "
             + " | ".join(f"{m[c]['baseline_mean']:.4f}" for c in cols)
@@ -224,7 +225,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
             pct = m[c].get("delta_pct")
             deltas.append("—" if pct is None else f"{pct:+.1f}%")
         lines.append("| **Δ (change)** | " + " | ".join(deltas) + " |")
-        lines.append("| | | | | |")
+        lines.append("| " + " | ".join("" for _ in cols) + " |")
 
     lines.append("")
     lines.append(

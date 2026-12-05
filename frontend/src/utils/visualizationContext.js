@@ -5,8 +5,12 @@ export function visualizationContext(search = '', hasCurrentResult = false) {
   const scope = savedScope === 'case' ? 'case'
     : ['overall', 'research', 'benchmark'].includes(savedScope) ? 'overall'
       : hasCurrentResult ? 'case' : 'overall';
-  const overallView = params.get('vizOverall') === 'metrics' || savedScope === 'benchmark'
-    ? 'metrics' : 'comparison';
+  const rawOverall = params.get('vizOverall');
+  const overallView = savedScope === 'benchmark' || rawOverall === 'metrics'
+    ? 'metrics'
+    : rawOverall === 'task-lab'
+      ? 'task-lab'
+      : 'comparison';
   return { scope, overallView };
 }
 

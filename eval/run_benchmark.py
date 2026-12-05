@@ -720,7 +720,8 @@ class EvaluationRunner:
             })
 
         # Compute metrics
-        metrics = compute_all_metrics(relevance_grades, k_values=[3, 5, 10])
+        cutoff_values = sorted({k for k in (3, 5, 10, 15, 20, top_k) if k > 0 and k <= top_k})
+        metrics = compute_all_metrics(relevance_grades, k_values=cutoff_values)
         metrics['retrieval_time'] = elapsed
         metrics['num_detected_problems'] = len(detected_problems)
         metrics['detected_codes'] = [p.get('code', '') for p in detected_problems]

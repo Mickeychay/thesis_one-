@@ -54,6 +54,11 @@ from typing import List, Dict, Optional, Tuple
 from enum import Enum
 import logging
 
+from h2l.clause_utils import (
+    find_bounded_term_spans as _find_bounded_term_spans,
+    polarity_clause_bounds as _polarity_clause_bounds,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -86,7 +91,8 @@ _DEFAULT_REPORTED_MARKERS = [
 
 _DEFAULT_SELF_SUBJECTS = [
     "ฉัน", "ผม", "หนู", "ตัวเอง", "ตนเอง",
-    "ผู้ป่วย", "เด็ก", "ผู้มารับบริการ", "ผู้รับบริการ",
+    "ผู้ป่วย", "คนไข้", "เด็ก", "ผู้มารับบริการ", "ผู้รับบริการ",
+    "ผู้สูงอายุ", "ผู้พิการ", "นักเรียน", "เยาวชน",
 ]
 
 # Conjunction / Clause-boundary markers (V6.5)
@@ -1026,85 +1032,133 @@ def calculate_sentence_polarity(
     keywords = problem.get('keywords', [])
     name = problem.get('name', '')
     search_terms = [kw.lower() for kw in keywords if kw] + ([name.lower()] if name else [])
-    
+
+    matched_occurrence_starts: List[int] = []
     if search_terms:
         neg_score = 0.0
         matched_terms = 0
+        window_size = config.get_negation_window_size(query_text)
         for term in search_terms:
-            if term not in query_lower:
+            occurrences: List[int] = []
+            search_pos = 0
+            while True:
+                found = query_lower.find(term, search_pos)
+                if found < 0:
+                    break
+                occurrences.append(found)
+                search_pos = found + len(term)
+            if not occurrences:
                 continue
             matched_terms += 1
-            idx = query_lower.find(term)
-            # Look-back window: uses adaptive clamp or fixed window based on config
-            window_size = config.get_negation_window_size(query_text)
-            window_start = max(0, idx - window_size)
+            matched_occurrence_starts.extend(occurrences)
 
-            # V6.5 Clause Boundary Segmentation:
-            # If a conjunction boundary appears before the candidate term (within the window),
-            # truncate the window to the boundary so negation markers from previous clauses do not bleed into the current clause.
-            if config.CLAUSE_BOUNDARY_ENABLE and config.CONJUNCTION_MARKERS:
-                preceding_text = query_lower[window_start:idx]
-                latest_boundary_end = -1
-                for marker in config.CONJUNCTION_MARKERS:
-                    b_idx = preceding_text.rfind(marker)
-                    if b_idx != -1:
-                        end_pos = b_idx + len(marker)
-                        if end_pos > latest_boundary_end:
-                            latest_boundary_end = end_pos
-                if latest_boundary_end > 0:
-                    window_start += latest_boundary_end
+            # A term is counted as negated only if every occurrence in the text
+            # falls under local negation (an affirmed second mention stays valid).
+            all_occurrences_negated = True
+            for idx in occurrences:
+                window_start = max(0, idx - window_size)
 
-            window = query_lower[window_start:idx]
-            latest_neg = None
-            latest_neg_pos = -1
-            for neg in config.NEGATION_MARKERS:
-                pos = window.rfind(neg)
-                if pos > latest_neg_pos:
-                    latest_neg_pos = pos
-                    latest_neg = neg
+                # V6.5 Clause Boundary Segmentation:
+                # Truncate the look-back window at conjunction boundaries so negation
+                # markers from previous clauses do not bleed into the current clause.
+                if config.CLAUSE_BOUNDARY_ENABLE and config.CONJUNCTION_MARKERS:
+                    preceding_text = query_lower[window_start:idx]
+                    latest_boundary_end = -1
+                    for marker in config.CONJUNCTION_MARKERS:
+                        b_idx = preceding_text.rfind(marker)
+                        if b_idx != -1:
+                            end_pos = b_idx + len(marker)
+                            if end_pos > latest_boundary_end:
+                                latest_boundary_end = end_pos
+                    if latest_boundary_end > 0:
+                        window_start += latest_boundary_end
 
-            if latest_neg is not None:
-                # Tone Analysis Module (V6.3): Emotion / Sarcasm / Contextual Bypassing
-                # Ensure tone exceptions apply only to the immediate negation phrase
-                # preceding the term or the term itself, rather than bleeding from earlier clauses.
+                window = query_lower[window_start:idx]
+                latest_neg = None
+                latest_neg_pos = -1
+                for neg in config.NEGATION_MARKERS:
+                    pos = window.rfind(neg)
+                    if pos > latest_neg_pos:
+                        latest_neg_pos = pos
+                        latest_neg = neg
+
+                if latest_neg is None:
+                    all_occurrences_negated = False
+                    break
+
                 neg_phrase = window[latest_neg_pos:] + term
                 has_tone_exception = any(
                     tone in neg_phrase or tone == term
                     for tone in config.TONE_EXCEPTIONS
                 )
-                if not has_tone_exception:
-                    neg_score += 1.0
+                if has_tone_exception:
+                    all_occurrences_negated = False
+                    break
+
+            if all_occurrences_negated:
+                neg_score += 1.0
         if matched_terms > 0:
             neg_ratio = neg_score / matched_terms
             gate_neg = 1.0 - config.NEG_LAMBDA * neg_ratio
             gate_neg = float(max(0.1, min(1.0, gate_neg)))
-            
+
     # ==========================
     # Dimension 2: Length / Complexity
     # ==========================
-    import math
     char_len = len(query_text.strip())
     # Logarithmic smoothing: G_len = min(1.0, log10(len_chars / 10 + 1) + 0.5)
     gate_len = min(1.0, math.log10((char_len / 10.0) + 1.0) + 0.5)
     gate_len = float(gate_len)
-    
+
     # ==========================
-    # Dimension 3: Subject / Actor 
+    # Dimension 3: Subject / Actor (Clause-Scoped)
     # ==========================
     gate_sub = 1.0
     severity = problem.get('severity', 1)
     if severity >= config.SUB_MIN_SEVERITY:
-        has_other = any(subj in query_lower for subj in config.OTHER_SUBJECTS)
-        has_reported = any(m in query_lower for m in config.REPORTED_MARKERS)
-        has_self = any(subj in query_lower for subj in config.SELF_SUBJECTS)
+        def _subject_matches(scope_text: str, terms: List[str]) -> bool:
+            for s in terms:
+                if not s:
+                    continue
+                s_lower = s.lower()
+                if s_lower in scope_text:
+                    if _find_bounded_term_spans(scope_text, s_lower, one_side_min_len=3):
+                        return True
+                    # Fallback for synthetic/non-Thai tokens in custom test lexicons
+                    if s_lower not in _DEFAULT_SELF_SUBJECTS and s_lower not in _DEFAULT_OTHER_SUBJECTS:
+                        return True
+            return False
 
-        if not has_self:
-            # Reported/media framing is a stronger signal of non-attribution
-            # than a bare third-party subject, so it dominates when both fire.
-            if has_reported:
-                gate_sub = config.SUB_REPORTED_LAMBDA
-            elif has_other:
-                gate_sub = config.SUB_LAMBDA
+        clause_ranges: List[Tuple[int, int]] = []
+        if matched_occurrence_starts:
+            seen_ranges = set()
+            for occ_start in matched_occurrence_starts:
+                c_start, c_end = _polarity_clause_bounds(query_lower, occ_start, config.CONJUNCTION_MARKERS)
+                if (c_start, c_end) not in seen_ranges:
+                    seen_ranges.add((c_start, c_end))
+                    clause_ranges.append((c_start, c_end))
+        else:
+            clause_ranges.append((0, len(query_lower)))
+
+        clause_gates: List[float] = []
+        for c_start, c_end in clause_ranges:
+            clause_text = query_lower[c_start:c_end]
+            has_other = _subject_matches(clause_text, config.OTHER_SUBJECTS)
+            has_reported = _subject_matches(clause_text, config.REPORTED_MARKERS)
+            has_self = _subject_matches(clause_text, config.SELF_SUBJECTS)
+            c_gate = 1.0
+            if not has_self:
+                # Reported/media framing is a stronger signal of non-attribution
+                # than a bare third-party subject, so it dominates when both fire.
+                if has_reported:
+                    c_gate = config.SUB_REPORTED_LAMBDA
+                elif has_other:
+                    c_gate = config.SUB_LAMBDA
+            clause_gates.append(c_gate)
+
+        # If any occurrence clause directly concerns the client (gate=1.0), keep 1.0;
+        # otherwise take the highest clause attribution across matched occurrences.
+        gate_sub = max(clause_gates) if clause_gates else 1.0
 
     # ==========================
     # Final Polarity Score

@@ -41,10 +41,10 @@ def test_every_observation_matches_rankings_and_shared_corpus_qrels(dashboard, a
     qrels = artifacts["qrels"]["qrels"]
     ids = {case_id: f"CASE-{index + 1:03d}" for index, case_id in enumerate(sorted(qrels))}
     expected_totals = {
-        "bm25_only": (219, 1296, 1081), "h2l-bm25": (323, 1192, 977),
-        "naive_rag": (197, 1318, 1103), "h2l-naive_rag": (204, 1311, 1096),
-        "hyde": (26, 1489, 1274), "h2l-hyde": (21, 1494, 1279),
-        "basic": (275, 1240, 1025), "h2l-hybrid": (348, 1167, 952),
+        "bm25_only": (165, 1350, 827), "h2l-bm25": (258, 1257, 734),
+        "naive_rag": (159, 1356, 833), "h2l-naive_rag": (169, 1346, 823),
+        "hyde": (26, 1489, 966), "h2l-hyde": (15, 1500, 977),
+        "basic": (214, 1263, 778), "h2l-hybrid": (287, 1208, 705),
     }
     for system in dashboard["systems"]:
         actual = {case["id"]: case for case in system["cases"]}
@@ -61,26 +61,36 @@ def test_every_observation_matches_rankings_and_shared_corpus_qrels(dashboard, a
             assert [doc["grade"] for doc in observation["retrieved_docs"]] == row["relevance_grades"]
         metrics = system["metrics"]
         assert tuple(metrics[key] for key in ("tp", "fp", "fn")) == expected_totals[system["id"]]
-        assert metrics["precision"] == metrics["tp"] / 1515
-        assert metrics["recall"] == metrics["tp"] / 1300
-        assert metrics["f1"] == 2 * metrics["tp"] / (1515 + 1300)
+        retrieved_count = metrics["tp"] + metrics["fp"]
+        assert metrics["precision"] == metrics["tp"] / retrieved_count
+        assert metrics["recall"] == metrics["tp"] / 992
+        assert metrics["f1"] == 2 * metrics["tp"] / (retrieved_count + 992)
 
 
 def test_macro_ranking_scores_match_recorded_shared_qrels_experiment(dashboard, artifacts):
+    aggregates = artifacts["retrieval"].get("aggregates") or json.loads(
+        (ROOT / SOURCE_FILES["retrieval"]).with_name("proper_eval_latest_summary.json").read_text()
+    )["aggregates"]
     for system in dashboard["systems"]:
-        recorded = artifacts["retrieval"]["aggregates"][system["id"]]
-        for public, saved in [("map", "MAP"), ("mrr", "MRR"), ("ndcg5", "nDCG@5"), ("ndcg10", "nDCG@10")]:
+        recorded = aggregates[system["id"]]
+        for public, saved in [
+            ("map", "MAP"),
+            ("mrr", "MRR"),
+            ("ndcg5", "nDCG@5"),
+            ("ndcg10", "nDCG@10"),
+            ("ndcg15", "nDCG@15"),
+        ]:
             assert system["metrics"][public] == pytest.approx(recorded[saved]["mean"], abs=1e-12)
             assert all(0 <= case[public] <= 1 for case in system["cases"])
     hyde = next(pair for pair in dashboard["pairs"] if pair["id"] == "hyde")
-    assert hyde["changes"]["fp_reduction"] == -5
+    assert hyde["changes"]["fp_reduction"] == -11
     assert hyde["changes"]["precision_relative_pct"] < 0
 
 
 def test_category_slices_select_whole_queries_and_do_not_assign_diagnoses_to_documents(dashboard):
     systems = {system["id"]: system for system in dashboard["systems"]}
     categories = {category["code"]: category for category in systems["basic"]["categories"]}
-    assert {key: categories[key]["support_cases"] for key in ["10", "01", "08", "02", "16"]} == {"10": 29, "01": 10, "08": 9, "02": 8, "16": 3}
+    assert {key: categories[key]["support_cases"] for key in ["10", "01", "08", "02", "16"]} == {"10": 29, "01": 10, "08": 9, "02": 9, "16": 3}
     assert categories["10"]["support_labels"] == 32
     for system in systems.values():
         for category in system["categories"]:
@@ -127,20 +137,20 @@ def test_provenance_matches_bytes_and_excludes_case_narratives(dashboard):
     assert dashboard["meta"]["clinical_target"] is None
     assert dashboard["meta"]["clinical_validation"] is False
     assert dashboard["meta"]["judgment_method"] == "automated_keyword_matching"
-    assert dashboard["meta"]["queries_without_positive_qrels"] == 15
-    assert dashboard["meta"]["relevant_case_document_count"] == 1300
+    assert dashboard["meta"]["queries_without_positive_qrels"] == 18
+    assert dashboard["meta"]["relevant_case_document_count"] == 992
 
 
 def test_bootstrap_repeatable_and_missing_denominators_are_null(dashboard):
     assert build_dashboard(ROOT, bootstrap_samples=30) == dashboard
     for system in dashboard["systems"]:
-        assert sum(case["recall"] is None for case in system["cases"]) == 15
+        assert sum(case["recall"] is None for case in system["cases"]) == 18
         for category in system["categories"]:
             if category["support_cases"] == 0:
                 assert category["precision"] is None
                 assert category["precision_ci95"] is None
                 assert category["ndcg5"] is None
-            for metric in ("precision", "recall", "f1", "map", "mrr", "ndcg5", "ndcg10"):
+            for metric in ("precision", "recall", "f1", "map", "mrr", "ndcg5", "ndcg10", "ndcg15"):
                 interval = category[f"{metric}_ci95"]
                 if interval is not None:
                     assert 0 <= interval[0] <= interval[1] <= 1 + 1e-12

@@ -1,0 +1,15 @@
+metric,reference,comparison,test,n_pairs,n_nonzero_differences,reference_minus_comparison_mean,median_difference,statistic,raw_p,holm_p,significant_0_05,cohens_d_paired,effect,ci_95_low,ci_95_high,multiplicity_correction
+nDCG@5,Full V6,w/o Adaptive Alpha,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@5,Full V6,w/o Bayesian Prior,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@5,Full V6,w/o IDF Specificity,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@5,Full V6,w/o Margin Activation,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@5,Full V6,w/o KL Penalty,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@5,Full V6,w/o Negation Gate,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@5,Full V6,Product Feature Mode,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@10,Full V6,w/o Adaptive Alpha,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@10,Full V6,w/o Bayesian Prior,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@10,Full V6,w/o IDF Specificity,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@10,Full V6,w/o Margin Activation,Wilcoxon,101,2,0.001380336913591926,0.0,0.0,0.17971249487899976,1.0,False,0.1264605807190066,negligible,-0.0007484162722280285,0.003509090099411881,Holm-Bonferroni
+nDCG@10,Full V6,w/o KL Penalty,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@10,Full V6,w/o Negation Gate,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni
+nDCG@10,Full V6,Product Feature Mode,No difference,101,0,0.0,0.0,0.0,1.0,1.0,False,0.0,negligible,0.0,0.0,Holm-Bonferroni

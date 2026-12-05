@@ -61,6 +61,17 @@ class TestSubjectGate(unittest.TestCase):
         first.OTHER_SUBJECTS.append("__sentinel__")
         self.assertNotIn("__sentinel__", H2LConfigV3().OTHER_SUBJECTS)
 
+    def test_clause_scoped_subject_gate_stops_third_party_leakage(self):
+        self.assertEqual(
+            self._gate_sub("เด็กมาด้วยเรื่องเรียน แต่เพื่อนถูกข่มขืน"),
+            self.config.SUB_LAMBDA,
+        )
+
+    def test_expanded_self_subjects_include_non_patient_client_roles(self):
+        for text in ("ผู้สูงอายุถูกข่มขืน", "ผู้พิการถูกข่มขืน", "นักเรียนถูกข่มขืน"):
+            with self.subTest(text=text):
+                self.assertEqual(self._gate_sub(text), 1.0)
+
 
 class TestNegationWindow(unittest.TestCase):
     def setUp(self):
@@ -124,6 +135,13 @@ class TestNegationWindow(unittest.TestCase):
 
         self.assertEqual(res1["gate_neg"], 1.0)
         self.assertEqual(res2["gate_neg"], 1.0)
+
+    def test_all_occurrences_negation_keeps_affirmative_repeat_positive(self):
+        prob_harm = {"name": "ถูกทำร้าย", "keywords": ["ทำร้าย"], "severity": 4}
+        res = calculate_sentence_polarity(
+            prob_harm, "ผู้ป่วยไม่ได้ทำร้ายในอดีต แต่ปัจจุบันทำร้ายซ้ำ", self.config
+        )
+        self.assertEqual(res["gate_neg"], 1.0)
 
 
 class TestDenseSimilarityConversion(unittest.TestCase):

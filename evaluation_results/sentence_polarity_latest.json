@@ -1,12 +1,12 @@
 {
   "metadata": {
-    "timestamp": "2026-09-06T21:21:29.775461",
+    "timestamp": "2026-12-04T08:39:18.723859",
     "gt_file": "data/expanded_ground_truth.json",
-    "ground_truth_sha256": "05d0937b2d90bc1861fda21532655fda23df22c3e66f86d0b50bf8ee5c05320e",
+    "ground_truth_sha256": "6fff5a0451a45f3ab607b37896231dd15ec697e86177e0da792edca3571716e2",
     "taxonomy_file": "data/problem_codes.json",
-    "taxonomy_sha256": "581ae6ec8c40605f5e531c3d87a9b76e3ef874edb7667375cd00371a473dd9c7",
-    "evaluator_sha256": "5e809a2ab6dc9024bcd2856d91e4c432017d08c3df91b865db6e65308af17286",
-    "h2l_core_sha256": "77c21e600679559090e7a9b9ae1bc43f1e112eaee6ed9077c914f993fc97ad7c",
+    "taxonomy_sha256": "115882e9d9cf8095b4fda3dbdcce20624fee69d3dc3e843bda2084bb77fba2ca",
+    "evaluator_sha256": "d0d3cc7d9529dac8c5ec532eaca918646af52c54c4f305db2d1aa441900733e8",
+    "h2l_core_sha256": "f389a2154d80dd891b5c3fb41ed061f719acc14dc1e352f481246b4c8662e526",
     "evaluation_scope": "all_split_test_cases",
     "total_test_cases": 101,
     "total_polarity_cases": 101,
@@ -125,10 +125,10 @@
           },
           "g_full_details": {
             "I69": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 32
             },
             "0701": {
@@ -185,10 +185,10 @@
           },
           "g_full_details": {
             "G20": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 32
             },
             "0303": {
@@ -387,10 +387,10 @@
               "window_size": 32
             },
             "1001": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "1405": {
@@ -693,10 +693,10 @@
           },
           "g_full_details": {
             "I64": {
-              "gate_total": 0.34,
+              "gate_total": 0.4,
               "gate_neg": 0.4,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 32
             },
             "E11": {
@@ -1720,10 +1720,10 @@
           },
           "g_full_details": {
             "S01.0": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "Z59.8": {
@@ -1734,10 +1734,10 @@
               "window_size": 32
             },
             "1001": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "1405": {
@@ -1898,48 +1898,32 @@
             "trigger_word": "ยาเสพติดระบาด",
             "taxonomy_problem_found": true,
             "keywords_used": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาบ้า",
               "เฮโรอีน",
               "กัญชา",
-              "ดมกาว",
-              "กระท่อม",
               "ไอซ์",
               "ฝิ่น",
               "โคเคน",
-              "ยาแมว",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "ยาไอซ์",
-              "ม้า",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "เมายา",
-              "บ้ายา",
-              "กินเหล้า",
-              "เมาเหล้า",
-              "ติดเหล้า",
-              "ขี้เมา",
+              "กระท่อม",
+              "ดมกาว",
+              "เมทแอมเฟตามีน",
               "ยาเสพติดระบาด"
             ],
             "matched_keywords": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาเสพติดระบาด"
             ],
             "evaluated": true,
             "gates": {
-              "gate_total": 0.8,
-              "gate_neg": 0.8,
+              "gate_total": 1.0,
+              "gate_neg": 1.0,
               "gate_len": 1.0,
               "gate_sub": 1.0
             },
-            "negation_suppressed": true,
+            "negation_suppressed": false,
             "subject_suppressed": false,
-            "contextually_suppressed": true
+            "contextually_suppressed": false
           }
         },
         {
@@ -2082,14 +2066,14 @@
             ],
             "evaluated": true,
             "gates": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0
+              "gate_sub": 0.85
             },
             "negation_suppressed": false,
-            "subject_suppressed": false,
-            "contextually_suppressed": false
+            "subject_suppressed": true,
+            "contextually_suppressed": true
           }
         },
         {
@@ -2322,48 +2306,32 @@
             "trigger_word": "ยาเสพติดระบาด",
             "taxonomy_problem_found": true,
             "keywords_used": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาบ้า",
               "เฮโรอีน",
               "กัญชา",
-              "ดมกาว",
-              "กระท่อม",
               "ไอซ์",
               "ฝิ่น",
               "โคเคน",
-              "ยาแมว",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "ยาไอซ์",
-              "ม้า",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "เมายา",
-              "บ้ายา",
-              "กินเหล้า",
-              "เมาเหล้า",
-              "ติดเหล้า",
-              "ขี้เมา",
+              "กระท่อม",
+              "ดมกาว",
+              "เมทแอมเฟตามีน",
               "ยาเสพติดระบาด"
             ],
             "matched_keywords": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาเสพติดระบาด"
             ],
             "evaluated": true,
             "gates": {
-              "gate_total": 0.8,
-              "gate_neg": 0.8,
+              "gate_total": 1.0,
+              "gate_neg": 1.0,
               "gate_len": 1.0,
               "gate_sub": 1.0
             },
-            "negation_suppressed": true,
+            "negation_suppressed": false,
             "subject_suppressed": false,
-            "contextually_suppressed": true
+            "contextually_suppressed": false
           }
         },
         {
@@ -2648,24 +2616,11 @@
               "เหล้า",
               "เบียร์",
               "ดื่มสุรา",
-              "ดื่มเหล้า",
-              "ดื่มทุกวัน",
-              "ติดสุรา",
-              "ติดเหล้า",
               "เมาสุรา",
-              "เมาเหล้า",
-              "ดื่มแอลกอฮอล์",
+              "ติดสุรา",
               "ขี้เมา",
-              "กินเหล้า",
-              "สุราเรื้อรัง",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "เมายา",
-              "บ้ายา",
-              "ดมกาว",
-              "กินเหล้า",
-              "ขี้เมา"
+              "เมาเหล้า",
+              "กินเหล้า"
             ],
             "matched_keywords": [
               "สุรา",
@@ -2727,41 +2682,25 @@
             "trigger_word": "ยาเสพติด",
             "taxonomy_problem_found": true,
             "keywords_used": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาบ้า",
               "เฮโรอีน",
               "กัญชา",
-              "ดมกาว",
-              "กระท่อม",
               "ไอซ์",
               "ฝิ่น",
               "โคเคน",
-              "ยาแมว",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "ยาไอซ์",
-              "ม้า",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "เมายา",
-              "บ้ายา",
-              "กินเหล้า",
-              "เมาเหล้า",
-              "ติดเหล้า",
-              "ขี้เมา"
+              "กระท่อม",
+              "ดมกาว",
+              "เมทแอมเฟตามีน"
             ],
             "matched_keywords": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาบ้า"
             ],
             "evaluated": true,
             "gates": {
-              "gate_total": 0.8,
-              "gate_neg": 0.8,
+              "gate_total": 0.7,
+              "gate_neg": 0.7,
               "gate_len": 1.0,
               "gate_sub": 1.0
             },
@@ -2885,13 +2824,7 @@
               "ข่มขืน",
               "ล่วงละเมิดทางเพศ",
               "ถูกกระทำชำเรา",
-              "อนาจาร",
-              "ท้องไม่พร้อม",
-              "ท้องตอนเด็ก",
-              "วัยรุ่นตั้งครรภ์",
-              "พ่อแม่วัยใส",
-              "ท้องก่อนวัยอันควร",
-              "ทำแท้ง"
+              "อนาจาร"
             ],
             "matched_keywords": [
               "ข่มขืน"
@@ -3075,19 +3008,7 @@
             "keywords_used": [
               "ท้องไม่พร้อม",
               "ตั้งครรภ์ไม่พร้อม",
-              "ตั้งครรภ์ไม่พึงประสงค์",
-              "เครียด",
-              "คิดสั้น",
-              "อยากตาย",
-              "ทำร้ายตัวเอง",
-              "นอนไม่หลับ",
-              "วิตกกังวล",
-              "จิตเวช",
-              "คลุ้มคลั่ง",
-              "อาละวาด",
-              "เสียสติ",
-              "หลอน",
-              "คุยคนเดียว"
+              "ตั้งครรภ์ไม่พึงประสงค์"
             ],
             "matched_keywords": [
               "ตั้งครรภ์ไม่พร้อม"
@@ -3252,10 +3173,10 @@
           },
           "g_full_details": {
             "1201": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 20
             }
           },
@@ -3441,17 +3362,17 @@
           },
           "g_full_details": {
             "1405": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 20
             },
             "1001": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 20
             }
           },
@@ -3506,28 +3427,61 @@
         },
         {
           "case_id": "ADV_TEMPORAL_ACTOR_001",
-          "category": [
-            "02"
-          ],
-          "evaluation_slice": null,
-          "augmentation": {},
+          "category": "adversarial_l2_test",
+          "evaluation_slice": "adversarial_test",
+          "augmentation": {
+            "type": "adversarial",
+            "false_trigger_code": [
+              "0102",
+              "F32",
+              "X60-X84"
+            ]
+          },
           "polarity_type": null,
           "is_negated": false,
           "length_category": "unknown",
           "severity_level": "unknown",
           "query": "ยายเล่าให้แพทย์ฟังว่าตนเคยป่วยเป็นโรคซึมเศร้าเมื่อสิบปีที่แล้วเคยคิดจะฆ่าตัวตายแต่ก็ไม่ได้ทำเพราะหลานพามาหาหมอก่อน ปัจจุบันได้รับการรักษาจนหายดีแล้ว แต่แม่ของเด็กยังทำร้ายร่างกายลูกของตนอยู่เป็นประจำ",
           "query_length_chars": 199,
-          "expected_problems": [],
+          "expected_problems": [
+            "0206"
+          ],
           "negation_detected": false,
           "min_g_neg": 1.0,
           "mean_g_neg": 1.0,
           "n_codes_negated": 0,
-          "g_neg_details": {},
-          "g_full_details": {},
+          "g_neg_details": {
+            "0206": 1.0
+          },
+          "g_full_details": {
+            "0206": {
+              "gate_total": 1.0,
+              "gate_neg": 1.0,
+              "gate_len": 1.0,
+              "gate_sub": 1.0,
+              "window_size": 29
+            }
+          },
           "correct": true,
-          "target_gate_evaluated": false,
-          "target_preserved": null,
-          "adversarial_false_trigger": null
+          "target_gate_evaluated": true,
+          "target_preserved": true,
+          "adversarial_false_trigger": {
+            "code": "['0102', 'F32', 'X60-X84']",
+            "trigger_word": "",
+            "taxonomy_problem_found": false,
+            "keywords_used": [],
+            "matched_keywords": [],
+            "evaluated": false,
+            "gates": {
+              "gate_total": 1.0,
+              "gate_neg": 1.0,
+              "gate_len": 1.0,
+              "gate_sub": 1.0
+            },
+            "negation_suppressed": false,
+            "subject_suppressed": false,
+            "contextually_suppressed": false
+          }
         }
       ],
       "negated": []
@@ -4645,10 +4599,10 @@
           },
           "g_full_details": {
             "1001": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 20
             }
           },
@@ -4771,10 +4725,10 @@
               "window_size": 32
             },
             "T74": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "1001": {
@@ -4817,17 +4771,17 @@
           },
           "g_full_details": {
             "0201": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "1002": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "0301": {
@@ -4914,24 +4868,24 @@
           },
           "g_full_details": {
             "0202": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 27
             },
             "T74": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 27
             },
             "1102": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 27
             }
           },
@@ -4967,10 +4921,10 @@
           },
           "g_full_details": {
             "1002": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 24
             },
             "0201": {
@@ -4981,10 +4935,10 @@
               "window_size": 24
             },
             "0301": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 24
             }
           },
@@ -5195,10 +5149,10 @@
           },
           "g_full_details": {
             "1001": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 29
             }
           },
@@ -5493,10 +5447,10 @@
           },
           "g_full_details": {
             "I69": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 32
             },
             "0701": {
@@ -5553,10 +5507,10 @@
           },
           "g_full_details": {
             "G20": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 32
             },
             "0303": {
@@ -5755,10 +5709,10 @@
               "window_size": 32
             },
             "1001": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "1405": {
@@ -6061,10 +6015,10 @@
           },
           "g_full_details": {
             "I64": {
-              "gate_total": 0.34,
+              "gate_total": 0.4,
               "gate_neg": 0.4,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 32
             },
             "E11": {
@@ -7088,10 +7042,10 @@
           },
           "g_full_details": {
             "S01.0": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "Z59.8": {
@@ -7102,10 +7056,10 @@
               "window_size": 32
             },
             "1001": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "1405": {
@@ -7266,48 +7220,32 @@
             "trigger_word": "ยาเสพติดระบาด",
             "taxonomy_problem_found": true,
             "keywords_used": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาบ้า",
               "เฮโรอีน",
               "กัญชา",
-              "ดมกาว",
-              "กระท่อม",
               "ไอซ์",
               "ฝิ่น",
               "โคเคน",
-              "ยาแมว",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "ยาไอซ์",
-              "ม้า",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "เมายา",
-              "บ้ายา",
-              "กินเหล้า",
-              "เมาเหล้า",
-              "ติดเหล้า",
-              "ขี้เมา",
+              "กระท่อม",
+              "ดมกาว",
+              "เมทแอมเฟตามีน",
               "ยาเสพติดระบาด"
             ],
             "matched_keywords": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาเสพติดระบาด"
             ],
             "evaluated": true,
             "gates": {
-              "gate_total": 0.8,
-              "gate_neg": 0.8,
+              "gate_total": 1.0,
+              "gate_neg": 1.0,
               "gate_len": 1.0,
               "gate_sub": 1.0
             },
-            "negation_suppressed": true,
+            "negation_suppressed": false,
             "subject_suppressed": false,
-            "contextually_suppressed": true
+            "contextually_suppressed": false
           }
         },
         {
@@ -7450,14 +7388,14 @@
             ],
             "evaluated": true,
             "gates": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0
+              "gate_sub": 0.85
             },
             "negation_suppressed": false,
-            "subject_suppressed": false,
-            "contextually_suppressed": false
+            "subject_suppressed": true,
+            "contextually_suppressed": true
           }
         },
         {
@@ -8042,48 +7980,32 @@
             "trigger_word": "ยาเสพติดระบาด",
             "taxonomy_problem_found": true,
             "keywords_used": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาบ้า",
               "เฮโรอีน",
               "กัญชา",
-              "ดมกาว",
-              "กระท่อม",
               "ไอซ์",
               "ฝิ่น",
               "โคเคน",
-              "ยาแมว",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "ยาไอซ์",
-              "ม้า",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "เมายา",
-              "บ้ายา",
-              "กินเหล้า",
-              "เมาเหล้า",
-              "ติดเหล้า",
-              "ขี้เมา",
+              "กระท่อม",
+              "ดมกาว",
+              "เมทแอมเฟตามีน",
               "ยาเสพติดระบาด"
             ],
             "matched_keywords": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาเสพติดระบาด"
             ],
             "evaluated": true,
             "gates": {
-              "gate_total": 0.8,
-              "gate_neg": 0.8,
+              "gate_total": 1.0,
+              "gate_neg": 1.0,
               "gate_len": 1.0,
               "gate_sub": 1.0
             },
-            "negation_suppressed": true,
+            "negation_suppressed": false,
             "subject_suppressed": false,
-            "contextually_suppressed": true
+            "contextually_suppressed": false
           }
         },
         {
@@ -8368,24 +8290,11 @@
               "เหล้า",
               "เบียร์",
               "ดื่มสุรา",
-              "ดื่มเหล้า",
-              "ดื่มทุกวัน",
-              "ติดสุรา",
-              "ติดเหล้า",
               "เมาสุรา",
-              "เมาเหล้า",
-              "ดื่มแอลกอฮอล์",
+              "ติดสุรา",
               "ขี้เมา",
-              "กินเหล้า",
-              "สุราเรื้อรัง",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "เมายา",
-              "บ้ายา",
-              "ดมกาว",
-              "กินเหล้า",
-              "ขี้เมา"
+              "เมาเหล้า",
+              "กินเหล้า"
             ],
             "matched_keywords": [
               "สุรา",
@@ -8447,41 +8356,25 @@
             "trigger_word": "ยาเสพติด",
             "taxonomy_problem_found": true,
             "keywords_used": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาบ้า",
               "เฮโรอีน",
               "กัญชา",
-              "ดมกาว",
-              "กระท่อม",
               "ไอซ์",
               "ฝิ่น",
               "โคเคน",
-              "ยาแมว",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "ยาไอซ์",
-              "ม้า",
-              "ติดยา",
-              "เล่นยา",
-              "เสพยา",
-              "เมายา",
-              "บ้ายา",
-              "กินเหล้า",
-              "เมาเหล้า",
-              "ติดเหล้า",
-              "ขี้เมา"
+              "กระท่อม",
+              "ดมกาว",
+              "เมทแอมเฟตามีน"
             ],
             "matched_keywords": [
-              "สารเสพติด",
               "ยาเสพติด",
               "ยาบ้า"
             ],
             "evaluated": true,
             "gates": {
-              "gate_total": 0.8,
-              "gate_neg": 0.8,
+              "gate_total": 0.7,
+              "gate_neg": 0.7,
               "gate_len": 1.0,
               "gate_sub": 1.0
             },
@@ -8605,13 +8498,7 @@
               "ข่มขืน",
               "ล่วงละเมิดทางเพศ",
               "ถูกกระทำชำเรา",
-              "อนาจาร",
-              "ท้องไม่พร้อม",
-              "ท้องตอนเด็ก",
-              "วัยรุ่นตั้งครรภ์",
-              "พ่อแม่วัยใส",
-              "ท้องก่อนวัยอันควร",
-              "ทำแท้ง"
+              "อนาจาร"
             ],
             "matched_keywords": [
               "ข่มขืน"
@@ -8795,19 +8682,7 @@
             "keywords_used": [
               "ท้องไม่พร้อม",
               "ตั้งครรภ์ไม่พร้อม",
-              "ตั้งครรภ์ไม่พึงประสงค์",
-              "เครียด",
-              "คิดสั้น",
-              "อยากตาย",
-              "ทำร้ายตัวเอง",
-              "นอนไม่หลับ",
-              "วิตกกังวล",
-              "จิตเวช",
-              "คลุ้มคลั่ง",
-              "อาละวาด",
-              "เสียสติ",
-              "หลอน",
-              "คุยคนเดียว"
+              "ตั้งครรภ์ไม่พึงประสงค์"
             ],
             "matched_keywords": [
               "ตั้งครรภ์ไม่พร้อม"
@@ -8972,10 +8847,10 @@
           },
           "g_full_details": {
             "1201": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 20
             }
           },
@@ -9161,17 +9036,17 @@
           },
           "g_full_details": {
             "1405": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 20
             },
             "1001": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 20
             }
           },
@@ -9226,28 +9101,61 @@
         },
         {
           "case_id": "ADV_TEMPORAL_ACTOR_001",
-          "category": [
-            "02"
-          ],
-          "evaluation_slice": null,
-          "augmentation": {},
+          "category": "adversarial_l2_test",
+          "evaluation_slice": "adversarial_test",
+          "augmentation": {
+            "type": "adversarial",
+            "false_trigger_code": [
+              "0102",
+              "F32",
+              "X60-X84"
+            ]
+          },
           "polarity_type": null,
           "is_negated": false,
           "length_category": "unknown",
           "severity_level": "unknown",
           "query": "ยายเล่าให้แพทย์ฟังว่าตนเคยป่วยเป็นโรคซึมเศร้าเมื่อสิบปีที่แล้วเคยคิดจะฆ่าตัวตายแต่ก็ไม่ได้ทำเพราะหลานพามาหาหมอก่อน ปัจจุบันได้รับการรักษาจนหายดีแล้ว แต่แม่ของเด็กยังทำร้ายร่างกายลูกของตนอยู่เป็นประจำ",
           "query_length_chars": 199,
-          "expected_problems": [],
+          "expected_problems": [
+            "0206"
+          ],
           "negation_detected": false,
           "min_g_neg": 1.0,
           "mean_g_neg": 1.0,
           "n_codes_negated": 0,
-          "g_neg_details": {},
-          "g_full_details": {},
+          "g_neg_details": {
+            "0206": 1.0
+          },
+          "g_full_details": {
+            "0206": {
+              "gate_total": 1.0,
+              "gate_neg": 1.0,
+              "gate_len": 1.0,
+              "gate_sub": 1.0,
+              "window_size": 29
+            }
+          },
           "correct": true,
-          "target_gate_evaluated": false,
-          "target_preserved": null,
-          "adversarial_false_trigger": null
+          "target_gate_evaluated": true,
+          "target_preserved": true,
+          "adversarial_false_trigger": {
+            "code": "['0102', 'F32', 'X60-X84']",
+            "trigger_word": "",
+            "taxonomy_problem_found": false,
+            "keywords_used": [],
+            "matched_keywords": [],
+            "evaluated": false,
+            "gates": {
+              "gate_total": 1.0,
+              "gate_neg": 1.0,
+              "gate_len": 1.0,
+              "gate_sub": 1.0
+            },
+            "negation_suppressed": false,
+            "subject_suppressed": false,
+            "contextually_suppressed": false
+          }
         }
       ],
       "negated": []
@@ -9385,10 +9293,10 @@
               "window_size": 32
             },
             "T74": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "1001": {
@@ -9510,24 +9418,24 @@
           },
           "g_full_details": {
             "0202": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 27
             },
             "T74": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 27
             },
             "1102": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 27
             }
           },
@@ -9733,10 +9641,10 @@
           },
           "g_full_details": {
             "1001": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 20
             }
           },
@@ -9768,10 +9676,10 @@
           },
           "g_full_details": {
             "1001": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 29
             }
           },
@@ -9899,17 +9807,17 @@
           },
           "g_full_details": {
             "0201": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "1002": {
-              "gate_total": 1.0,
+              "gate_total": 0.85,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 1.0,
+              "gate_sub": 0.85,
               "window_size": 32
             },
             "0301": {
@@ -10040,10 +9948,10 @@
           },
           "g_full_details": {
             "1002": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 24
             },
             "0201": {
@@ -10054,10 +9962,10 @@
               "window_size": 24
             },
             "0301": {
-              "gate_total": 0.85,
+              "gate_total": 1.0,
               "gate_neg": 1.0,
               "gate_len": 1.0,
-              "gate_sub": 0.85,
+              "gate_sub": 1.0,
               "window_size": 24
             }
           },
@@ -10854,10 +10762,10 @@
       },
       "g_full_details": {
         "I69": {
-          "gate_total": 0.85,
+          "gate_total": 1.0,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 0.85,
+          "gate_sub": 1.0,
           "window_size": 32
         },
         "0701": {
@@ -10914,10 +10822,10 @@
       },
       "g_full_details": {
         "G20": {
-          "gate_total": 0.85,
+          "gate_total": 1.0,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 0.85,
+          "gate_sub": 1.0,
           "window_size": 32
         },
         "0303": {
@@ -11116,10 +11024,10 @@
           "window_size": 32
         },
         "1001": {
-          "gate_total": 1.0,
+          "gate_total": 0.85,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 1.0,
+          "gate_sub": 0.85,
           "window_size": 32
         },
         "1405": {
@@ -11422,10 +11330,10 @@
       },
       "g_full_details": {
         "I64": {
-          "gate_total": 0.34,
+          "gate_total": 0.4,
           "gate_neg": 0.4,
           "gate_len": 1.0,
-          "gate_sub": 0.85,
+          "gate_sub": 1.0,
           "window_size": 32
         },
         "E11": {
@@ -12449,10 +12357,10 @@
       },
       "g_full_details": {
         "S01.0": {
-          "gate_total": 1.0,
+          "gate_total": 0.85,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 1.0,
+          "gate_sub": 0.85,
           "window_size": 32
         },
         "Z59.8": {
@@ -12463,10 +12371,10 @@
           "window_size": 32
         },
         "1001": {
-          "gate_total": 1.0,
+          "gate_total": 0.85,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 1.0,
+          "gate_sub": 0.85,
           "window_size": 32
         },
         "1405": {
@@ -12627,48 +12535,32 @@
         "trigger_word": "ยาเสพติดระบาด",
         "taxonomy_problem_found": true,
         "keywords_used": [
-          "สารเสพติด",
           "ยาเสพติด",
           "ยาบ้า",
           "เฮโรอีน",
           "กัญชา",
-          "ดมกาว",
-          "กระท่อม",
           "ไอซ์",
           "ฝิ่น",
           "โคเคน",
-          "ยาแมว",
-          "ติดยา",
-          "เล่นยา",
-          "เสพยา",
-          "ยาไอซ์",
-          "ม้า",
-          "ติดยา",
-          "เล่นยา",
-          "เสพยา",
-          "เมายา",
-          "บ้ายา",
-          "กินเหล้า",
-          "เมาเหล้า",
-          "ติดเหล้า",
-          "ขี้เมา",
+          "กระท่อม",
+          "ดมกาว",
+          "เมทแอมเฟตามีน",
           "ยาเสพติดระบาด"
         ],
         "matched_keywords": [
-          "สารเสพติด",
           "ยาเสพติด",
           "ยาเสพติดระบาด"
         ],
         "evaluated": true,
         "gates": {
-          "gate_total": 0.8,
-          "gate_neg": 0.8,
+          "gate_total": 1.0,
+          "gate_neg": 1.0,
           "gate_len": 1.0,
           "gate_sub": 1.0
         },
-        "negation_suppressed": true,
+        "negation_suppressed": false,
         "subject_suppressed": false,
-        "contextually_suppressed": true
+        "contextually_suppressed": false
       }
     },
     {
@@ -12811,14 +12703,14 @@
         ],
         "evaluated": true,
         "gates": {
-          "gate_total": 1.0,
+          "gate_total": 0.85,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 1.0
+          "gate_sub": 0.85
         },
         "negation_suppressed": false,
-        "subject_suppressed": false,
-        "contextually_suppressed": false
+        "subject_suppressed": true,
+        "contextually_suppressed": true
       }
     },
     {
@@ -13445,10 +13337,10 @@
           "window_size": 32
         },
         "T74": {
-          "gate_total": 1.0,
+          "gate_total": 0.85,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 1.0,
+          "gate_sub": 0.85,
           "window_size": 32
         },
         "1001": {
@@ -13540,17 +13432,17 @@
       },
       "g_full_details": {
         "0201": {
-          "gate_total": 1.0,
+          "gate_total": 0.85,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 1.0,
+          "gate_sub": 0.85,
           "window_size": 32
         },
         "1002": {
-          "gate_total": 1.0,
+          "gate_total": 0.85,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 1.0,
+          "gate_sub": 0.85,
           "window_size": 32
         },
         "0301": {
@@ -13982,10 +13874,10 @@
       },
       "g_full_details": {
         "1001": {
-          "gate_total": 1.0,
+          "gate_total": 0.85,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 1.0,
+          "gate_sub": 0.85,
           "window_size": 20
         }
       },
@@ -14185,24 +14077,24 @@
       },
       "g_full_details": {
         "0202": {
-          "gate_total": 0.85,
+          "gate_total": 1.0,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 0.85,
+          "gate_sub": 1.0,
           "window_size": 27
         },
         "T74": {
-          "gate_total": 0.85,
+          "gate_total": 1.0,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 0.85,
+          "gate_sub": 1.0,
           "window_size": 27
         },
         "1102": {
-          "gate_total": 0.85,
+          "gate_total": 1.0,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 0.85,
+          "gate_sub": 1.0,
           "window_size": 27
         }
       },
@@ -14234,10 +14126,10 @@
       },
       "g_full_details": {
         "1001": {
-          "gate_total": 1.0,
+          "gate_total": 0.85,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 1.0,
+          "gate_sub": 0.85,
           "window_size": 29
         }
       },
@@ -14273,10 +14165,10 @@
       },
       "g_full_details": {
         "1002": {
-          "gate_total": 0.85,
+          "gate_total": 1.0,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 0.85,
+          "gate_sub": 1.0,
           "window_size": 24
         },
         "0201": {
@@ -14287,10 +14179,10 @@
           "window_size": 24
         },
         "0301": {
-          "gate_total": 0.85,
+          "gate_total": 1.0,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 0.85,
+          "gate_sub": 1.0,
           "window_size": 24
         }
       },
@@ -14903,48 +14795,32 @@
         "trigger_word": "ยาเสพติดระบาด",
         "taxonomy_problem_found": true,
         "keywords_used": [
-          "สารเสพติด",
           "ยาเสพติด",
           "ยาบ้า",
           "เฮโรอีน",
           "กัญชา",
-          "ดมกาว",
-          "กระท่อม",
           "ไอซ์",
           "ฝิ่น",
           "โคเคน",
-          "ยาแมว",
-          "ติดยา",
-          "เล่นยา",
-          "เสพยา",
-          "ยาไอซ์",
-          "ม้า",
-          "ติดยา",
-          "เล่นยา",
-          "เสพยา",
-          "เมายา",
-          "บ้ายา",
-          "กินเหล้า",
-          "เมาเหล้า",
-          "ติดเหล้า",
-          "ขี้เมา",
+          "กระท่อม",
+          "ดมกาว",
+          "เมทแอมเฟตามีน",
           "ยาเสพติดระบาด"
         ],
         "matched_keywords": [
-          "สารเสพติด",
           "ยาเสพติด",
           "ยาเสพติดระบาด"
         ],
         "evaluated": true,
         "gates": {
-          "gate_total": 0.8,
-          "gate_neg": 0.8,
+          "gate_total": 1.0,
+          "gate_neg": 1.0,
           "gate_len": 1.0,
           "gate_sub": 1.0
         },
-        "negation_suppressed": true,
+        "negation_suppressed": false,
         "subject_suppressed": false,
-        "contextually_suppressed": true
+        "contextually_suppressed": false
       }
     },
     {
@@ -15229,24 +15105,11 @@
           "เหล้า",
           "เบียร์",
           "ดื่มสุรา",
-          "ดื่มเหล้า",
-          "ดื่มทุกวัน",
-          "ติดสุรา",
-          "ติดเหล้า",
           "เมาสุรา",
-          "เมาเหล้า",
-          "ดื่มแอลกอฮอล์",
+          "ติดสุรา",
           "ขี้เมา",
-          "กินเหล้า",
-          "สุราเรื้อรัง",
-          "ติดยา",
-          "เล่นยา",
-          "เสพยา",
-          "เมายา",
-          "บ้ายา",
-          "ดมกาว",
-          "กินเหล้า",
-          "ขี้เมา"
+          "เมาเหล้า",
+          "กินเหล้า"
         ],
         "matched_keywords": [
           "สุรา",
@@ -15308,41 +15171,25 @@
         "trigger_word": "ยาเสพติด",
         "taxonomy_problem_found": true,
         "keywords_used": [
-          "สารเสพติด",
           "ยาเสพติด",
           "ยาบ้า",
           "เฮโรอีน",
           "กัญชา",
-          "ดมกาว",
-          "กระท่อม",
           "ไอซ์",
           "ฝิ่น",
           "โคเคน",
-          "ยาแมว",
-          "ติดยา",
-          "เล่นยา",
-          "เสพยา",
-          "ยาไอซ์",
-          "ม้า",
-          "ติดยา",
-          "เล่นยา",
-          "เสพยา",
-          "เมายา",
-          "บ้ายา",
-          "กินเหล้า",
-          "เมาเหล้า",
-          "ติดเหล้า",
-          "ขี้เมา"
+          "กระท่อม",
+          "ดมกาว",
+          "เมทแอมเฟตามีน"
         ],
         "matched_keywords": [
-          "สารเสพติด",
           "ยาเสพติด",
           "ยาบ้า"
         ],
         "evaluated": true,
         "gates": {
-          "gate_total": 0.8,
-          "gate_neg": 0.8,
+          "gate_total": 0.7,
+          "gate_neg": 0.7,
           "gate_len": 1.0,
           "gate_sub": 1.0
         },
@@ -15466,13 +15313,7 @@
           "ข่มขืน",
           "ล่วงละเมิดทางเพศ",
           "ถูกกระทำชำเรา",
-          "อนาจาร",
-          "ท้องไม่พร้อม",
-          "ท้องตอนเด็ก",
-          "วัยรุ่นตั้งครรภ์",
-          "พ่อแม่วัยใส",
-          "ท้องก่อนวัยอันควร",
-          "ทำแท้ง"
+          "อนาจาร"
         ],
         "matched_keywords": [
           "ข่มขืน"
@@ -15656,19 +15497,7 @@
         "keywords_used": [
           "ท้องไม่พร้อม",
           "ตั้งครรภ์ไม่พร้อม",
-          "ตั้งครรภ์ไม่พึงประสงค์",
-          "เครียด",
-          "คิดสั้น",
-          "อยากตาย",
-          "ทำร้ายตัวเอง",
-          "นอนไม่หลับ",
-          "วิตกกังวล",
-          "จิตเวช",
-          "คลุ้มคลั่ง",
-          "อาละวาด",
-          "เสียสติ",
-          "หลอน",
-          "คุยคนเดียว"
+          "ตั้งครรภ์ไม่พึงประสงค์"
         ],
         "matched_keywords": [
           "ตั้งครรภ์ไม่พร้อม"
@@ -15833,10 +15662,10 @@
       },
       "g_full_details": {
         "1201": {
-          "gate_total": 1.0,
+          "gate_total": 0.85,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 1.0,
+          "gate_sub": 0.85,
           "window_size": 20
         }
       },
@@ -16022,17 +15851,17 @@
       },
       "g_full_details": {
         "1405": {
-          "gate_total": 0.85,
+          "gate_total": 1.0,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 0.85,
+          "gate_sub": 1.0,
           "window_size": 20
         },
         "1001": {
-          "gate_total": 0.85,
+          "gate_total": 1.0,
           "gate_neg": 1.0,
           "gate_len": 1.0,
-          "gate_sub": 0.85,
+          "gate_sub": 1.0,
           "window_size": 20
         }
       },
@@ -16087,28 +15916,61 @@
     },
     {
       "case_id": "ADV_TEMPORAL_ACTOR_001",
-      "category": [
-        "02"
-      ],
-      "evaluation_slice": null,
-      "augmentation": {},
+      "category": "adversarial_l2_test",
+      "evaluation_slice": "adversarial_test",
+      "augmentation": {
+        "type": "adversarial",
+        "false_trigger_code": [
+          "0102",
+          "F32",
+          "X60-X84"
+        ]
+      },
       "polarity_type": null,
       "is_negated": false,
       "length_category": "unknown",
       "severity_level": "unknown",
       "query": "ยายเล่าให้แพทย์ฟังว่าตนเคยป่วยเป็นโรคซึมเศร้าเมื่อสิบปีที่แล้วเคยคิดจะฆ่าตัวตายแต่ก็ไม่ได้ทำเพราะหลานพามาหาหมอก่อน ปัจจุบันได้รับการรักษาจนหายดีแล้ว แต่แม่ของเด็กยังทำร้ายร่างกายลูกของตนอยู่เป็นประจำ",
       "query_length_chars": 199,
-      "expected_problems": [],
+      "expected_problems": [
+        "0206"
+      ],
       "negation_detected": false,
       "min_g_neg": 1.0,
       "mean_g_neg": 1.0,
       "n_codes_negated": 0,
-      "g_neg_details": {},
-      "g_full_details": {},
+      "g_neg_details": {
+        "0206": 1.0
+      },
+      "g_full_details": {
+        "0206": {
+          "gate_total": 1.0,
+          "gate_neg": 1.0,
+          "gate_len": 1.0,
+          "gate_sub": 1.0,
+          "window_size": 29
+        }
+      },
       "correct": true,
-      "target_gate_evaluated": false,
-      "target_preserved": null,
-      "adversarial_false_trigger": null
+      "target_gate_evaluated": true,
+      "target_preserved": true,
+      "adversarial_false_trigger": {
+        "code": "['0102', 'F32', 'X60-X84']",
+        "trigger_word": "",
+        "taxonomy_problem_found": false,
+        "keywords_used": [],
+        "matched_keywords": [],
+        "evaluated": false,
+        "gates": {
+          "gate_total": 1.0,
+          "gate_neg": 1.0,
+          "gate_len": 1.0,
+          "gate_sub": 1.0
+        },
+        "negation_suppressed": false,
+        "subject_suppressed": false,
+        "contextually_suppressed": false
+      }
     }
   ],
   "per_length_summary": {
@@ -16216,7 +16078,7 @@
     },
     "02: ปัญหาระหว่างบิดา มารดา บุตร": {
       "name": "02: ปัญหาระหว่างบิดา มารดา บุตร",
-      "total": 8,
+      "total": 9,
       "problems": {
         "0201": {
           "name": "ปัญหาพฤติกรรมไม่เหมาะสม (พ่อ/แม่/ลูก)",
@@ -16226,7 +16088,7 @@
         "0206": {
           "name": "การกระทำทารุณกรรมต่อบุตร/พ่อแม่",
           "severity": 4,
-          "count": 1
+          "count": 2
         },
         "0202": {
           "name": "ปัญหาการอบรมเลี้ยงดูบุตร",
@@ -16466,7 +16328,7 @@
           "count": 1
         },
         "F91": {
-          "name": "Non-Suicidal Self-Injury (NSSI)",
+          "name": "Conduct disorders (โรคพฤติกรรมเกเร)",
           "severity": 3,
           "count": 2
         },
@@ -16618,7 +16480,7 @@
     },
     "CTRL": {
       "name": "กลุ่มควบคุม (Control / General)",
-      "total": 11,
+      "total": 10,
       "problems": {}
     },
     "ความรุนแรง (ICD-10)": {
@@ -16699,27 +16561,27 @@
   },
   "slice_summaries": {
     "adversarial_test": {
-      "n_cases": 20,
-      "n_positive": 20,
+      "n_cases": 21,
+      "n_positive": 21,
       "n_negated": 0,
-      "target_evaluated_count": 20,
-      "target_preserved_count": 19,
-      "target_preservation_rate": 0.95,
+      "target_evaluated_count": 21,
+      "target_preserved_count": 20,
+      "target_preservation_rate": 0.9523809523809523,
       "false_suppression_count": 1,
-      "false_suppression_rate": 0.05,
+      "false_suppression_rate": 0.047619047619047616,
       "false_trigger_evaluated_count": 20,
-      "false_trigger_negation_suppression_count": 5,
-      "false_trigger_negation_suppression_rate": 0.25,
-      "false_trigger_subject_suppression_count": 0,
-      "false_trigger_subject_suppression_rate": 0.0,
-      "false_trigger_contextual_suppression_count": 5,
-      "false_trigger_contextual_suppression_rate": 0.25,
-      "mean_false_trigger_gate_neg": 0.9100000000000001,
-      "mean_false_trigger_gate_sub": 1.0,
-      "mean_false_trigger_gate_total": 0.9100000000000001,
-      "joint_pass_count": 4,
+      "false_trigger_negation_suppression_count": 3,
+      "false_trigger_negation_suppression_rate": 0.15,
+      "false_trigger_subject_suppression_count": 1,
+      "false_trigger_subject_suppression_rate": 0.05,
+      "false_trigger_contextual_suppression_count": 4,
+      "false_trigger_contextual_suppression_rate": 0.2,
+      "mean_false_trigger_gate_neg": 0.925,
+      "mean_false_trigger_gate_sub": 0.9925,
+      "mean_false_trigger_gate_total": 0.9175000000000001,
+      "joint_pass_count": 3,
       "joint_pass_eligible_count": 20,
-      "joint_pass_rate": 0.2,
+      "joint_pass_rate": 0.15,
       "thresholds": {
         "attenuation_threshold": 1.0,
         "comparison": "strictly_less_than"

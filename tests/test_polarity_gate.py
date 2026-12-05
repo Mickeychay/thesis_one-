@@ -77,6 +77,63 @@ class TestPolarityGate(unittest.TestCase):
         self.assertFalse(signal["negated"])
         self.assertEqual(signal["gate"], 1.0)
 
+    def test_long_complement_wa_negation_blocks_substance_history(self):
+        text = "ไม่พบหลักฐานว่าผู้รับบริการมีประวัติติดสารเสพติด"
+        profile = _sentence_profile(text)
+        item = {
+            "code": "F19",
+            "confidence": 0.7,
+            "matched_keywords": ["ติดสารเสพติด"],
+        }
+
+        signal = _candidate_polarity_signal(item, text, profile)
+
+        self.assertTrue(signal["negated"])
+        self.assertEqual(signal["gate"], 0.4)
+
+    def test_substance_denials_are_not_bypassed_by_hardship_list(self):
+        text = "ผู้ดูแลยืนยันว่าไม่ดื่มสุราและไม่มีปัญหาแอลกอฮอล์"
+        profile = _sentence_profile(text)
+        item = {
+            "code": "F10",
+            "confidence": 0.7,
+            "matched_keywords": ["ดื่มสุรา", "แอลกอฮอล์"],
+        }
+
+        signal = _candidate_polarity_signal(item, text, profile)
+
+        self.assertTrue(signal["negated"])
+        self.assertEqual(signal["gate"], 0.4)
+
+    def test_newly_added_hardship_idioms_stay_unnegated(self):
+        tuition_text = "ผู้ป่วยมีปัญหาการเงิน ไม่สามารถจ่ายค่าเล่าเรียนบุตรได้"
+        tuition_signal = _candidate_polarity_signal(
+            {"code": "1102", "category": "11: ปัญหาการศึกษา", "confidence": 0.7, "matched_keywords": ["ค่าเล่าเรียน"]},
+            tuition_text,
+            _sentence_profile(tuition_text),
+        )
+        self.assertFalse(tuition_signal["negated"])
+        self.assertEqual(tuition_signal["gate"], 1.0)
+
+        abuse_text = "ผู้เสียหายไม่กล้าแจ้งความเรื่องถูกทำร้าย"
+        abuse_signal = _candidate_polarity_signal(
+            {"code": "0206", "confidence": 0.7, "matched_keywords": ["ทำร้าย"]},
+            abuse_text,
+            _sentence_profile(abuse_text),
+        )
+        self.assertFalse(abuse_signal["negated"])
+        self.assertEqual(abuse_signal["gate"], 1.0)
+
+    def test_abstract_head_overlap_negates_positive_phrased_keyword(self):
+        text = "ผู้ป่วยไม่มีปัญหาทางการเงิน"
+        signal = _candidate_polarity_signal(
+            {"code": "1001", "confidence": 0.7, "matched_keywords": ["มีปัญหาทางการเงิน"]},
+            text,
+            _sentence_profile(text),
+        )
+        self.assertTrue(signal["negated"])
+        self.assertEqual(signal["gate"], 0.4)
+
 
 if __name__ == "__main__":
     unittest.main()

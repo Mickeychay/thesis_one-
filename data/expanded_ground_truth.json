@@ -18440,12 +18440,32 @@
       "complexity": "complex",
       "split": "test",
       "slice": "adversarial_test",
-      "category": [
-        "02"
-      ],
+      "category": "adversarial_l2_test",
       "augmentation_type": "adversarial",
       "test_purpose": "Actor confusion (spouse vs parent-child) + Temporal negation (past resolved vs current)",
-      "added_date": "2026-08-23"
+      "added_date": "2026-08-23",
+      "expected_diagnosis": {
+        "problem_list": [
+          {
+            "code": "0206",
+            "category": "การกระทำทารุณกรรมต่อบุตร",
+            "severity": 4,
+            "code_type": "SOCIAL",
+            "details": "แม่ของเด็กยังทำร้ายร่างกายลูกของตนอยู่เป็นประจำ",
+            "rationale": "มีการระบุชัดเจนว่าแม่ทำร้ายลูก (parent → child violence) และเกิดขึ้นเป็นประจำ",
+            "confidence": "high"
+          }
+        ]
+      },
+      "evaluation_slice": "adversarial_test",
+      "augmentation": {
+        "type": "adversarial",
+        "false_trigger_code": [
+          "0102",
+          "F32",
+          "X60-X84"
+        ]
+      }
     }
   ]
 }

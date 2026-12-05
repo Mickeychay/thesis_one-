@@ -428,7 +428,7 @@ class AblationRunner:
 
         from evaluate_h2l_proper import (
             STRATEGY_CONFIGS, build_relevance_keywords, judge_relevance,
-            compute_all_metrics
+            compute_all_metrics, cutoff_values_for_top_k
         )
 
         strategy_results = []
@@ -519,7 +519,7 @@ class AblationRunner:
             corpus_qrel_grades = list(case_qrels.values()) if case_qrels is not None else None
             metrics = compute_all_metrics(
                 relevance_grades,
-                k_values=[3, 5, 10],
+                k_values=cutoff_values_for_top_k(self.top_k),
                 corpus_total_relevant=corpus_total_relevant,
                 corpus_qrel_grades=corpus_qrel_grades,
             )
@@ -1631,6 +1631,7 @@ class RQ6_V6ComponentAblation(AblationExperiment):
             build_relevance_keywords,
             judge_relevance,
             compute_all_metrics,
+            cutoff_values_for_top_k,
         )
         from h2l.core import expand_query_with_problems
 
@@ -1721,7 +1722,7 @@ class RQ6_V6ComponentAblation(AblationExperiment):
                     grade = judge_relevance(doc_text, bundle["relevance_keywords"], bundle["expected"])
                     relevance_grades.append(grade)
 
-                m = compute_all_metrics(relevance_grades, k_values=[3, 5, 10])
+                m = compute_all_metrics(relevance_grades, k_values=cutoff_values_for_top_k(ablation_runner.top_k))
                 scored_values = [self._score_key(r) for r in variant_results]
                 mean_score_delta = float(np.mean([
                     abs(after - before)

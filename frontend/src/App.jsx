@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars, no-useless-escape */
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ClinicalShell from './components/ClinicalShell.jsx';
 import LexicalEvidenceReader from './components/LexicalEvidenceReader.jsx';
 import { caseRoleContext, mentionPresentation } from './utils/caseRoleContext.js';
@@ -13,7 +13,15 @@ import { codingPresentation, detectorScore, lexicalEvidenceCount, taxonomyWeight
 import { buildEvidenceNodeList, evidenceDocument, selectedProjectedNode } from './services/evidenceNodes.js';
 import { matchesAnalysisInputs } from './utils/analysisIdentity.js';
 import { isDegradedAnalysis } from './utils/analysisStatus.js';
+import { createLatestRequestScope } from './utils/latestRequest.js';
 import ResearchEvidence from './pages/ResearchEvidence.jsx';
+import {
+  AnimatedGridPattern,
+  BlurFade,
+  LabExecutionModePicker,
+  LabProtocolStepper,
+  LiveTriageSnapshotCard,
+} from './components/magicui/SocialLabPrimitives.jsx';
 
 const VisualizationDashboard = lazy(() => import('./pages/VisualizationDashboard.jsx'));
 
@@ -258,7 +266,13 @@ function SegmentedBar({ value, tone = 'teal' }) {
 
 async function fetchJson(path, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+  const externalSignal = options.signal;
+  const forwardAbort = () => controller.abort(externalSignal?.reason);
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort(externalSignal.reason);
+    else externalSignal.addEventListener('abort', forwardAbort, { once: true });
+  }
+  const timeoutId = window.setTimeout(() => controller.abort(new DOMException('Request timeout', 'TimeoutError')), timeoutMs);
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, { ...options, signal: controller.signal });
     const data = await response.json().catch(() => ({}));
@@ -272,6 +286,7 @@ async function fetchJson(path, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
     return data;
   } finally {
     window.clearTimeout(timeoutId);
+    if (externalSignal) externalSignal.removeEventListener('abort', forwardAbort);
   }
 }
 
@@ -1817,7 +1832,14 @@ function SocialWorkCarePlanSection({ carePlan }) {
   );
 }
 
-function AnalysisTab({ displayResult, findingReviewStates, onFindingReviewChange, reviewDisabled }) {
+function AnalysisTab({
+  displayResult,
+  findingReviewStates,
+  onFindingReviewChange,
+  reviewDisabled,
+  onRunPairedComparison,
+  comparisonLoading = false,
+}) {
   const problems = displayResult.problems || [];
   const metrics = displayResult.metrics || {};
   const recordedWeights = problems.map(taxonomyWeight).filter((value) => value !== null);
@@ -1836,6 +1858,10 @@ function AnalysisTab({ displayResult, findingReviewStates, onFindingReviewChange
   const activeFindingCode = problems.some((problem) => problem.code === focusedFindingCode) ? focusedFindingCode : '';
   const reviewedFindingCount = problems.filter((problem) => Boolean(findingReviewStates[problem.code])).length;
   const pendingFindingCount = Math.max(0, problems.length - reviewedFindingCount);
+  const phaseTimings = displayResult.phase_timings_ms || displayResult.detection_flow?.phase_timings_ms || {};
+  const negationCount = (displayResult.sentence_profile?.negation_markers || []).length;
+  const comparisonRows = Array.isArray(displayResult.case_comparison?.rows) ? displayResult.case_comparison.rows : [];
+  const isComparisonDeferred = displayResult.case_comparison?.status === 'deferred';
   const safetyLabel = !problems.length || maxSeverity === null
     ? 'ยังสรุปลำดับการทบทวนไม่ได้'
     : maxSeverity >= 4
@@ -1868,6 +1894,34 @@ function AnalysisTab({ displayResult, findingReviewStates, onFindingReviewChange
 
   return (
     <div className="page-enter space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 font-bold text-teal-800 dark:bg-teal-950/50 dark:text-teal-200">
+            <span aria-hidden="true" className="material-symbols-outlined text-[15px]">timer</span>
+            เวลาจริง: L1 {formatDurationMs(phaseTimings.l1)}
+          </span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold tabular-nums text-on-surface-variant dark:bg-slate-800">
+            L2 {displayResult.detection_info?.l2_applied ? formatDurationMs(phaseTimings.l2) : 'ไม่ได้เรียก'}
+          </span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold tabular-nums text-on-surface-variant dark:bg-slate-800">
+            ค้นคืน {formatDurationMs(phaseTimings.retrieval)}
+          </span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold tabular-nums text-on-surface dark:bg-slate-800">
+            รวม {formatDurationMs(phaseTimings.total || (Number(displayResult.execution_time || 0) * 1000))}
+          </span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold tabular-nums text-on-surface-variant dark:bg-slate-800">
+            บริบทปฏิเสธ {negationCount} จุด
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <button type="button" onClick={() => scrollToSection('problems-section')} className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-semibold text-on-surface hover:bg-teal-50 hover:text-teal-800 dark:bg-slate-800 dark:hover:bg-teal-950/40">02 ประเด็น</button>
+          <button type="button" onClick={() => scrollToSection('evidence-section')} className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-semibold text-on-surface hover:bg-teal-50 hover:text-teal-800 dark:bg-slate-800 dark:hover:bg-teal-950/40">03 แผน & หลักฐาน</button>
+          <button type="button" onClick={() => scrollToSection('audit-finalize-section')} className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-semibold text-on-surface hover:bg-teal-50 hover:text-teal-800 dark:bg-slate-800 dark:hover:bg-teal-950/40">04 ทบทวนวิชาชีพ</button>
+          <a href="#/keywords" className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold text-teal-800 hover:bg-teal-50 dark:border-slate-700 dark:text-teal-300 dark:hover:bg-teal-950/30">บริบทภาษา</a>
+          <a href="#/case-visualizations" className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold text-teal-800 hover:bg-teal-50 dark:border-slate-700 dark:text-teal-300 dark:hover:bg-teal-950/30">กราฟเคส</a>
+        </div>
+      </div>
+
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
         <section className="rounded-lg bg-surface-container-low p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1899,6 +1953,59 @@ function AnalysisTab({ displayResult, findingReviewStates, onFindingReviewChange
           </div>
         </aside>
       </div>
+
+      {(isComparisonDeferred || comparisonRows.length >= 2) && (
+        <section className="rounded-xl border border-slate-200/85 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 sm:p-5" aria-labelledby="paired-runtime-compare-heading">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                Real Paired Comparison · {displayResult.case_comparison?.family || displayResult.effective_strategy}
+              </div>
+              <h2 className="mt-0.5 font-headline text-base font-bold text-on-surface" id="paired-runtime-compare-heading">
+                ผลเปรียบเทียบ Baseline vs H2L บนเคสนี้โดยตรง
+              </h2>
+            </div>
+            {isComparisonDeferred && onRunPairedComparison && (
+              <button
+                type="button"
+                disabled={comparisonLoading || reviewDisabled}
+                onClick={onRunPairedComparison}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0d2734] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#163b4d] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+              >
+                <span aria-hidden="true" className={`material-symbols-outlined text-[17px] ${comparisonLoading ? 'animate-spin' : ''}`}>
+                  {comparisonLoading ? 'progress_activity' : 'compare_arrows'}
+                </span>
+                {comparisonLoading ? 'กำลังรันคู่เทียบจริง…' : 'รันคู่เทียบ Baseline vs H2L จริงของเคสนี้'}
+              </button>
+            )}
+          </div>
+
+          {isComparisonDeferred ? (
+            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">
+              โหมดรันเร็วประมวลผลเฉพาะวิธีที่คุณเลือก ({displayResult.effective_strategy || displayResult.requested_strategy}) เพื่อลดเวลารอ Cross-Encoder ซ้ำราว 18 วินาที คุณสามารถกดปุ่มด้านขวาเพื่อรันคู่เทียบจริงจาก backend เมื่อต้องการเปรียบเทียบเฉพาะเคสนี้ได้ทันที
+            </p>
+          ) : (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {comparisonRows.slice(0, 2).map((row) => (
+                <div
+                  key={row.strategy}
+                  className={`rounded-lg border p-3 ${row.group === 'H2L-enhanced' ? 'border-teal-600/35 bg-teal-50/45 dark:border-teal-400/30 dark:bg-teal-950/25' : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-800/50'}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-sm font-bold text-on-surface">{row.group} ({row.strategy})</strong>
+                    <StatusBadge label={row.errors?.length ? 'มีข้อจำกัด' : 'ประมวลผลจริง'} tone={row.errors?.length ? 'warning' : 'live'} />
+                  </div>
+                  <dl className="mt-2.5 grid grid-cols-3 gap-2 text-xs tabular-nums">
+                    <div><dt className="text-on-surface-variant">เอกสาร</dt><dd className="mt-0.5 font-bold text-on-surface">{row.docs_returned ?? 0} รายการ</dd></div>
+                    <div><dt className="text-on-surface-variant">เวลาค้นคืน</dt><dd className="mt-0.5 font-bold text-on-surface">{formatDurationMs(row.retrieval_time_ms)}</dd></div>
+                    <div><dt className="text-on-surface-variant">คะแนนเฉลี่ย</dt><dd className="mt-0.5 font-bold text-on-surface">{formatNumber(row.avg_retrieval_score, 3)}</dd></div>
+                  </dl>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
         <section className="rounded-lg bg-surface-container-low p-5 sm:p-6" id="problems-section">
@@ -3839,7 +3946,7 @@ function PipelineTab({ displayResult, runtimeStatus }) {
   );
 }
 
-function ProcessingCasePanel({ request, runtimeStatus }) {
+function ProcessingCasePanel({ request, runtimeStatus, triagePreview = null, onAdoptTriage }) {
   const [elapsedMs, setElapsedMs] = useState(0);
 
   useEffect(() => {
@@ -3896,6 +4003,8 @@ function ProcessingCasePanel({ request, runtimeStatus }) {
             </dl>
           </div>
         </div>
+
+        <LiveTriageSnapshotCard triagePreview={triagePreview} onAdoptTriage={onAdoptTriage} />
       </div>
     </section>
   );
@@ -4146,7 +4255,7 @@ function AuditAndFinalizePanel({
   const submitDisabled = interactionDisabled || !reviewComplete || Boolean(signoffPacket);
 
   return (
-    <section className="mt-5 rounded-lg bg-surface-container-low p-5 sm:p-6" aria-labelledby="professional-review-title">
+    <section className="mt-5 rounded-lg bg-surface-container-low p-5 sm:p-6" id="audit-finalize-section" aria-labelledby="professional-review-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -4360,6 +4469,10 @@ function App() {
   const [evidenceTopK, setEvidenceTopK] = useState(DEFAULT_DOC_TOP_K);
   const [loading, setLoading] = useState(false);
   const [pendingAnalysis, setPendingAnalysis] = useState(null);
+  const [triagePreview, setTriagePreview] = useState(null);
+  const [comparisonLoading, setComparisonLoading] = useState(false);
+  const [comparisonRequests] = useState(createLatestRequestScope);
+  const analyzeAbortRef = useRef(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [actionMessage, setActionMessage] = useState(null);
@@ -4384,6 +4497,11 @@ function App() {
   const publicOrigin = typeof window !== 'undefined' ? window.location.origin : '';
   const publicHostname = typeof window !== 'undefined' ? window.location.hostname : '';
   const isPublicPreview = PUBLIC_DEMO_MODE;
+  const cancelPairedComparison = useCallback(() => {
+    if (comparisonRequests.cancel()) setComparisonLoading(false);
+  }, [comparisonRequests]);
+
+  useEffect(() => () => { comparisonRequests.cancel(); }, [comparisonRequests]);
 
   const strategyPairs = runtimeStatus?.strategy_pairs || evaluationSummary?.strategy_pairs || DEFAULT_STRATEGY_PAIRS;
   const selectedPair = strategyPairs.find((pair) => pair.family === selectedFamily) || strategyPairs[0] || DEFAULT_STRATEGY_PAIRS[3];
@@ -4438,8 +4556,11 @@ function App() {
     if (current?.available) return;
     const fallback = runtimeStatus.l2_model_options.find((option) => option.default && option.available)
       || runtimeStatus.l2_model_options.find((option) => option.available);
-    if (fallback) setSelectedL2Model(fallback.id);
-  }, [runtimeStatus?.l2_model_options, selectedL2Model]);
+    if (fallback) {
+      cancelPairedComparison();
+      setSelectedL2Model(fallback.id);
+    }
+  }, [runtimeStatus?.l2_model_options, selectedL2Model, cancelPairedComparison]);
 
   useEffect(() => {
     const nextHash = `#/${activeTab}`;
@@ -4498,51 +4619,51 @@ function App() {
   useEffect(() => {
     let cancelled = false;
     const poll = async () => {
-      if (cancelled) return;
+      if (cancelled || loading) return;
       await refreshRuntime();
     };
     poll();
-    const interval = window.setInterval(poll, runtimeStatus.status === 'loading' ? 2000 : 8000);
+    const interval = window.setInterval(poll, runtimeStatus.status === 'loading' ? 2000 : 15000);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [runtimeStatus.status]);
+  }, [runtimeStatus.status, loading]);
 
   useEffect(() => {
     let cancelled = false;
     const poll = async () => {
-      if (cancelled) return;
+      if (cancelled || loading) return;
       await refreshThesisStatus();
     };
     poll();
-    const interval = window.setInterval(poll, 15000);
+    const interval = window.setInterval(poll, 60000);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, []);
+  }, [loading]);
 
   useEffect(() => {
     let cancelled = false;
     const poll = async () => {
-      if (cancelled) return;
+      if (cancelled || loading) return;
       await refreshEvaluationSummary();
     };
     poll();
-    
-    // Dynamic polling interval: fast (2s) when loading/degraded, medium (10s) when ready
+
     const isRuntimeWaiting = runtimeStatus.status === 'loading';
-    const pollInterval = isRuntimeWaiting ? 2000 : 10000;
-    
+    const pollInterval = isRuntimeWaiting ? 2000 : 60000;
+
     const interval = window.setInterval(poll, pollInterval);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [activeTab, runtimeStatus.status]);
+  }, [activeTab, runtimeStatus.status, loading]);
 
   const analyzeCase = async () => {
+    cancelPairedComparison();
     const trimmedCase = caseDescription.trim();
     if (!trimmedCase) {
       setResult(null);
@@ -4553,7 +4674,19 @@ function App() {
       return;
     }
 
-    setPendingAnalysis({ startedAt: Date.now(), caseLength: trimmedCase.length, strategy: selectedStrategy, enableL2: selectedMode === 'enhanced' && enableL2, l2Model: selectedL2Model, topK: evidenceTopK });
+    if (analyzeAbortRef.current) {
+      analyzeAbortRef.current.abort(new DOMException('Superseded by new analysis', 'AbortError'));
+    }
+    const controller = new AbortController();
+    analyzeAbortRef.current = controller;
+    const triageController = new AbortController();
+
+    const l2EffectiveRequest = selectedMode === 'enhanced' && enableL2;
+    const shouldIncludeComparison = selectedFamily === 'bm25' || selectedFamily === 'dense';
+    const isHeavyRun = selectedFamily === 'hybrid' || selectedFamily === 'hyde' || l2EffectiveRequest;
+
+    setTriagePreview(null);
+    setPendingAnalysis({ startedAt: Date.now(), caseLength: trimmedCase.length, strategy: selectedStrategy, enableL2: l2EffectiveRequest, l2Model: selectedL2Model, topK: evidenceTopK });
     setLoading(true);
     setError('');
     setAuditPacket(null);
@@ -4561,9 +4694,28 @@ function App() {
     setActionMessage({
       tone: 'neutral',
       title: 'กำลังวิเคราะห์เคสและค้นหาแนวทาง',
-      detail: `วิธีที่ร้องขอ ${selectedStrategy} · L2 ${selectedMode === 'enhanced' && enableL2 ? selectedL2Model : 'ปิด'} · หลักฐาน Top ${evidenceTopK}`,
+      detail: `วิธีที่ร้องขอ ${selectedStrategy} · L2 ${l2EffectiveRequest ? selectedL2Model : 'ปิด'} · หลักฐาน Top ${evidenceTopK}`,
     });
     setHasSubmitted(true);
+
+    if (isHeavyRun && runtimeStatus.status !== 'loading') {
+      fetchJson('/analyze/triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          case_description: caseDescription,
+          top_k: evidenceTopK,
+          user_adjusted_spans: userAdjustedSpans,
+        }),
+        signal: triageController.signal,
+      }, 15000)
+        .then((triageData) => {
+          if (analyzeAbortRef.current === controller && !controller.signal.aborted) {
+            setTriagePreview(triageData);
+          }
+        })
+        .catch(() => {});
+    }
 
     try {
       const data = await fetchJson('/analyze', {
@@ -4576,8 +4728,14 @@ function App() {
           llm_model: selectedL2Model,
           top_k: evidenceTopK,
           user_adjusted_spans: userAdjustedSpans,
+          include_comparison: shouldIncludeComparison,
+          include_evaluation_summary: false,
         }),
+        signal: controller.signal,
       });
+      if (analyzeAbortRef.current !== controller || controller.signal.aborted) return;
+      triageController.abort();
+      setTriagePreview(null);
       setResult(data);
       setFindingReviewStates({});
       setReviewerNote('');
@@ -4598,20 +4756,119 @@ function App() {
       });
       navigateWorkspace('analysis');
     } catch (err) {
+      triageController.abort();
+      if (analyzeAbortRef.current !== controller || controller.signal.aborted) {
+        return;
+      }
       console.error(err);
       const runtimePayload = err.payload?.detail?.runtime_status;
       if (runtimePayload) setRuntimeStatus(runtimePayload);
       setResult(null);
+      setTriagePreview(null);
       setFindingReviewStates({});
       setAnalyzedCase('');
       setAnalyzedUserAdjustedSpans([]);
-      setError(err.name === 'AbortError' ? 'API ใช้เวลานานเกินกำหนด กรุณาดู Runtime Status ว่าโมเดล/index พร้อมหรือไม่' : `เชื่อมต่อ/ประมวลผล API ไม่สำเร็จ: ${err.message}`);
+      setError(err.name === 'AbortError' || err.name === 'TimeoutError'
+        ? 'API ใช้เวลานานเกินกำหนด กรุณาดู Runtime Status ว่าโมเดล/index พร้อมหรือไม่'
+        : `เชื่อมต่อ/ประมวลผล API ไม่สำเร็จ: ${err.message}`);
     } finally {
-      setLoading(false);
+      triageController.abort();
+      if (analyzeAbortRef.current === controller) {
+        setLoading(false);
+      }
     }
   };
 
+  const adoptTriagePreview = (preview) => {
+    if (!preview) return;
+    cancelPairedComparison();
+    if (analyzeAbortRef.current) {
+      analyzeAbortRef.current.abort(new DOMException('Adopted Stage 1 triage result', 'AbortError'));
+      analyzeAbortRef.current = null;
+    }
+    setSelectedFamily('bm25');
+    setSelectedMode('enhanced');
+    setEnableL2(false);
+    setResult(preview);
+    setAuditPacket(null);
+    setSignoffPacket(null);
+    setTriagePreview(null);
+    setFindingReviewStates({});
+    setReviewerNote('');
+    setExpertOverrideAdded('');
+    setExpertOverrideRejected('');
+    setZeroFindingAcknowledged(false);
+    if (preview.runtime_status) setRuntimeStatus(preview.runtime_status);
+    setAnalyzedCase(caseDescription.trim());
+    setAnalyzedUserAdjustedSpans(userAdjustedSpans);
+    setAnalyzedStrategy(preview.effective_strategy || 'h2l-bm25');
+    setAnalyzedL2(false);
+    setAnalyzedL2Model(selectedL2Model);
+    setAnalyzedTopK(preview.top_k || evidenceTopK);
+    setLoading(false);
+    setError('');
+    setActionMessage({
+      tone: preview.runtime_status?.status === 'degraded' ? 'warning' : 'live',
+      title: 'นำผลคัดกรองด่วนจริง Stage 1 (L1 + H2L-BM25) มาใช้แล้ว',
+      detail: `เคส ${preview.case_id} · ประมวลผลจริงใน ${formatDurationMs(preview.phase_timings_ms?.total)} · พบ ${preview.problems?.length || 0} ประเด็น · หลักฐาน ${preview.retrieved_docs_count || 0} รายการ`,
+    });
+  };
+
+  const runPairedComparisonForCurrentCase = async () => {
+    if (!hasMatchingAnalysis || loading || comparisonLoading || auditLoading || finalizeLoading) return;
+    const sourceAnalysis = analyzeAbortRef.current;
+    setComparisonLoading(true);
+    await comparisonRequests.run((signal) => fetchJson('/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        case_description: caseDescription,
+        strategy: selectedStrategy,
+        enable_l2: enableL2,
+        llm_model: selectedL2Model,
+        top_k: evidenceTopK,
+        user_adjusted_spans: userAdjustedSpans,
+        include_comparison: true,
+        include_evaluation_summary: false,
+      }),
+      signal,
+    }), {
+      onSuccess: (data) => {
+        if (analyzeAbortRef.current !== sourceAnalysis) return;
+        setResult(data);
+        setAuditPacket(null);
+        setSignoffPacket(null);
+        setFindingReviewStates({});
+        setReviewerNote('');
+        setExpertOverrideAdded('');
+        setExpertOverrideRejected('');
+        setZeroFindingAcknowledged(false);
+        setAnalyzedCase(caseDescription.trim());
+        setAnalyzedUserAdjustedSpans(userAdjustedSpans);
+        setAnalyzedStrategy(data.requested_strategy || selectedStrategy);
+        setAnalyzedL2(enableL2);
+        setAnalyzedL2Model(data.model_provenance?.selected_l2_model || selectedL2Model);
+        setAnalyzedTopK(data.top_k || evidenceTopK);
+        if (data.runtime_status) setRuntimeStatus(data.runtime_status);
+        setActionMessage({
+          tone: 'live',
+          title: 'รันคู่เทียบ Baseline vs H2L จริงเสร็จแล้ว',
+          detail: `เปรียบเทียบ ${data.case_comparison?.baseline_strategy || 'Baseline'} กับ ${data.case_comparison?.enhanced_strategy || selectedStrategy} บนเคสนี้เรียบร้อย`,
+        });
+      },
+      onError: (err) => {
+        setActionMessage({
+          tone: 'error',
+          title: 'รันคู่เทียบเฉพาะเคสไม่สำเร็จ',
+          detail: err.message,
+        });
+      },
+      onSettled: () => setComparisonLoading(false),
+    });
+  };
+
   const handleCaseDescriptionChange = (event) => {
+    cancelPairedComparison();
     const nextValue = event.target.value;
     const hadAnchors = userAdjustedSpans.length > 0;
     setCaseDescription(event.target.value);
@@ -4654,6 +4911,7 @@ function App() {
 
   const addPendingAnchorSpan = () => {
     if (!pendingAnchorSpan) return;
+    cancelPairedComparison();
     setUserAdjustedSpans((current) => {
       const alreadyExists = current.some((span) => span.start === pendingAnchorSpan.start && span.end === pendingAnchorSpan.end);
       if (alreadyExists) return current;
@@ -4669,6 +4927,7 @@ function App() {
   };
 
   const removeUserAdjustedSpan = (start, end) => {
+    cancelPairedComparison();
     setUserAdjustedSpans((current) => current.filter((span) => span.start !== start || span.end !== end));
     if (result) {
       setActionMessage({
@@ -4680,6 +4939,7 @@ function App() {
   };
 
   const clearUserAdjustedSpans = () => {
+    cancelPairedComparison();
     setUserAdjustedSpans([]);
     setPendingAnchorSpan(null);
     if (result) {
@@ -4744,6 +5004,7 @@ function App() {
   };
 
   const requestSecondaryAudit = async () => {
+    if (comparisonLoading) return;
     if (isPublicPreview) {
       setActionMessage({ tone: 'warning', title: 'โหมดสาธิตภายนอก', detail: 'การจัดเตรียม audit packet ถูกปิดในโหมดสาธิตภายนอก' });
       return;
@@ -4769,6 +5030,7 @@ function App() {
   };
 
   const finalizeCase = async () => {
+    if (comparisonLoading) return;
     if (isPublicPreview) {
       setActionMessage({ tone: 'warning', title: 'โหมดสาธิตภายนอก', detail: 'การส่งผลเพื่อให้ผู้เชี่ยวชาญทบทวนถูกปิดในโหมดสาธิตภายนอก' });
       return;
@@ -4825,6 +5087,7 @@ function App() {
   };
 
   const loadSampleCase = () => {
+    cancelPairedComparison();
     setCaseDescription(SAMPLE_CASE);
     setPendingAnchorSpan(null);
     setUserAdjustedSpans([]);
@@ -4946,19 +5209,35 @@ function App() {
 
       {activeWorkspace === 'analysis' && (
         <div>
-          <header className="workspace-page-heading">
-            <span className="workspace-eyebrow">CLINICAL CASE WORKSPACE</span>
-            <h1>ประเมินเคสสังคมสงเคราะห์ทางคลินิก</h1>
-            <p>เริ่มจากบริบทของเคส ค้นหาหลักฐานที่เกี่ยวข้อง แล้วทบทวนผลด้วยวิจารณญาณทางวิชาชีพ</p>
-            <ol className="workspace-steps" aria-label="ขั้นตอนการทบทวนเคส">
-              <li className={`workspace-step ${caseDescription.trim() ? 'is-done' : 'is-current'}`} aria-current={!caseDescription.trim() ? 'step' : undefined}><span>01</span><div><strong>บันทึกบริบท</strong><small>สถานการณ์และความต้องการ</small></div></li>
-              <li className={`workspace-step ${hasFreshResult ? 'is-done' : caseDescription.trim() ? 'is-current' : ''}`} aria-current={caseDescription.trim() && !hasFreshResult ? 'step' : undefined}><span>02</span><div><strong>วิเคราะห์และค้นคืน</strong><small>ประเด็นสำคัญและหลักฐาน</small></div></li>
-              <li className={`workspace-step ${hasFreshResult ? 'is-current' : ''}`} aria-current={hasFreshResult ? 'step' : undefined}><span>03</span><div><strong>ทบทวนและส่งออก</strong><small>ตรวจสอบก่อนนำไปใช้</small></div></li>
-            </ol>
+          <header className="workspace-page-heading relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/75 sm:p-6">
+            <AnimatedGridPattern />
+            <div className="relative z-10">
+              <BlurFade delay={0.02} duration={0.24}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="workspace-eyebrow">SOCIAL WORK CLINICAL LAB · H2L</span>
+                  <span className="rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-semibold text-teal-800 dark:bg-teal-950/50 dark:text-teal-200">
+                    ประมวลผลจริง 4 ขั้นตอน · ทบทวนโดยวิชาชีพ
+                  </span>
+                </div>
+                <h1>ประเมินเคสสังคมสงเคราะห์ทางคลินิก</h1>
+                <p>ปฏิบัติงานตามขั้นตอน Social Lab จากรับเรื่อง คัดกรองประเด็นและบริบทปฏิเสธ เชื่อมโยงกฎหมาย/แผนบริการ ไปจนถึงการทบทวนโดยนักสังคมสงเคราะห์</p>
+              </BlurFade>
+              <LabProtocolStepper
+                docsCount={displayResult.retrieved_docs_count ?? (displayResult.retrieved_docs || []).length}
+                filteredCount={(displayResult.filtered_out || []).length}
+                hasCaseText={Boolean(caseDescription.trim())}
+                hasFreshResult={hasFreshResult}
+                loading={loading}
+                onJumpToStation={(stationId) => document.getElementById(stationId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                problemsCount={(displayResult.problems || []).length}
+                reviewedCount={reviewSummary.total - reviewSummary.pending}
+                zeroAcknowledged={zeroFindingAcknowledged}
+              />
+            </div>
           </header>
-          <section className="workspace-case-editor mb-6" aria-labelledby="workspace-editor-title">
+          <section className="workspace-case-editor mb-6" id="station-intake" aria-labelledby="workspace-editor-title">
             <div className="workspace-editor-heading">
-              <div><span className="material-symbols-outlined" aria-hidden="true">edit_note</span><strong id="workspace-editor-title">บันทึกเคสเพื่อเริ่มการวิเคราะห์</strong></div>
+              <div><span className="material-symbols-outlined" aria-hidden="true">edit_note</span><strong id="workspace-editor-title">ขั้นตอนที่ 01 · บันทึกเคสเพื่อเริ่มการวิเคราะห์</strong></div>
               <div className="flex flex-wrap gap-2">
                 <StatusBadge label={hasFreshResult ? `เคส ${result.case_id}` : 'ยังไม่ได้ประเมิน'} tone={hasFreshResult ? 'live' : 'neutral'} />
                 {hasFreshResult && (displayResult.problems || []).length > 0 && displayResult.severity_level && displayResult.severity_level !== 'NOT_ASSESSED' && (
@@ -4987,6 +5266,28 @@ function App() {
                 <button className="min-h-11 rounded-lg px-3 py-2 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:text-teal-300 dark:hover:bg-teal-950/40" onClick={loadSampleCase} type="button">โหลดเคสตัวอย่าง</button>
               </div>
             </div>
+
+            <LabExecutionModePicker
+              disabled={loading}
+              enableL2={enableL2}
+              evaluationSummary={evaluationSummary}
+              onSelectPreset={(preset) => {
+                cancelPairedComparison();
+                setSelectedFamily(preset.family);
+                setSelectedMode(preset.mode);
+                setEnableL2(preset.l2);
+                if (result) {
+                  setActionMessage({
+                    tone: 'neutral',
+                    title: `เลือกโหมด "${preset.title}" แล้ว`,
+                    detail: 'กรุณากดวิเคราะห์เคสอีกครั้งเพื่อให้ผลลัพธ์ตรงกับการตั้งค่าปัจจุบัน',
+                  });
+                }
+              }}
+              selectedFamily={selectedFamily}
+              selectedMode={selectedMode}
+              strategyOptions={runtimeStatus?.strategy_options}
+            />
 
             <details className="workspace-settings clinical-details mt-4">
               <summary className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600">
@@ -5035,12 +5336,17 @@ function App() {
                   selectedFamily={selectedFamily}
                   selectedMode={selectedMode}
                   selectedStrategy={selectedStrategy}
-                  setEnableL2={setEnableL2}
+                  setEnableL2={(enabled) => {
+                    cancelPairedComparison();
+                    setEnableL2(enabled);
+                  }}
                   setSelectedFamily={(family) => {
+                    cancelPairedComparison();
                     setSelectedFamily(family);
                     if (result) setActionMessage({ tone: 'neutral', title: 'เปลี่ยนวิธีค้นคืนข้อมูลแล้ว', detail: 'กรุณาวิเคราะห์เคสใหม่ก่อนทบทวนหรือส่งผล' });
                   }}
                   setSelectedMode={(mode) => {
+                    cancelPairedComparison();
                     setSelectedMode(mode);
                     if (result) setActionMessage({ tone: 'neutral', title: 'เปลี่ยนระดับการประมวลผลแล้ว', detail: 'กรุณาวิเคราะห์เคสใหม่ก่อนทบทวนหรือส่งผล' });
                   }}
@@ -5051,6 +5357,7 @@ function App() {
                   enabled={enableL2 && selectedMode !== 'baseline'}
                   modelOptions={l2ModelOptions}
                   onChange={(model) => {
+                    cancelPairedComparison();
                     setSelectedL2Model(model);
                     if (result) setActionMessage({ tone: 'neutral', title: 'เปลี่ยนโมเดลอ่านบริบทแล้ว', detail: 'กรุณาวิเคราะห์เคสใหม่ก่อนทบทวนหรือส่งผล' });
                   }}
@@ -5059,6 +5366,7 @@ function App() {
                 <DocScalingSelector
                   disabled={loading}
                   onChange={(topK) => {
+                    cancelPairedComparison();
                     setEvidenceTopK(topK);
                     if (result) setActionMessage({ tone: 'neutral', title: 'เปลี่ยนจำนวนหลักฐานแล้ว', detail: `กรุณาวิเคราะห์ใหม่เพื่อใช้ Top ${topK} กับเคสปัจจุบัน` });
                   }}
@@ -5077,7 +5385,12 @@ function App() {
           </section>
 
           {loading && pendingAnalysis && (
-            <ProcessingCasePanel request={pendingAnalysis} runtimeStatus={runtimeStatus} />
+            <ProcessingCasePanel
+              onAdoptTriage={adoptTriagePreview}
+              request={pendingAnalysis}
+              runtimeStatus={runtimeStatus}
+              triagePreview={triagePreview}
+            />
           )}
 
           {hasDegradedResult && !loading && <section className="mb-5 rounded-xl bg-amber-50 p-5 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100" role="status" aria-label="ข้อจำกัดของผลการวิเคราะห์ครั้งนี้"><div className="flex items-start gap-3"><span className="material-symbols-outlined shrink-0" aria-hidden="true">info</span><div><h2 className="text-sm font-semibold">ผลการวิเคราะห์ครั้งนี้มีข้อจำกัด</h2><p className="mt-1 text-sm leading-relaxed">บางขั้นตอนประมวลผลไม่ครบหรือใช้วิธีสำรอง โปรดตรวจสอบวิธีที่ใช้จริงและหลักฐานก่อนนำผลไปใช้ แม้สถานะระบบโดยรวมจะพร้อมก็ตาม</p>{result.degradation_reason && <details className="mt-3"><summary className="text-xs font-semibold">ดูรายละเอียดจากระบบ</summary><p className="mt-2 break-words text-xs leading-relaxed">{result.degradation_reason}</p></details>}</div></div></section>}
@@ -5095,15 +5408,17 @@ function App() {
           {hasFreshResult ? (
             <>
               <AnalysisTab
+                comparisonLoading={comparisonLoading}
                 displayResult={result}
                 findingReviewStates={findingReviewStates}
                 onFindingReviewChange={updateFindingReviewState}
-                reviewDisabled={loading || auditLoading || finalizeLoading || isPublicPreview}
+                onRunPairedComparison={runPairedComparisonForCurrentCase}
+                reviewDisabled={loading || comparisonLoading || auditLoading || finalizeLoading || isPublicPreview}
               />
               <AuditAndFinalizePanel
                 auditLoading={auditLoading}
                 auditPacket={auditPacket}
-                disabled={loading || isCaseDirty}
+                disabled={loading || comparisonLoading || isCaseDirty}
                 expertOverrideAdded={expertOverrideAdded}
                 expertOverrideRejected={expertOverrideRejected}
                 finalizeLoading={finalizeLoading}
@@ -5187,7 +5502,7 @@ function App() {
 
       {['visualizations', 'case-visualizations'].includes(activeTab) && (
         <div className="page-enter">
-          <Suspense fallback={<div className="workspace-chart-loading" role="status"><span className="material-symbols-outlined" aria-hidden="true">monitoring</span>กำลังเตรียมพื้นที่สำรวจข้อมูล…</div>}><VisualizationDashboard key={activeTab} scope={activeTab === 'case-visualizations' ? 'case' : 'overall'} result={hasFreshResult ? result : null} /></Suspense>
+          <Suspense fallback={<div className="workspace-chart-loading" role="status"><span className="material-symbols-outlined" aria-hidden="true">monitoring</span>กำลังเตรียมพื้นที่สำรวจข้อมูล…</div>}><VisualizationDashboard key={activeTab} scope={activeTab === 'case-visualizations' ? 'case' : 'overall'} result={hasFreshResult ? result : null} evaluationSummary={evaluationSummary} /></Suspense>
         </div>
       )}
 

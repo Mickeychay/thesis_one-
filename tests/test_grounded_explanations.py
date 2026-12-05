@@ -88,6 +88,18 @@ class TestGroundedExplanations(unittest.TestCase):
         self.assertIn(explanation["evidence_quote"], text)
         self.assertEqual(result["evidence_aspects"], [])
 
+    def test_multi_event_explanation_and_aspect_align_with_selected_candidate(self):
+        text = "อดีตเพื่อนตีเด็กที่โรงเรียน ปัจจุบันพ่อตีเด็กซ้ำ"
+        result = self._annotate(text, _abuse_problem(["ตี"]))
+        explanation = result["grounded_explanation"]
+
+        self.assertEqual(explanation["actor"], "พ่อ")
+        self.assertEqual(explanation["evidence_quote"], "พ่อตีเด็กซ้ำ")
+        self.assertEqual(len(result["evidence_aspects"]), 1)
+        aspect = result["evidence_aspects"][0]
+        self.assertEqual(aspect["actor"], "พ่อ")
+        self.assertEqual(aspect["evidence_quote"], "พ่อตีเด็กซ้ำ")
+
 
 if __name__ == "__main__":
     unittest.main()

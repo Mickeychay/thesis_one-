@@ -9,7 +9,17 @@
     "group": "client",
     "normalized": "ผู้รับบริการ"
   },
+  "ผู้มารับบริการ": {
+    "roles": ["target"],
+    "group": "client",
+    "normalized": "ผู้รับบริการ"
+  },
   "ผู้ป่วย": {
+    "roles": ["target"],
+    "group": "client",
+    "normalized": "ผู้ป่วย"
+  },
+  "คนไข้": {
     "roles": ["target"],
     "group": "client",
     "normalized": "ผู้ป่วย"
@@ -25,6 +35,11 @@
     "normalized": "ผู้รับบริการ/เด็ก"
   },
   "เด็กชาย": {
+    "roles": ["target"],
+    "group": "child",
+    "normalized": "ผู้รับบริการ/เด็ก"
+  },
+  "ทารก": {
     "roles": ["target"],
     "group": "child",
     "normalized": "ผู้รับบริการ/เด็ก"
@@ -49,7 +64,27 @@
     "group": "family",
     "normalized": "ลูก"
   },
+  "ลูกชาย": {
+    "roles": ["agent", "target"],
+    "group": "family",
+    "normalized": "ลูก"
+  },
+  "ลูกสาว": {
+    "roles": ["agent", "target"],
+    "group": "family",
+    "normalized": "ลูก"
+  },
   "บุตร": {
+    "roles": ["target"],
+    "group": "family",
+    "normalized": "ลูก"
+  },
+  "บุตรชาย": {
+    "roles": ["target"],
+    "group": "family",
+    "normalized": "ลูก"
+  },
+  "บุตรสาว": {
     "roles": ["target"],
     "group": "family",
     "normalized": "ลูก"
@@ -139,7 +174,17 @@
     "group": "elder",
     "normalized": "ผู้สูงอายุ"
   },
+  "คนแก่": {
+    "roles": ["target"],
+    "group": "elder",
+    "normalized": "ผู้สูงอายุ"
+  },
   "ผู้พิการ": {
+    "roles": ["target"],
+    "group": "disability",
+    "normalized": "ผู้พิการ"
+  },
+  "คนพิการ": {
     "roles": ["target"],
     "group": "disability",
     "normalized": "ผู้พิการ"
@@ -153,6 +198,91 @@
     "roles": ["agent", "target", "context"],
     "group": "relative",
     "normalized": "ญาติ"
+  },
+  "ญาติพี่น้อง": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "ญาติ"
+  },
+  "เครือญาติ": {
+    "roles": ["context"],
+    "group": "relative",
+    "normalized": "ญาติ"
+  },
+  "ปู่": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "ปู่"
+  },
+  "ย่า": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "ย่า"
+  },
+  "ตา": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "ตา"
+  },
+  "ยาย": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "ยาย"
+  },
+  "ลุง": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "ลุง"
+  },
+  "ป้า": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "ป้า"
+  },
+  "น้า": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "น้า"
+  },
+  "อา": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "อา"
+  },
+  "พี่ชาย": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "พี่ชาย"
+  },
+  "พี่สาว": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "พี่สาว"
+  },
+  "น้องชาย": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "น้องชาย"
+  },
+  "น้องสาว": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "น้องสาว"
+  },
+  "พี่": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "พี่"
+  },
+  "น้อง": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "น้อง"
+  },
+  "หลาน": {
+    "roles": ["agent", "target", "context"],
+    "group": "relative",
+    "normalized": "หลาน"
   },
   "นายจ้าง": {
     "roles": ["agent"],
@@ -188,5 +318,45 @@
     "roles": ["agent"],
     "group": "community",
     "normalized": "คนแปลกหน้า"
+  },
+  "พยาบาล": {
+    "roles": ["reporter", "context"],
+    "group": "medical",
+    "normalized": "พยาบาล"
+  },
+  "แพทย์": {
+    "roles": ["reporter", "context"],
+    "group": "medical",
+    "normalized": "แพทย์"
+  },
+  "หมอ": {
+    "roles": ["reporter", "context"],
+    "group": "medical",
+    "normalized": "หมอ"
+  },
+  "คุณหมอ": {
+    "roles": ["reporter", "context"],
+    "group": "medical",
+    "normalized": "หมอ"
+  },
+  "ตำรวจ": {
+    "roles": ["reporter", "context"],
+    "group": "authority",
+    "normalized": "ตำรวจ"
+  },
+  "นักสังคมสงเคราะห์": {
+    "roles": ["reporter", "context"],
+    "group": "medical",
+    "normalized": "นักสังคมสงเคราะห์"
+  },
+  "เจ้าหน้าที่": {
+    "roles": ["reporter", "context"],
+    "group": "authority",
+    "normalized": "เจ้าหน้าที่"
+  },
+  "พยาน": {
+    "roles": ["reporter", "context"],
+    "group": "community",
+    "normalized": "พยาน"
   }
 }

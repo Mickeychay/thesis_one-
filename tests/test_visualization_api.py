@@ -99,7 +99,7 @@ def test_dashboard_rejects_changed_scores_even_if_run_metadata_was_reused(tmp_pa
 def test_dashboard_labels_automated_corpus_qrels_and_historical_gold_conflicts():
     data = main.retrieve_evaluation_artifacts()["data"]
     relevance = data["relevance_provenance"]
-    assert data["metadata"]["benchmark_source"].endswith("retrieval_qrels_derived_20260912/retrieval_qrels_summary.json")
+    assert data["metadata"]["benchmark_source"].endswith("proper_eval_current_k15/proper_eval_latest_summary.json")
     assert len(data["aggregates"]) == 12
     assert sum(len(rows) for rows in data["per_strategy"].values()) == 12 * 101
     assert relevance["judgment_method"] == "automated_keyword_matching"

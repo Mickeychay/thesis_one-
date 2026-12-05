@@ -435,6 +435,15 @@ def compute_all_metrics(
     return metrics
 
 
+def cutoff_values_for_top_k(top_k: Optional[int]) -> List[int]:
+    """Return standard cutoff ranks up to top_k (always including top_k)."""
+    if top_k is None or top_k <= 0:
+        return [3, 5, 10]
+    cutoffs = {k for k in (3, 5, 10, 15, 20) if k <= top_k}
+    cutoffs.add(int(top_k))
+    return sorted(cutoffs)
+
+
 # ============================================================================
 # STRATEGY RUNNER
 # ============================================================================
@@ -994,7 +1003,7 @@ class EvaluationRunner:
         # Compute metrics
         metrics = compute_all_metrics(
             relevance_grades,
-            k_values=[3, 5, 10],
+            k_values=cutoff_values_for_top_k(top_k),
             corpus_total_relevant=corpus_total_relevant,
             corpus_qrel_grades=corpus_qrel_grades,
         )
@@ -1748,7 +1757,7 @@ def run_statistical_tests(aggregates: Dict) -> Dict:
 
     results = {}
     strategies = list(aggregates.keys())
-    key_metrics = ['nDCG@5', 'nDCG@10', 'MAP', 'MRR']
+    key_metrics = ['nDCG@5', 'nDCG@10', 'nDCG@15', 'MAP', 'MRR']
 
     for metric in key_metrics:
         metric_results = {}

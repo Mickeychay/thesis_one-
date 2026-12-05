@@ -1,0 +1,30 @@
+{
+  "updated_at": "2026-12-03T17:05:32.251284",
+  "status": "complete",
+  "phase": "complete",
+  "problem_source": "detected",
+  "top_k": 20,
+  "ground_truth_path": "data/expanded_ground_truth.json",
+  "strategies": [
+    "bm25_only",
+    "naive_rag",
+    "hyde",
+    "basic",
+    "h2l-bm25",
+    "h2l-naive_rag",
+    "h2l-hyde",
+    "h2l-hybrid",
+    "expand-bm25",
+    "expand-naive_rag",
+    "expand-hyde",
+    "expand-hybrid"
+  ],
+  "completed_strategy_count": 12,
+  "total_strategy_count": 12,
+  "completed_case_count": 1212,
+  "latest_summary": "evaluation_results/proper_eval_current_k20/proper_eval_summary_20261203_170531.json",
+  "latest_raw": "evaluation_results/proper_eval_current_k20/proper_eval_raw_20261203_170531.json",
+  "latest_cases": "evaluation_results/proper_eval_current_k20/proper_eval_cases_20261203_170531.json",
+  "history_limit": 2,
+  "save_history": true
+}

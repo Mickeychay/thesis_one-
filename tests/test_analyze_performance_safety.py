@@ -151,6 +151,7 @@ class TestAnalysisCacheKeyCoversEveryResultAffectingInput(unittest.TestCase):
             "user_adjusted_spans": [{"start": 0, "end": 4}],
             "extra_polarity_filter": True,
             "runtime_generation": 2,
+            "include_comparison": False,
         }
         baseline_key = self.key_of(**self.BASE)
         unchanged = []
@@ -273,6 +274,17 @@ class TestCacheDoesNotWeakenReporting(unittest.TestCase):
             [],
             f"eval/ must not import the API layer: {offenders}",
         )
+
+    def test_research_evidence_exposes_real_task_grouped_summaries(self):
+        """Task-grouped Social Lab charts must read real disk artifacts via API."""
+        from api.main import _research_evidence_artifacts
+
+        evidence = _research_evidence_artifacts()
+        self.assertIn("l2_model_comparison", evidence)
+        self.assertTrue(evidence["l2_model_comparison"]["models"])
+        self.assertIn("polarity_gate_ablation", evidence)
+        self.assertIn("rq6_component_ablation", evidence)
+        self.assertIn("oat_parameter_sensitivity", evidence)
 
 
 if __name__ == "__main__":

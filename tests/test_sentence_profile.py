@@ -155,6 +155,86 @@ class TestSentenceProfile(unittest.TestCase):
         self.assertEqual(event["agents"], ["พ่อ", "แม่"])
         self.assertEqual([mention["label"] for mention in event["agent_mentions"]], ["พ่อ", "แม่"])
 
+    def test_reporter_informant_clause_attributes_perpetrator_not_reporter(self):
+        cases = (
+            (
+                "เด็กถูกทำร้ายร่างกาย พยาบาลพบบาดแผล ญาติแจ้งว่าพ่อทำ พ่อเด็กมีประวัติใช้สารเสพติดร่วมด้วย",
+                "พ่อ",
+                ["ญาติ"],
+                ["พยาบาล", "ญาติ"],
+            ),
+            (
+                "นักเรียนถูกล่วงละเมิด เพื่อนแจ้งว่าครูฝึกทำ",
+                "ครูฝึก",
+                ["เพื่อน"],
+                ["เพื่อน"],
+            ),
+        )
+        for text, expected_agent, expected_speakers, expected_non_agents in cases:
+            with self.subTest(text=text):
+                profile = _sentence_profile(text)
+                roles = profile["actor_roles"]
+                self.assertEqual(roles["agents"], [expected_agent])
+                self.assertEqual(roles["targets"], ["ผู้รับบริการ/เด็ก"])
+                by_text = {mention["text"]: mention for mention in roles["mentions"]}
+                for speaker_term in expected_speakers:
+                    self.assertIn(speaker_term, by_text)
+                    self.assertTrue(by_text[speaker_term]["is_reporter"])
+                for non_agent in expected_non_agents:
+                    self.assertIn(non_agent, by_text)
+                    self.assertIn("reporter", by_text[non_agent]["roles"])
+                    self.assertNotIn(non_agent, roles["agents"])
+
+    def test_reporting_clause_pronoun_never_resolves_to_reporter(self):
+        profile = _sentence_profile("ญาติแจ้งว่าพ่อทำร้ายเด็ก จากนั้นเขาหนีไป")
+        roles = profile["actor_roles"]
+        mentions = roles["mentions"]
+        reporter = next(mention for mention in mentions if mention["text"] == "ญาติ")
+        pronoun = next(mention for mention in mentions if mention["text"] == "เขา")
+
+        self.assertEqual(roles["agents"], ["พ่อ"])
+        self.assertTrue(reporter["is_reporter"])
+        self.assertNotEqual(pronoun["entity_instance_id"], reporter["entity_instance_id"])
+
+    def test_mutual_conflict_keeps_symmetric_participants_without_agent_target(self):
+        profile = _sentence_profile("ภรรยาทะเลาะกับสามี")
+        roles = profile["actor_roles"]
+        mutual_events = [event for event in profile["events"] if event.get("pattern") == "mutual"]
+
+        self.assertEqual(len(mutual_events), 1)
+        self.assertEqual(roles["voice"], "mutual")
+        self.assertEqual(roles["participants"], ["ภรรยา", "สามี"])
+        self.assertEqual(roles["agents"], [])
+        self.assertEqual(roles["targets"], [])
+
+    def test_extended_kinship_and_non_child_client_subjects(self):
+        kin_profile = _sentence_profile("ลุงล่วงละเมิดหลาน แม่แจ้งความ")
+        self.assertEqual(kin_profile["actor_roles"]["agents"], ["ลุง"])
+        self.assertEqual(kin_profile["actor_roles"]["targets"], ["หลาน"])
+
+        elder_profile = _sentence_profile("ผู้สูงอายุถูกทอดทิ้ง ไม่มีคนดูแล")
+        self.assertEqual(elder_profile["actor_roles"]["targets"], ["ผู้สูงอายุ"])
+        self.assertIn("ทอดทิ้ง", elder_profile["actor_roles"]["actions"])
+
+    def test_clause_scoped_self_or_harm_distinguishes_self_from_perpetrator(self):
+        profile = _sentence_profile("เด็กเคยทำร้ายตัวเอง ต่อมาถูกพ่อกรีดแขน")
+        events_by_pattern = {event["pattern"]: event for event in profile["events"]}
+
+        self.assertEqual(profile["actor_roles"]["agents"], ["พ่อ"])
+        self.assertIn("passive", events_by_pattern)
+        self.assertEqual(events_by_pattern["passive"]["agents"], ["พ่อ"])
+        self.assertEqual(events_by_pattern["passive"]["actions"], ["กรีด"])
+        self.assertIn("self", events_by_pattern)
+        self.assertEqual(events_by_pattern["self"]["actions"], ["ทำร้ายตัวเอง"])
+
+    def test_thai_word_boundaries_prevent_compound_false_positives(self):
+        for text in ("พยาบาลบรรยายอาการให้ญาติฟัง", "พ่อทำงานและทำอาหาร"):
+            with self.subTest(text=text):
+                profile = _sentence_profile(text)
+                self.assertEqual(profile["events"], [])
+                self.assertEqual(profile["actor_roles"]["agents"], [])
+                self.assertEqual(profile["actor_roles"]["actions"], [])
+
 
 class TestPiiSanitizerPreservesEvidence(unittest.TestCase):
     """Thai has no word spaces, so a greedy facility regex used to swallow the
