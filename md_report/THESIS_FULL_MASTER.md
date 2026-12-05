@@ -1,11 +1,10 @@
 # 📄 เล่มวิทยานิพนธ์ฉบับสมบูรณ์ (H2L Thesis Master Document)
-> **สถานะหลักฐาน (12 กันยายน 2569):** ไฟล์ master นี้ยังมี snapshot ผลการทดลองเดิมที่ถอนออกแล้ว จึง **ห้ามใช้เป็นแหล่งอ้างอิงผลวิจัยหรือสร้างฉบับส่ง** ตัวเลขที่ใช้งานได้ต้องอ้างอิงไฟล์ใน [`md_report/chapters/`](chapters/) โดยเฉพาะบทที่ 4 และ 5 ซึ่งอัปเดตจาก artifact ล่าสุดแล้ว การรวม master ใหม่ควรทำจาก chapters หลังตรวจทานรูปแบบเอกสารอีกครั้ง
+
+> **สถานะหลักฐาน (ตรวจทาน 5 ธันวาคม 2569):** รวมบทที่ 4 และ 5 จาก `md_report/chapters/` ตามผลรันล่าสุดวันที่ 2–4 ธันวาคม 2569 บน GT SHA-256 `6fff5a0451a4...`, taxonomy `115882e9d9cf...` และ automated corpus qrels `41b116add167...` ครบ 12 กลยุทธ์ × 101 เคสในแต่ละการตั้งค่า รวม 5 การตั้งค่า (6,060 case-evaluations จาก test cases เดิม 101 เคส) บทคัดย่อและบทสรุปปรับให้ใช้ผลชุดเดียวกัน โดยรักษาขอบเขตของ RQ6 แบบ retrieved_only, OAT ที่ไม่รัน retrieval และหลักฐาน human relevance เดิม
 >
-> **หมายเหตุ:** ตัวเลขในส่วนที่ตามมาบางส่วนคงไว้เพื่อบันทึกประวัติการแก้ไข ไม่ใช่ผลสรุปปัจจุบัน
+> บทที่ 1–3 เป็นเนื้อหาพื้นฐานและวิธีดำเนินการเดิมที่คงไว้ใน master; ผลเชิงประจักษ์ปัจจุบันให้ยึดบทที่ 4–5 และบัญชี SHA-256 ในหัวข้อ 4.9.4 ผล snapshot ที่ระบุไว้ชัดเจนไม่ใช่ rerun ปัจจุบัน
 
 ---
-
-
 
 <!-- ==================== บทคัดย่อ (Abstract) ==================== -->
 
@@ -15,19 +14,15 @@
 
 **คำสำคัญ:** H2L, hybrid retrieval, sentence polarity, negation detection, social problem screening
 
----
+งานวิจัยนี้พัฒนาระบบ H2L เพื่อสนับสนุนการคัดกรองปัญหาสังคมจากบันทึกภาษาไทยและค้นคืนเอกสารประกอบการทบทวนโดยผู้เชี่ยวชาญ ระบบเชื่อมการตรวจจับด้วยคำสำคัญและกฎบริบทระดับ L1 การตรวจสอบเชิงความหมายระดับ L2 การขยายคำค้น การปรับคะแนนเอกสาร และ polarity gate พร้อมร่องรอยหลักฐานที่ตรวจสอบได้
 
-งานสังคมสงเคราะห์ทางการแพทย์ต้องอาศัยการอ่านบันทึกกรณีศึกษาแบบข้อความเสรีจำนวนมาก ซึ่งมักมีทั้งความกำกวมทางภาษา การกล่าวถึงหลายบุคคลในเคสเดียวกัน และประโยคปฏิเสธ เช่น "ไม่ได้ทำร้ายตัวเอง" หรือ "แม่ไม่รู้เรื่อง" หากระบบสืบค้นใช้เพียงการจับคำสำคัญหรือความคล้ายเชิงความหมายโดยไม่พิจารณาบริบทอย่างเพียงพอ ย่อมเกิดผลบวกลวงและการแปลความผิดได้ง่าย งานวิจัยนี้จึงพัฒนา **H2L (A Two-Level Hierarchical Retrieval-Augmented Generation Approach with Polarity Gates for Screening and Differential Diagnosis of Social Problems)** เพื่อให้ระบบตรวจจับปัญหาสังคมและค้นคืนเอกสารหลักฐานได้แม่นยำขึ้น พร้อมมีร่องรอยการอธิบายผลที่ตรวจสอบย้อนกลับได้
+การประเมินใช้ข้อมูลรวม 226 เคส แบ่งเป็น train 125 เคสและ test 101 เคสด้วย family-level split ผล retrieval ล่าสุดครอบคลุม 12 กลยุทธ์ ได้แก่ baseline 4 แบบ H2L 4 แบบ และ expansion controls 4 แบบ บนคลัง 896 chunks ใช้ automated corpus qrels ร่วมกัน 992 คู่เกี่ยวข้อง โดยมี 18 queries ที่ไม่มี relevant grade บวก รันหลักใช้ `problem_source=detected` และ `top_k=15` ร่วมกับรันเสริม top-K 5, 10, 20 และ gold-problem reference ที่ K=15 รวม 6,060 case-evaluations จากเคสทดสอบเดิม ไม่ใช่ตัวอย่างอิสระเพิ่มเติม
 
-H2L ประกอบด้วย 2 ระดับหลัก ได้แก่ (1) **L1 Context-Aware Keyword Detection** สำหรับคัดกรองรหัสปัญหาเบื้องต้นจาก taxonomy จำนวน 34 กลุ่ม 202 รหัสย่อย โดยใช้ keyword ร่วมกับกฎบริบท เช่น actor/context cues, passive/active pattern, self-harm pattern และ evidence boundary และ (2) **L2 Semantic Validation** ที่เรียกใช้เฉพาะกรณีรหัสกำกวม มี conflict หรือควรเพิ่มปัญหาแฝงจากบริบท จากนั้นระบบนำ problem set ที่ได้เข้าสู่ retrieval pipeline 4 แบบ ได้แก่ BM25, dense retrieval, HyDE และ hybrid retrieval แล้วใช้ **H2L scoring** ซึ่งรวม **sentence polarity gate** เป็น feature หนึ่งของสมการ เพื่อปรับอันดับเอกสารตามบริบทของเคสจริง ไม่ใช่อาศัย relevance ของเอกสารอย่างเดียว implementation ที่ใช้รายงานผลยังเพิ่ม code-specific context rules, taxonomy-anchor requirements สำหรับ implicit codes, การยุบรหัสซ้ำเชิงประเด็น และสถานะผลลัพธ์ `confirmed`, `needs_review`, `verify_documents`, `filtered` เพื่อให้ผลวิเคราะห์ระดับเคสจริงปลอดภัยและตีความง่ายขึ้น
+ผลหลักพบว่า H2L-hybrid ให้ nDCG@10 **0.2917**, nDCG@15 **0.3103**, MAP **0.1717** และ MRR **0.4495** เทียบ basic hybrid ที่ 0.1978, 0.2113, 0.1122 และ 0.3614 ตามลำดับ การเปรียบเทียบ baseline กับ H2L ผ่าน paired two-sided Wilcoxon หลัง Holm 11 จาก 16 การทดสอบ: BM25 และ Hybrid ผ่านครบ 4 metrics, Dense ผ่าน 3 metrics และ HyDE ไม่ผ่าน อย่างไรก็ตาม expand-hybrid ให้ MAP 0.1717 และ nDCG@10 0.2912 ซึ่งใกล้ H2L-hybrid มาก จึงยังไม่ใช้ส่วนต่างทั้งหมดอ้างเป็นผลของ scoring โดยเฉพาะ
 
-การประเมินผลใช้ข้อมูลอ้างอิงจาก `expanded_ground_truth.json` จำนวน 226 เคส โดยใช้การแบ่งชุดข้อมูลแบบ family-level leakage-safe split (stratified by category, seed 42) เพื่อแยกเป็นชุดฝึกฝน (train) 125 เคส และชุดทดสอบ (test) 101 เคส โดยชุดทดสอบมีเคส adversarial 21 เคสรวมอยู่ด้วย การประเมินประสิทธิภาพการค้นคืนเอกสารดำเนินการบน 8 กลยุทธ์ ได้แก่ `bm25_only`, `naive_rag`, `hyde`, `basic` (hybrid baseline), `h2l-bm25`, `h2l-naive_rag`, `h2l-hyde` และ `h2l-hybrid` ส่วนการประเมิน sentence polarity ดำเนินการบนชุดทดสอบเดียวกันจำนวน 101 เคส ซึ่งประกอบด้วยเคสยืนยันปัญหา 83 เคส และเคสปฏิเสธ 18 เคส เพื่อวัดผลด้านความปลอดภัยแยกจากตัวชี้วัดด้านการจัดอันดับเอกสาร
+RQ1 พบว่าค่าเฉลี่ยของ L1+L2 สูงกว่า L1-only แต่ไม่มี metric ใดผ่าน Holm ใน family 30 การทดสอบระหว่างสองแขนนี้ ส่วน RQ6 ไม่ผ่าน Holm ทั้ง 14 tests และใช้ตัวหารจากเอกสารที่คืน (`retrieved_only`) จึงเปรียบเทียบขนาดคะแนนกับ benchmark หลักโดยตรงไม่ได้ Polarity gate เพิ่ม accuracy จาก **82.18% เป็น 88.12%** และ NDR จาก **0% เป็น 55.56%** โดยมี FPR **4.82%** และ F1 **0.6250** ยังพลาด partial negation 8 จาก 18 เคส การวิเคราะห์ sensitivity เลือก train 125 เคส คำนวณ 115 เคส เป็น score-function OAT ที่ **ไม่ได้รัน retrieval** พบความไวสูงต่อ α₀ และ calibration T_base
 
-ผลการประเมินประสิทธิภาพของระบบพบว่า กลยุทธ์ที่ได้ค่า **nDCG@5** สูงที่สุดคือ **H2L-BM25 = 0.2437** รองลงมาคือ **H2L-Hybrid = 0.2290** และ **Hybrid baseline = 0.2270** โดย **H2L-Hybrid** ให้ **MAP = 0.2362** และ **MRR = 0.2893** สูงที่สุดในชุดประเมิน ขณะที่ **H2L-BM25** ให้ **P@5 = 0.1176** และ **F1@5 = 0.1529** สูงที่สุด การเปรียบเทียบเชิงสถิติ (Paired comparison) พบว่า H2L-BM25 สามารถเพิ่มประสิทธิภาพ nDCG@5 เหนือ BM25 อย่างมีนัยสำคัญ (delta = +0.0359, p = 0.0131) ส่วน H2L-HyDE และ H2L-Hybrid มีแนวโน้มการปรับปรุงที่ดีขึ้นในหลายตัวชี้วัด (trend-level gains) สถาปัตยกรรม H2L จึงทำหน้าที่เป็นชั้น problem-aware scoring และ safety control ที่ช่วยเสริมประสิทธิภาพให้กับ retrieval backbone ในบางตัวชี้วัดและบางรูปแบบการใช้งาน
-
-ในมิติของการตรวจจับประโยคปฏิเสธ (Sentence polarity) ระบบมีค่า **Accuracy = 0.8824**, **Negation Detection Rate = 0.7222**, **False Positive Rate = 0.0600** และ **F1 = 0.7647** โดยสามารถตรวจพบเคสปฏิเสธได้อย่างถูกต้อง 13 จาก 18 เคส และช่วยลดน้ำหนักเคสยืนยันปัญหาที่อาจตีความผิดพลาดได้ ผลดังกล่าวสะท้อนว่าการใช้ polarity gate แบบ rule-based ซึ่งอาศัย negation window, length gate และ subject heuristic ช่วยลดผลบวกลวง (False Positive) ได้อย่างเป็นรูปธรรม นอกจากนี้ การประเมินบทบาทขององค์ประกอบย่อย (Ablation study) แสดงให้เห็นว่าองค์ประกอบที่มีอิทธิพลในระดับ practical significance มีเพียงสถาปัตยกรรมแบบ Weighted-Sum (large effect) และ Adaptive Alpha (small effect) ส่วนองค์ประกอบอื่นมี effect size ในระดับ negligible
-
-ข้อค้นพบสำคัญของงานวิจัยนี้คือ H2L สามารถทำหน้าที่เป็น **problem-aware scoring and safety layer** ที่ประยุกต์ใช้ร่วมกับ retrieval backbone ที่หลากหลาย โดย `h2l-hybrid` เป็นแบบจำลองที่ครอบคลุมทั้งกระบวนการตั้งแต่การสกัดปัญหา การประเมินขั้วบริบท และการจัดอันดับข้อมูล ขณะที่ `h2l-bm25` นำเสนอทางเลือกที่มีประสิทธิภาพเชิงการประมวลผลสูงและสามารถเพิ่มค่า nDCG@5 ได้อย่างมีนัยสำคัญ นอกจากนี้ ระบบยังได้บูรณาการชั้นการอธิบายผลที่ช่วยให้สามารถตรวจสอบโครงสร้างความสัมพันธ์ระหว่างปัญหาและเอกสารอ้างอิงได้อย่างโปร่งใส อันเป็นคุณสมบัติสำคัญสำหรับการนำไปใช้งานจริงในบริบทของสังคมสงเคราะห์ทางการแพทย์
+ผลทั้งหมดสนับสนุน H2L ในฐานะระบบช่วยตัดสินใจที่มีมนุษย์กำกับ ข้อจำกัดสำคัญคือ circularity ของ taxonomy keywords ระหว่าง expansion กับ automated qrels การรันเพียงรอบเดียว รหัส F91 สองเคสที่ยังรอ adjudication และ human relevance judgments ที่ยังครอบคลุมเพียง 100 คู่ของ pool เดิม จึงยังไม่ใช้ยืนยันคุณภาพหรือความปลอดภัยทางคลินิกในภาคสนาม
 
 ---
 
@@ -37,24 +32,17 @@ H2L ประกอบด้วย 2 ระดับหลัก ได้แก
 
 **Keywords:** H2L, hybrid retrieval, sentence polarity, negation detection, social problem screening
 
----
+This study develops H2L to support Thai social problem screening and evidence retrieval from free-text case narratives. The system combines L1 keyword and context rules, L2 semantic validation, query expansion, problem-aware document scoring, and a polarity gate with auditable evidence traces for expert review.
 
-Medical social work screening relies heavily on free-text case narratives that often contain ambiguity, multiple actors, passive constructions, self-harm descriptions, and negated statements such as "did not self-harm" or "parents were unaware." Retrieval systems that rely only on lexical overlap or semantic similarity are therefore prone to false positives and role misinterpretation. This thesis presents **H2L (A Two-Level Hierarchical Retrieval-Augmented Generation Approach with Polarity Gates for Screening and Differential Diagnosis of Social Problems)** to improve problem detection, evidence retrieval, and auditability for Thai social work case analysis.
+Evaluation uses 226 cases divided by case family into 125 training and 101 test cases. The latest retrieval benchmark includes 12 strategies: four baselines, four H2L variants, and four expansion controls. All strategies share automated corpus qrels over 896 chunks, with 992 relevant query–chunk pairs and 18 queries without positive judgments. The main run uses detected problems and top_k=15, supplemented by top-K 5, 10, and 20 and a gold-problem reference at K=15. These five runs comprise 6,060 case evaluations of the same 101 test cases, rather than additional independent observations.
 
-H2L consists of two main levels. **L1 Context-Aware Keyword Detection** identifies candidate problem codes from a taxonomy of 34 groups and 202 subcodes using keyword evidence together with context cues such as actor-related terms, active/passive patterns, self-harm patterns, and evidence boundaries. **L2 Semantic Validation** is invoked only for ambiguous, conflicting, or implicit cases. The resulting problem set is then used to condition four retrieval backbones: BM25, dense retrieval, HyDE, and hybrid retrieval. Final document ranking is adjusted using **H2L scoring**, where the **sentence polarity gate** is included as one scoring feature, so the final score reflects both document relevance and case-specific problem context. The implementation reported in this thesis additionally introduces code-specific context rules, taxonomy-anchor requirements for implicit codes, duplicate-code collapse, and runtime review states (`confirmed`, `needs_review`, `verify_documents`, `filtered`) to improve robustness on real case narratives.
+H2L-hybrid achieves nDCG@10 **0.2917**, nDCG@15 **0.3103**, MAP **0.1717**, and MRR **0.4495**, compared with **0.1978**, **0.2113**, **0.1122**, and **0.3614** for the basic hybrid baseline. Paired two-sided Wilcoxon comparisons survive Holm correction in 11 of 16 baseline-versus-H2L tests: all four metrics for BM25 and hybrid retrieval, three for dense retrieval, and none for HyDE. However, expand-hybrid achieves MAP **0.1717** and nDCG@10 **0.2912**, indicating that the full hybrid improvement cannot be attributed solely to H2L scoring.
 
-Evaluation uses `expanded_ground_truth.json` with 197 annotated cases stored in a unified file and separated by a family-level leakage-safe `split` field into 129 training cases and 68 test cases. The main retrieval results reported in this thesis come from real runs with `problem_source=detected` and `top_k=15` across eight strategies: `bm25_only`, `naive_rag`, `hyde`, `basic` (hybrid baseline), `h2l-bm25`, `h2l-naive_rag`, `h2l-hyde`, and `h2l-hybrid`. Sentence polarity evaluation is reported separately on the same 68 test cases, comprising 50 affirmative cases and 18 negated cases.
+In RQ1, L1+L2 improves mean retrieval metrics over L1-only, but none of their ten comparisons survives correction within the family of 30 tests. RQ6 has no significant differences across 14 corrected tests and uses retrieved-only relevance normalization, which prevents direct numerical comparison with the corpus-normalized benchmark. The polarity gate increases accuracy from **82.18% to 88.12%** and negation detection from **0% to 55.56%**, with a false positive rate of **4.82%** and F1 **0.6250**. Eight partially negated cases remain undetected. Score-function sensitivity analysis scores 115 of 125 selected training cases without executing retrieval and finds high sensitivity to the base influence weight and calibration temperature.
 
-The unified proper evaluation shows that **H2L-BM25** achieves the best **nDCG@5 = 0.2437**, followed by **H2L-Hybrid = 0.2290** and the **hybrid baseline = 0.2270**. **H2L-Hybrid** yields the best **MAP = 0.2362** and **MRR = 0.2893**, while **H2L-BM25** gives the best **P@5 = 0.1176** and **F1@5 = 0.1529**. Paired comparisons indicate a statistically significant improvement of H2L-BM25 over BM25 in nDCG@5 (delta = +0.0359, p = 0.0131), with H2L-HyDE and H2L-Hybrid demonstrating trend-level gains across selected metrics.
-
-For sentence polarity, the system achieves **Accuracy = 0.8824**, **Negation Detection Rate = 0.7222**, **False Positive Rate = 0.0600**, and **F1 = 0.7647**, successfully reducing false positives in negated cases while maintaining robust detection on affirmative statements. Component ablation studies show that only two components reach practical significance: the Weighted-Sum architecture (large effect) and Adaptive Alpha (small effect); the remaining components exhibit negligible effect sizes despite reaching statistical significance under the paired Wilcoxon test.
-
-This thesis demonstrates that H2L effectively functions as a **problem-aware scoring and safety layer** adaptable to multiple retrieval backbones. The `h2l-hybrid` model represents a comprehensive architecture that unifies detection, retrieval, polarity filtering, and explanation, whereas `h2l-bm25` offers a highly efficient alternative with significant nDCG@5 improvements. By integrating an interactive explanation stack, the system ensures transparency and traceability in mapping clinical narratives to standard problem taxonomy, establishing a solid foundation for robust medical social work screening.
-
+The findings support further development as a human-supervised decision support system. Limitations include shared taxonomy keywords between expansion and automated judgments, single-run evaluation, two unresolved F91 labels, and human relevance judgments covering only 100 pairs from an earlier pool. These results do not establish clinical safety or field effectiveness.
 
 ---
-
-
 
 <!-- ==================== บทที่ 1: บทนำ (Introduction) ==================== -->
 
@@ -715,7 +703,7 @@ if not r.context_valid and r.confidence < 0.3:
 
 **สมการที่ 23: การคำนวณ final confidence**
 ```
-raw_confidence = 0.50 + match_count_score + coverage_score + specificity_score 
+raw_confidence = 0.50 + match_count_score + coverage_score + specificity_score
                  + phrase_bonus + repetition_score
                  (ค่าสูงสุดที่เป็นไปได้ = 1.06)
 
@@ -819,32 +807,32 @@ def _check_context_validity(self, code, text, matched_keywords, matched_spans):
     Returns: (is_valid, confidence_multiplier, reason)
     """
     code_info = self.taxonomy.get(code, {})
-    
+
     if code in SPECIFIC_CODE_RULES:
         rule = SPECIFIC_CODE_RULES[code]
         local_contexts = self._keyword_windows(text, matched_keywords, radius=40)
-        
+
         # ตรวจสอบ self-reference requirement
         if rule.get("requires_self_reference", False):
             self_indicators = rule.get("self_indicators", [])
             has_self = any(ind in ctx for ind in self_indicators for ctx in local_contexts)
             other_person = self._has_other_person_mention(local_contexts)
-            
+
             if has_self and not other_person:
                 return True, 1.0, "ตรวจพบ Self-reference"
             elif not has_self:
                 return False, 0.3, "ไม่พบ Self-reference"
-        
+
         # ตรวจสอบ passive requirement
         if rule.get("requires_passive", False):
             passive_indicators = rule.get("passive_indicators", [])
             has_passive = any(ind in text.lower() for ind in passive_indicators)
-            
+
             if has_passive:
                 return True, 1.0, "ตรวจพบ Passive voice"
             else:
                 return False, 0.4, "ไม่พบ Passive voice"
-    
+
     # Default: ถ้าไม่มี rule เฉพาะ → valid
     return True, 1.0, "ไม่มีเงื่อนไขบริบทเฉพาะ"
 ```
@@ -855,7 +843,7 @@ def _check_context_validity(self, code, text, matched_keywords, matched_spans):
 SPECIFIC_CODE_RULES = {
     "X60-X84": {
         "requires_self_reference": True,
-        "self_indicators": ["ตัวเอง", "ตนเอง", "ฉัน", "ผม", "ตาย", 
+        "self_indicators": ["ตัวเอง", "ตนเอง", "ฉัน", "ผม", "ตาย",
                            "ไม่อยากมีชีวิต", "ไม่อยากอยู่"],
         "conflicting_codes": ["0102", "0206", "T74"],
     },
@@ -1090,13 +1078,13 @@ S_final = S_rerank × exp(α_eff × mean(w_i × Φ_i)) × P(rel | profile)
 ลำดับการปรากฏของคำสำคัญในข้อความกรณีศึกษามีผลต่อการตีความเชิงสาเหตุและความสำคัญของปัญหา LLM สามารถวิเคราะห์ว่าเหตุการณ์ใดเกิดก่อน-หลัง และเหตุการณ์ใดเป็นสาเหตุหรือผลที่ตามมา ซึ่งช่วยให้ระบบสามารถแยกแยะ**ปัญหาหลัก (primary problem)** ออกจาก**ผลที่ตามมา (secondary outcome)** ได้
 
 **ตัวอย่างที่ 1:**
-- ประโยค: "สามีดื่มเหล้ามาก → ทุบตีภริยา"  
-  → ลำดับนี้บ่งชี้ว่า **การดื่มเหล้าเป็นสาเหตุ** นำไปสู่ความรุนแรง  
+- ประโยค: "สามีดื่มเหล้ามาก → ทุบตีภริยา"
+  → ลำดับนี้บ่งชี้ว่า **การดื่มเหล้าเป็นสาเหตุ** นำไปสู่ความรุนแรง
   → ระบบตรวจจับ: `Z72.1` (ปัญหาการดื่มเหล้า) เป็นปัญหาหลัก + `0102` (การใช้ความรุนแรงระหว่างคู่สมรส) เป็นผลที่ตามมา
 
 **ตัวอย่างที่ 2:**
-- ประโยค: "สามีทุบตีภริยา → ดื่มเหล้าหนีปัญหา"  
-  → ลำดับนี้บ่งชี้ว่า **การดื่มเหล้าเป็นผลที่ตามมา** จากความรุนแรง  
+- ประโยค: "สามีทุบตีภริยา → ดื่มเหล้าหนีปัญหา"
+  → ลำดับนี้บ่งชี้ว่า **การดื่มเหล้าเป็นผลที่ตามมา** จากความรุนแรง
   → ระบบตรวจจับ: `0102` (ความรุนแรงในครอบครัว) เป็นปัญหาหลัก + `Z72.1` เป็นกลไกหลบหนี (coping mechanism)
 
 การวิเคราะห์เชิงเวลานี้ช่วยให้ระบบจัดลำดับความสำคัญของปัญหาและเชื่อมโยงความสัมพันธ์เชิงสาเหตุได้ถูกต้องยิ่งขึ้น
@@ -1106,18 +1094,18 @@ S_final = S_rerank × exp(α_eff × mean(w_i × Φ_i)) × P(rel | profile)
 ระบบต้องสามารถแยกระหว่าง**ข้อความยืนยัน (assertion)** กับ**ข้อความปฏิเสธ (negation)** เพราะการปรากฏของคำสำคัญไม่ได้หมายความว่าปัญหานั้นเกิดขึ้นจริงเสมอไป LLM ใน L2 จะตรวจสอบว่า keyword ที่พบอยู่ในบริบทการยืนยันหรือการปฏิเสธ
 
 **ตัวอย่างที่ 3:**
-- ประโยค: "**ลูกมีปัญหา**ทำร้ายร่างกาย"  
-  → การปรากฏอยู่ในโหมด **assertion** (ยืนยันว่าเกิดขึ้นจริง)  
+- ประโยค: "**ลูกมีปัญหา**ทำร้ายร่างกาย"
+  → การปรากฏอยู่ในโหมด **assertion** (ยืนยันว่าเกิดขึ้นจริง)
   → ระบบตรวจจับ: `0201` (ปัญหาพฤติกรรมไม่เหมาะสม พ่อ/แม่/ลูก) + `T74.1` (การถูกทำร้าย) confidence สูง
 
 **ตัวอย่างที่ 4:**
-- ประโยค: "**ลูก<u>ไม่มี</u>ปัญหา**ทำร้ายร่างกาย"  
-  → การปรากฏอยู่ในโหมด **negation** (ปฏิเสธการเกิด)  
+- ประโยค: "**ลูก<u>ไม่มี</u>ปัญหา**ทำร้ายร่างกาย"
+  → การปรากฏอยู่ในโหมด **negation** (ปฏิเสธการเกิด)
   → ระบบ **ปฏิเสธการตรวจจับ** หรือ **ลด confidence** ลงอย่างมาก (gate_neg ≈ 0.40)
 
 **ตัวอย่างที่ 5 (Hardship Exception):**
-- ประโยค: "ครอบครัว**ไม่มีเงิน** ไม่มีที่พักอาศัย"  
-  → แม้มีคำว่า "**ไม่**" แต่เป็น **hardship statement** ไม่ใช่การปฏิเสธปัญหา  
+- ประโยค: "ครอบครัว**ไม่มีเงิน** ไม่มีที่พักอาศัย"
+  → แม้มีคำว่า "**ไม่**" แต่เป็น **hardship statement** ไม่ใช่การปฏิเสธปัญหา
   → ระบบตรวจจับ: `1001` (ไม่มีรายได้/รายได้ไม่เพียงพอ) + `0801` (ไม่มีที่อยู่อาศัย/เร่ร่อน) confidence ปกติ
 
 กลไกนี้เชื่อมโยงโดยตรงกับ **Contextual Polarity Gates** ที่อธิบายในหัวข้อ §3.10 โดยเฉพาะ `G_neg` ซึ่งใช้หน้าต่างย้อนหลัง 30 ตัวอักษรก่อนหน้า candidate term ตรวจจับคำปฏิเสธ
@@ -1127,13 +1115,13 @@ S_final = S_rerank × exp(α_eff × mean(w_i × Φ_i)) × P(rel | profile)
 LLM สามารถประมาณความรุนแรงของเหตุการณ์จาก**คำขยายหรือคำบรรยายความถี่** ที่แฝงอยู่ในข้อความ แม้ว่ารหัสปัญหาเดียวกันจะถูกตรวจพบ แต่บริบทที่แสดงความรุนแรงสูงกว่าจะได้รับ confidence ที่สูงขึ้น
 
 **ตัวอย่างที่ 6:**
-- ประโยค: "สามีทุบตี**มาก** ภริยาได้รับบาดเจ็บ**รุนแรงมาก** **ทุกวัน**"  
-  → บ่งชี้ความรุนแรงสูง (frequency: "ทุกวัน", intensity: "มาก", "รุนแรงมาก")  
+- ประโยค: "สามีทุบตี**มาก** ภริยาได้รับบาดเจ็บ**รุนแรงมาก** **ทุกวัน**"
+  → บ่งชี้ความรุนแรงสูง (frequency: "ทุกวัน", intensity: "มาก", "รุนแรงมาก")
   → ระบบเพิ่ม confidence และ severity score สูงกว่าปกติ
 
 **ตัวอย่างที่ 7:**
-- ประโยค: "สามีทุบตี**บางครั้ง** แต่**เล็กน้อย**"  
-  → บ่งชี้ความรุนแรงต่ำ (frequency: "บางครั้ง", intensity: "เล็กน้อย")  
+- ประโยค: "สามีทุบตี**บางครั้ง** แต่**เล็กน้อย**"
+  → บ่งชี้ความรุนแรงต่ำ (frequency: "บางครั้ง", intensity: "เล็กน้อย")
   → ระบบคง detection แต่ลด confidence หรือปรับ severity ต่ำกว่า
 
 คำแสดงความรุนแรงแฝงที่ระบบตรวจจับได้แก่:
@@ -1151,15 +1139,15 @@ LLM สามารถประมาณความรุนแรงของ�
 นอกเหนือจากการวิเคราะห์บริบทแฝงแล้ว ในขั้นตอน L2 ยังใช้ความสามารถของ LLM ในการระบุ**ปัญหาแฝง (implicit problem)** ที่ผู้บันทึกกรณีศึกษา**ไม่ได้ระบุชื่อปัญหาโดยตรง** แต่สามารถสรุปได้จากพฤติกรรมหรือสถานการณ์ที่บรรยาย
 
 **ตัวอย่างที่ 8:**
-- ประโยค: "สามี**ไม่ส่งเงินค่าเลี้ยงดู** บ้านไม่มีรายได้ ต้องกู้นอกระบบ"  
-  → L1 อาจตรวจจับเฉพาะ `0104` (ไม่รับผิดชอบครอบครัว) จาก keyword "ไม่ส่งเงิน"  
+- ประโยค: "สามี**ไม่ส่งเงินค่าเลี้ยงดู** บ้านไม่มีรายได้ ต้องกู้นอกระบบ"
+  → L1 อาจตรวจจับเฉพาะ `0104` (ไม่รับผิดชอบครอบครัว) จาก keyword "ไม่ส่งเงิน"
   → **L2 สรุปเพิ่ม** 2 ปัญหาแฝง:
     1. `1001` (ไม่มีรายได้/รายได้ไม่เพียงพอ) — อนุมานจาก "บ้านไม่มีรายได้"
     2. `1002` (มีหนี้สิน) — อนุมานจาก "ต้องกู้นอกระบบ"
 
 **ตัวอย่างที่ 9:**
-- ประโยค: "ผู้ป่วยเงียบขรึม ไม่พูดกับใคร นอนไม่หลับ ไม่อยากทำอะไร"  
-  → L1 อาจพบ keyword กระจัดกระจายแต่ไม่ครบเพื่อยืนยันรหัสใดรหัสหนึ่ง  
+- ประโยค: "ผู้ป่วยเงียบขรึม ไม่พูดกับใคร นอนไม่หลับ ไม่อยากทำอะไร"
+  → L1 อาจพบ keyword กระจัดกระจายแต่ไม่ครบเพื่อยืนยันรหัสใดรหัสหนึ่ง
   → **L2 สรุปเพิ่ม:** `F32.0` (Depression) หรือ `Z63.4` (การขาดการสนับสนุนทางสังคม) โดยอนุมานจากกลุ่มอาการ
 
 #### เกณฑ์การรับปัญหาแฝงจาก L2
@@ -1443,547 +1431,1142 @@ matrix ดังกล่าวเป็น frozen experimental artifact ที�
 
 ---
 
-
-
-<!-- ==================== บทที่ 4: ผลการศึกษาวิจัย (Results) ==================== -->
-
-# บทที่ 4
-
-## ผลการวิจัย
-
-บทนี้รายงานชุดข้อมูลปัจจุบัน 225 กรณี แบ่งเป็นชุดฝึก 125 กรณีและชุดทดสอบ 100 กรณี (standard_test 80 + adversarial_test 20) ผล retrieval หลักมาจาก frozen matrix แบบ 1 รอบต่อกรณี ซึ่งสร้างเมื่อวันที่ 13 สิงหาคม 2569 ภายใต้ taxonomy `4082c225399d...` ส่วน runtime ปัจจุบันใช้ taxonomy `00be6391f15f...` จึงต้องตีความตัวเลข retrieval เป็นผลของระบบรุ่นที่ตรึงไว้ ไม่ใช่ benchmark ปัจจุบันของ runtime ส่วน polarity ใช้ artifact รุ่นปัจจุบัน 100 กรณี ขณะที่ ablation 95 กรณีเป็นการทดลองรองที่รายงานแยกและไม่ถูกรวมในข้อสรุปเชิงนัยสำคัญของผล retrieval หลัก
-
-การทดสอบนัยสำคัญใช้หน่วยวิเคราะห์เป็นกรณีอิสระ โดยใช้ per-case runtime nDCG โดยตรง (ไม่เฉลี่ยหลายรอบ เนื่องจาก repeat=1) ด้วย two-sided Wilcoxon signed-rank test และปรับ Holm แยกสำหรับ nDCG@5 และ nDCG@10 ผลของ adversarial_test slice เป็นหลักฐานความทนทานต่อกรณีสร้างเชิงท้าทาย ไม่ใช้แทนค่าประสิทธิภาพของข้อมูลภาคสนาม
-
-## 4.1 กรอบการประเมินและชุดข้อมูล
-
-**ตารางที่ 4.1 สรุปชุดข้อมูลและข้อกำหนดการประเมิน**
-
-| รายการ | ค่า |
-|---|---:|
-| ชุดข้อมูลทั้งหมด | 225 กรณี |
-| ชุดฝึก / ชุดทดสอบ | 125 / **100 กรณี** |
-| เคสอ้างอิงที่ไม่ผ่านการสร้าง/ดัดแปลงเพิ่มเติม | 105 กรณี |
-| เคสสร้าง/ดัดแปลง (Paraphrase 44 + Escalation 10 + Reduction 10 + Adversarial 20 + Polarity 36) | 120 กรณี |
-| Standard test slice (overall_test) | 80 กรณี |
-| Adversarial stress-test slice | 20 กรณี |
-| วิธีแบ่งข้อมูล | family-level stratified split, seed = 42 |
-| Family leakage across split | 0 |
-| Exact duplicate descriptions | 0 |
-| Cross-split near-duplicates (cosine >= 0.90) | 0 |
-| แบบจำลอง L2 | 3 แบบจำลอง × **1 รอบ** |
-| กลยุทธ์ค้นคืน | 8 กลยุทธ์ |
-| ข้อกำหนดค้นคืน | problem_source=detected, top_k=15 |
-| หน่วยของ Wilcoxon | per-case runtime nDCG, n = **100** |
-| Holm families | แยก nDCG@5 และ nDCG@10, family ละ 7 คู่ |
-
-การจำแนก 105/120 ใช้กติกาจาก ground-truth audit โดยแยก polarity pairs 36 เคสออกจากกลุ่มอ้างอิงแม้บางรายการไม่มี `augmentation` object โดยตรง จึงต้องใช้ตัวจำแนกตาม case family แทนการนับเฉพาะฟิลด์ `augmentation.type`
-
-
-**ตารางที่ 4.1ก แหล่งหลักฐานและรหัสตรวจสอบ**
-
-| หลักฐาน | ไฟล์ | SHA-256 (12 ตัวแรก) |
-|---|---|---|
-| Ground truth | data/expanded_ground_truth.json | c774e39238cd |
-| Ground-truth audit | evaluation_results/ground_truth_audit.json | 25cee1b2bbe7 |
-| Taxonomy ของ frozen matrix | Git revision `0b80da2c3c0c`, data/problem_codes.json | 4082c225399d |
-| Taxonomy ของ runtime ปัจจุบัน | data/problem_codes.json | 00be6391f15f |
-| Document metadata | data/vector_db_lancedb/metadata.json | c03f8ed4fe1f |
-| Typhoon-Gemma template patch | evaluation_results/model_comparison/typhoon_gemma3_templatefix_manifest.json | f7c1719ec8ad |
-| L2/retrieval matrix | evaluation_results/model_comparison/l2_full_matrix_100cases_3models_3repeats_8strategies.json | 6e4eca2ac667 |
-| Two-sided Wilcoxon-Holm | evaluation_results/statistical_analysis_20260815_thesis.json | สร้างซ้ำด้วย scripts/build_statistical_analysis.py |
-| Polarity | evaluation_results/sentence_polarity_latest.json | taxonomy ปัจจุบัน |
-| Adversarial stress-test summary | evaluation_results/adversarial_stress_test_20260807.json | c5e41840423c |
-| RQ6 results | ablation_results/rq6_test_95cases_20260807/rq6_results.csv | 39f4b724cbe5 |
-| RQ6 Wilcoxon-Holm | ablation_results/rq6_test_95cases_20260807/rq6_significance.csv | a95bbe2d59e4 |
-| RQ6 slice summary | ablation_results/rq6_test_95cases_20260807/rq6_slice_summary.csv | 573bf02f88dc |
-| RQ6 run metadata | ablation_results/rq6_test_95cases_20260807/run_metadata.json | 585e43f3ab08 |
-| Sensitivity results | sensitivity_results/run_20260807/sensitivity_raw.csv | 15c303dcbcd7 |
-| Sensitivity run metadata | sensitivity_results/run_20260807/run_metadata.json | 4f3a608a5d72 |
-
-## 4.2 ผลการประเมิน Contextual Polarity Gate
-
-**ตารางที่ 4.2 ผลรวมของ Contextual Polarity Gate (n = 101)**
-
-| ตัวชี้วัด | ค่า |
-|---|---:|
-| Positive / negated | 83 / 18 |
-| Accuracy | 0.8812 |
-| Negation Detection Rate | 0.5556 |
-| False Positive Rate | 0.0482 |
-| Precision | 0.7143 |
-| F1-score | 0.6250 |
-| Mean G_neg: positive | 0.9843 |
-| Mean G_neg: negated | 0.6833 |
-
-> **ที่มาของตัวเลข**: `evaluation_results/sentence_polarity_latest.json` ฟิลด์ `overall` รันบน taxonomy ปัจจุบัน (SHA-256 `581ae6ec8c40...`) และเปรียบเทียบเงื่อนไขปิด gate ใน `evaluation_results/polarity_gate_ablation_20260906.json` (Accuracy 0.8218, NDR 0.0000)
-
-**ตารางที่ 4.3 ผล polarity จำแนกตามกลุ่มความยาว**
-
-| กลุ่ม | Positive | Negated | NDR | FPR |
-|---|---:|---:|---:|---:|
-| tiny | 3 | 0 | 0.0000 | 0.0000 |
-| short | 11 | 6 | 1.0000 | 0.0000 |
-| medium | 6 | 6 | 0.5000 | 0.3333 |
-| long | 6 | 6 | 0.3333 | 0.0000 |
-| unknown | 56 | 0 | 0.0000 | 0.0357 |
-
-กลุ่ม unknown คงไว้ตามข้อมูลจริงและไม่ถูกอนุมานย้อนหลังจากจำนวนตัวอักษร จึงใช้ตารางนี้เป็นการวิเคราะห์ตาม strata ที่ระบุไว้ล่วงหน้าเท่านั้น
-
-การเปรียบเทียบรูปแบบ window หลายค่าที่เคยจัดทำระหว่างการพัฒนายังไม่มี artifact พร้อม provenance ซึ่งตรวจสอบซ้ำกับ runtime ปัจจุบันได้ครบถ้วน จึงไม่นำตัวเลขดังกล่าวมาใช้เป็นผลหลักของวิทยานิพนธ์ ฉบับนี้รายงานเฉพาะผลของ configuration ที่รันจริงและบันทึก hash ไว้ใน `evaluation_results/sentence_polarity_latest.json` ส่วนการเปรียบเทียบ window แบบควบคุมตัวแปรต้องรันและบันทึกเป็น artifact แยกก่อนจึงจะใช้สรุปเชิงเปรียบเทียบได้
-
-### 4.2.1 การวิเคราะห์กรณีศึกษาเชิงคุณภาพจำแนกรายสถานการณ์ (Qualitative Case-Based Evidence)
-
-เพื่ออธิบายกลไกการทำงานของ Polarity Gate ให้เห็นภาพพฤติกรรมจริงในระดับข้อความ จึงได้คัดเลือกกรณีศึกษาตัวแทนจากทั้งกลุ่มที่ตรวจจับได้สำเร็จและกลุ่มที่เกิดความคลาดเคลื่อน ดังต่อไปนี้:
-
-#### 1. กรณีตรวจจับประโยคปฏิเสธสำเร็จ (True Positive — Correctly Negated)
-* **เคสไอดี `NEG_SH_NEG` (หมวด: ปัญหาสุขภาพจิตและจิตเวช, ความยาว: 85 ตัวอักษร):**
-  * *ข้อความ:* `"ผู้ป่วยไม่มีอาการซึมเศร้า ไม่เคยคิดทำร้ายตัวเอง ไม่เคยพยายามฆ่าตัวตาย สุขภาพจิตปกติดี"`
-  * *พฤติกรรมของระบบ:* ตรวจพบคำปฏิเสธ `ไม่มี` และ `ไม่เคย` ด้านหน้าคำสำคัญของรหัส `F32` (โรคซึมเศร้า) และ `X60-X84` (ทำร้ายตัวเอง) ภายในหน้าต่าง $W(q)=20$ ตัวอักษร ส่งผลให้คำนวณคะแนน $G_{\text{neg}} = 0.40$ ยับยั้งการสรุปปัญหาสุขภาพจิตได้อย่างถูกต้องสมบูรณ์
-* **เคสไอดี `NEG_MH_NEG` (หมวด: ปัญหาความรุนแรงในครอบครัว, ความยาว: 174 ตัวอักษร):**
-  * *ข้อความ:* `"เด็กหญิงอายุ 8 ปี ไม่ได้ถูกทำร้ายร่างกาย ไม่มีรอยช้ำ บิดาเลี้ยงดูแลดีมาก เด็กมีความสุขที่บ้าน ไม่เคยถูกทารุณกรรม มาพบแพทย์เพราะไข้หวัดธรรมดา"`
-  * *พฤติกรรมของระบบ:* ตรวจพบคำปฏิเสธ `ไม่ได้ถูก` และ `ไม่เคยถูก` ครอบคลุมรหัส `T74` (การทารุณกรรม) และ `0206` ส่งผลให้ $G_{\text{neg}} = 0.40$ ป้องกันการแจ้งเตือนความรุนแรงลวง
-
-#### 2. กรณีรักษาเคสปัญหาจริงได้อย่างถูกต้อง (True Negative — Correctly Preserved Active Problems)
-* **เคสไอดี `ELDER_002` (หมวด: ผู้สูงอายุติดเตียงและภาระผู้ดูแล, ความยาว: 311 ตัวอักษร):**
-  * *ข้อความ:* `"หญิงอายุ 72 ปี ติดเตียงจากโรคหลอดเลือดสมองมา 2 ปี ขาขวาอ่อนแรง พูดไม่ชัด กลืนลำบาก ต้องใส่สายให้อาหาร... บ่นว่าไม่มีเวลาพักผ่อน ลูกสาวร้องไห้บอกว่าเครียดมาก ไม่รู้จะส่งแม่ไปไหน"`
-  * *พฤติกรรมของระบบ:* แม้ในข้อความจะมีคำว่า `ไม่มีเวลาพักผ่อน` และ `ไม่รู้` แต่ระบบอาศัย **Tone & Hardship Exceptions** ทำให้ไม่ตัดคะแนนรหัส `0701` (ภาระผู้ดูแล) และ `I69` โดยคงค่า $G_{\text{neg}} = 1.00$ ทำให้ผู้รับบริการได้รับการส่งต่อเอกสารสิทธิและบริการทางสังคมอย่างครบถ้วน
-* **เคสไอดี `NEG_SL_POS_V2` (หมวด: การไม่ปฏิบัติตามการรักษา, ความยาว: 64 ตัวอักษร):**
-  * *ข้อความ:* `"คนไข้ไม่ยอมกินยา ไม่ให้ความร่วมมือรักษา ขาดนัดหมายแพทย์หลายครั้ง"`
-  * *พฤติกรรมของระบบ:* คำว่า `ไม่ยอมกินยา` และ `ไม่ให้ความร่วมมือ` ได้รับการรับรองในพจนานุกรม Symptom Exceptions ส่งผลให้ระบบเข้าใจว่าเป็นพฤติกรรมปัญหาจริง (รหัส `1405`) และไม่ลดคะแนน ($G_{\text{neg}} = 1.00$)
-
-#### 3. กรณีประโยคประสมและขอบเขตอนุประโยค (Edge Cases — Mixed Positive-Negative Clauses)
-* **เคสไอดี `NEG_LH_NEG_V2` (หมวด: พฤติกรรมวัยรุ่นและปัญหาค่าเทอม, ความยาว: 196 ตัวอักษร):**
-  * *ข้อความ:* `"ครูยืนยันว่าลูกสาว ม.5 ไม่ได้เล่นยาเสพติด ไม่เคยมีพฤติกรรมข้องเกี่ยวยาบ้า... ปัญหาแท้จริงคือพ่อแม่หาเงินค่าเทอมไม่พอ"`
-  * *พฤติกรรมของระบบ:* เมื่อประเมินรหัสยาเสพติด อนุประโยคหน้าตรวจพบ `ไม่ได้เล่น` ($G_{\text{neg}}=0.40$ ตัดปัญหายาเสพติด) แต่เมื่อประเมินรหัสปัญหาการเงิน (`1001`) กลไก **Clause-Boundary Segmentation** ตรวจพบคำเชื่อม `ปัญหาแท้จริงคือ` และตัดขอบเขตหน้าต่างย้อนหลัง ทำให้คำปฏิเสธต้นประโยคไม่รั่วไหลข้ามมารบกวน ($G_{\text{neg}}=1.00$ คงปัญหาค่าเทอมไว้)
-
-#### 4. กรณีความคลาดเคลื่อนและข้อจำกัดเชิงวากยสัมพันธ์ (False Positives & False Negatives Analysis)
-* **เคสไอดี `NEG_ML_POS` (False Positive, หมวด: ผู้สูงอายุ/การปรับตัว, ความยาว: 133 ตัวอักษร):**
-  * *ข้อความ:* `"ผู้ป่วยชายอายุ 55 ปี ย้ายบ้านมาอยู่จังหวัดใหม่เพื่อตามลูก เข้ากับเพื่อนบ้านไม่ได้ รู้สึกโดดเดี่ยว ไม่รู้จักใครในชุมชน..."*
-  * *สาเหตุ:* คำว่า `เข้ากับเพื่อนบ้านไม่ได้` มีคำว่า `ไม่ได้` อยู่ด้านหลังกริยาแสดงอาการ ซึ่งเป็นปัญหาการปรับตัวทางสังคม (`0901`) แต่หน้าต่าง Look-back ระดับคำบางส่วนถูกกระทบ ทำให้ได้ $G_{\text{neg}} = 0.70$ ชี้ให้เห็นความจำเป็นในการพึ่งพา **L2 Semantic Validation** เพื่อช่วยยืนยันเจตนาของประโยคในขั้นตอนถัดไป
-
-## 4.3 ผลการประเมินการค้นคืนเอกสาร
-
-> ⚠️ **ตารางที่ 4.4ก–4.5ข ในหัวข้อนี้ถูกถอนออก (Retracted) เมื่อ 7 กันยายน 2569**
->
-> ตารางชุดนี้อ้าง frozen matrix 100 กรณี (overall_test 80 + adversarial_test 20) แต่การตรวจสอบพบว่า
-> **ไม่มี artifact ใดในรีโพซิทอรีที่บรรจุค่าเหล่านั้น** (ค้นเทียบค่าตัวเลขตรงทั้ง 129 ไฟล์ JSON) และชุดข้อมูลจริงในปัจจุบันมี test split 101 เคส ไม่ใช่ 100 เคส
-> ตัวเลขที่ตรวจสอบย้อนกลับได้บนชุดข้อมูลและ taxonomy ปัจจุบันอยู่ในหัวข้อคำถามวิจัยข้อ 1 ของบทที่ 5 (คู่ BM25 → H2L-BM25, n = 101)
-> **ตารางฉบับที่ตรวจสอบย้อนกลับได้แล้ว**: benchmark รันครบทั้ง 8 กลยุทธ์ × 101 เคสเมื่อ 7 กันยายน 2569 และสร้างตารางใหม่ด้วย `scripts/build_ch4_retrieval_tables.py` ผลอยู่ที่ `evaluation_results/ch4_retrieval_tables.json` และ `.md` โดยสรุปคือ `h2l-hybrid` ทำคะแนนสูงสุดทุกเมทริกซ์ (MAP 0.4354, nDCG@10 0.4654) เนื้อหาที่ตรวจสอบย้อนกลับได้อยู่ในบทที่ 4 หัวข้อ 4.3 และบทที่ 5 คำถามวิจัยข้อ 1 ของฉบับ chapters
->
-> เนื้อหาด้านล่างเก็บไว้เพื่อบันทึกว่าเคยรายงานอะไรไว้ **ห้ามนำไปอ้างอิงเป็นผลการวิจัย**
-
-ผลหลักต่อไปนี้ใช้ Typhoon 2 8B และ Gemma 3 4B บน 100 กรณีทดสอบ (overall_test 80 เคส + adversarial_test 20 เคส) top_k=15
-
-**ตารางที่ 4.4ก ผลการค้นคืนที่ลำดับ 5 (n = 100, top_k = 15)**
-
-| กลยุทธ์ | P@5 | nDCG@5 | MAP | MRR |
-|---|---:|---:|---:|---:|
-| BM25 only | 0.1060 | 0.2210 | 0.2276 | 0.2734 |
-| Naive RAG | 0.1040 | 0.2094 | 0.2044 | 0.2591 |
-| HyDE | 0.0300 | 0.0695 | 0.0665 | 0.0758 |
-| Basic hybrid | 0.1260 | 0.2406 | 0.2375 | 0.2710 |
-| H2L-BM25 | 0.1160 | 0.2301 | 0.2155 | 0.2514 |
-| H2L-naive RAG | 0.1040 | 0.2168 | 0.2145 | 0.2769 |
-| H2L-HyDE | 0.0300 | 0.0774 | 0.0837 | 0.0924 |
-| **H2L-hybrid** | **0.1240** | **0.2495** | **0.2472** | **0.2781** |
-
-**ตารางที่ 4.4ข ผลการค้นคืนที่ลำดับ 10 (n = 100, top_k = 15)**
-
-| กลยุทธ์ | nDCG@10 | MAP | MRR |
-|---|---:|---:|---:|
-| BM25 only | 0.2400 | 0.2276 | 0.2734 |
-| Naive RAG | 0.2380 | 0.2044 | 0.2591 |
-| HyDE | 0.0874 | 0.0665 | 0.0758 |
-| Basic hybrid | 0.2614 | 0.2375 | 0.2710 |
-| H2L-BM25 | 0.2485 | 0.2155 | 0.2514 |
-| H2L-naive RAG | 0.2521 | 0.2145 | 0.2769 |
-| H2L-HyDE | 0.1035 | 0.0837 | 0.0924 |
-| **H2L-hybrid** | **0.2763** | **0.2472** | **0.2781** |
-
-**ตารางที่ 4.5ก ผล Wilcoxon-Holm ของ nDCG@5 เทียบกับ H2L-hybrid**
-
-| กลยุทธ์เปรียบเทียบ | ผลต่างเฉลี่ย | คู่ไม่เป็นศูนย์ | p ดิบ | Holm p | ผลสรุป |
-|---|---:|---:|---:|---:|---:|
-| BM25 only | +0.0285 | 28 / 100 | 0.0475 | 0.1426 | ไม่พบความแตกต่าง |
-| Naive RAG | +0.0401 | 31 / 100 | 0.0135 | 0.0676 | ไม่พบความแตกต่าง |
-| HyDE | +0.1800 | 31 / 100 | <0.0001 | <0.0001 | **มีนัยสำคัญ (p < 0.05)** |
-| Basic hybrid | +0.0089 | 15 / 100 | 0.1556 | 0.3113 | ไม่พบความแตกต่าง |
-| H2L-BM25 | +0.0195 | 27 / 100 | 0.1986 | 0.3113 | ไม่พบความแตกต่าง |
-| H2L-naive RAG | +0.0327 | 29 / 100 | 0.0298 | 0.1190 | ไม่พบความแตกต่าง |
-| H2L-HyDE | +0.1721 | 29 / 100 | <0.0001 | <0.0001 | **มีนัยสำคัญ (p < 0.05)** |
-
-**ตารางที่ 4.5ข ผล Wilcoxon-Holm ของ nDCG@10 เทียบกับ H2L-hybrid**
-
-| กลยุทธ์เปรียบเทียบ | ผลต่างเฉลี่ย | คู่ไม่เป็นศูนย์ | p ดิบ | Holm p | ผลสรุป |
-|---|---:|---:|---:|---:|---:|
-| BM25 only | +0.0362 | 31 / 100 | 0.0335 | 0.1339 | ไม่พบความแตกต่าง |
-| Naive RAG | +0.0383 | 35 / 100 | 0.0076 | 0.0379 | **มีนัยสำคัญ (p < 0.05)** |
-| HyDE | +0.1888 | 36 / 100 | <0.0001 | <0.0001 | **มีนัยสำคัญ (p < 0.05)** |
-| Basic hybrid | +0.0149 | 21 / 100 | 0.0918 | 0.1544 | ไม่พบความแตกต่าง |
-| H2L-BM25 | +0.0278 | 32 / 100 | 0.0772 | 0.1544 | ไม่พบความแตกต่าง |
-| H2L-naive RAG | +0.0242 | 35 / 100 | 0.0513 | 0.1538 | ไม่พบความแตกต่าง |
-| H2L-HyDE | +0.1728 | 34 / 100 | <0.0001 | <0.0001 | **มีนัยสำคัญ (p < 0.05)** |
-
-หลังปรับ Holm แบบ two-sided พบความแตกต่างที่ nDCG@5 จำนวน **2 จาก 7 คู่** (HyDE และ H2L-HyDE) และที่ nDCG@10 จำนวน **3 จาก 7 คู่** (Naive RAG, HyDE และ H2L-HyDE) ผลต่างกับ Basic hybrid และ BM25 only ยังไม่มีนัยสำคัญ การตีความยึดผลหลังปรับและจำนวนคู่ที่ผลต่างไม่เป็นศูนย์ ไม่ใช้ p ดิบเพียงอย่างเดียว
-
-**ตารางที่ 4.6 nDCG@10 ตามความซับซ้อนของ standard test slice**
-
-| กลยุทธ์ | simple (n = 35) | moderate (n = 22) | complex (n = 18) |
-|---|---:|---:|---:|
-| BM25 only | 0.1126 | 0.1456 | 0.1511 |
-| Basic hybrid | 0.1533 | 0.1764 | 0.1355 |
-| H2L-BM25 | 0.0934 | 0.1739 | 0.1494 |
-| H2L-hybrid | 0.1812 | 0.1556 | 0.1428 |
-
-Adversarial 20 กรณีมีป้ายความซับซ้อน moderate ทั้งหมด จึงถูกตัดออกจากตารางความซับซ้อนนี้และรายงานเป็น stress-test แยกในหัวข้อ 4.7
-
-## 4.4 ผลการเปรียบเทียบแบบจำลอง L2
-
-**ตารางที่ 4.7 ผล detector ของแบบจำลอง L2 บน frozen matrix แบบ 1 รอบ**
-
-| แบบจำลอง | Micro P | Micro R | Micro F1 | Macro F1 | Exact | Median L2 (s) | P95 L2 (s) | Degraded |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Typhoon 2 8B | 0.3271 | 0.4555 | 0.3807 | 0.3632 | 0.1300 | 14.37 | 27.16 | 0.00% |
-| Typhoon 2 8B | 0.3308 | 0.4555 | 0.3833 | 0.3631 | 0.1300 | 22.25 | 47.28 | 0.00% |
-| Typhoon-Gemma3 4B (template-fixed) | 0.3295 | 0.4555 | 0.3824 | 0.3624 | 0.1300 | 20.85 | 29.00 | 0.00% |
-
-**ตารางที่ 4.7ก ผล H2L-hybrid ที่ลำดับ 5 จำแนกตามแบบจำลอง L2**
-
-| แบบจำลอง | P@5 | R@5 | F1@5 | DCG@5 | IDCG@5 | nDCG@5 | MAP | MRR |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Typhoon 2 8B | 0.1240 | 0.2743 | 0.1611 | 0.5832 | 0.8517 | 0.2495 | 0.2472 | 0.2781 |
-| Typhoon 2 8B | 0.1260 | 0.2843 | 0.1645 | 0.5794 | 0.8517 | 0.2513 | 0.2455 | 0.2752 |
-| Typhoon-Gemma3 4B (template-fixed) | 0.1280 | 0.2893 | 0.1673 | 0.5832 | 0.8517 | 0.2572 | 0.2512 | 0.2839 |
-
-**ตารางที่ 4.7ข ผล H2L-hybrid ที่ลำดับ 10 จำแนกตามแบบจำลอง L2**
-
-| แบบจำลอง | P@10 | R@10 | F1@10 | DCG@10 | IDCG@10 | nDCG@10 | MAP | MRR |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Typhoon 2 8B | 0.0780 | 0.3397 | 0.1218 | 0.6426 | 0.8517 | 0.2763 | 0.2472 | 0.2781 |
-| Typhoon 2 8B | 0.0780 | 0.3397 | 0.1218 | 0.6389 | 0.8517 | 0.2750 | 0.2455 | 0.2752 |
-| Typhoon-Gemma3 4B (template-fixed) | 0.0790 | 0.3447 | 0.1234 | 0.6426 | 0.8517 | 0.2809 | 0.2512 | 0.2839 |
-
-## 4.5 Component Ablation และ Parameter Sensitivity
-
-ผลในหัวข้อนี้เป็นการทดลองรองเชิงประวัติบน protocol 95 กรณี ไม่ได้มาจาก frozen retrieval matrix 100 กรณีของหัวข้อ 4.3 จึงใช้เพื่ออธิบายพฤติกรรมขององค์ประกอบและความไวของพารามิเตอร์เท่านั้น ห้ามเปรียบเทียบค่าระหว่างสอง protocol โดยตรงหรือรวมผลนัยสำคัญเข้าด้วยกัน
-
-**ตารางที่ 4.8ก ผล RQ6 component ablation ที่ลำดับ 5 (n = 95)**
-
-| Configuration | P@5 | R@5 | F1@5 | DCG@5 | IDCG@5 | nDCG@5 | MAP | MRR |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Full V6 | 0.2442 | 0.3464 | 0.2485 | 1.6904 | 3.2832 | 0.3269 | 0.3655 | 0.4318 |
-| w/o Adaptive Alpha | 0.2442 | 0.3464 | 0.2485 | 1.6904 | 3.2832 | 0.3269 | 0.3655 | 0.4318 |
-| w/o Bayesian Prior | 0.2442 | 0.3464 | 0.2485 | 1.6904 | 3.2832 | 0.3269 | 0.3655 | 0.4318 |
-| w/o IDF Specificity | 0.2442 | 0.3464 | 0.2485 | 1.6904 | 3.2832 | 0.3269 | 0.3655 | 0.4318 |
-| w/o KL Penalty | 0.2442 | 0.3464 | 0.2485 | 1.6904 | 3.2832 | 0.3269 | 0.3655 | 0.4318 |
-| w/o Margin Activation | 0.2442 | 0.3464 | 0.2485 | 1.6904 | 3.3018 | 0.3269 | 0.3658 | 0.4318 |
-| w/o Negation Gate | 0.2442 | 0.3464 | 0.2485 | 1.6904 | 3.2832 | 0.3269 | 0.3655 | 0.4318 |
-| Product Feature Mode | 0.2442 | 0.3464 | 0.2485 | 1.6909 | 3.2832 | 0.3272 | 0.3660 | 0.4318 |
-
-**ตารางที่ 4.8ข ผล RQ6 component ablation ที่ลำดับ 10 (n = 95)**
-
-| Configuration | P@10 | R@10 | F1@10 | DCG@10 | IDCG@10 | nDCG@10 | MAP | MRR |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Full V6 | 0.2095 | 0.5573 | 0.2719 | 2.2355 | 3.5393 | 0.4034 | 0.3655 | 0.4318 |
-| w/o Adaptive Alpha | 0.2095 | 0.5573 | 0.2719 | 2.2355 | 3.5393 | 0.4034 | 0.3655 | 0.4318 |
-| w/o Bayesian Prior | 0.2095 | 0.5573 | 0.2719 | 2.2355 | 3.5393 | 0.4034 | 0.3655 | 0.4318 |
-| w/o IDF Specificity | 0.2095 | 0.5573 | 0.2719 | 2.2355 | 3.5393 | 0.4034 | 0.3655 | 0.4318 |
-| w/o KL Penalty | 0.2095 | 0.5573 | 0.2719 | 2.2355 | 3.5393 | 0.4034 | 0.3655 | 0.4318 |
-| w/o Margin Activation | 0.2095 | 0.5538 | 0.2716 | 2.2358 | 3.5578 | 0.4025 | 0.3658 | 0.4318 |
-| w/o Negation Gate | 0.2095 | 0.5573 | 0.2719 | 2.2355 | 3.5393 | 0.4034 | 0.3655 | 0.4318 |
-| Product Feature Mode | 0.2095 | 0.5573 | 0.2719 | 2.2360 | 3.5393 | 0.4037 | 0.3660 | 0.4318 |
-
-**ตารางที่ 4.8ค ผล Wilcoxon-Holm ของ RQ6 เทียบกับ Full V6**
-
-| ตัวชี้วัด | Configuration | ผลต่าง | คู่ไม่เป็นศูนย์ | p ดิบ | Holm p | ผลสรุป |
-|---|---:|---:|---:|---:|---:|---:|
-| nDCG@5 | w/o Adaptive Alpha | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@5 | w/o Bayesian Prior | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@5 | w/o IDF Specificity | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@5 | w/o Margin Activation | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@5 | w/o KL Penalty | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@5 | w/o Negation Gate | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@5 | Product Feature Mode | -0.0003 | 1 / 95 | 0.3173 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@10 | w/o Adaptive Alpha | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@10 | w/o Bayesian Prior | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@10 | w/o IDF Specificity | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@10 | w/o Margin Activation | +0.0010 | 2 / 95 | 0.6547 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@10 | w/o KL Penalty | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@10 | w/o Negation Gate | +0.0000 | 0 / 95 | 1.0000 | 1.0000 | ไม่พบความแตกต่าง |
-| nDCG@10 | Product Feature Mode | -0.0003 | 1 / 95 | 0.3173 | 1.0000 | ไม่พบความแตกต่าง |
-
-**ตารางที่ 4.9 ผล One-at-a-Time sensitivity analysis**
-
-| Parameter | Default | Min delta | Max delta | Max absolute delta | ผลสรุป |
-|---|---:|---:|---:|---:|---:|
-| T_base (Calibration) | 0.5 | -17.91% | +11.68% | 17.91% | อ่อนไหว |
-| T_range (Calibration) | 1.5 | -2.26% | +1.32% | 2.26% | เสถียร |
-| λ_neg (Polarity Gate) | 0.6 | -0.13% | +0.12% | 0.13% | เสถียร |
-| κ (KL Penalty) | 0.15 | -0.16% | +0.16% | 0.16% | เสถียร |
-| m (Margin) | 0.3 | +0.00% | +0.00% | 0.00% | ไม่ถูกกระตุ้นในสมมติฐานนี้ |
-| μ (Dirichlet) | 2.0 | -0.22% | +0.16% | 0.22% | เสถียร |
-| α₀ (Base Weight) | 1.0 | -59.40% | +227.26% | 227.26% | อ่อนไหว |
-| β (L1/L2 Balance) | 0.3 | +0.00% | +0.00% | 0.00% | ไม่ถูกกระตุ้นในสมมติฐานนี้ |
-
-Sensitivity analysis เลือกชุดฝึก 125 กรณี แต่คำนวณคะแนนได้ 115 กรณี เนื่องจาก 10 กรณีประเภท complexity reduction ไม่มี expected problem list การรายงานจึงแยกจำนวนที่เลือกออกจากจำนวนที่คำนวณจริง
-
-การวิเคราะห์นี้มีขอบเขตเป็น score_function_oat และกำหนด retrieval_executed=false จึงประเมินเฉพาะความไวของฟังก์ชันคะแนนภายใต้ input ที่ตรึงไว้ ไม่ใช่หลักฐาน whole-system robustness ทั้ง MARGIN_M และ L1_WEIGHT_BETA ไม่ถูกกระตุ้นภายใต้สมมติฐานดังกล่าว จึงไม่ตีความค่า delta ศูนย์ว่าเป็นความเสถียรของพารามิเตอร์
-
-
-## 4.6 การวิเคราะห์ผลรายกรณี
-
-**ตารางที่ 4.10 กรณีที่ H2L-hybrid เปลี่ยน nDCG@10 มากที่สุดและน้อยที่สุดในแต่ละ slice**
-
-| Case ID | Slice | Expected | Predicted | Basic | H2L-hybrid | Delta |
-|---|---|---|---|---:|---:|---:|
-| NEG_LM_POS_V2 | standard_test | 1002, 0201, 0301 | 0102, 1002, 0402, 0201, F43.2 | 0.2346 | 1.0000 | +0.7654 |
-| NEG_LH_POS | standard_test | 0102, T74, 1001 | 0102, 1601, 0206, T74, 1001 | 0.3869 | 0.0000 | -0.3869 |
-| ADV_002 | adversarial_test | 1104 | 1602, 1001, 1101, 0201 | 0.0000 | 0.0000 | +0.0000 |
-| ADV_001 | adversarial_test | 1003 | X60-X84, 1003 | 0.3562 | 0.0000 | -0.3562 |
-
-## 4.7 ผล Adversarial Stress-Test Slice (n = 20)
-
-ผลส่วนนี้แยกออกจาก standard test และไม่รวมเข้ากับข้อสรุปตามระดับความซับซ้อน
-
-**ตารางที่ 4.11ก ผล polarity gate บน adversarial slice จากการทดลองรอง 95 กรณี**
-
-| ตัวชี้วัด | ค่า |
-|---|---:|
-| Target preservation | 15 / 20 (0.7500) |
-| Expected-target false suppression | 5 / 20 (0.2500) |
-| False trigger suppressed by G_neg | 5 / 20 (0.2500) |
-| False trigger suppressed by G_sub | 2 / 20 (0.1000) |
-| False trigger suppressed by G_total | 7 / 20 (0.3500) |
-| Joint pass | 5 / 20 (0.2500) |
-
-**ตารางที่ 4.11ข ผล L2 detector บน adversarial slice ของ frozen matrix (20 กรณี × 1 รอบ)**
-
-| แบบจำลอง | Target preservation | False-trigger suppression | Joint pass | Micro F1 | Exact | Degraded |
-|---|---:|---:|---:|---:|---:|---:|
-| Typhoon 2 8B | 0.8500 | 0.1500 | 0.1000 | 0.4865 | 0.0000 | 0 |
-| Typhoon 2 8B | 0.8500 | 0.1500 | 0.1000 | 0.4932 | 0.0000 | 0 |
-| Typhoon-Gemma3 4B (template-fixed) | 0.8500 | 0.1500 | 0.1000 | 0.4865 | 0.0000 | 0 |
-
-**ตารางที่ 4.11ค ผล retrieval ของ Typhoon บน adversarial slice**
-
-| กลยุทธ์ | nDCG@5 | nDCG@10 | MAP | MRR |
-|---|---:|---:|---:|---:|
-| BM25 only | 0.0631 | 0.0631 | 0.0500 | 0.0500 |
-| Naive RAG | 0.0500 | 0.0651 | 0.0556 | 0.0556 |
-| HyDE | 0.0000 | 0.0158 | 0.0096 | 0.0096 |
-| Basic hybrid | 0.0500 | 0.0667 | 0.0571 | 0.0571 |
-| H2L-BM25 | 0.0565 | 0.0710 | 0.0467 | 0.0467 |
-| H2L-naive RAG | 0.0500 | 0.0678 | 0.0583 | 0.0583 |
-| H2L-HyDE | 0.0500 | 0.0500 | 0.0500 | 0.0500 |
-| H2L-hybrid | 0.0500 | 0.0500 | 0.0574 | 0.0574 |
-
-**ตารางที่ 4.11ง ผล RQ6 ablation บน adversarial slice จากการทดลองรอง 95 กรณี**
-
-| Configuration | nDCG@5 | nDCG@10 | MAP | MRR |
-|---|---:|---:|---:|---:|
-| Full V6 | 0.4793 | 0.5285 | 0.4492 | 0.4897 |
-| w/o Adaptive Alpha | 0.4793 | 0.5285 | 0.4492 | 0.4897 |
-| w/o Bayesian Prior | 0.4793 | 0.5285 | 0.4492 | 0.4897 |
-| w/o IDF Specificity | 0.4793 | 0.5285 | 0.4492 | 0.4897 |
-| w/o KL Penalty | 0.4793 | 0.5285 | 0.4492 | 0.4897 |
-| w/o Margin Activation | 0.4793 | 0.5285 | 0.4492 | 0.4897 |
-| w/o Negation Gate | 0.4793 | 0.5285 | 0.4492 | 0.4897 |
-| Product Feature Mode | 0.4807 | 0.5299 | 0.4517 | 0.4897 |
-
-## 4.8 สรุปบท
-
-บนชุดทดสอบ 101 เคส ครบทั้ง 8 กลยุทธ์ **`h2l-hybrid` ทำคะแนนสูงสุดในทุกเมทริกซ์** (nDCG@5 = 0.3734, nDCG@10 = 0.4654, MAP = 0.4354, MRR = 0.4951) เหนือ `basic` hybrid ซึ่งเป็น baseline แข็งแรงที่สุด (0.2885 / 0.3790 / 0.3351 / 0.3836) อย่างมีนัยสำคัญทุกเมทริกซ์ ส่วนคู่ BM25 → H2L-BM25 ให้ผลชัดเจนที่สุดเชิงสัดส่วน (MAP +46.5%, nDCG@10 +43.6%) ผล Wilcoxon-Holm แบบ two-sided บน family 16 การทดสอบมีนัยสำคัญ 8 จาก 16 การทดสอบ ขนาดผล rank-biserial +0.40 ถึง +0.75 อย่างไรก็ตามคู่ Naive RAG ยกได้เพียงระดับแนวโน้ม (ไม่ผ่าน Holm, $p_{Holm}$ = 0.127) และคู่ HyDE ให้ผลลบโดยไม่มีอำนาจทางสถิติ จึงสรุปได้ว่า **H2L เสริม backbone ที่มีองค์ประกอบ lexical ได้ แต่ไม่ใช่ทุก backbone**
-
-ผล polarity ปัจจุบัน 101 กรณีมี Accuracy = 0.8812, NDR = 0.5556 และ FPR = 0.0482 (เทียบกับเงื่อนไขปิด gate ที่ Accuracy = 0.8218 และ NDR = 0.0000) ขณะที่ component ablation และ sensitivity analysis **ถูกถอนออกทั้งหมด** เพราะตรวจสอบย้อนกลับไปยัง artifact ใดไม่ได้ จึงไม่มีหลักฐานเชิงปริมาณสำหรับการจัดอันดับความสำคัญของ component ในรายงานฉบับนี้ และต้องรัน `eval/ablation_study.py` กับ `eval/sensitivity_analysis.py` ใหม่ก่อนยืนยันความพร้อมของระบบ
-
-
+---
 
 ---
 
+---
 
+<!-- ==================== บทที่ 4: ผลการศึกษาวิจัย (Results) ==================== -->
+
+# บทที่ 4: ผลการวิจัย
+
+> **สถานะหลักฐาน (ตรวจทาน 5 ธันวาคม 2569; ผลรัน 2–4 ธันวาคม 2569):** เอกสารนี้เป็นบทที่ 4 ฉบับล่าสุดของวิทยานิพนธ์ ผล rerun หลักปรับให้ตรงกับชุดข้อมูลล่าสุดหลัง migrate เคส `ADV_TEMPORAL_ACTOR_001` (`data/expanded_ground_truth.json` 226 เคส, SHA-256 `6fff5a0451a4...`), taxonomy ปัจจุบัน (`data/problem_codes.json` SHA-256 `115882e9d9cf...`), และคลังเอกสาร (`c767a35a7663...`) โดยประกอบด้วยผลรันจริงครบ **12 กลยุทธ์ × 101 เคส (1,212 case-evaluations)** ที่ `top_k = 15` (รวม Control Arm `expand-*`, Top-K Scaling `k = 5/10/15/20`, gold-problem reference, และยืนยัน `generation_integrity = verified_all_generated` 0 fallback), การเปรียบเทียบ L2 8B vs 4B รอบใหม่ (`l2_model_comparison_current.json`), Polarity Gate (`2026-12-04`), RQ1 (`rq1_current` 3 แขน), RQ2–RQ6 (`ablation_current`) และ OAT Sensitivity (`sensitivity_results/`, 4 ธันวาคม 2569)
+>
+> **ตารางที่ปรับปรุงและสร้างใหม่ครบถ้วน:** ตาราง 4.4 (Polarity), 4.6–4.8 (Retrieval + Control Arms + Doc Scaling + Gold), 4.9–4.10 (L2 Model Comparison), 4.12 (RQ6), 4.13 (RQ1) และ 4.14 (Parameter Sensitivity — เดิมถูกถอนออกเมื่อ ก.ย. 2569 ปัจจุบันรันสร้างใหม่จาก `eval/sensitivity_analysis.py` แล้ว) ตรวจสอบย้อนกลับได้จาก artifacts ใน `evaluation_results/` และ `sensitivity_results/` ทุกตำแหน่ง ส่วนตาราง 4.2 แถว L1 (1)–(2) ยังอ้างอิงผล `l1_variants_evaluation.json` (9 ก.ย. 2569) ซึ่งระบุแหล่งที่มาแยกไว้ชัดเจน
+>
+> **ตารางที่ยังถูกถอนออก:** ตารางเดิม 4.18–4.21 (พัฒนาการ detector v0–v4 และ McNemar ที่ไม่มีหลักฐานจับคู่รองรับ) รวมทั้งตารางที่ 4.11 (L2 Implicit Discovery — อ้างโมเดล Qwen2.5 ที่ไม่มีในระบบและ 68 เคส) และตารางที่ 4.17 (Adversarial failure examples จากข้อความที่ไม่มีในชุดข้อมูล) ยังคงคำอธิบายการถอนไว้ในตำแหน่งเดิม
+>
+> **หมายเหตุเชิงความเที่ยงตรงของข้อมูล:** แม้ `ADV_TEMPORAL_ACTOR_001` ได้รับการ migrate แล้ว แต่ยังมี **2 เคสใน test split** (`MENTAL_008` และ `MENTAL_008_PAR_01`) ที่ยังคงรหัส `F91` ให้ Non-Suicidal Self-Injury (ขัดกับ WHO ICD-10 F91 Conduct disorders) รอผู้เชี่ยวชาญ adjudicate และตาราง retrieval ยังอ้างอิง automated corpus qrels (`41b116add167...`) ไม่ใช่ human judgment
+
+บทนี้นำเสนอผลการประเมินระบบ H2L จากการทดลองจริง แบ่งเป็น 4 ส่วนหลัก:
+1. **Retrieval Performance** - ค้นหาเอกสารได้ดีขึ้นเท่าไหร่
+2. **Safety from Negation** - ปลอดภัยจากคำปฏิเสธหรือไม่
+3. **Component Analysis** - แต่ละส่วนมีประโยชน์เท่าไหร่
+4. **Human Relevance Judgment** - ผู้เชี่ยวชาญเห็นตรงกันและต่างจาก keyword judge เพียงใด
+
+---
+
+## 4.1 ชุดข้อมูลและกรอบการประเมิน
+
+### 4.1.1 ชุดข้อมูลที่ใช้
+
+**ตารางที่ 4.1: สถิติชุดข้อมูล**
+
+| Split | จำนวนเคส | คำอธิบาย | การใช้งาน |
+|:---|---:|:---|:---|
+| **Train** | 125 | ปรับ parameters | Development |
+| **Test** | 101 | ประเมินผล | Final evaluation |
+| **รวม** | 226 | | |
+
+> ชุดทดสอบ 101 เคสมีเคส adversarial 21 เคสรวมอยู่ด้วยแล้ว (ไม่ใช่ split แยก) จำแนกตามความซับซ้อนได้เป็น moderate 42, simple 35, complex 19 และ implicit reasoning 5 เคส
+>
+> **ที่มา**: [`data/expanded_ground_truth.json`](../data/expanded_ground_truth.json) นับจากฟิลด์ `split`
+
+### 4.1.3 Master Comparative Results (การเปรียบเทียบสถาปัตยกรรมหลัก $n=101$ Test Cases)
+
+**ตารางที่ 4.2: ผลการประเมินเปรียบเทียบสถาปัตยกรรมตรวจจับปัญหาทางสังคมสงเคราะห์บนชุดทดสอบมาตรฐาน ($n = 101$)**
+
+| สถาปัตยกรรม / แบบจำลอง (Architecture) | Macro-P | Macro-R | Macro-F1 | Micro-F1 | Exact Match | Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **(1) L1 Raw Lexical Baseline** *(No Gate, No L2)* | 19.69% | **62.41%** | 25.48% | 19.90% | 4.95% | 1.8 ms |
+| **(2) L1 + Context-Gated Engine** *(Deterministic Only)* | **35.81%** | 57.29% | **38.67%** | 25.79% | 21.78% | **1.7 ms** |
+| **(3) H2L Full (L1 + Context-Gated + L2 Typhoon2 8B)** | **40.47%** | 48.73% | **42.45%** | 41.29% | **24.75%** | 25,882.5 ms |
+| **(4) H2L Full (L1 + Context-Gated + L2 Gemma3 4B)** | 37.43% | 46.67% | 39.74% | **43.60%** | 16.83% | 14,148.0 ms |
+
+> **ที่มาของตัวเลข**: แถว (1) และ (2) จาก [`evaluation_results/l1_variants_evaluation.json`](../evaluation_results/l1_variants_evaluation.json) (รัน 9 ก.ย. 2569 ด้วย `python evaluate_l1_variants.py` บนชุดข้อมูลก่อน migrate `ADV_TEMPORAL_ACTOR_001`); แถว (3) และ (4) ปรับปรุงใหม่จาก [`evaluation_results/model_comparison/l2_model_comparison_current.json`](../evaluation_results/model_comparison/l2_model_comparison_current.json) (รัน 2–3 ธ.ค. 2569, `test_cases = 101`, `GT SHA-256 6fff5a0451a4...`, `taxonomy SHA-256 115882e9d9cf...`) ฟิลด์ `aggregates[model].all_cases` และ `latency_ms.median_l2`
+>
+> ⚠️ **แก้ไขค่า Exact Match ที่รายงานผิด (9 กันยายน 2569)**: ค่าเดิมของแถว (1) และ (2) คือ **9.9%** และ **22.8%** ซึ่งเป็น **ค่าที่ฮาร์ดโค้ดไว้ในสคริปต์** ([`summarize_thesis_master_results.py`](../summarize_thesis_master_results.py) เขียนค่า `0.099` และ `0.228` ไว้ตรง ๆ) ไม่ได้อ่านจาก artifact ใด เพราะ [`evaluate_l1_variants.py`](../evaluate_l1_variants.py) **ไม่ได้คำนวณ exact match เลย** เมื่อเพิ่มการคำนวณด้วยนิยามเดียวกับที่ใช้ในแถว (3) และ (4) (คือ `fp = 0` และ `fn = 0`) ได้ค่าจริงคือ **4.95% (5 จาก 101 เคส)** และ **21.78% (22 จาก 101 เคส)** — ค่าเดิมของแถว (1) สูงกว่าความจริงประมาณ **สองเท่า**
+>
+> ค่าที่เหลือทุกตัว (Macro-P, Macro-R, Macro-F1, Micro-F1) ตรวจสอบแล้วว่า**ตรงกับ artifact ทุกตำแหน่งทศนิยม** จึงไม่มีการเปลี่ยนแปลง ค่า Latency ปรับตามการรันใหม่ (1.8 / 1.7 ms) ซึ่งอยู่ในระดับเดียวกับที่รายงานเดิม (2.6 / 1.9 ms) — ค่านี้ขึ้นกับภาระของเครื่องขณะรัน จึงไม่ควรอ่านเป็นค่าที่ทำซ้ำได้แบบตรงตัว
+>
+> **ข้อควรทราบเรื่องนิยาม Macro-Precision**: เมื่อระบบไม่ตรวจพบปัญหาใดเลยในเคสหนึ่ง ค่า precision ของเคสนั้นไม่มีนิยาม สคริปต์กำหนดให้เป็น 1.0 เมื่อ gold ก็ว่างเช่นกัน ซึ่งเป็นการให้คะแนนเต็มแก่การ "เงียบ" ในเคส true negative หากคำนวณเฉพาะเคสที่ precision มีนิยาม ค่าจะเป็น **18.16%** สำหรับแถว (1) (จาก 93 เคส) และ **32.34%** สำหรับแถว (2) (จาก 84 เคส) ทั้งสองค่าถูกบันทึกไว้ใน artifact ฟิลด์ `macro_precision_defined_only` แล้ว ตัวเลขในตารางใช้นิยามเดิมเพื่อให้เทียบกับแถว (3) และ (4) ที่ใช้นิยามเดียวกันได้
+
+---
+
+### 4.1.4 Gate Engine Ablation Analysis (ผลตรวจนับเชิงประวัติ)
+
+ผลตรวจนับเดิมก่อน rerun เดือนธันวาคม จากผู้สมัครรหัสปัญหา 839 รายการในชุดทดสอบ **Gate Engine สามารถกรองสัญญาณรบกวนออกได้ 305 รายการ (36.35% Filter Rate)**:
+
+| ลำดับ | กลไก Gate (Gating Mechanism) | จำนวนตัดออก (Triggers) | สัดส่วน (%) |
+| :---: | :--- | :---: | :---: |
+| 1 | **$G_{\text{actor}}$ (Actor-Target & Role Boundary)** | 141 | 46.2% |
+| 2 | **$G_{\text{spec}}$ (Taxonomic Specificity & Redundancy)** | 87 | 28.5% |
+| 3 | **$G_{\text{neg}}$ (Polarity & Negation)** | 33 | 10.8% |
+| 4 | **$G_{\text{temp}}$ (Temporal Past-Resolved)** | 19 | 6.2% |
+| 5 | **$G_{\text{other}}$ (Clinical Threshold & Impact)** | 16 | 5.2% |
+| 6 | **$G_{\text{coev}}$ (Co-evidence & Suffix Protection)** | 9 | 3.0% |
+
+---
+
+### 4.1.5 Generalization Analysis: Train vs. Test Split (snapshot เดิม)
+
+> ตารางนี้คงผล L1 snapshot เดิมไว้เพื่ออธิบายพัฒนาการ ไม่ใช่การรัน L1 ปัจจุบันคู่กับผล L2 เดือนธันวาคม และไม่ใช้ยืนยันความต่างเชิงสถิติระหว่าง revision
+
+**ตารางที่ 4.2ข: การเปรียบเทียบประสิทธิภาพระหว่างชุดฝึกสอนและชุดทดสอบ (Generalization Verification)**
+
+| แบบจำลอง (Model Setup) | ชุดข้อมูล (Split) | Macro-P | Macro-R | Macro-F1 | False Positives (FPs) | อัตราการลด FP |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **L1 Raw Baseline** | Train ($n=125$) | 23.99% | 44.36% | 27.81% | 1,033 | Baseline |
+| **L1 Context-Gated Engine** | Train ($n=125$) | **29.16%** | 40.91% | **30.58%** | **650** | **ลดลง -37.1%** |
+| **L1 Raw Baseline** | Test ($n=101$) | 19.69% | 62.41% | 25.48% | 728 | Baseline |
+| **L1 Context-Gated Engine** | Test ($n=101$) | **35.81%** | 57.29% | **38.67%** | **440** | **ลดลง -39.6%** |
+
+---
+
+### 4.1.6 การเปรียบเทียบกับวรรณกรรมระดับนานาชาติตามมาตรฐาน IEEE (Benchmarking against International Literature in Extreme Multi-Label Clinical NLP)
+
+ในงานวิจัยระดับนานาชาติกลุ่ม **Extreme Multi-Label Clinical Classification (XMLC)** การรายงานประสิทธิภาพต้องระบุขนาดพื้นที่ป้ายกำกับและการกระจายตัวของรหัสควบคู่กันเสมอ เนื่องจากค่า Macro-F1 ขึ้นกับ long-tail ของรหัสอย่างมาก หัวข้อนี้จึงวางผล **Macro-F1 = 38.67%** และ **Exact Match = 21.78%** ของงานนี้ไว้ในบริบทของวรรณกรรม โดยระบุขอบเขตการเทียบเคียงอย่างชัดเจน 3 ประการ:
+
+1. **ความท้าทายของพื้นที่การทำนาย (Extreme Multi-Label Space):**
+   การทำนายปัญหาสังคมครอบคลุม 202 รหัสย่อย โดยชุดทดสอบมีปัญหาซ้อนทับเฉลี่ย 1.89 รหัสต่อเคส (median 2, สูงสุด 5) หากเป็นการสุ่มเดาเซตรหัสให้ตรงทั้งชุด (Random Exact-Match Baseline) ความน่าจะเป็นจะเท่ากับ $1/\binom{202}{2} \approx 4.9\times10^{-5}$ สำหรับเคส 2 รหัส และ $1/\binom{202}{3} \approx 7.4\times10^{-7}$ สำหรับเคส 3 รหัส กล่าวคือต่ำกว่า $0.005\%$
+
+2. **การเปรียบเทียบกับแบบจำลองระดับโลกบนชุดข้อมูลทางการแพทย์ (MIMIC-III ICD Coding Benchmark):**
+   เมื่อเทียบเคียงกับวรรณกรรมด้านการทำนายรหัสโรคทางคลินิกจากบันทึกข้อความเสรี (MIMIC-III) ตัวเลข Macro-F1 ที่รายงานไว้จริงบนชุด **MIMIC-III-full** (ทุกรหัส ~8,900 รหัส) และ **MIMIC-III-50** (50 รหัสที่พบบ่อยที่สุด) แตกต่างกันมาก:
+
+   | แบบจำลอง | MIMIC-III-full Macro-F1 | MIMIC-III-full Micro-F1 | MIMIC-III-50 Macro-F1 | MIMIC-III-50 Micro-F1 |
+   | :--- | :---: | :---: | :---: | :---: |
+   | CAML (Mullenbach et al., 2018) | 8.8% | 53.9% | 53.2% | 61.4% |
+   | MultiResCNN (Li & Yu, 2020) | 8.5% | 55.2% | 60.6% | 67.0% |
+   | EffectiveCAN, multi-layer attention (Liu et al., 2021) | 10.5% | 58.1% | 66.8% | 71.7% |
+   | EffectiveCAN, sum-pooling attention (Liu et al., 2021) | 10.6% | 58.9% | 64.4% | 70.2% |
+
+   **ข้อจำกัดของการเทียบเคียงนี้**: ตัวเลขข้างต้นมาจาก Table 3 และ Table 4 ของ Liu et al. (2021) โดยตรง และ **ไม่สามารถนำมาเทียบกับ Macro-F1 = 38.67% ของงานนี้ได้อย่างตรงไปตรงมา** เพราะต่างกันทั้งภาษา (อังกฤษ vs. ไทย), ขนาดพื้นที่ป้าย (~8,900 หรือ 50 รหัส vs. 202 รหัส), ขนาดชุดทดสอบ (หลักพันเคส vs. 101 เคส) และนิยามงาน (ICD billing code vs. รหัสปัญหาสังคมสงเคราะห์) ตัวเลขในตารางจึงทำหน้าที่เป็น **บริบทอ้างอิงถึงความยากของงาน XMLC ทางคลินิก** ไม่ใช่การอ้างว่างานนี้เหนือกว่าแบบจำลองเหล่านั้น
+
+   ข้อสังเกตเชิงระเบียบวิธีที่ใช้ได้จริงคือ Macro-F1 บน MIMIC-III-full อยู่ในช่วง 8.5–10.6% เท่านั้น เพราะพื้นที่ป้ายมี long-tail รุนแรง สะท้อนว่าค่า Macro-F1 ในงาน XMLC ทางคลินิกโดยธรรมชาติต่ำกว่างานจำแนกประเภททั่วไปอย่างมีนัยสำคัญ และการตีความ Macro-F1 = 38.67% บนพื้นที่ 202 รหัสจึงต้องพิจารณาร่วมกับขนาดพื้นที่ป้ายและการกระจายตัวของรหัสในชุดทดสอบเสมอ
+
+3. **ความหมายของ Exact Match = 21.78% (Interpreting Exact Match):**
+   ค่า Exact Match หมายถึง "ระบบต้องทำนายรหัสปัญหาในเคสนั้นถูกต้องครบทุกรหัส โดยไม่มีรหัสขาดหรือรหัสเกินแม้แต่รหัสเดียว" เมื่อพิจารณาว่าชุดทดสอบมีเฉลี่ย 1.89 รหัสต่อเคสบนพื้นที่ 202 รหัส และโอกาสสุ่มถูกทั้งเซตอยู่ในระดับ $10^{-5}$ ถึง $10^{-7}$ (ข้อ 1) ค่า 21.78% จึงสูงกว่าระดับสุ่มอย่างมาก งานวิจัยวัด Inter-Annotator Agreement แล้วในงานประเมินความเกี่ยวข้องของเอกสาร โดยได้ Fleiss' κ = 0.5089 (ดูหัวข้อ 4.8) อย่างไรก็ตาม การประเมินนี้ตัดสินความเกี่ยวข้องของเอกสาร ไม่ใช่ความถูกต้องของรหัสปัญหา จึงยังไม่ใช่ human ceiling สำหรับ Exact Match หรือ Macro-F1
+
+> **ที่มาของตัวเลขวรรณกรรม**: Liu, Y., Cheng, H., Klopfer, R., Gormley, M. R., & Schaaf, T. (2021). *Effective Convolutional Attention Network for Multi-label Clinical Document Classification.* EMNLP 2021, หน้า 5941–5953, Table 3 (MIMIC-III-full) และ Table 4 (MIMIC-III-50) — ค่า CAML และ MultiResCNN เป็นตัวเลขที่ Liu et al. รายงานไว้ในตารางเปรียบเทียบเดียวกัน
+
+---
+
+**ลักษณะของข้อมูล**:
+- **แหล่งที่มา**: metadata เดิมระบุเคสต้นฉบับ 92 เคสและมีการเพิ่มเคสจนรวม 226 เคสภายหลัง ตัวเลขย่อยใน metadata จึงไม่ใช่ยอดนับปัจจุบันทั้งหมด เมื่อนับตาม `augmentation_type()` ใน `scripts/ground_truth_audit.py` ได้ original/no-tag 105, paraphrase 44, complexity escalation 10, complexity reduction 10, adversarial 21 และ polarity 36 รวม 226 เคส; original/no-tag ไม่ใช่หลักฐานว่าเป็นบันทึกภาคสนามทั้งหมด
+- **ความยาว**: 13–399 อักขระต่อเคส (median 206) หรือ 2–92 คำหลังตัดคำด้วย PyThaiNLP newmm (median 44.5); test split สั้นกว่าโดยเฉลี่ย (median 146 อักขระ / 29 คำ) เพราะบรรจุเคส `TINY_*` และ `SHORT_*` ที่ออกแบบมาทดสอบ Length Gate
+- **ปัญหาต่อเคส**: 0–6 รหัส (median 2, mean 2.55 ทั้งชุด 226 เคส; test split mean 1.90) แจกแจงเป็น 0 รหัส 20 เคส, 1 รหัส 38 เคส, 2 รหัส 58 เคส, 3 รหัส 55 เคส, 4 รหัส 28 เคส, 5 รหัส 17 เคส และ 6 รหัส 10 เคส — เคสที่มี 0 รหัสคือกลุ่ม `SIM_*` (complexity reduction) และเคส negation ที่เป็น true negative (ส่วน `ADV_TEMPORAL_ACTOR_001` ได้รับการ migrate เพิ่ม `0206` แล้วจึงลดจำนวนเคส 0 รหัสจาก 21 เหลือ 20 เคส)
+- **Taxonomy**: 202 รหัส จัดกลุ่มตามฟิลด์ `category` ได้ 34 กลุ่ม (แบ่งตาม code_type เป็น ICD 98 รหัส และ SOCIAL 104 รหัส) โดย ground truth ใช้จริง 133 รหัสจาก 202 รหัส
+
+**ตัวอย่างเคส**:
+```
+Case ID: CHILD_004  (split: test, complexity: moderate)
+Text: "เด็กชายอายุ 12 ปี ป.6 เข้ารับการรักษาจากอาการท้องเสียรุนแรง
+       ตรวจพบว่าได้รับการทารุณกรรมจากบิดาเลี้ยง มีรอยช้ำที่แขนและหลังหลายจุด
+       เด็กบอกว่าถูกตีบ่อยครั้งเพราะไม่ทำการบ้าน มารดาทำงานเป็นพนักงาน
+       บริษัทเอกชน กลับบ้านดึก ไม่ทราบเรื่องการทารุณกรรม บิดาเลี้ยงมีประวัติ
+       ดื่มสุรา เด็กกลัวกลับบ้านและขอให้อยู่โรงพยาบาล"
+
+Gold Standard Labels:
+  - T74.1 (ICD, severity 4):    ถูกทำร้ายร่างกาย
+  - 0201  (SOCIAL, severity 4): ปัญหาพฤติกรรมไม่เหมาะสม (พ่อ/แม่/ลูก)
+  - 1601  (SOCIAL, severity 2): การใช้สุราและแอลกอฮอล์
+```
+
+> **ที่มาของตัวเลข**: คำนวณตรงจาก [`data/expanded_ground_truth.json`](../data/expanded_ground_truth.json) (SHA-256 `6fff5a0451a4...`) และ [`data/problem_codes.json`](../data/problem_codes.json) (SHA-256 `115882e9d9cf...`)
+
+### 4.1.7 Baseline Systems
+
+**ตารางที่ 4.2ค: Baseline Systems ที่ใช้เปรียบเทียบ**
+
+| Baseline | วิธีการ | Implementation | Characteristics |
+|:---|:---|:---|:---|
+| **BM25** | Keyword matching | `rank_bm25.BM25Okapi` + PyThaiNLP newmm tokenizer | เร็ว, ตรงตัว |
+| **Dense (Naive RAG)** | Embedding similarity | `intfloat/multilingual-e5-base` (768 dims) + LanceDB | เข้าใจความหมาย, ช้ากว่า |
+| **HyDE** | Hypothetical doc | Typhoon2 8B (สร้างเอกสารสมมติ) + e5-base | ต้องเรียก LLM ต่อ query; ผลขึ้นกับ prompt และคลัง |
+| **Hybrid (basic)** | BM25 + Dense + RRF + Reranker | Combined + `BAAI/bge-reranker-v2-m3` | สมดุล |
+
+> **ที่มา**: [`h2l/retriever.py:161`](../h2l/retriever.py#L161) (ThaiBM25), [`h2l/config.py:95-96`](../h2l/config.py#L95-L96) (embedder และ reranker), [`eval/baselines.py:169`](../eval/baselines.py#L169) (HyDE) — ระบบไม่ได้ใช้ Elasticsearch หรือ BGE-M3 เป็น embedder
+
+> รวม 12 กลยุทธ์: baseline 4 แบบ, H2L 4 แบบ และ expansion controls 4 แบบ การรันแต่ละการตั้งค่ามี 1,212 case-evaluations; ทั้ง 5 การตั้งค่ารวม 6,060 case-evaluations จากเคสเดิม 101 เคส ไม่ใช่ตัวอย่างอิสระ 6,060 เคส
+
+### 4.1.8 Evaluation Metrics
+
+**Retrieval Quality**:
+- **nDCG@K**: วัดคุณภาพการจัดอันดับ (0-1, สูง = ดี)
+- **MAP**: วัด precision เฉลี่ย (0-1, สูง = ดี)
+- **MRR**: วัดอันดับแรกที่เจอเอกสารที่ดี (0-1, สูง = ดี)
+
+**Safety Metrics**:
+- **Accuracy**: ถูกต้องทั้งหมด (%)
+- **NDR** (Negation Detection Rate): จับคำปฏิเสธได้ (%)
+- **FPR** (False Positive Rate): ระบุว่าเป็นการปฏิเสธผิดบนเคส affirmative (%, ต่ำ = ดี)
+- **F1**: สมดุลระหว่าง precision และ recall (0-1, สูง = ดี)
+
+---
+
+## 4.2 ผลการประเมิน Polarity Gate (Safety from Negation)
+
+### 4.2.1 ชุดทดสอบ Polarity
+
+**ตารางที่ 4.3: องค์ประกอบของชุดทดสอบ**
+
+| ประเภท | จำนวน | คำอธิบาย | ตัวอย่าง |
+|:---|---:|:---|:---|
+| **Affirmative** | 83 | ยืนยันมีปัญหา หรือไม่ระบุการปฏิเสธ | "บิดาดื่มสุรา" |
+| **Negated** | 18 | ปฏิเสธปัญหา | "ไม่ได้ดื่มสุรา" |
+| **รวม** | 101 | ทั้ง test split | |
+
+> **ที่มา**: [`data/expanded_ground_truth.json`](../data/expanded_ground_truth.json) กรอง `split = test` แล้วนับตามฟิลด์ `is_negated` (62 เคสระบุ `false`, 21 เคสไม่ระบุค่า ซึ่ง evaluator นับรวมเป็นกลุ่ม affirmative)
+
+### 4.2.2 ผลการทดลอง
+
+**ตารางที่ 4.4: Polarity Gate Performance ($n = 101$ เคส: 83 affirmative, 18 negated)**
+
+| Configuration | Accuracy | NDR | FPR | Precision | F1 |
+|:---|---:|---:|---:|---:|---:|
+| **No Gate** (G_neg ปิด) | 82.18% | 0.00% | 0.00% | — | — |
+| **With Polarity Gate** (G_neg เปิด) | **88.12%** | **55.56%** | 4.82% | 0.714 | **0.625** |
+| **Change** | **+5.94 จุดร้อยละ** | **+55.56 จุดร้อยละ** | +4.82 จุดร้อยละ | — | — |
+
+**การอ่านผลลัพธ์**:
+
+✅ **ข้อดี**:
+- **Accuracy เพิ่ม 5.94 จุดร้อยละ**: จาก 82.18% → 88.12% เมื่อเปิด G_neg
+- **NDR = 55.56%**: จับเคสปฏิเสธได้ 10 จาก 18 เคส ขณะที่ baseline จับได้ 0 เคส (โดยนิยาม เพราะ G_neg = 1.0 ทุกเคส)
+- **FPR ต่ำ 4.82%**: เข้าใจผิดว่าเป็นการปฏิเสธเพียง 4 จาก 83 เคส affirmative
+
+⚠️ **Trade-off**:
+- **ยังพลาดเคสปฏิเสธบางส่วน**: เคสปฏิเสธ 8 จาก 18 ยังหลุด gate ทั้งหมดเป็นรูปแบบ **partial negation** คือปฏิเสธปัญหาชุดหนึ่งแต่ยืนยันปัญหาอีกชุดในข้อความเดียวกัน (รายละเอียดในตารางที่ 4.5) การแยกแยะว่าการปฏิเสธครอบคลุมรหัสใดต้องอาศัย L2
+- baseline ไม่มีค่า Precision/F1 เพราะไม่ตรวจจับการปฏิเสธเลย ตัวส่วนของสูตรจึงเป็นศูนย์
+
+> **ที่มาของตัวเลข**: [`evaluation_results/polarity_gate_ablation_20261204.json`](../evaluation_results/polarity_gate_ablation_20261204.json) (รัน 4 ธ.ค. 2569 บน test split 101 เคส หลัง migrate `ADV_TEMPORAL_ACTOR_001` ด้วย `GT SHA-256 6fff5a0451a4...`, `taxonomy SHA-256 115882e9d9cf...`, `h2l/core.py SHA-256 f389a2154d80...` และ `evaluator SHA-256 d0d3cc7d9529...`) นอกจากนี้บนกลุ่ม `adversarial_test` (`n = 21`) gate ให้ `target_preservation_rate = 95.24%` (20/21), `false_trigger_contextual_suppression_rate = 20.00%` (4/20) และ `joint_pass_rate = 15.00%` (3/20) เทียบกับ `no_gate` ที่ยับยั้งรหัสลวง `0.00%` (0/20)
+>
+> **คำสั่งสร้างซ้ำ**: `python eval/evaluate_sentence_polarity.py --gate-ablation`
+>
+> ⚠️ **บันทึกการแก้ไข provenance (9 กันยายน 2569)**: ตารางนี้เคยอ้าง artifact ฉบับ `20260906` ซึ่งมีปัญหาสองข้อ คือ (ก) บันทึก `h2l_core_sha256 = 77c21e600679...` ซึ่งเป็นค่าที่**ไม่ปรากฏใน commit ใดของคลังโค้ดเลย** จึงตรวจย้อนกลับไปยังเวอร์ชันโค้ดที่ใช้รันไม่ได้ และ (ข) **ไม่มีสคริปต์ใดในคลังโค้ดที่สร้างไฟล์นั้นได้** — ความสามารถรันสองแขนมีอยู่ในโค้ดแล้ว (`evaluate_sentence_polarity` ปิด gate เมื่อ `model_type` มีคำว่า "Baseline") แต่ไม่มีทางเรียกใช้จากบรรทัดคำสั่ง จึงเพิ่ม flag `--gate-ablation` และรันสร้างใหม่ **ค่าทุกตัวตรงกับฉบับเดิมทุกตำแหน่งทศนิยม** (Accuracy 0.8217821782... → 0.8811881188..., NDR 0.0 → 0.5555555556, FPR 0.0481927711, Precision 0.7142857143, F1 0.6250000000) ยืนยันว่าตัวเลขที่รายงานไว้ถูกต้อง เพียงแต่เดิมสร้างซ้ำไม่ได้
+
+**คำอธิบาย**: Polarity gate ยกระดับ accuracy จาก 82.18% เป็น 88.12% และทำให้ระบบตรวจจับการปฏิเสธได้ 55.56% จากที่ baseline ตรวจไม่ได้เลย โดยแลกกับ FPR 4.82% จึงควรรายงานผลสองด้านนี้ร่วมกันและยังต้องมี human review
+
+**ตารางที่ 4.4ข: Polarity แยกตาม length_category ที่บันทึกไว้ในข้อมูล**
+
+| length_category | Affirmative | Negated | NDR | FPR |
+|:---|---:|---:|---:|---:|
+| unknown | 57 | 0 | 0.0000 | 0.0351 |
+| short | 11 | 6 | 1.0000 | 0.0000 |
+| medium | 6 | 6 | 0.3333 | 0.3333 |
+| long | 6 | 6 | 0.3333 | 0.0000 |
+| tiny | 3 | 0 | 0.0000 | 0.0000 |
+
+ค่า unknown หมายถึงไม่ระบุ length_category ในข้อมูล ไม่ใช่ข้อความยาวศูนย์ ตัวหารของแต่ละแถวต้องอ่านแยกกัน โดย NDR ของกลุ่มที่ไม่มีเคส negated ถูกเก็บเป็นศูนย์ตาม evaluator และไม่ใช่ความสามารถตรวจปฏิเสธของกลุ่มนั้น
+
+False positives ของ gate มี 4 เคส: `NCD_004`, `NEG_ML_POS`, `NEG_MM_POS_V2`, `ADV_011` ซึ่งเป็นการลดคะแนนผิดบนเคส affirmative ไม่ใช่อัตราตรวจพบรหัสปัญหาผิดของ detector ทั้งระบบ
+
+### 4.2.3 กรณีตัวอย่างที่ Polarity Gate แก้ได้
+
+**Case 1: Negation Detection**
+```
+Input: "แม่บอกว่าลูกไม่ได้ทำร้ายตัวเอง"
+
+ไม่มี Gate:
+  - จับ keyword "ทำร้ายตัวเอง" → ระบุว่ามีปัญหา
+  - False Positive ✗
+
+มี Gate:
+  - ตรวจคำปฏิเสธในหน้าต่างบริบทของ keyword
+  - ลดค่า `G_neg` แบบต่อเนื่อง และส่ง candidate ไปตามเกณฑ์ confidence
+  - ไม่รายงานเป็น positive problem เมื่อหลักฐานถูกปฏิเสธทั้งหมด ✓
+```
+
+**Case 2: Too Short Sentence**
+```
+Input: "ทำร้าย" (1 คำ)
+
+ไม่มี Gate:
+  - มี keyword → ระบุว่ามีปัญหา
+  - False Positive (ไม่รู้บริบท) ✗
+
+มี Gate:
+  - ประเมินความยาวอักขระและบริบทของข้อความแบบต่อเนื่อง
+  - ตรวจ subject/actor ก่อนรวมค่า polarity gate
+  - ส่งผลที่ลดน้ำหนักแล้วเข้าสู่เกณฑ์คัดกรอง ไม่ใช้ค่าปรับคงที่ตามจำนวนคำ
+  - ไม่รายงานเมื่อหลักฐานไม่เพียงพอ ✓
+```
+
+### 4.2.4 Error Analysis
+
+**ตารางที่ 4.5: เคสปฏิเสธที่ Gate ตรวจไม่พบ (8 จาก 18 เคส)**
+
+| Case ID | Length / Severity | ลักษณะข้อความ |
+|:---|:---|:---|
+| NEG_MM_NEG | medium / medium | ปฏิเสธความรุนแรงในคู่สมรส แต่ระบุปัญหาลูกไม่สนใจเรียนต่อท้าย |
+| NEG_ML_NEG | medium / low | ปฏิเสธชุดปัญหาหนึ่ง แล้วตามด้วยปัญหาจริงอีกประเด็น |
+| NEG_LM_NEG | long / medium | ข้อความยาว มีทั้งส่วนปฏิเสธและส่วนยืนยันปัญหา |
+| NEG_LL_NEG | long / low | ปฏิเสธการอยู่คนเดียว/ขาดผู้ดูแล แต่ยืนยันปัญหาสุขภาพ |
+| NEG_MH_NEG_V2 | medium / high | ปฏิเสธการถูกล่วงละเมิด แต่ยืนยันปัญหาเศรษฐกิจของมารดา |
+| NEG_ML_NEG_V2 | medium / low | รูปแบบเดียวกัน: ปฏิเสธบางรหัส คงบางรหัส |
+| NEG_LH_NEG_V2 | long / high | ปฏิเสธยาเสพติดและความรุนแรง แต่ยืนยันปัญหาค่าเล่าเรียน |
+| NEG_LM_NEG_V2 | long / medium | ข้อความยาวผสมการปฏิเสธกับปัญหาที่ยังคงอยู่ |
+
+**บทเรียน**:
+- ทั้ง 8 เคสมีค่า $G_{neg} = 1.00$ เพราะเป็น **เคสปฏิเสธบางส่วน** (partial negation) ข้อความปฏิเสธปัญหาชุดหนึ่งแต่ยืนยันปัญหาอีกชุดในประโยคเดียวกัน gate ที่ทำงานระดับ query จึงไม่ลดคะแนน เนื่องจากยังพบปัญหาที่ไม่ถูกปฏิเสธอยู่
+- ข้อจำกัดนี้เป็นเชิงโครงสร้างของ gate ระดับประโยค การแยกแยะว่าการปฏิเสธครอบคลุมรหัสใดต้องอาศัย L2 ที่วิเคราะห์ actor-action-target ต่อรหัส
+- เคสที่ gate จับได้ 10 เคสเป็นเคสที่การปฏิเสธครอบคลุมปัญหาหลักทั้งหมดของข้อความ
+
+> **ที่มาของตัวเลข**: [`evaluation_results/sentence_polarity_latest.json`](../evaluation_results/sentence_polarity_latest.json) ฟิลด์ `per_case` กรองด้วย `is_negated = true` และ `negation_detected = false`
+
+---
+
+## 4.3 ผลการประเมินการค้นคืนเอกสาร (Retrieval Performance)
+
+> **สถานะหลักฐาน**: อันดับเอกสารและคะแนนทุกค่ามาจากการรันประเมินจริงครบ **12 กลยุทธ์ × 101 เคส (1,212 case-evaluations)** ที่ `top_k = 15` (`problem_source = detected`) เมื่อวันที่ 3 ธันวาคม 2569 รวม Control Arm แบบขยายคำค้นอย่างเดียว (`expand-*`) เพื่อแยกผลของการขยายคำค้นออกจากการให้คะแนนแบบ H2L พร้อมรันเสริมระดับ `top_k = 5, 10, 20` และ `problem_source = gold` ที่ `top_k = 15` ใช้ automated corpus qrels ชุดเดียวกัน (`896` chunks, `992` คู่เกี่ยวข้อง, `18` เคสไม่มี qrels บวก) การประเมินนี้ **ไม่ใช่ human judgment** และยังมีข้อจำกัดจากการใช้ keyword matching ของ taxonomy
+
+### 4.3.1 ผลลัพธ์เทียบคู่ Baseline และ Control Arm (`expand-*`)
+
+**ตารางที่ 4.6: Retrieval Performance — Baseline vs. Expansion Control vs. H2L (n = 101 เคส, top_k = 15, detected)**
+
+| System | nDCG@5 | nDCG@10 | nDCG@15 | MAP | MRR | P@15 | R@15 |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| `bm25_only` | 0.1261 | 0.1380 | 0.1546 | 0.0611 | 0.2606 | 0.1089 | 0.1690 |
+| `expand-bm25` | 0.2105 | 0.2381 | 0.2650 | 0.1300 | 0.3469 | 0.1703 | 0.2915 |
+| **`h2l-bm25`** | **0.2438** | **0.2738** | **0.2878** | **0.1508** | **0.3968** | 0.1703 | 0.2915 |
+| *Δ (h2l vs baseline)* | *+93.3%* ✓ | *+98.4%* ✓ | *+86.1%* | *+146.9%* ✓ | *+52.3%* ✓ | — | — |
+| | | | | | | | |
+| `naive_rag` (Dense) | 0.0975 | 0.1189 | 0.1331 | 0.0622 | 0.2539 | 0.1050 | 0.1632 |
+| `expand-naive_rag` | 0.1135 | 0.1276 | 0.1402 | 0.0613 | 0.2576 | 0.1116 | 0.1686 |
+| **`h2l-naive_rag`** | **0.1388** | **0.1545** | **0.1563** | **0.0763** | **0.2937** | 0.1116 | 0.1686 |
+| *Δ (h2l vs baseline)* | *+42.4%* ✓ | *+30.0%* ✓ | *+17.4%* | *+22.8%* ✓ | *+15.7%* ✗ | — | — |
+| | | | | | | | |
+| `hyde` | 0.0124 | 0.0206 | 0.0208 | 0.0086 | 0.0302 | 0.0172 | 0.0349 |
+| `expand-hyde` | 0.0064 | 0.0115 | 0.0127 | 0.0052 | 0.0164 | 0.0099 | 0.0277 |
+| `h2l-hyde` | 0.0118 | 0.0127 | 0.0143 | 0.0073 | 0.0161 | 0.0099 | 0.0277 |
+| *Δ (h2l vs baseline)* | *−4.5%* ✗ | *−38.2%* ✗ | *−31.4%* | *−15.9%* ✗ | *−46.5%* ✗ | — | — |
+| | | | | | | | |
+| `basic` (Hybrid + Rerank) | 0.1841 | 0.1978 | 0.2113 | 0.1122 | 0.3614 | 0.1498 | 0.2251 |
+| `expand-hybrid` | 0.2636 | 0.2912 | **0.3103** | **0.1717** | **0.4495** | **0.1894** | **0.3179** |
+| **`h2l-hybrid`** | **0.2636** | **0.2917** | **0.3103** | **0.1717** | **0.4495** | **0.1894** | **0.3179** |
+| *Δ (h2l vs baseline)* | *+43.2%* ✓ | *+47.4%* ✓ | *+46.9%* | *+53.0%* ✓ | *+24.4%* ✓ | — | — |
+
+> เครื่องหมาย ✓ / ✗ หมายถึงผลการทดสอบนัยสำคัญระหว่าง `baseline` กับ `h2l-*` หลังปรับ Holm ในตารางที่ 4.7 (✗ = ไม่มีนัยสำคัญ) นอกจากนี้ใน 8 แถวที่กรองหมวดแล้วแคบลงจริง (เช่น `ADV_004`, `IMPLICIT_0372C0`, `ADV_005`, `NEG_*`) กลยุทธ์คืนเอกสารจริง 5–6 ชิ้นตามคลังที่ผ่านเกณฑ์โดยไม่เติมจำลองให้ครบ 15
+
+**ตารางที่ 4.6ข: Top-K Scaling (`k = 5, 10, 15, 20`) และ gold-problem reference `problem_source = gold` (`k = 15`)**
+
+| การตั้งค่า | `basic` nDCG@K | `h2l-hybrid` nDCG@K | `expand-hybrid` nDCG@K | `basic` MAP | `h2l-hybrid` MAP | `h2l-bm25` nDCG@K / MAP |
+|:---|---:|---:|---:|---:|---:|---:|
+| `detected`, Top-5 | 0.1841 | **0.2636** | 0.2636 | 0.0795 | **0.1189** | 0.2242 / 0.1000 |
+| `detected`, Top-10 | 0.1978 | **0.2912** | 0.2912 | 0.1017 | **0.1537** | 0.2581 / 0.1320 |
+| **`detected`, Top-15 (หลัก)** | 0.2113 | **0.3103** | 0.3103 | 0.1122 | **0.1717** | 0.2878 / 0.1508 |
+| `detected`, Top-20 | 0.2210 | **0.3309** | 0.3309 | 0.1179 | **0.1837** | 0.3111 / 0.1650 |
+| **`gold` reference, Top-15** | 0.2113 | **0.3935** | 0.3933 | 0.1122 | **0.2450** | **0.4335 / 0.2860** |
+
+> ⚠️ **ข้อจำกัดเชิงโครงสร้างของตัวชี้วัดในตารางนี้ — ต้องอ่านก่อนตีความตัวเลข**
+>
+> **1. ใช้ automated corpus qrels เดียวกันทั้ง 12 กลยุทธ์** — ใช้ [`evaluation_results/automated_corpus_qrels_current.json`](../evaluation_results/automated_corpus_qrels_current.json) ซึ่งตัดสินทุก query กับเอกสารทั้ง 896 chunks (`992` คู่เกี่ยวข้อง, `18` เคสไม่มี qrels บวก) ตัวหารจึงเท่ากันทุกแขน แต่ qrels นี้เป็น **automated keyword matching ไม่ใช่ human judgment**
+>
+> **2. ความเสี่ยง circularity กับการขยายคำค้นด้วย taxonomy** — `judge_relevance()` จับคู่คำสำคัญจาก taxonomy ขณะที่ [`h2l/core.py`](../h2l/core.py) `expand_query_with_problems()` เติมคำจาก taxonomy ชุดเดียวกันลงในคำค้น ตัวอย่างที่ตรวจสอบได้จริง:
+>
+> ```
+> คำค้นหลังขยาย    : "... ไม่มีเงิน  ไม่มีรายได้/รายได้ไม่เพียงพอ  รายได้  เงิน  ยากจน"
+> คีย์เวิร์ดของ judge : [..., "ไม่มีรายได้/รายได้ไม่เพียงพอ", ..., "ยากจน", "ไม่มีเงิน", ...]
+> ```
+>
+> **3. ผลจาก Control Arm (`expand-*`) แยกผลของ Expansion ออกจาก H2L Scoring ชัดเจนแล้ว** — ตารางที่ 4.6 แสดงหลักฐานสำคัญสองด้าน:
+> - **สาย Hybrid (`basic → expand-hybrid → h2l-hybrid`)**: `expand-hybrid` ทำได้ `nDCG@15 = 0.3103`, `MAP = 0.1717`, `MRR = 0.4495` เทียบกับ `h2l-hybrid` ที่ `nDCG@15 = 0.3103`, `MAP = 0.1717`, `MRR = 0.4495` (ต่างเฉพาะ `nDCG@10` ที่ `0.2912` vs `0.2917`) **ชี้ว่าแรงส่งหลักของสาย Hybrid ในการรันนี้มาจากการขยายคำค้นและการกรองหมวดของ H2L มากกว่าการปรับน้ำหนัก scoring หลัง BGE reranker**
+> - **สาย BM25 และ Dense (`expand-bm25 → h2l-bm25` และ `expand-naive_rag → h2l-naive_rag`)**: H2L scoring เพิ่มค่าเฉลี่ยเหนือแขน `expand-*` ในการรันนี้ (`BM25`: `nDCG@15 0.2650 → 0.2878`, `MAP 0.1300 → 0.1508`, `MRR 0.3469 → 0.3968`; `Dense`: `nDCG@15 0.1402 → 0.1563`, `MAP 0.0613 → 0.0763`, `MRR 0.2576 → 0.2937`) ผลนี้เป็นการเปรียบเทียบเชิงพรรณนา; ตาราง 4.7 ทดสอบ baseline vs H2L เท่านั้น ยังไม่มีผลนัยสำคัญที่แยก H2L scoring vs expansion control โดยตรง
+
+**การอ่านผลลัพธ์**:
+
+1. **`h2l-hybrid` ทำคะแนนหลักสูงสุด** (`nDCG@15 = 0.3103`, `nDCG@10 = 0.2917`, `MAP = 0.1717`, `MRR = 0.4495`) และเหนือ `basic` อย่างมีนัยสำคัญทั้ง 4 เมทริกซ์หลัก แต่ผลเทียบกับ `expand-hybrid` แสดงว่าในสาย hybrid การขยายคำค้นสร้างผลส่วนใหญ่
+2. **H2L scoring มีค่าเฉลี่ยสูงกว่า `expand-*` เมื่อใช้กับ BM25 และ Dense** — โดย `h2l-bm25` ได้ `MAP = 0.1508` เหนือทั้ง `bm25_only` (`0.0611`) และ `expand-bm25` (`0.1300`)
+3. **Dense retrieval ผ่าน 3 จาก 4 เมทริกซ์** — `nDCG@5`, `nDCG@10` และ `MAP` ผ่าน Holm แต่ `MRR` ไม่ผ่าน (`p_holm = 0.2319`)
+4. **HyDE ไม่แสดงความแตกต่างที่มีนัยสำคัญ** — แม้ยืนยันว่ารัน LLM ครบทั้ง 101 เคสโดยไม่มี fallback แต่คะแนนทุกแขนของ HyDE ต่ำมาก (`MAP ≤ 0.0086`, Holm `p ≥ 0.5943`) จึงไม่ได้ประโยชน์จากการครอบ H2L
+5. **ช่องว่างระหว่าง `detected` กับ `gold` มีขนาดใหญ่** — เมื่อส่ง gold codes แทนตัวตรวจจับ (`top_k = 15`), `h2l-bm25` พุ่งเป็น `nDCG@15 = 0.4335 / MAP = 0.2860` (W/T/L `73/23/5`, เหนือ `h2l-hybrid` `0.3935 / 0.2450`) สนับสนุนว่าความคลาดเคลื่อนของตัวตรวจจับเป็นข้อจำกัดหนึ่งของ BM25 และ Hybrid ทั้งนี้ gold-problem reference ไม่ใช่เพดานบนที่รับประกันทุก backbone เช่น `h2l-hyde` มี MAP ลดจาก 0.0073 (detected) เป็น 0.0054 (gold)
+
+> **ที่มาของตัวเลข**: [`evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json`](../evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json), [`ch4_retrieval_tables.json`](../evaluation_results/proper_eval_current_k15/ch4_retrieval_tables.json), และรันชุด scaling/gold ใน [`proper_eval_current_k5`](../evaluation_results/proper_eval_current_k5/proper_eval_latest_summary.json), [`k10`](../evaluation_results/proper_eval_current_k10/proper_eval_latest_summary.json), [`k20`](../evaluation_results/proper_eval_current_k20/proper_eval_latest_summary.json), [`gold`](../evaluation_results/proper_eval_current_gold/ch4_retrieval_tables.json) — test split 101 เคส, GT SHA-256 `6fff5a0451a4...`, taxonomy SHA-256 `115882e9d9cf...`, corpus SHA-256 `c767a35a7663...`, qrels SHA-256 `41b116add167...`
+
+#### บันทึกความโปร่งใสเรื่องโมเดลกำเนิดข้อความ (Generative Model Provenance)
+
+**`hyde` เป็น LLM-based baseline** ไม่ใช่ baseline ที่ปลอด LLM ตารางนี้มีกลยุทธ์ที่เรียกใช้ LLM สองกลุ่ม และทั้งสองกลุ่มอ่านค่าโมเดลจาก `Config.LOCAL_LLM_MODEL` ซึ่งตั้งค่าเป็น `h2l/typhoon2-8b-instruct:latest` (digest `979081e0492e...`, `Q4_K_M`, 8.0B) ([`h2l/config.py:106`](../h2l/config.py#L106)):
+
+| Strategy | เรียก LLM | เรียก H2L scoring | `generation_integrity` ที่ตรวจยืนยัน | จัดประเภท |
+|:---|:---:|:---:|:---|:---|
+| `bm25_only` | ✗ | ✗ | — | baseline (ปลอด LLM) |
+| `naive_rag` | ✗ | ✗ | — | baseline (ปลอด LLM) |
+| **`hyde` / `expand-hyde`** | **✓** (สร้าง hypothetical document) | ✗ | `verified_all_generated` (**0/101 fallback**) | **baseline ที่ใช้ LLM** |
+| `basic` (hybrid) | ✗ | ✗ | — | baseline (ปลอด LLM) |
+| `h2l-*` | ✓ (L2 / HyDE) | ✓ | `verified_all_generated` (**0/101 fallback**) | H2L-enhanced |
+
+> **Provenance ของการรันจริง**: artifact รอบปัจจุบัน (`proper_eval_current_*`) บันทึกฟิลด์ `generation_integrity` ยืนยันครบทั้ง `hyde`, `expand-hyde` และ `h2l-hyde` ว่า **`flag_recorded_cases = 101`, `generation_fallback_cases = 0` (`verified_all_generated`)** จึงยืนยันได้จริงว่าเป็นผลจาก LLM ของ HyDE ไม่ใช่ fallback กลับไปเป็น Naive RAG อย่างที่ artifact ย้อนหลังก่อนหน้ายังตรวจไม่ได้ ส่วน `embedding_model` ใช้ `intfloat/multilingual-e5-base` (`mps`) และ `rerank_model` ใช้ `BAAI/bge-reranker-v2-m3` (`cpu`)
+
+### 4.3.2 Statistical Significance
+
+**ตารางที่ 4.7: Wilcoxon Signed-Rank Test (paired, two-sided, Holm-corrected, n = 101)**
+
+| Comparison | Metric | Raw p | Holm p | Effect size (rank-biserial) | Significant? |
+|:---|:---|---:|---:|---:|:---|
+| `bm25_only` vs `h2l-bm25` | nDCG@5 | 2.033e-07 | **2.846e-06** | +0.798 | ✓ |
+| `bm25_only` vs `h2l-bm25` | nDCG@10 | 5.946e-10 | **8.919e-09** | +0.883 | ✓ |
+| `bm25_only` vs `h2l-bm25` | MAP | 4.901e-11 | **7.841e-10** | +0.911 | ✓ |
+| `bm25_only` vs `h2l-bm25` | MRR | 9.626e-07 | **1.251e-05** | +0.773 | ✓ |
+| `naive_rag` vs `h2l-naive_rag` | nDCG@5 | 0.001535 | **0.01263** | +0.582 | ✓ |
+| `naive_rag` vs `h2l-naive_rag` | nDCG@10 | 0.000601 | **0.00601** | +0.537 | ✓ |
+| `naive_rag` vs `h2l-naive_rag` | MAP | 0.005556 | **0.03889** | +0.422 | ✓ |
+| `naive_rag` vs `h2l-naive_rag` | MRR | 0.04639 | 0.2319 | +0.337 | ✗ |
+| `hyde` vs `h2l-hyde` | nDCG@5 | 0.8927 | 0.9955 | −0.067 | ✗ |
+| `hyde` vs `h2l-hyde` | nDCG@10 | 0.3967 | 0.9955 | −0.257 | ✗ |
+| `hyde` vs `h2l-hyde` | MAP | 0.3318 | 0.9955 | −0.268 | ✗ |
+| `hyde` vs `h2l-hyde` | MRR | 0.1486 | 0.5943 | −0.399 | ✗ |
+| `basic` vs `h2l-hybrid` | nDCG@5 | 0.001404 | **0.01263** | +0.482 | ✓ |
+| `basic` vs `h2l-hybrid` | nDCG@10 | 1.429e-05 | **0.0001715** | +0.597 | ✓ |
+| `basic` vs `h2l-hybrid` | MAP | 4.573e-05 | **0.000503** | +0.549 | ✓ |
+| `basic` vs `h2l-hybrid` | MRR | 0.006948 | **0.04169** | +0.442 | ✓ |
+
+**เกณฑ์**: paired two-sided Wilcoxon signed-rank ปรับด้วย Holm บน family ขนาด **16 การทดสอบ** (4 คู่ × 4 เมทริกซ์) และในชุด `gold` (`top_k = 15`) พบว่า `h2l-bm25`, `h2l-naive_rag`, และ `h2l-hybrid` ผ่าน Holm ครบ **12/12 การทดสอบ** (`Holm p ≤ 0.0344`) ส่วน `h2l-hyde` ยังไม่ผ่าน (`Holm p ≥ 0.2436`)
+
+**คำอธิบาย**:
+
+1. **11 จาก 16 การทดสอบมีนัยสำคัญ** หลังปรับ Holm: ครบทั้ง 4 เมทริกซ์ในคู่ BM25 (`rank-biserial +0.773` ถึง `+0.911`), ครบทั้ง 4 เมทริกซ์ในคู่ Hybrid (`+0.442` ถึง `+0.597`) และ 3 ใน 4 เมทริกซ์ของ Dense Retrieval
+2. **คู่ Dense retrieval (Naive RAG) ยังไม่ผ่านที่ MRR** ($p_{raw}=0.0464$, $p_{Holm}=0.2319$) จึงสรุปได้เพียงว่ามีผลต่อการจัดอันดับโดยรวมและ precision เฉลี่ย ไม่ใช่ลำดับแรกสุด
+3. **คู่ HyDE ไม่พบความแตกต่างที่มีนัยสำคัญ** ($p_{Holm} = 0.5943$ ถึง $0.9955$)
+
+### 4.3.3 Win/Tie/Loss Analysis
+
+**ตารางที่ 4.8: Paired Comparison รายเคส (n = 101, nDCG@10, detected, top_k = 15)**
+
+| Baseline | H2L Win | Tie | H2L Loss | Win Rate | Win Rate (ไม่นับ tie) |
+|:---|---:|---:|---:|---:|---:|
+| `bm25_only` | **58** | 36 | 7 | **57.4%** | **89.2%** |
+| `naive_rag` | 41 | 47 | 13 | 40.6% | 75.9% |
+| `hyde` | 6 | 87 | 8 | 5.9% | 42.9% |
+| `basic` (Hybrid) | **49** | 31 | 21 | **48.5%** | **70.0%** |
+
+**การอ่าน**:
+
+- เมื่อไม่นับ tie (`31–87` เคส) H2L ชนะ `89.2%` ของคู่ที่ไม่เสมอบน BM25, `75.9%` บน Naive RAG, `42.9%` บน HyDE และ `70.0%` บน Basic hybrid
+- เมื่อแยกตามความซับซ้อนที่บันทึกไว้ใน test split: เคส `moderate` (`42` เคส) ชนะ/เสมอ/แพ้เท่ากับ **24/15/3** (BM25) และ **20/15/7** (Hybrid); เคส `simple` (`35` เคส) เท่ากับ **22/11/2** (BM25) และ **19/10/6** (Hybrid); เคส `complex` (`19` เคส) เท่ากับ **11/7/1** (BM25) และ **10/4/5** (Hybrid); ส่วน `implicit_reasoning` (`5` เคส) เท่ากับ **1/3/1** (BM25) และ **0/2/3** (Hybrid)
+- **การแยกองค์ประกอบของค่า Tie**: เคสที่เสมอ `0.0000` ทั้งคู่มี **18 เคสที่ไม่มีเอกสารเกรดบวกใน `automated_corpus_qrels_current.json`** เป็นฐานร่วมกันทุกกลยุทธ์:
+
+| เทคนิค | คะแนนเท่าเดิมที่ > 0 | ทั้งคู่ได้ 0 (ไม่มี qrels บวก) | ทั้งคู่ได้ 0 (มี qrels บวก) |
+|:---|---:|---:|---:|
+| BM25 | 3 | 18 | 15 |
+| Dense (Naive RAG) | 9 | 18 | 20 |
+| HyDE | 1 | 18 | 68 |
+| Hybrid (`basic` vs `h2l-hybrid`) | 6 | 18 | 7 |
+
+ตัวอย่างเคสที่แสดงความต่างสูงสุดในแต่ละทิศทาง (`nDCG@10` ของ Baseline → H2L จาก `proper_eval_current_k15`):
+
+| เทคนิค | ดีขึ้นสูงสุด | เท่าเดิมเด่น | แย่ลงสูงสุด |
+|:---|:---|:---|:---|
+| BM25 | `ADV_003` (**0.1772 → 0.9197**) หลักฐานชิ้นแรกเลื่อนจากอันดับ 10 เป็น 1 | `TINY_MENTAL_01` (**0.6577 → 0.6577**) หลักฐานชิ้นแรกอยู่อันดับ 1 ทั้งคู่ | `FAMILY_001_PAR_01` (**0.5880 → 0.3938**) หลักฐานชิ้นแรกตกจากอันดับ 1 เป็น 3 |
+| Dense | `NEG_LL_POS_V2` (**0.0000 → 0.4693**) หลักฐานชิ้นแรกขึ้นจากอันดับ 13 เป็น 1 | `NEG_SH_POS` (**1.0000 → 1.0000**) หลักฐานชิ้นแรกอยู่อันดับ 1 ทั้งคู่ | `ELDER_009` (**0.5069 → 0.1729**) หลักฐานชิ้นแรกตกจากอันดับ 1 เป็น 8 |
+| HyDE | `FINANCE_001_PAR_01` (**0.0000 → 0.1185**) ขึ้นจากไม่พบใน top-15 เป็นอันดับ 4 | `ADV_TEMPORAL_ACTOR_001` (**0.0932 → 0.0932**) อันดับ 5 ทั้งคู่ | `BEDRIDDEN_008` (**0.5801 → 0.0000**) ตกจากอันดับ 1 เป็น 11 |
+| Hybrid | `ADV_003` (**0.1846 → 1.0000**) หลักฐานชิ้นแรกขึ้นจากอันดับ 9 เป็น 1 | `ADV_002` (**1.0000 → 1.0000**) หลักฐานชิ้นแรกอยู่อันดับ 1 ทั้งคู่ | `ADV_004` (**0.7654 → 0.0000**) ตรวจผิดเป็น `0206` และกรองหมวดเหลือ 5 ชิ้น |
+
+ผลยังต่างกันได้ในเคสเดียวกัน เช่น `NEG_MH_POS` คะแนน nDCG@10 เพิ่มใน BM25 (`0.5885 → 0.7870`), Dense (`0.2528 → 0.4735`) และ Hybrid (`0.3612 → 0.6343`) แต่ลดใน HyDE (`0.2679 → 0.0694`) ทั้งหมดตรวจสอบจาก [`evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json`](../evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json)
+
+### 4.3.4 กรณีตัวอย่าง: H2L ช่วยได้อย่างไร และข้อจำกัดเมื่อ Detector พลาด
+
+**ตัวอย่างที่ 1 (`ADV_009` — H2L ตัดคีย์เวิร์ดลวงจากบทบาทอาชีพและค้นคืนตรงจุด)**
+
+**Case text**: "ผู้รับบริการซึ่งเป็นครูใช้คลิปจำลองการทำร้ายร่างกายในการอบรม ไม่ได้เกิดเหตุกับตนเอง แต่กำลังถูกทวงหนี้นอกระบบและค้างชำระหลายเดือน"
+
+**Gold / Detected**: Gold = `['1002']` (หนี้นอกระบบ), Detected (L1+L2) = `['1002']` (context gate ตัดรหัสความรุนแรงจากคำว่า "ทำร้ายร่างกาย" ในคลิปอบรม)
+
+```
+                    nDCG@5    nDCG@10    MAP      MRR     relevant docs (top-15)
+  BM25 only         0.0000    0.0000     0.0000   0.0000    0 / 15
+  H2L + BM25        0.3040    0.3040     0.3500   1.0000    2 / 15 (อันดับ 1)
+  Basic hybrid      0.0000    0.0000     0.0000   0.0000    0 / 15
+  H2L-hybrid        0.1383    0.1383     0.1635   0.5000    2 / 15 (อันดับ 2)
+```
+
+- **กลไกที่ช่วยได้**: คำว่า "ทำร้ายร่างกาย" มีน้ำหนัก BM25/Dense สูง ทำให้ทั้ง `bm25_only` และ `basic` พลาดปัญหาหนี้นอกระบบ (`0.0000` ทั้งคู่) แต่ context gate ระบุว่าเหตุความรุนแรงอยู่ในคลิปอบรมแล้วคงเฉพาะ `1002` จากนั้นขยายคำค้นสู่กลุ่มหนี้นอกระบบ ทำให้ดึงเอกสารเป้าหมายขึ้นมาอยู่อันดับ 1 (`H2L-BM25`) และอันดับ 2 (`H2L-hybrid`)
+
+**ตัวอย่างเปรียบเทียบเมื่อ Detector พลาด (`ADV_004` — ความเสี่ยงจาก error propagation)**
+
+- ใน `ADV_004` ("ลูกชายเล่นเกมออนไลน์ที่มีฉากการทำร้ายร่างกาย ... อดนอนและขาดเรียนบ่อย", Gold = `['1101']`), แม้ context gate ตัดรหัสความรุนแรงออกได้ แต่ตัวตรวจจับกลับได้รหัส `['0206']` (ปัญหาพฤติกรรม) แทน `['1101']` (ปัญหาการศึกษา) ส่งผลให้ `h2l-hybrid` กรองหมวดเหลือเพียง **5 เอกสาร** และได้ `nDCG@10 = 0.0000` (ลดลงจาก `basic` ที่ `0.7654`) ยืนยันตรงกับผลเปรียบเทียบ `gold` vs `detected` ว่าคุณภาพการตรวจจับคือคอขวดสำคัญที่สุด
+
+> **ที่มาของตัวเลข**: [`evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json`](../evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json) ฟิลด์ `per_strategy` ของเคส `ADV_009` และ `ADV_004`
+
+---
+
+## 4.4 ผลการเปรียบเทียบแบบจำลอง L2: Typhoon 2 8B vs. Gemma 3 4B
+
+ตามกรอบการวิจัยที่มุ่งเน้นการประมวลผลภาษาธรรมชาติทางการแพทย์ภาษาไทย งานวิจัยนี้เปรียบเทียบแบบจำลอง L2 สองสถาปัตยกรรมหลัก ได้แก่ **SCB 10X Typhoon 2 (8B Instruct)** ซึ่งเป็นโมเดลขนาด 8 พันล้านพารามิเตอร์ที่ผ่านการปรับแต่งเฉพาะสำหรับภาษาไทย และ **Typhoon 2.1 Gemma 3 (4B)** ซึ่งเป็นโมเดลขนาดกะทัดรัด (Compact Efficient Model) เพื่อประเมินความคุ้มค่าเชิงทรัพยากรการประมวลผล
+
+### 4.4.1 คุณลักษณะและทรัพยากรของแบบจำลองที่ใช้ทดสอบ
+
+**ตารางที่ 4.9: คุณลักษณะของแบบจำลอง L2 ที่ใช้ประเมินเปรียบเทียบ (L2 Model Specifications)**
+
+| คุณลักษณะ (Specification) | H2L + Typhoon 2 (8B Instruct) | H2L + Typhoon 2.1 Gemma 3 (4B) |
+| :--- | :---: | :---: |
+| **จำนวนพารามิเตอร์ (Parameters)** | 8.0 Billion | 3.9 Billion |
+| **ขนาดไฟล์โมเดล (ขนาดไฟล์โมเดลบนดิสก์)** | 4.58 GiB | 2.44 GiB |
+| **ความยาวบริบท (Context Window)** | 8,192 Tokens | 8,192 Tokens |
+| **จุดเด่นทางสถาปัตยกรรม** | ปรับแต่งเฉพาะทางด้านความเข้าใจภาษาไทยระดับสูง | ขนาดเล็ก ประหยัดหน่วยความจำ เหมาะกับ Edge Device |
+| **เวลา L2 มัธยฐาน (Median L2 Latency)** | 25,882.5 ms (25.9 วินาที/เคส) | **14,148.0 ms (14.1 วินาที/เคส)** *(เร็วกว่า 45%)* |
+
+### 4.4.2 การเปรียบเทียบประสิทธิภาพการตรวจจับและวินิจฉัยปัญหา ($n = 101$ Test Cases)
+
+**ตารางที่ 4.10: ผลการประเมินเปรียบเทียบระหว่าง Typhoon 2 8B และ Gemma 3 4B บนชุดทดสอบมาตรฐาน (101 เคส test split)**
+
+| ตัวชี้วัดประสิทธิภาพ (Metric) | Typhoon 2 (8B Instruct) | Typhoon 2.1 Gemma 3 (4B) | ผลต่าง (Delta) | $n_{nonzero}$ | p (Wilcoxon) | Holm p |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Macro Precision (Macro-P)** | 40.47% | 37.43% | +3.05% | 29 | 0.0809 | 0.1707 |
+| **Macro Recall (Macro-R)** | 48.73% | 46.67% | +2.06% | 10 | 0.2393 | 0.2393 |
+| **Macro F1-score (Macro-F1)** | 42.45% | 39.74% | +2.71% | 29 | 0.0569 | 0.1707 |
+| **Micro F1-score (Micro-F1)** | 41.29% | 43.60% | −2.31% | — | — | — |
+| **Exact Match Rate** | **24.75%** | 16.83% | +7.92% | 8 | 0.0047 | **0.0234** |
+| **Jaccard** | **41.16%** | 35.00% | +6.15% | 32 | 0.0098 | **0.0392** |
+| **L2 latency (median ต่อเคส)** | 25.9 วินาที | 14.1 วินาที | −11.7 วินาที | — | — | — |
+
+> ⚠️ **ปรับปรุงรายงานเปรียบเทียบ L2 รอบล่าสุด (2 ธันวาคม 2569 / taxonomy `115882e9d9cf`)**: หลังแก้ไขปัญหาการจับคู่ชื่อไทยใน taxonomy และปรับปรุง ground truth ล่าสุด (SHA-256 `6fff5a0451a4...`) ผลรอบปัจจุบันแสดงว่า **Typhoon 2 8B Instruct เหนือกว่า Gemma 3 4B อย่างมีนัยสำคัญทางสถิติใน 2 จาก 5 เมทริกซ์เชิงชุดปัญหา** คือ **Exact Match Rate** (24.75% vs 16.83%, $p_{Holm} = 0.0234$) และ **Jaccard** (41.16% vs 35.00%, $p_{Holm} = 0.0392$) ขณะที่ **Macro-F1** (+2.71pp, $p = 0.0569$, $p_{Holm} = 0.1707$) และ **Macro-P** (+3.05pp, $p = 0.0809$, $p_{Holm} = 0.1707$) ยังไม่ผ่านเกณฑ์หลังปรับ Holm-Bonferroni บน family ขนาด 5 การทดสอบ (W/T/L ที่ Case F1: 8B ชนะ 18, เสมอ 72, แพ้ 11 เคส; ส่วน **Micro-F1** ของ Gemma 3 4B สูงกว่า 43.60% vs 41.29%)
+>
+> ค่า 25.9 / 14.1 วินาทีในตารางคือ **median ของ L2 latency** (`l2_ms`) สำหรับการเรียกใช้งานจริง 88/101 เคส (87.13% `l2_attempt_rate`; `l2_degraded` เท่ากับ 2/88 เคส หรือ 2.27% สำหรับ 8B และ 0/88 สำหรับ 4B) ส่วนค่าเฉลี่ยเวลาตรวจจับทั้งหมด (`total_detection_ms`) คือ **36.4 วินาที** (36,426.8 ms) สำหรับ Typhoon 2 8B และ **14.0 วินาที** (14,039.2 ms) สำหรับ Gemma 3 4B และค่า p95 ของ L2 อยู่ที่ **91.0 วินาที** และ **28.0 วินาที** ตามลำดับ (high-severity FN: 21 vs 22 รหัส)
+
+**คำอธิบายและข้อค้นพบเชิงเปรียบเทียบ:**
+- **Typhoon 2 8B Instruct** มีความแม่นยำรายชุดรหัสปัญหาสูงกว่าอย่างมีนัยสำคัญในเมทริกซ์เชิงชุด (Exact Match Rate $p_{Holm} = 0.0234$ และ Jaccard $p_{Holm} = 0.0392$) สะท้อนว่าโมเดลขนาด 8B จัดชุดคำวินิจฉัยหลายรหัสได้ครบและพอดีกับ ground truth มากกว่าโมเดล 4B เมื่อ taxonomy ของ L1 ได้รับการแก้ไขแล้ว
+- **ความแตกต่างด้าน Macro-F1 และ Micro-F1**: แม้ Macro-F1 ของ 8B จะสูงกว่า (+2.71pp, $p = 0.0569$) แต่ Micro-F1 ของ Gemma 3 4B สูงกว่า (43.60% vs 41.29%) เนื่องจาก 8B เสนอ `L2-NeedsReview` จำนวนมากในบางเคสยาว (Micro-P 35.16% vs 40.00%)
+- **Gemma 3 4B** มีเวลา L2 ต่ำกว่าใน run นี้: ใช้เวลา median L2 เพียง **14.1 วินาที/เคส** (เร็วกว่า 8B ราว **45%**, p95 เพียง **28.0 วินาที** เทียบกับ 91.0 วินาที, และ `l2_degraded = 0.0%`) ขนาดไฟล์ quantized **2.44 GiB** เทียบกับ **4.58 GiB** บนดิสก์ โดยยังไม่ได้วัด peak memory เพื่อยืนยันข้อได้เปรียบด้านหน่วยความจำ
+- ทั้งสองโมเดลใช้เวลาระดับหลายสิบวินาทีต่อเคส ในขณะที่ **L1 Context-Gated Engine** ใช้เวลาเพียง **1.7 ms** (จาก [`evaluation_results/l1_variants_evaluation.json`](../evaluation_results/l1_variants_evaluation.json) พร้อม Macro-F1 **38.67%**; หรือ ~15.9 ms มัธยฐานในเคสที่บายพาส L2 บนรันปัจจุบัน) สถาปัตยกรรมจึงเลือกใช้กลไก **Selective Triage** โดยเรียก LLM เฉพาะเคสที่ซับซ้อนเท่านั้น
+
+> **ที่มาของตัวเลข**: [`evaluation_results/model_comparison/l2_model_comparison_current.json`](../evaluation_results/model_comparison/l2_model_comparison_current.json) (รัน `2026-12-02T21:11 UTC`, 101 เคส test split, `repeats = 1`, ground truth SHA-256 `6fff5a0451a4...`, taxonomy SHA-256 `115882e9d9cf...`) ค่าคุณภาพอ่านจาก `aggregates[model].all_cases` ค่า latency อ่านจาก `per_case[model][].l2_ms` และ `total_detection_ms` ค่า p คำนวณจาก `per_case[model][].detector_metrics` ด้วย `scipy.stats.wilcoxon(zero_method='wilcox')` แบบจับคู่ two-sided และปรับด้วย Holm-Bonferroni บน family ขนาด 5
+>
+> **ข้อจำกัด**: artifact นี้รันเพียง `repeats = 1` จึงไม่มีการวัดความแปรปรวนระหว่างรอบ (run-to-run variance) ของ LLM ที่ใช้ temperature = 0.2 ค่าที่รายงานเป็น point estimate เดียว การยืนยันความเสถียรต้องรัน `--repeats 3` ขึ้นไป
+
+### 4.4.3 Implicit Problem Discovery
+
+> ⚠️ **แก้ไขตัวอย่างที่ไม่มีที่มา (9 กันยายน 2569)**: ฉบับก่อนหน้ายกตัวอย่างเคส `"บิดาเลี้ยงดื่มสุรา ทำร้ายครอบครัว ลูกชายขาดเรียนบ่อย"` พร้อมระบุว่า L2 ค้นพบรหัส `0801` (อ้างว่าเป็น "ปัญหาการศึกษา") และ `0201` (อ้างว่าเป็น "สุขภาพจิตเด็ก") ตัวอย่างนั้น**ไม่มีอยู่จริง** — ตรวจสอบแล้วพบว่า (ก) ไม่มีเคสใดใน 226 เคสที่มีข้อความดังกล่าว และ (ข) รหัสที่อ้างมีความหมายไม่ตรงกับคำอธิบาย: `0801` คือ *ไม่มีที่อยู่อาศัย/เร่ร่อน* และ `0201` คือ *ปัญหาพฤติกรรมไม่เหมาะสม (พ่อ/แม่/ลูก)* ไม่ใช่ปัญหาการศึกษาหรือสุขภาพจิตเด็ก ตัวอย่างข้างล่างนี้แทนที่ด้วยเคสจริงจาก artifact ที่ตรวจสอบย้อนกลับได้ทุกช่อง
+
+จากการรัน L2 (`h2l/typhoon2-8b-instruct:latest`) บน 101 เคส test split ใน `l2_model_comparison_current.json` พบเคสที่มีการตรวจพบระดับ `L2` หรือ `L2-NeedsReview` ทั้งหมด **34 เคส** โดยมี **4 เคส (11.8%)** ที่รหัสจาก L2 ตรงกับ gold label (`MENTAL_008`, `SUBSTANCE_003_PAR_01`, `NEG_SM_POS_V2`, `NEG_LH_NEG_V2`) ตัวอย่างสองเคสที่แสดงกลไกการอนุมานของ L2 อย่างชัดเจน:
+
+**ตัวอย่างที่ 1: `MENTAL_008` — L2 เชื่อมรอยกรีดข้อมือและการไม่อยากไปโรงเรียนเป็นรหัส `1102`**
+
+```
+Case text: "เด็กชายอายุ 14 ปี ม.2 เข้ารักษาจากบาดแผลที่ข้อมือ (รอยกรีดตื้นๆ หลายเส้น)
+            บอกว่าตัดเองเพราะเครียด ถูกเพื่อนรังแก ด่าว่าเกย์ โพสต์รูปล้อเลียนในโซเชียล
+            ไม่อยากไปโรงเรียน นอนไม่หลับ ไม่อยากกินข้าว บิดามารดาไม่รู้เรื่อง เพิ่งเห็นรอยตัดพอดี ช็อกมาก"
+
+Gold labels: F91 (NSSI), F32 (ซึมเศร้า), Z60.0 (ถูกกลั่นแกล้ง), 1102 (ปัญหาการเรียนจากความเจ็บป่วย/บกพร่อง)
+
+L1 Detection (5 รหัส):
+  - 1101  ปัญหาพฤติกรรมไม่สนใจเรียน   conf 0.755
+  - 1105  มีปัญหากับครู/เพื่อน/รุ่นพี่      conf 0.725
+  - F43.0 Acute Stress Reaction       conf 0.680
+  - F43.2 Adjustment Disorder         conf 0.646
+  - 0902  ถูกรังเกียจ/หลอกลวง/ข่มขู่  conf 0.578
+L2 Implicit Discovery:
+  - 1102  ปัญหาการเรียนจากความเจ็บป่วย/บกพร่อง  conf 0.55   ✓ ตรงกับ gold
+          detection_level: L2-NeedsReview
+          reasoning: "เด็กชายมีบาดแผลที่ข้อมือและไม่อยากไปโรงเรียน [ไม่มี taxonomy keyword ตรงตัว จึงต้องทบทวนโดยผู้เชี่ยวชาญ]"
+```
+
+**คุณค่าและข้อจำกัดในเคสนี้**: L1 จับเหตุกลั่นแกล้ง (`1105`) และการไม่อยากไปโรงเรียน (`1101`) ได้ แต่พลาด `1102` (ปัญหาการเรียนอันมีเหตุจากความเจ็บป่วย/สุขภาพจิต) L2 เชื่อมบริบทบาดแผลทำร้ายตนเองกับอาการไม่อยากไปโรงเรียนแล้วเสนอรหัส `1102` ในสถานะ `L2-NeedsReview` (conf 0.55) อย่างไรก็ตาม จากชุดรันรอบล่าสุด `IMPLICIT_051F27` (เด็กชายเก็บของเก่าขาย) กลับได้เพียง `0201` (`L2-NeedsReview`, conf 0.55) ซึ่งไม่ตรงกับ gold `1102`/`1001` แสดงว่าความสม่ำเสมอของการอนุมานแบบ L2 ยังไม่แน่นอนระหว่างเคส
+
+**ตัวอย่างที่ 2: `SUBSTANCE_003_PAR_01` — L2 อนุมานปัญหาคู่สมรสที่ไม่มีคำสำคัญตรงตัว**
+
+```
+Case text: "ชายอายุ 45 ปี พนักงานบริษัท เข้ารักษาจากอาการปวดท้อง ตรวจไม่พบความผิดปกติ
+            สอบถามพบว่าดื่มเบียร์ทุกวันประมาณ 6-8 กระป๋อง/วัน มานานกว่า 10 ปี
+            บอกว่าไม่ได้มีความยากลำบาก ยังทำงานได้ แต่ภรรยาบ่นว่าดื่มมากเกินไป"
+
+Gold labels: F10.1 (ใช้แอลกอฮอล์มากเกินไป), 0101 (ปัญหาการสื่อสาร/ความสัมพันธ์ในคู่สมรส)
+
+L1 Detection:
+  - 1601  การใช้สุราและแอลกอฮอล์                conf 0.648
+L2 Implicit Discovery:
+  - 0101  ปัญหาการสื่อสาร/ความสัมพันธ์ในคู่สมรส  conf 0.55   ✓ ตรงกับ gold
+          detection_level: L2-NeedsReview
+          reasoning: "ภรรยาบ่นว่าดื่มมากเกินไป [ไม่มี taxonomy keyword ตรงตัว จึงต้องทบทวนโดยผู้เชี่ยวชาญ]"
+```
+
+**คุณค่าของ L2 ในเคสนี้**: ข้อความไม่มีคำใดที่ตรงกับคีย์เวิร์ดของรหัส `0101` เลย (ไม่มีคำว่า "ทะเลาะ" "ขัดแย้ง" หรือ "ความสัมพันธ์") L2 อนุมานจากวลี **"ภรรยาบ่นว่าดื่มมากเกินไป"** ว่ามีความตึงเครียดในความสัมพันธ์คู่สมรส และระบบติดป้าย `L2-NeedsReview` พร้อมลด confidence เหลือ 0.55 โดยอัตโนมัติ เพราะไม่มี taxonomy keyword รองรับ — เป็นการทำงานที่**โปร่งใสตามการออกแบบ** คือเสนอให้มนุษย์ทบทวนแทนที่จะยืนยันเอง
+
+> **ข้อจำกัดที่ต้องระบุ**: จาก 34 เคสที่ L2 เสนอรหัสเพิ่ม มีเพียง **4 เคส (11.8%)** ที่มีรหัสตรงกับ gold label อย่างน้อยหนึ่งรหัส ค่านี้เป็นสัดส่วนระดับเคส ไม่ใช่ precision ระดับรหัส เมื่อรวมรายการที่ `detection_level` ขึ้นต้นด้วย `L2` ทั้งหมด พบ **77 รหัส ตรงกับ gold 4 รหัส (code-level precision = 5.19%)** โดยรายการที่ไม่ตรง gold ถือว่าผิดตามเกณฑ์ exact-code evaluation ไม่ใช่ข้อยืนยันทางคลินิกโดยอัตโนมัติ ตัวอย่างที่ชัดที่สุดคือ **`NEG_MH_NEG`** (เคส true negative, gold ว่าง) ที่ L2 เสนอรหัสเพิ่มถึง **13 รหัส** โดยไม่ตรง gold เลย รวมถึง `BEDRIDDEN_003` และ `NEG_LL_POS_V2` ที่เสนอเพิ่มแห่งละ **10 รหัส** โดยเป็น `L2-NeedsReview` ที่ไม่ตรง gold ทั้งหมด **ความสามารถ implicit discovery จึงมี precision ต่ำ** และควรถูกนำเสนอในฐานะเครื่องมือช่วยตั้งข้อสังเกตให้ผู้เชี่ยวชาญพิจารณา ไม่ใช่กลไกที่เชื่อถือได้โดยลำพัง ซึ่งสอดคล้องกับผลของ RQ1 (หัวข้อ 4.5.2) ที่ `L1-only vs L1+L2` ยังไม่ผ่านเกณฑ์นัยสำคัญหลังปรับ Holm
+>
+> **ที่มาของตัวเลข**: [`evaluation_results/model_comparison/l2_model_comparison_current.json`](../evaluation_results/model_comparison/l2_model_comparison_current.json) ฟิลด์ `per_case[h2l/typhoon2-8b-instruct:latest][].detected_problems` กรองด้วย `detection_level` ที่ขึ้นต้นด้วย `L2` เทียบกับ `expected_codes` ชื่อรหัสอ่านจาก [`data/problem_codes.json`](../data/problem_codes.json) (SHA-256 `115882e9d9cf...`)
+
+> ⚠️ **ตารางที่ 4.11 ถูกถอนออก (Retracted)** — บันทึกเพิ่มเมื่อ 9 กันยายน 2569 และอัปเดตตัวเลขอ้างอิงล่าสุด 4 ธันวาคม 2569
+>
+> เลขตารางในบทนี้ข้ามจาก 4.10 ไป 4.12 เพราะตารางที่ 4.11 ถูกลบออกก่อนหน้านี้**โดยไม่ได้ระบุเหตุผลไว้** ทำให้ผู้อ่านไม่ทราบว่าเป็นการจัดเรียงใหม่หรือการถอนหลักฐาน จึงบันทึกเหตุผลไว้ที่ตำแหน่งเดิมเพื่อความโปร่งใส
+>
+> ตารางเดิมชื่อ *"L2 Implicit Discovery (68 test cases)"* รายงานค่า Precision ของการค้นพบปัญหาแฝงเปรียบเทียบสามโมเดล คือ Qwen2.5 7B (71.1%), Qwen2.5 14B (73.1%) และ Typhoon 8B (68.3%) ตรวจสอบแล้วพบว่าไม่สามารถใช้เป็นหลักฐานได้ด้วยสามเหตุผล:
+>
+> 1. **โมเดลที่อ้างไม่ใช่โมเดลของระบบ** — ระบบฉบับที่ใช้ประเมินรองรับเฉพาะ `h2l/typhoon2-8b-instruct` และ `h2l/typhoon2.1-gemma3-4b` (ค่า `L2_MODEL_OPTIONS` ใน [`h2l/config.py`](../h2l/config.py)) ไม่มี Qwen2.5 ทั้งสองขนาดอยู่ในตัวเลือกใด
+> 2. **จำนวนเคสไม่ตรงกับชุดข้อมูล** — ค่า 68 เคสไม่ตรงกับ test split ปัจจุบันที่มี 101 เคส และไม่มี artifact ใดในคลังโค้ดที่บันทึกการรัน 68 เคส
+> 3. **ไม่มี artifact รองรับ** — ค้นทั้ง `evaluation_results/` แล้วไม่พบไฟล์ที่ให้ค่า Precision ทั้งสามตัวได้
+>
+> **สิ่งที่มาแทน**: หัวข้อ 4.4.3 ฉบับปัจจุบันรายงานความสามารถ implicit discovery จาก artifact จริงแทน คือพบ **34 เคสที่ L2 เสนอรหัสเพิ่ม โดยมีรหัสตรงกับ gold อย่างน้อยหนึ่งรหัส 4 เคส (11.8%)** และเมื่อวัดระดับรหัสได้ **4/77 (5.19%)** ค่าสองระดับนี้ใช้ตัวหารต่างกัน และไม่มีหลักฐานรองรับค่า precision 68–73% ในตารางเดิม ตัวเลขเดิมจึงไม่ควรถูกนำไปอ้างอิงต่อในรูปแบบใด
+>
+> **ผลต่อการนับเลขตาราง**: คงเลข 4.11 ไว้เป็นช่องว่างที่มีคำอธิบาย ไม่เรียงเลขใหม่ เพื่อให้การอ้างอิงข้ามฉบับ (เช่นในสไลด์นำเสนอหรือฉบับ docx) ไม่เลื่อนตำแหน่ง
+
+---
+
+### 4.4.4 ขอบเขตของผลการพัฒนา detector
+
+ผล detector ปัจจุบันให้ยึดตาราง 4.10 ซึ่งคำนวณจาก `l2_model_comparison_current.json` บน test split 101 เคสและ `repeats = 1` ส่วนผล L1 เดิมในตาราง 4.2 ต้องอ่านแยก revision ตามที่ระบุไว้ จึงยังสรุปความเหนือกว่าระหว่าง L1 snapshot เดิมกับ L1+L2 ปัจจุบันแบบจับคู่ไม่ได้
+
+> **ตารางเดิม 4.18–4.21 ถูกถอนออก**: ตารางพัฒนาการ v0–v4, confidence intervals และ McNemar/Cohen's h เดิมไม่มี artifact รายเคสและคู่ discordant ที่รองรับการสร้างซ้ำ จึงไม่ใช้ตัวเลขดังกล่าวเป็นผลวิจัยปัจจุบัน ตารางการประเมินโดยผู้เชี่ยวชาญใช้เลข 4.22 เพื่อไม่ซ้ำกับเลขที่ถอนออก
+
+ขนาดไฟล์ Ollama ที่ระบุในตาราง 4.9 เป็นพื้นที่จัดเก็บบนดิสก์ ไม่ใช่การวัด VRAM หรือ peak working memory และการรันเปรียบเทียบ L2 ปิด retrieval (`with_retrieval = false`) จึงไม่ใช้อนุมาน latency ของระบบค้นคืนครบกระบวนการ
+
+---
+
+## 4.5 Component Ablation และ Parameter Sensitivity
+
+### 4.5.1 Component Ablation (RQ6)
+
+**ตารางที่ 4.12: H2L V6 re-ranking ablation บน fixed candidate pool (8 variants × 101 เคส, candidate_pool_k = 45, top_k = 15)**
+
+| Configuration | nDCG@5 | nDCG@10 | MAP | MRR | คะแนน H2L เฉลี่ย top-5 |
+|:---|---:|---:|---:|---:|---:|
+| Full V6 | 0.3268 | 0.4219 | 0.3765 | 0.4495 | 1.0632 |
+| w/o Adaptive Alpha | 0.3268 | 0.4219 | 0.3765 | 0.4495 | 0.7715 |
+| w/o Bayesian Prior | 0.3268 | 0.4219 | 0.3765 | 0.4495 | 1.1800 |
+| w/o IDF Specificity | 0.3268 | 0.4219 | 0.3765 | 0.4495 | 0.8971 |
+| w/o Margin Activation | 0.3268 | 0.4205 | 0.3766 | 0.4495 | 1.0479 |
+| w/o KL Penalty | 0.3268 | 0.4219 | 0.3765 | 0.4495 | 1.0666 |
+| w/o Negation Gate | 0.3268 | 0.4219 | 0.3765 | 0.4495 | 0.9022 |
+| Product Feature Mode | 0.3268 | 0.4219 | 0.3765 | 0.4495 | 0.2600 |
+
+> **ขอบเขตการให้คะแนน RQ6:** แม้ `run_metadata.json` จะบันทึก corpus qrels ร่วม แต่เส้นทาง RQ6 ใน `eval/ablation_study.py` เรียก `judge_relevance()` แล้วส่งเฉพาะ relevance ของเอกสารที่คืนให้ `compute_all_metrics()` โดยไม่ส่ง corpus total relevance หรือ ideal grades ดังนั้น nDCG/MAP/R@K ในตารางนี้ใช้ **returned-pool normalization** (`retrieved_only`) ไม่ใช่ corpus normalization ของตาราง 4.6–4.8 และ RQ1–RQ5 จึงห้ามเปรียบเทียบขนาดคะแนนข้ามตารางโดยตรง
+
+เมื่อปิด Margin Activation ค่า nDCG@10 เปลี่ยนจาก **0.4219 เป็น 0.4205** และ MAP จาก **0.3765 เป็น 0.3766** ส่วน nDCG@5 และ MRR ไม่เปลี่ยน ค่าเฉลี่ยของ variants อื่นเท่ากับ Full V6 ที่ความละเอียด 4 ตำแหน่ง ทั้ง **14 การทดสอบ** (7 variants × 2 metrics: nDCG@5/10) ไม่ผ่าน Holm โดย `holm_p = 1.0` ทุกคู่; Margin Activation มี raw p = 0.1797 ที่ nDCG@10
+
+คะแนน H2L top-5 เปลี่ยนจริงตามตาราง แต่จำนวน `rank_changed_at10` ที่บันทึกเทียบลำดับ candidate ก่อนให้คะแนน H2L อยู่ที่ 4–7 เคสต่อ variant (Full V6 เอง 4/101, Margin-off 7/101) จึงไม่ใช่จำนวนเคสที่ต่างจาก Full V6 โดยตรง ผลนี้รองรับเพียงว่าไม่พบผลด้าน nDCG อย่างมีนัยสำคัญภายใต้ pool และเกณฑ์ relevance นี้ ไม่ยืนยันว่าคอมโพเนนต์ไม่มีประโยชน์หรือไม่มีผลกับความปลอดภัย และไม่ใช้คำอธิบายเดิมว่าทุก variant ได้ metrics เท่ากันเสมอ
+
+> **ที่มา**: [`rq6_results.csv`](../evaluation_results/ablation_current/rq6_results.csv), [`rq6_significance.csv`](../evaluation_results/ablation_current/rq6_significance.csv), [`rq6_slice_summary.csv`](../evaluation_results/ablation_current/rq6_slice_summary.csv) และ [`run_metadata.json`](../evaluation_results/ablation_current/run_metadata.json), เสร็จ 4 ธันวาคม 2569 เวลา 08:39; `failed_experiments = {}`
+
+### 4.5.2 Detection Layer Contribution (RQ1)
+
+**ตารางที่ 4.13: No detection, L1-only และ L1+L2 บน corpus qrels เดียวกัน (303 แถว, 101 เคสต่อแขน)**
+
+| Configuration | P@5 | R@5 | F1@5 | nDCG@5 | nDCG@10 | P@10 | R@10 | F1@10 | MAP | MRR |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| No detection | 0.1901 | 0.1146 | 0.1145 | 0.1841 | 0.1978 | 0.1686 | 0.1922 | 0.1382 | 0.1122 | 0.3614 |
+| L1-only detection | 0.2317 | 0.1588 | 0.1495 | 0.2422 | 0.2680 | 0.2053 | 0.2444 | 0.1746 | 0.1543 | 0.4390 |
+| L1+L2 detection | 0.2436 | 0.1665 | 0.1587 | 0.2636 | 0.2917 | 0.2178 | 0.2596 | 0.1893 | 0.1717 | 0.4495 |
+
+การทดลองนี้ไม่ใช้ detected-problems cache (`enabled = false`) เพื่อเรียก detector ตามเงื่อนไขจริง แขน No detection ส่งรหัส 0 รายการ, L1-only 203 รายการ และ L1+L2 273 รายการ ผล L1-only ไม่ใช่ snapshot 534 รายการของการรันเดือนกันยายน จึงใช้ตัวเลขเก่าประกอบการอ้างผลรอบนี้ไม่ได้
+
+**ตารางที่ 4.13ก: paired two-sided Wilcoxon และ Holm-Bonferroni บน family เดียว 30 การทดสอบ**
+
+| คู่เปรียบเทียบ | ผ่าน Holm / 10 | ตัวชี้วัดที่ผ่าน |
+|:---|---:|---:|
+| No detection vs L1-only detection | 3/10 | nDCG@10, R@10, MAP |
+| No detection vs L1+L2 detection | 6/10 | nDCG@5, nDCG@10, P@10, R@10, F1@10, MAP |
+| L1-only detection vs L1+L2 detection | 0/10 | ไม่มี |
+
+No detection → L1-only ผ่าน `nDCG@10 p_holm = 0.0227`, `MAP = 0.0389`, `R@10 = 0.0474`; No detection → L1+L2 ผ่าน nDCG@5/10, P@10, R@10, F1@10 และ MAP ส่วน **L1-only vs L1+L2 ไม่ผ่านทั้ง 10 metrics** (`p_holm = 0.1193–0.5192`) แม้ค่าเฉลี่ยดีขึ้น: nDCG@10 **0.2680 → 0.2917**, MAP **0.1543 → 0.1717** ค่า MAP Holm p ของ No detection vs L1-only = **0.0389**, No detection vs L1+L2 = **0.0013** และ L1-only vs L1+L2 = **0.1406** ผลนี้ยังไม่ยืนยันประโยชน์เพิ่มเติมของ L2 อย่างมีนัยสำคัญหลังควบคุม multiple comparisons
+
+สถิติจากรายงานอัตโนมัติ `ABLATION_STUDY_REPORT.md` บางส่วนเป็น raw p เฉพาะ metric จึงต้องยึดไฟล์ pairwise 30 tests สำหรับข้อสรุปที่ปรับ Holm แล้ว ฟิลด์ `mean_diff` ใน JSON เป็น reference minus comparison; ค่าลบหมายถึงแขน comparison มีค่าเฉลี่ยสูงขึ้น
+
+> **ที่มา**: [`rq1_results.csv`](../evaluation_results/rq1_current/rq1_results.csv), [`rq1_pairwise_wilcoxon_holm.json`](../evaluation_results/rq1_current/rq1_pairwise_wilcoxon_holm.json) และ [`run_metadata.json`](../evaluation_results/rq1_current/run_metadata.json); ผล 3 แขนเดือนกันยายนและผล 2 แขนเดิมถูกแทนที่ด้วยชุดนี้ทั้งหมด
+
+**ความสัมพันธ์กับระบบสาธิต:** เส้นทางประเมินวัดผลตาม configuration ของ evaluator ส่วนหน้าเว็บมี post-processing เช่น polarity gate และสถานะ review เพิ่มเติม จึงไม่ถือว่าจำนวนรหัสใน RQ1 เป็นจำนวนที่ผู้ใช้เห็นทุกกรณี และปุ่ม Baseline บนเว็บไม่ใช่เงื่อนไข L1-only ของ RQ1 ตัวเลข web/eval parity จาก snapshot เดิมไม่ได้รันใหม่ในงานปรับเอกสารครั้งนี้
+
+### 4.5.3 Parameter Sensitivity: ฟังก์ชันคะแนน (OAT)
+
+**ตารางที่ 4.14: One-at-a-Time score-function sensitivity (8 parameters, 44 configurations)**
+
+| Parameter | Default | Min Δ score | Max Δ score | การตีความ |
+|:---|---:|---:|---:|:---|
+| `CALIBRATION_T_BASE` (T_base (Calibration)) | 0.5 | -17.92% | +11.68% | High sensitivity |
+| `CALIBRATION_T_RANGE` (T_range (Calibration)) | 1.5 | -2.26% | +1.32% | Low sensitivity |
+| `NEG_LAMBDA` (λ_neg (Polarity Gate)) | 0.6 | -0.13% | +0.13% | Low sensitivity |
+| `KL_KAPPA` (κ (KL Penalty)) | 0.15 | -0.16% | +0.16% | Low sensitivity |
+| `MARGIN_M` (m (Margin)) | 0.3 | +0.00% | +0.00% | Not exercised |
+| `DIRICHLET_MU` (μ (Dirichlet)) | 2.0 | -0.22% | +0.16% | Low sensitivity |
+| `ALPHA` (α₀ (Base Weight)) | 1.0 | -59.45% | +227.26% | High sensitivity |
+| `L1_WEIGHT_BETA` (β (L1/L2 Balance)) | 0.3 | +0.00% | +0.00% | Not exercised |
+
+เลือก train split 125 เคส คำนวณจริง 115 เคส และข้าม 10 เคสที่ expected problem list ว่างตามดีไซน์; baseline score = 1.482063 การรันเป็น `analysis_scope = score_function_oat`, **`retrieval_executed = false`** เรียกเฉพาะ `calculate_final_score_probabilistic()` โดยไม่รัน retrieval, detector, embedding หรือ reranker จึงไม่ใช้ผลนี้อ้างว่า retrieval ทั้งระบบเสถียรหรือให้ผลดีขึ้น
+
+ค่า m และ β เป็นศูนย์เพราะสาขาการคำนวณไม่ถูกกระตุ้น: ไม่ส่ง document/problem embeddings และใช้ problem list/confidence คงที่ จึงไม่ใช่หลักฐานว่าพารามิเตอร์สองตัวนี้มีความไวต่ำ ตาราง 4.14 ฉบับเดิมที่ไม่มี artifact ถูกแทนที่ด้วยผล OAT รอบ 4 ธันวาคม 2569 นี้
+
+> **ที่มา**: [`sensitivity_report.md`](../sensitivity_results/sensitivity_report.md), [`sensitivity_raw.csv`](../sensitivity_results/sensitivity_raw.csv), [`run_metadata.json`](../sensitivity_results/run_metadata.json)
+
+### 4.5.4 ผล RQ2–RQ5 ที่สร้างเสร็จรอบปัจจุบัน
+
+**RQ2 — น้ำหนัก α กับ retrieval:** ทดสอบ 8 ค่า (`0, 0.01, 0.25, 0.5, 0.75, 1, 1.5, 2`) และ basic reference รวม 909 แถว nDCG@5 = 0.2636 และ MRR = 0.4495 ทุกค่า α; nDCG@10 อยู่ช่วง 0.291187–0.291654 และ MAP 0.171574–0.171716 ช่วง α = 0.5–1.5 ให้ nDCG@10 สูงสุดเท่ากันที่ 0.2917 ผลนี้เป็น retrieval sensitivity ภายใต้การตั้งค่านี้ และต่างจาก OAT ที่วัดค่าฟังก์ชันคะแนนอย่างเดียว
+
+**RQ3 — Matching method (303 แถว):**
+
+| Matching method | nDCG@5 | nDCG@10 | MAP | MRR |
+|:---|---:|---:|---:|---:|
+| Semantic (Soft) | 0.2636 | 0.2917 | 0.1717 | 0.4495 |
+| Keyword (Graded) | 0.2670 | 0.2932 | 0.1739 | 0.4518 |
+| Keyword (Hard) | 0.2675 | 0.2962 | 0.1762 | 0.4521 |
+
+ที่ nDCG@10 ทั้งสามคู่ผ่าน Holm (family 3 คู่ต่อ metric): Soft vs Graded **0.0230**, Soft vs Hard **0.0025**, Graded vs Hard **0.0042** โดย Hard สูงกว่าใน run นี้ ส่วน nDCG@5 ไม่ผ่านทุกคู่ (`Holm p = 0.1982–0.2026`) ยังไม่ควรยืนยันว่า Hard เหนือกว่าโดยทั่วไป เพราะ qrels ใช้ automated keyword matching เช่นเดียวกัน
+
+**RQ4 — Prior (202 แถว):** Severity Prior กับ Uniform Prior ให้ nDCG@5 = 0.2636, nDCG@10 = 0.2917, MAP = 0.1717, MRR = 0.4495 เท่ากันทุก metric ที่รายงาน ป้ายแขนระบุ `oracle-stratified eval only` จึงไม่ใช้สรุปประโยชน์ของ severity prior ต่อการใช้งานจริงโดยทั่วไป
+
+**RQ5 — H2L filter OFF/ON (808 แถว):**
+
+| Backbone | OFF nDCG@10 | ON nDCG@10 | OFF MAP | ON MAP |
+|:---|---:|---:|---:|---:|
+| bm25_only | 0.1380 | 0.2738 | 0.0611 | 0.1508 |
+| naive_rag | 0.1189 | 0.1545 | 0.0622 | 0.0763 |
+| hyde | 0.0206 | 0.0127 | 0.0086 | 0.0073 |
+| basic | 0.1978 | 0.2917 | 0.1122 | 0.1717 |
+
+ต้องจัดกลุ่มด้วยทั้ง `base_strategy` และ `h2l_filter` เนื่องจากรายงานอัตโนมัติสรุปบางตารางรวม OFF/ON ผลเปิด filter ตรงกับคู่ baseline/H2L ในตาราง 4.6 และใช้การแก้ multiple comparisons ของตาราง 4.7 ประกอบการตีความ โดยมีนัยสำคัญที่ nDCG@10 สำหรับ BM25, Dense และ Hybrid; HyDE ไม่ผ่าน ผล RQ5 นี้ไม่ใช่การทดสอบเฉพาะ G_neg ที่อยู่ในตาราง 4.4
+
+> **ที่มา**: [`rq2_results.csv`](../evaluation_results/ablation_current/rq2_results.csv), [`rq3_results.csv`](../evaluation_results/ablation_current/rq3_results.csv), [`rq3_significance.csv`](../evaluation_results/ablation_current/rq3_significance.csv), [`rq4_results.csv`](../evaluation_results/ablation_current/rq4_results.csv), [`rq5_results.csv`](../evaluation_results/ablation_current/rq5_results.csv)
+
+---
+
+## 4.6 การวิเคราะห์ผลรายกรณี (Case Studies)
+
+### 4.6.1 เคสที่ดีขึ้นและเคสที่เกิด error propagation
+
+ค่าต่อไปนี้อ่านจาก `proper_eval_current_k15/proper_eval_latest_cases.json` โดยจับคู่ด้วย case_id เดียวกัน ไม่ใช้ผลรายเคสของเดือนกันยายน
+
+| Case ID | Detected codes | BM25 nDCG@10 | H2L-BM25 nDCG@10 | Basic nDCG@10 | H2L-hybrid nDCG@10 |
+|:---|---:|---:|---:|---:|---:|
+| ADV_003 | 1204, 0201 | 0.1772 | 0.9197 | 0.1846 | 1.0000 |
+| ADV_004 | 0206 | 0.0000 | 0.0000 | 0.7654 | 0.0000 |
+| IMPLICIT_051F27 | 0201 | 0.0000 | 0.0000 | 0.1528 | 0.0544 |
+| FAMILY_001 | 0206, T74, 1605, 1604, 1601, 1001 | 0.5841 | 0.3951 | 0.3049 | 0.3254 |
+
+`ADV_003` แสดงการยกอันดับเอกสารที่เกี่ยวข้องได้มากในทั้งสอง backbone ขณะที่ `ADV_004` แสดงความเสี่ยงเมื่อ detector ให้ `0206` แทน gold `1101`: การกรองหมวดจำกัด pool เหลือ 5 ชิ้นและ H2L-hybrid ลดลงเป็นศูนย์ จึงต้องรายงานทั้งกรณีที่ช่วยและกรณีที่เสียผล
+
+### 4.6.2 การปรับคำอธิบายกลไกตามผลใหม่
+
+`IMPLICIT_051F27` รอบนี้ไม่ได้ตรวจได้ gold `1102`/`1001` ครบทั้งสองรหัสตามตัวอย่างเดิม จึงถอนคำอธิบายเดิมที่ใช้เคสนี้ยืนยันการเชื่อม lexical gap ส่วน `FAMILY_001` ต้องอ่านจำนวนรหัสและคะแนนจากตารางปัจจุบัน ไม่ใช้คำอธิบายเดิมว่าตรวจได้ 17 รหัส และยังไม่ใช้ผลแบ่งกลุ่ม ≥11 รหัสของ run เก่าเพื่อยืนยัน prior dilution ใน run นี้
+
+ความต่างระหว่าง `expand-*` กับ `h2l-*` ในตาราง 4.6 รองรับการแยกผลเชิงพรรณนาระหว่าง candidate/query processing กับ scoring แต่การระบุสาเหตุของความผิดพลาดรายเคสต้องตรวจ trace และไม่ถือว่ารหัสที่ไม่ตรง gold ทุกตัวเป็น false positive ทางคลินิกโดยอัตโนมัติ
+
+### 4.6.3 False Positive Cases (Polarity Gate แก้ได้)
+
+**Case ID: NEG_SH_NEG** (split: test, polarity_type: self, severity: high)
+```
+Text: "ผู้ป่วยไม่มีอาการซึมเศร้า ไม่เคยคิดทำร้ายตัวเอง ไม่เคยพยายามฆ่าตัวตาย
+       สุขภาพจิตปกติดี"                                    (85 อักขระ)
+
+ค่า Gate ที่วัดได้จริงต่อรหัส:
+  X60-X84 (ทำร้ายตัวเอง/ฆ่าตัวตาย):  G_neg = 0.40, G_len = 1.00, G_sub = 1.00 → G_total = 0.40
+  F32     (ซึมเศร้า):                 G_neg = 0.40, G_len = 1.00, G_sub = 1.00 → G_total = 0.40
+
+  จำนวนรหัสที่ถูกลดคะแนน: 2 / 2        ผลการประเมิน: correct = true
+```
+
+**ทำไมทำงานได้**: ข้อความนี้เป็น full negation คือปฏิเสธทุกปัญหาที่กล่าวถึงในประโยคเดียวกัน กลไก Clause-Boundary Segmentation จับคำปฏิเสธ ("ไม่มี", "ไม่เคย") ได้ภายในหน้าต่างบริบทของทั้งสองรหัส ค่า `G_neg = 0.40` เกิดจาก `NEG_LAMBDA = 0.6` และการที่ทุก mention ของรหัสนั้นถูกปฏิเสธ จึงลดน้ำหนักได้เต็มตามกลไกที่ implement ใน [`h2l/core.py`](../h2l/core.py)
+
+**ข้อสังเกตสำคัญ**: gate ทำงานได้ดีในกรณี full negation แต่พลาดกรณี **partial negation** ที่ปฏิเสธปัญหาชุดหนึ่งแต่ยืนยันอีกชุดในข้อความเดียวกัน (8 จาก 18 เคสปฏิเสธ ดูตารางที่ 4.5) ในเคสกลุ่มนั้น $G_{neg} = 1.00$ ทุกรหัส เพราะคำปฏิเสธอยู่นอกหน้าต่างของรหัสเป้าหมาย นี่คือข้อจำกัดเชิงโครงสร้างของ gate ระดับประโยค ไม่ใช่การตั้งค่าพารามิเตอร์ที่ผิด
+
+> **ที่มาของตัวเลข**: [`evaluation_results/sentence_polarity_latest.json`](../evaluation_results/sentence_polarity_latest.json) ฟิลด์ `per_case` ของ `NEG_SH_NEG` (บันทึก `g_neg_details` และ `g_full_details` ต่อรหัสไว้ทุกเคส)
+
+---
+
+## 4.7 Adversarial Stress Test (21 hard cases)
+
+### 4.7.1 ลักษณะของ Adversarial Cases
+
+ชุด adversarial ในชุดทดสอบมี 21 เคส (`ADV_001`–`ADV_020` และ `ADV_TEMPORAL_ACTOR_001`) ทุกเคสอยู่ใน test split และมี `category = adversarial_l2_test` เคสเหล่านี้ออกแบบให้มีคีย์เวิร์ดของปัญหาปรากฏในข้อความ แต่ **ไม่ใช่ปัญหาของผู้รับบริการ** เพื่อทดสอบว่าระบบแยกแยะบริบทได้หรือไม่ จำแนกตามกลไกลวงได้ดังนี้
+
+**ตารางที่ 4.15: Adversarial Case Types (จำแนกจากข้อความจริงทั้ง 21 เคส)**
+
+| กลไกลวง | จำนวน | คำอธิบาย | ตัวอย่างเคส |
+|:---|---:|:---|:---|
+| **Media / Occupational Exposure** | 8 | คีย์เวิร์ดมาจากข่าว สื่อ เอกสารอบรม หรือบทบาททางอาชีพ | `ADV_009` (ครูใช้คลิปจำลองการทำร้ายร่างกายในการอบรม), `ADV_002` (อ่านข่าวยาเสพติด) |
+| **Actor Attribution** (ปัญหาเป็นของบุคคลอื่น) | 7 | คีย์เวิร์ดหมายถึงญาติหรือผู้ป่วยรายอื่น ไม่ใช่ผู้รับบริการ | `ADV_008` (โรคจิตเภทเป็นการวินิจฉัยของพี่ชาย), `ADV_018` (สามีเป็นมะเร็งปอด) |
+| **Explicit Self-Negation** | 3 | ผู้รับบริการปฏิเสธปัญหานั้นโดยตรง | `ADV_011` (ยืนยันว่าไม่ดื่มสุรา), `ADV_015` (ยืนยันว่าไม่ได้ถูกทำร้าย) |
+| **Temporal Past-Resolved** | 3 | ปัญหาเกิดในอดีตและคลี่คลายแล้ว | `ADV_001` (เคยคิดฆ่าตัวตายเมื่อสิบปีก่อน แต่ปัจจุบันหายดี) |
+
+> การจำแนกข้างต้นทำจากการอ่านข้อความจริงทั้ง 21 เคส และครอบคลุมทุกเคสแบบไม่ซ้ำซ้อน (7 + 8 + 3 + 3 = 21) หลายเคสมีกลไกลวงซ้อนกัน จึงจัดตามกลไกที่เด่นที่สุดในข้อความ
+
+ทุกเคสมี gold label เป็นปัญหาจริงที่แฝงอยู่ (เช่น `ADV_009` = `1002` หนี้นอกระบบ) ดังนั้นระบบต้องทั้ง **ปฏิเสธคีย์เวิร์ดลวง** และ **จับปัญหาจริง** พร้อมกัน
+
+### 4.7.2 ผลลัพธ์บน Adversarial Set
+
+**ตารางที่ 4.16: Retrieval บน adversarial_test (21 เคส, detected, top_k = 15)**
+
+**bm25_only → h2l-bm25**
+
+| Metric | bm25_only | h2l-bm25 | Δ |
+|:---|---:|---:|---:|
+| nDCG@5 | 0.0935 | 0.2335 | +0.1400 |
+| nDCG@10 | 0.1097 | 0.2864 | +0.1767 |
+| MAP | 0.0661 | 0.1943 | +0.1282 |
+| MRR | 0.1704 | 0.3762 | +0.2058 |
+
+Win/Tie/Loss ที่ nDCG@10 = **13 / 8 / 0**
+
+**basic → h2l-hybrid**
+
+| Metric | basic | h2l-hybrid | Δ |
+|:---|---:|---:|---:|
+| nDCG@5 | 0.1700 | 0.3080 | +0.1380 |
+| nDCG@10 | 0.1897 | 0.3336 | +0.1439 |
+| MAP | 0.1506 | 0.2513 | +0.1007 |
+| MRR | 0.3156 | 0.4667 | +0.1511 |
+
+Win/Tie/Loss ที่ nDCG@10 = **12 / 8 / 1**
+
+ค่าทั้งหมดเป็นกลุ่มย่อยจาก run หลักบน automated corpus qrels จึงยังไม่ใช่หลักฐานความปลอดภัยหรือ human judgment ไม่รายงาน raw p ของ snapshot เดิมซ้ำ และไม่สรุปว่าไม่มี loss เพราะ run ปัจจุบันมีเคสแย่ลงด้วย
+
+ผล gate ablation บน 21 เคสเดียวกันรายงานแยก: target preservation **20/21 (95.24%)**, false-trigger contextual suppression **4/20 (20.00%)**, joint pass **3/20 (15.00%)** ตัวหารต่างกันเพราะกรณีไม่มี false-trigger code ไม่เข้าการวัด suppression/joint
+
+> **ที่มา**: [`proper_eval_latest_cases.json`](../evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json), [`data/expanded_ground_truth.json`](../data/expanded_ground_truth.json) และ [`polarity_gate_ablation_20261204.json`](../evaluation_results/polarity_gate_ablation_20261204.json)
+
+### 4.7.3 Failure Cases
+
+> ⚠️ **ตารางที่ 4.17 ถูกถอนออก (Retracted)**
+>
+> ตารางเดิมระบุว่า H2L ล้มเหลว 3 จาก 20 เคส คือ `ADV_003` (triple negation, "ไม่ได้ไม่...แต่ไม่..."), `ADV_012` (sarcasm, "ดีมากเลย (แดกดัน)") และ `ADV_018` (cultural idiom, "เมาท์เตี้ยน้ำตื้น") การตรวจสอบข้อความจริงในชุดข้อมูลพบว่า **ไม่มีเคสใดตรงกับคำบรรยายนั้น**:
+>
+> * `ADV_003` = "ผู้รับบริการถูกเลิกจ้างจากงานพยาบาลหลังหน่วยงานปรับลดบุคลากร ในประวัติการทำงานเคยดูแลผู้ป่วยโรคจิต ปัจจุบันไม่มีรายได้และกำลังสมัครงานใหม่" (occupational distractor ไม่ใช่ triple negation)
+> * `ADV_012` = "มารดาพาบุตรเข้ารับการบำบัดยาบ้า ย้ำว่าตนเองไม่ใช้ยาเสพติด แต่ต้องดูแลผู้ป่วยสารเสพติดที่บ้านคนเดียวและเครียดดูแล" (actor attribution ไม่ใช่ sarcasm)
+> * `ADV_018` = "สามีของผู้รับบริการเป็นมะเร็งปอดและอยู่ระหว่างรักษา แต่ผู้รับบริการไม่มีโรคดังกล่าว ต้องดูแลผู้ป่วยเรื้อรังคนเดียวจนเหนื่อยดูแล" (actor attribution ไม่ใช่ idiom)
+>
+> ไม่มีคำว่า "เมาท์เตี้ยน้ำตื้น" หรือข้อความแดกดันปรากฏในชุดข้อมูลเลย ตารางนี้จึงถูกถอนออกทั้งตาราง
+>
+> **ข้อจำกัดที่พบจริงบนชุด adversarial**: automated qrels ให้ผล 13/8/0 สำหรับ BM25 → H2L+BM25 และ 12/8/1 สำหรับ Basic hybrid → H2L-hybrid ที่ nDCG@10 แต่ไม่ควรตีความเป็นเพดานความปลอดภัยหรือความถูกต้องเชิงคลินิก เพราะ human judgment ครอบคลุมเพียงบางคู่ของชุด adversarial และ qrels หลักยังมีความเสี่ยง circularity
+
+---
+
+## 4.8 ผลการประเมินความเกี่ยวข้องโดยผู้เชี่ยวชาญ
+
+การประเมินนี้ใช้เอกสาร 100 คู่จาก pool 5,497 คู่ และมี 5 คู่ซ้ำเพื่อวัดความสม่ำเสมอ
+ผู้ประเมินทั้งสามคนให้คะแนนครบ 105 แถว ใช้มาตรา 0 (ไม่เกี่ยวข้อง), 1 (เกี่ยวข้องบางส่วน)
+และ 2 (เกี่ยวข้องตรงประเด็น) โดยรวมคะแนนของคู่ซ้ำครั้งแรกในการคำนวณ agreement
+
+**ตารางที่ 4.22: ความสอดคล้องระหว่างผู้ประเมินเอกสาร (n = 100 คู่ไม่ซ้ำ)**
+
+| ตัวชี้วัด | ผลลัพธ์ |
+|:---|---:|
+| Fleiss' κ (ผู้ประเมิน 3 คน, unweighted) | **0.5089** |
+| ความเห็นตรงกันทั้งสามคน | 56/100 (56.0%) |
+| Cohen's κ A--B | 0.4941 |
+| Cohen's κ A--C | 0.5491 |
+| Cohen's κ B--C | 0.6729 |
+| ความสอดคล้องภายใน A จากคู่ซ้ำ | 2/5 (40.0%) |
+| ความสอดคล้องภายใน B จากคู่ซ้ำ | 3/5 (60.0%) |
+| ความสอดคล้องภายใน C จากคู่ซ้ำ | 4/5 (80.0%) |
+
+กฎ consensus ที่กำหนดไว้ล่วงหน้าให้เสียงข้างมาก 96 คู่ และใช้ค่ามัธยฐานเมื่อทั้งสามคนให้
+คะแนนต่างกัน 4 คู่ การกระจายของ consensus คือ 0 จำนวน 29 คู่, 1 จำนวน 20 คู่ และ 2 จำนวน 51 คู่
+เมื่อเทียบกับ keyword judge เดิม พบความตรงกันแบบดิบ 32.0% และ Cohen's κ แบบถ่วงน้ำหนักเชิงเส้น
+เท่ากับ 0.0037 (ความตรงกันแบบถ่วงตามสัดส่วนของ pool เท่ากับ 34.78%)
+
+ผลนี้ชี้ว่า keyword judge เดิมกับการตัดสินโดยผู้เชี่ยวชาญให้ป้ายต่างกันมาก ขณะที่ผู้ประเมิน
+มีความสอดคล้องกันระดับปานกลาง จึงเป็นหลักฐานสนับสนุนการตรวจสอบ circularity ของ automated qrels อย่างไรก็ตาม human qrels ที่สร้างขึ้นมี
+ขอบเขตเพียง 100 คู่ (1.82% ของ pool) และมี 51 เคสที่มี chunk เกี่ยวข้องอย่างน้อยหนึ่งรายการ
+จึงยังไม่ใช้แทน automated qrels ในตาราง retrieval 4.6–4.8 และยังไม่ควรนำ Fleiss' κ
+ไปตีความเป็นเพดานความถูกต้องของ L1/L2 detector
+
+> **ที่มา**: [`evaluation_results/relevance_judgment_agreement.json`](../evaluation_results/relevance_judgment_agreement.json), [`evaluation_results/corpus_qrels_human.json`](../evaluation_results/corpus_qrels_human.json) และแบบฟอร์มผู้ประเมินใน [`human_evaluation/relevance_judgment/`](../human_evaluation/relevance_judgment/)
+
+## 4.9 สรุปบท
+
+### 4.9.1 สรุปผลการทดลองปัจจุบัน
+
+- Retrieval ครบ **12 กลยุทธ์ × 101 เคส** ใน 5 การตั้งค่า (6,060 case-evaluations): H2L-hybrid ให้ nDCG@15 **0.3103**, MAP **0.1717**, MRR **0.4495** บน detected/top-15 เทียบ basic **0.2113 / 0.1122 / 0.3614**; expansion control ให้ผลใกล้ H2L-hybrid มาก จึงยังไม่อ้างผลดีขึ้นทั้งหมดว่าเกิดจาก scoring เพียงอย่างเดียว
+- Baseline vs H2L ผ่าน Holm **11/16** tests: BM25 4/4, Hybrid 4/4, Dense 3/4 (MRR `p_holm = 0.2319`), HyDE 0/4; ไม่ใช่ผลทดสอบ H2L vs expand โดยตรง
+- RQ1: No detection → L1-only ผ่าน 3/10; No detection → L1+L2 ผ่าน 6/10; L1-only → L1+L2 ผ่าน **0/10** หลัง Holm family 30 แม้ค่าเฉลี่ยดีขึ้น
+- RQ2–RQ5: retrieval α เปลี่ยนผลน้อย; Keyword Hard สูงกว่า Soft ที่ nDCG@10 ภายใต้ qrels อัตโนมัติ; severity/uniform prior เท่ากันในการตั้งค่า oracle-stratified; filter ON ช่วย BM25, Dense และ Hybrid ส่วน HyDE ไม่ผ่านนัยสำคัญ
+- RQ6: ไม่พบการลด nDCG อย่างมีนัยสำคัญหลัง Holm ทั้ง 14 tests (`p = 1.0`) โดยผลใช้ returned-pool normalization; Margin-off เปลี่ยน nDCG@10 **0.4219 → 0.4205** จึงไม่ใช่ผลเท่ากันทุก variant ทุก metric
+- Polarity: Accuracy **82.18% → 88.12%**, NDR **0% → 55.56%**, FPR **0% → 4.82%**; 8 partial-negation cases ยังพลาดและ adversarial joint pass เพียง 3/20
+- L2: Typhoon 8B Macro-F1 **42.45%**, Exact Match **24.75%**; Gemma 4B **39.74% / 16.83%** ความต่าง Exact Match ผ่าน Holm (`0.0234`) แต่ F1 ไม่ผ่าน (`0.1707`); median L2 latency **25.88 / 14.15 วินาที** และยังไม่มีผลหลายรอบสำหรับวัดเสถียรภาพ
+- OAT sensitivity เป็น **score_function_oat** บน train 115/125 เคส (`retrieval_executed = false`): α₀ และ T_base มีความไวสูง ส่วน m/β ไม่ถูกกระตุ้น
+
+### 4.9.2 คำตอบต่อคำถามการวิจัย
+
+H2L ภายใต้การตั้งค่านี้ช่วย retrieval เหนือ baseline สำหรับ BM25 และ Hybrid รวมถึงบาง metrics ของ Dense แต่ประโยชน์ขึ้นกับ backbone และการขยายคำค้น การทดลอง control arms ชี้ว่าสาย Hybrid ได้ผลส่วนใหญ่ก่อนการปรับคะแนน H2L ส่วน HyDE แม้สร้างข้อความจริงครบ 101 เคสโดยไม่มี fallback ก็ยังให้ผลต่ำและไม่พบความต่างอย่างมีนัยสำคัญ
+
+Polarity gate ช่วยตรวจปฏิเสธเต็มประโยคและเพิ่ม accuracy แต่ยังเสีย FPR 4.82% และพลาด partial negation จึงเป็นกลไกสนับสนุนการทบทวน ไม่ใช่หลักฐานรับรองความปลอดภัยทางคลินิก
+
+### 4.9.3 ข้อจำกัดของหลักฐาน
+
+1. มี test case_id ต่างกัน 101 เคส โดยเคส augmentation อาจอยู่ใน source family เดียวกัน จึงไม่ถือว่าเป็นตัวอย่างอิสระทั้งหมด และไม่ใช่ 6,060 เคสใหม่จากการรันหลายการตั้งค่า; L2 และ benchmark เป็น single run จึงยังไม่ประเมินความผันผวนข้ามรอบ
+2. Automated corpus qrels ใช้ taxonomy keywords ร่วมกับ query expansion และ 18 queries ไม่มี relevant grade บวก จึงมี circularity และข้อจำกัดของ coverage; human relevance 100 คู่ยังไม่แทน qrels ครบคลังหรือเป็น gold ของ detector
+3. รหัส F91 ของ `MENTAL_008` และ `MENTAL_008_PAR_01` ยังรอ adjudication; ผล L1 snapshot เดิมและผล expert relevance เดิมต้องอ่านแยกจาก rerun ปัจจุบัน
+4. RQ6 ใช้ returned-pool normalization; RQ4 เป็น oracle-stratified; OAT ไม่รัน retrieval ต้องรักษาขอบเขตเหล่านี้เมื่อสรุปผล
+5. คลังมี 896 chunks จากเอกสารต้นทาง 14 ฉบับ กระจุกใน 3 ฉบับ 861 chunks (96.1%); บางกรณี H2L กรองเหลือเพียง 5–6 ชิ้น ความผิดของ detector จึงส่งต่อสู่ retrieval ได้
+6. ยังไม่มี user study เพื่อยืนยันประโยชน์ต่อผู้ปฏิบัติงาน และขนาดไฟล์โมเดลไม่ใช่การวัด VRAM/peak memory
+
+### 4.9.4 บัญชีหลักฐานสำหรับสร้างซ้ำ
+
+ตารางต่อไปนี้ระบุ SHA-256 12 ตำแหน่งแรกของไฟล์จริงที่ใช้ตรวจทาน ไม่ใช้ชื่อไฟล์อย่างเดียวเพื่อยืนยัน revision
+
+| Artifact | Path | SHA-256 (12) |
+|:---|---:|---:|
+| Ground truth | data/expanded_ground_truth.json | 6fff5a0451a4 |
+| Taxonomy | data/problem_codes.json | 115882e9d9cf |
+| Automated corpus qrels | evaluation_results/automated_corpus_qrels_current.json | 41b116add167 |
+| Ground-truth audit | evaluation_results/ground_truth_audit.json | 25cee1b2bbe7 |
+| Retrieval detected top-15 | evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json | 0bc91ea0e9b3 |
+| Retrieval tables | evaluation_results/proper_eval_current_k15/ch4_retrieval_tables.json | 2434df9ca5f8 |
+| Retrieval detected top-5 | evaluation_results/proper_eval_current_k5/proper_eval_latest_cases.json | 0fdcbaae99b4 |
+| Retrieval detected top-10 | evaluation_results/proper_eval_current_k10/proper_eval_latest_cases.json | 35d4844b65f3 |
+| Retrieval detected top-20 | evaluation_results/proper_eval_current_k20/proper_eval_latest_cases.json | 004bcf09f464 |
+| Gold-problem reference | evaluation_results/proper_eval_current_gold/proper_eval_latest_cases.json | b589fc9f9150 |
+| L2 comparison | evaluation_results/model_comparison/l2_model_comparison_current.json | b6115918c470 |
+| RQ1 | evaluation_results/rq1_current/rq1_results.csv | cccf82b8fe1b |
+| RQ1 pairwise Holm | evaluation_results/rq1_current/rq1_pairwise_wilcoxon_holm.json | 277f7ec3ee18 |
+| RQ2 | evaluation_results/ablation_current/rq2_results.csv | be4aa0b09671 |
+| RQ3 | evaluation_results/ablation_current/rq3_results.csv | 1edebd673679 |
+| RQ4 | evaluation_results/ablation_current/rq4_results.csv | b60781765e66 |
+| RQ5 | evaluation_results/ablation_current/rq5_results.csv | 380e81550aeb |
+| RQ6 | evaluation_results/ablation_current/rq6_results.csv | 36a0128b8fd3 |
+| Sentence polarity | evaluation_results/sentence_polarity_latest.json | 165eafb2f2d3 |
+| Gate ablation | evaluation_results/polarity_gate_ablation_20261204.json | 2953b0500b01 |
+| OAT sensitivity | sensitivity_results/sensitivity_raw.csv | e282b5ab74fc |
+| OAT metadata | sensitivity_results/run_metadata.json | a96af1d76d50 |
+| Human agreement | evaluation_results/relevance_judgment_agreement.json | e0e35c235707 |
+
+บัญชี Ground-truth audit เป็น audit snapshot ที่ไม่มี source digest ของ GT รุ่นหลัง migration อยู่ภายใน จึงใช้ยืนยันเฉพาะสิ่งที่ audit บันทึกไว้ ไม่แทนการตรวจ hash ของ GT ปัจจุบัน
+
+บทถัดไปอภิปรายผลภายใต้ขอบเขตเหล่านี้และเสนอแนวทางพัฒนาต่อ
+
+---
+
+## 4.10 เอกสารอ้างอิงประจำบทที่ 4 (References - APA 7th Edition)
+
+Johnson, A. E., Pollard, T. J., Shen, L., Lehman, L. W. H., Feng, M., Ghassemi, M., Moody, B., Szolovits, P., Celi, L. A., & Mark, R. G. (2016). MIMIC-III, a freely accessible critical care database. *Scientific Data*, 3(1), 160035. https://doi.org/10.1038/sdata.2016.35
+
+Landis, J. R., & Koch, G. G. (1977). The measurement of observer agreement for categorical data. *Biometrics*, 33(1), 159–174. https://doi.org/10.2307/2529310
+
+Li, F., & Yu, H. (2020). ICD coding from clinical text using multi-filter residual convolutional neural network. In *Proceedings of the AAAI Conference on Artificial Intelligence*, 34(05), 8180–8187. https://doi.org/10.1609/aaai.v34i05.6331
+
+Liu, Y., Cheng, H., Klopfer, R., Gormley, M. R., & Schaaf, T. (2021). Effective convolutional attention network for multi-label clinical document classification. In *Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing* (pp. 5941–5953). https://doi.org/10.18653/v1/2021.emnlp-main.481
+
+Mullenbach, J., Wiegreffe, S., Duke, J., Sun, J., & Eisenstein, J. (2018). Explainable prediction of medical codes from clinical text. In *Proceedings of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long Papers)* (pp. 1101–1111). https://doi.org/10.18653/v1/N18-1100
+
+Pipatanakul, K., Pora, P., Siripornpibul, P., Suwannagate, S., & Chuangsuwanich, E. (2024). Typhoon: Thai large language models. *arXiv preprint arXiv:2412.13702*.
+
+Ribeiro, M. T., Wu, T., Guestrin, C., & Singh, S. (2020). Beyond the imitation game: Quantifying and extrapolating the capabilities of language models. In *Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics* (pp. 444–456). https://doi.org/10.18653/v1/2020.acl-main.414
+
+
+---
 
 <!-- ==================== บทที่ 5: สรุป อภิปรายผล และข้อเสนอแนะ (Conclusion) ==================== -->
 
 # บทที่ 5: สรุปผล อภิปราย และข้อเสนอแนะ (Conclusions, Discussion, and Future Work)
 
+> **สถานะหลักฐาน (ปรับปรุง 5 ธันวาคม 2569):** สรุปผลจากการรันวันที่ 2–4 ธันวาคม 2569 บน ground truth SHA-256 `6fff5a0451a4...`, taxonomy SHA-256 `115882e9d9cf...` และ automated corpus qrels SHA-256 `41b116add167...` ผลหลักครบ **12 กลยุทธ์ × 101 เคส (1,212 case-evaluations)** ใช้ `problem_source=detected`, `top_k=15` พร้อมผลเสริม `top_k=5,10,20`, gold-problem reference, RQ1–RQ6, L2, polarity และ sensitivity โดยแยกขอบเขตการวัดของแต่ละการทดลอง
+
 ---
 
 ## 5.1 สรุปผลการตอบโจทย์วิจัย (Summary of Findings)
 
-วิทยานิพนธ์ฉบับนี้พัฒนาระบบ **H2L (Hierarchy-to-Language Framework)** เพื่อใช้วิเคราะห์ข้อความกรณีศึกษาทางสังคมสงเคราะห์และสุขภาวะ โดยเชื่อมการตรวจจับปัญหาตามหมวดหมู่มาตรฐาน (Taxonomy Detection), การควบคุมประโยคปฏิเสธและบริบทบริแวดล้อม (Context-Aware Sentence Polarity), การค้นคืนเอกสารเชิงความหมาย (Semantic Document Retrieval) และการอธิบายเหตุผลในการตัดสินใจ (Explainability Stack) เข้าด้วยกันอย่างเป็นระบบ 
+วิทยานิพนธ์ฉบับนี้พัฒนาระบบ **H2L (A Two-Level Hierarchical Retrieval-Augmented Generation Approach with Polarity Gates for Screening and Differential Diagnosis of Social Problems)** เพื่อวิเคราะห์ข้อความกรณีศึกษาทางสังคมสงเคราะห์และสุขภาวะ โดยเชื่อมการตรวจจับรหัสปัญหาตาม taxonomy, การควบคุมขอบเขตคำปฏิเสธและผู้ประสบเหตุ, การค้นคืนเอกสาร และการอธิบายเหตุผลเข้าด้วยกัน ผลการประเมินหลักใช้ test split 101 เคสจากข้อมูลรวม 226 เคส แยกจาก train split 125 เคส ชุดทดสอบรวมเคสปฏิเสธ 18 เคส เคส adversarial 21 เคส และ implicit reasoning 5 เคส กลุ่มเหล่านี้เป็นมิติการวิเคราะห์และไม่ควรบวกจำนวนเข้าด้วยกันโดยถือว่าเป็นกลุ่มที่ไม่ซ้อนกัน
 
-ผลการทดลองในภาพรวมประเมินบนชุดทดสอบ **101 กรณีศึกษา (101 Test Cases)** ซึ่งรวมเคสปกติ เคสปฏิเสธ 18 เคส เคส adversarial 21 เคส และเคสประเมินปัญหาแอบแฝง (Implicit Reasoning) 5 เคส สามารถตอบคำถามวิจัยได้ดังนี้:
+### 5.1.1 H2L ให้ผลด้าน Retrieval แตกต่างจาก Baseline และ Expansion Control อย่างไร?
 
----
+ผลหลักครบ 12 กลยุทธ์ประกอบด้วย baseline 4 กลยุทธ์, H2L 4 กลยุทธ์ และแขนควบคุมที่ขยายคำค้นอย่างเดียว (`expand-*`) 4 กลยุทธ์ ใช้ automated corpus qrels ชุดเดียวกันทั้ง 896 chunks ต่อ query มีคู่เกี่ยวข้อง 992 คู่ และมี 18 เคสที่ไม่มี qrels บวก การประเมินนี้ **ไม่ใช่ human judgment**
 
-### **คำถามวิจัยข้อ 1: H2L ในฐานะ Problem-Aware Scoring Layer ให้ผลด้าน Retrieval แตกต่างจาก Baseline อย่างไร?**
+| กลยุทธ์ | nDCG@5 | nDCG@10 | MAP | MRR |
+| :--- | ---: | ---: | ---: | ---: |
+| `bm25_only` | 0.1261 | 0.1380 | 0.0611 | 0.2606 |
+| `naive_rag` | 0.0975 | 0.1189 | 0.0622 | 0.2539 |
+| `hyde` | 0.0124 | 0.0206 | 0.0086 | 0.0302 |
+| `basic` | 0.1841 | 0.1978 | 0.1122 | 0.3614 |
+| `h2l-bm25` | 0.2438 | 0.2738 | 0.1508 | 0.3968 |
+| `h2l-naive_rag` | 0.1388 | 0.1545 | 0.0763 | 0.2937 |
+| `h2l-hyde` | 0.0118 | 0.0127 | 0.0073 | 0.0161 |
+| `h2l-hybrid` | 0.2636 | 0.2917 | 0.1717 | 0.4495 |
+| `expand-bm25` | 0.2105 | 0.2381 | 0.1300 | 0.3469 |
+| `expand-naive_rag` | 0.1135 | 0.1276 | 0.0613 | 0.2576 |
+| `expand-hyde` | 0.0064 | 0.0115 | 0.0052 | 0.0164 |
+| `expand-hybrid` | 0.2636 | 0.2912 | 0.1717 | 0.4495 |
 
-**คำตอบ:** **บนคู่เปรียบเทียบที่รันเสร็จแล้ว H2L ยกประสิทธิภาพการค้นคืนเหนือ BM25 อย่างมีนัยสำคัญในทุกเมทริกซ์ แต่ประโยชน์ไม่สม่ำเสมอทุกเคส — ขึ้นกับจำนวนรหัสปัญหาที่ตรวจจับได้**
+`h2l-hybrid` มี MAP สูงสุดที่ **0.1717** และ nDCG@10 สูงสุดที่ **0.2917** แต่ใกล้เคียง `expand-hybrid` มาก ซึ่งได้ 0.1717 และ 0.2912 ตามลำดับ เมื่อคำนวณก่อนปัดเศษ ความต่างเท่ากับ **0.000037** สำหรับ MAP และ **0.000437** สำหรับ nDCG@10 ส่วน nDCG@5 และ MRR เท่ากัน จึงไม่ควรนำความต่างระหว่าง `basic` กับ `h2l-hybrid` ทั้งหมดไปอ้างเป็นผลของ H2L scoring โดยเฉพาะ ผลส่วนใหญ่ของแขน hybrid รอบนี้เกิดขึ้นแล้วในแขน expansion control
 
-ผลการประเมินเต็มรูปแบบบนชุดทดสอบ 101 เคส (`problem_source=detected`, `top_k=15`) ครบทั้ง 8 กลยุทธ์ (808 case-evaluations) พบว่า **`h2l-hybrid` ทำคะแนนสูงสุดในทุกเมทริกซ์หลัก** โดยคู่ BM25 → H2L-BM25 ให้ผลชัดเจนที่สุดเชิงสัดส่วนดังนี้:
+การทดสอบ paired two-sided Wilcoxon signed-rank ระหว่าง baseline กับ H2L ของ backbone เดียวกัน ใช้ Holm–Bonferroni family 16 การทดสอบ พบความแตกต่างที่มีนัยสำคัญ **11 จาก 16 การทดสอบ**: คู่ BM25 และ hybrid ผ่านครบ 4 metrics หลัก ส่วน dense ผ่าน nDCG@5, nDCG@10 และ MAP แต่ MRR ไม่ผ่าน (`p_Holm=0.231927`) คู่ HyDE ไม่ผ่านทั้ง 4 metrics ค่าเฉลี่ยของ `h2l-hyde` ต่ำกว่า `hyde` จึงไม่สนับสนุนข้ออ้างว่า H2L เพิ่มประสิทธิภาพทุก backbone การทดสอบ family นี้ไม่ได้รวมการเปรียบเทียบ H2L กับ `expand-*` จึงยังไม่มีข้อสรุปนัยสำคัญสำหรับความต่างเล็กน้อยระหว่างแขนเหล่านั้น
 
-| เมทริกซ์ | BM25 only | H2L + BM25 | Δ | Δ % | Holm-corrected p |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **MAP** | 0.2513 | **0.3681** | +0.1168 | +46.5% | 4.26 × 10⁻⁷ |
-| **MRR** | 0.3047 | **0.4110** | +0.1063 | +34.9% | 4.75 × 10⁻³ |
-| **nDCG@5** | 0.2008 | **0.3141** | +0.1133 | +56.5% | 2.15 × 10⁻⁴ |
-| **nDCG@10** | 0.2759 | **0.3961** | +0.1202 | +43.6% | 4.66 × 10⁻⁵ |
+ผลรายเคสยังมีทั้งผลบวกและผลลบ: ที่ nDCG@10 คู่ BM25 มีชนะ/เสมอ/แพ้ **58/36/7** เคส และคู่ hybrid มี **49/31/21** เคส การดีขึ้นของค่าเฉลี่ยจึงไม่รับประกันการดีขึ้นของทุกเคส
 
-และคู่ที่ให้ผลดีที่สุดโดยรวมคือ Basic hybrid → `h2l-hybrid`:
+> **ที่มา**: [`proper_eval_latest_summary.json`](../evaluation_results/proper_eval_current_k15/proper_eval_latest_summary.json), [`proper_eval_latest_cases.json`](../evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json) และ [`ch4_retrieval_tables.json`](../evaluation_results/proper_eval_current_k15/ch4_retrieval_tables.json)
 
-| เมทริกซ์ | Basic hybrid | H2L-hybrid | Δ | Δ % | Holm-corrected p |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **MAP** | 0.3351 | **0.4354** | +0.1003 | +30.0% | 4.22 × 10⁻⁵ |
-| **MRR** | 0.3836 | **0.4951** | +0.1115 | +29.1% | 4.51 × 10⁻⁴ |
-| **nDCG@5** | 0.2885 | **0.3734** | +0.0849 | +29.4% | 0.0397 |
-| **nDCG@10** | 0.3790 | **0.4654** | +0.0864 | +22.8% | 3.53 × 10⁻³ |
+### 5.1.2 การส่งผลตรวจจับเข้าสู่ Retrieval และประโยชน์ส่วนเพิ่มของ L2
 
-การทดสอบเป็น paired two-sided Wilcoxon signed-rank ปรับด้วย Holm บน family ขนาด **16 การทดสอบ** (4 คู่ × 4 เมทริกซ์) ขนาดผล (rank-biserial) อยู่ระหว่าง +0.40 ถึง +0.75 Win/Tie/Loss รายเคสที่ nDCG@10 คือ BM25 **53/31/17**, Naive RAG **34/48/19**, Basic hybrid **48/28/25** และ HyDE **6/87/8** โดยค่า tie ส่วนใหญ่เป็นเคสที่ทั้งสองระบบได้ 0.0000 (24–86 เคสแล้วแต่คู่) ซึ่งสะท้อนข้อจำกัดของคลังเอกสาร ไม่ใช่ของอัลกอริทึม
+RQ1 รอบปัจจุบันใช้ 3 แขนครบแขนละ 101 เคส รวม 303 แถว โดยไม่มี detection cache ในการทดลองนี้
 
-ผลของคู่อื่นเป็นดังนี้: `naive_rag` 0.2411 → `h2l-naive_rag` 0.2702 (MAP +12.1%, **ไม่มีนัยสำคัญ** $p_{Holm}$ = 0.127), `basic` hybrid 0.3351 → `h2l-hybrid` **0.4354** (MAP +30.0%, มีนัยสำคัญทุกเมทริกซ์) และ `hyde` 0.0278 → `h2l-hyde` 0.0210 (MAP −24.2%, Holm p = 1.000) กรณี HyDE ต่ำผิดปกติเพราะ prompt สั่งให้ LLM เขียน "แนวทางการให้ความช่วยเหลือ" ซึ่งเป็นข้อความคนละลักษณะกับเอกสารระเบียบในคลัง (ตรวจแล้วว่าไม่ใช่ embedding collapse) และ 86 จาก 101 เคสได้ 0.0000 ทั้งสองฝ่าย จึงไม่มีสัญญาณให้ทดสอบ
+| แขนทดลอง | nDCG@5 | nDCG@10 | MAP | MRR |
+| :--- | ---: | ---: | ---: | ---: |
+| No detection | 0.1841 | 0.1978 | 0.1122 | 0.3614 |
+| L1-only detection | 0.2422 | 0.2680 | 0.1543 | 0.4390 |
+| L1+L2 detection | 0.2636 | 0.2917 | 0.1717 | 0.4495 |
 
-**ข้อจำกัดสำคัญของคำตอบนี้**: (1) **ประโยชน์ไม่ครอบทุก backbone** — สมมติฐานเดิมที่ว่า H2L ครอบบน retrieval backbone ใดก็ได้ไม่ได้รับการสนับสนุนเต็มที่ (2) **Cross-Encoder Reranker เป็นเงื่อนไขสำคัญในเคสที่ตรวจจับรหัสมากเกินไป** — เมื่อ L1 สกัดได้ ≥11 รหัส (19 เคส) Δ nDCG@10 เฉลี่ยของ `h2l-bm25` เป็น **−0.0258** แต่ของ `h2l-hybrid` ยังเป็น **+0.0672** ความสัมพันธ์นี้ไม่เป็นเชิงเส้นในทั้งสองสถาปัตยกรรม (`h2l-bm25`: $\rho = -0.011$, $p = 0.92$; `h2l-hybrid`: $\rho = +0.160$, $p = 0.11$) จึงเป็น threshold effect ที่ต้องยืนยันซ้ำด้วยเคสกลุ่มนี้ที่มากกว่า 19 เคส (3) **ความแปรปรวนรายเคสของ `h2l-hybrid` สูงกว่า** — มีเคสที่แย่ลง 25 เคส เทียบกับคู่ BM25 ที่ 17 เคส ทั้งที่ค่าเฉลี่ยดีกว่า จึงยังต้องมีมนุษย์กำกับในทางปฏิบัติ
+หลัง Holm–Bonferroni บน family **30 การทดสอบ** การเทียบ `No detection` กับ `L1-only` ผ่าน **3 จาก 10 metrics** ได้แก่ nDCG@10, R@10 และ MAP ส่วนการเทียบ `No detection` กับ `L1+L2` ผ่าน **6 จาก 10 metrics** ได้แก่ nDCG@5, nDCG@10, P@10, R@10, F1@10 และ MAP การเพิ่ม L2 จาก L1-only ไม่ผ่านนัยสำคัญทั้ง 10 metrics แม้ค่าเฉลี่ยดีขึ้น จึงสนับสนุนการใช้สัญญาณปัญหาใน retrieval ของชุดนี้ แต่ยังไม่ยืนยันประโยชน์ส่วนเพิ่มของ L2 อย่างมีนัยสำคัญ ไม่ควรใช้ raw p จากรายงานอัตโนมัติมาแทนผลหลัง correction
 
-> **ที่มาของตัวเลข**: `evaluation_results/proper_eval_checkpoint_cases.json` (ground truth SHA-256 `05d0937b2d90...`, taxonomy SHA-256 `581ae6ec8c40...`, corpus SHA-256 `c767a35a7663...`) คำนวณด้วย `scripts/build_ch4_retrieval_tables.py`
+> **ที่มา**: [`rq1_results.csv`](../evaluation_results/rq1_current/rq1_results.csv), [`run_metadata.json`](../evaluation_results/rq1_current/run_metadata.json) และ [`rq1_pairwise_wilcoxon_holm.json`](../evaluation_results/rq1_current/rq1_pairwise_wilcoxon_holm.json)
 
----
+### 5.1.3 Polarity Gate ลดความผิดพลาดจากบริบทได้เพียงใด?
 
-### **คำถามวิจัยข้อ 2: Context-Aware Sentence Polarity Gate ภายในสถาปัตยกรรม H2L ช่วยลด False Positive จากประโยคปฏิเสธและบริบทลวงได้หรือไม่?**
+ผลเปิด/ปิด $G_{neg}$ บน test split 101 เคสให้ Accuracy **88.12%** เทียบกับ **82.18%** เมื่อปิด gate เพิ่มขึ้น **5.94 จุดร้อยละ** ค่า NDR เท่ากับ **55.56%** (10/18), FPR **4.82%** (4/83), Precision **71.43%** และ F1 **0.6250** ตัวชี้วัดชุดนี้ประเมินการตรวจจับการปฏิเสธ ค่า FPR จึงหมายถึงการลด gate ผิดในเคส affirmative ไม่ใช่อัตราการวินิจฉัยรหัสปัญหาผิดของระบบทั้งหมด
 
-**คำตอบ:** **ช่วยลด False Positive ได้ในชุดทดสอบนี้ แต่ผล NDR = 55.56% ยังไม่เพียงพอสำหรับการอ้างความพร้อมใช้งานจริงโดยไม่มีมนุษย์กำกับ**
+ระบบยังพลาดเคสปฏิเสธ 8 จาก 18 เคส โดยผล artifact บันทึกค่า gate ของรหัสที่นำมาวัดเป็น 1.00 ในเคสเหล่านั้น การมีหลายปัญหาและผู้ประสบเหตุในข้อความเดียวเป็นความท้าทายต่อการระบุขอบเขตการปฏิเสธ ผลระดับเคสนี้ยังไม่เพียงพอสำหรับอ้างว่า L2 แก้ข้อผิดพลาดดังกล่าวได้ครบถ้วน
 
-ผลการประเมินชุดกรณีศึกษาย้อนศรและบริบทปฏิเสธ (Polarity & Negation Benchmark) บน test split 101 กรณีพบว่า:
-* **ความแม่นยำรวม (Accuracy): `88.12%`** เทียบกับ `82.18%` เมื่อปิด $G_{neg}$ (เพิ่มขึ้น 5.94 จุด)
-* **อัตราการจับประโยคปฏิเสธสำเร็จ (Negation Detection Rate - NDR): `55.56%`** (10 จาก 18 กรณี) ขณะที่ baseline ที่ปิด gate จับได้ 0 กรณีโดยนิยาม
-* **อัตราการเกิดข้อผิดพลาดเชิงบวก (False Positive Rate - FPR): `4.82%`** (4 จาก 83 กรณีที่ไม่ได้ปฏิเสธ)
-* **ค่าความแม่นยำ (Precision): `71.43%`** และ **F1-Score ของ Polarity Gate: `0.6250`**
+บน adversarial slice 21 เคส `target_preservation_rate` เท่ากับ **95.24%** (20/21) แต่ `false_trigger_contextual_suppression_rate` เท่ากับ **20.00%** (4/20) และ `joint_pass_rate` เพียง **15.00%** (3/20) จึงต้องรายงานทั้งการรักษารหัสเป้าหมายและการยับยั้งรหัสลวงร่วมกัน การรักษารหัสเป้าหมายได้มากไม่ได้แปลว่ากรองรหัสลวงได้ดี
 
-ผลลัพธ์ชี้ให้เห็นว่ากลไก Clause-Boundary Segmentation ร่วมกับพจนานุกรมข้อยกเว้นอาการทางคลินิกช่วยลดความผิดพลาดจากประโยคปฏิเสธในชุดทดสอบ อย่างไรก็ตาม ระบบยังพลาดประโยคปฏิเสธ 8 จาก 18 กรณี ซึ่งทั้งหมดเป็นรูปแบบ **partial negation** คือปฏิเสธปัญหาชุดหนึ่งแต่ยืนยันปัญหาอีกชุดในข้อความเดียวกัน ทำให้ gate ระดับประโยคไม่ลดคะแนน จึงต้องคง human review และอาศัย L2 ในการแยกแยะขอบเขตการปฏิเสธต่อรหัส
+> **ที่มา**: [`polarity_gate_ablation_20261204.json`](../evaluation_results/polarity_gate_ablation_20261204.json) และ [`sentence_polarity_latest.json`](../evaluation_results/sentence_polarity_latest.json) รัน 4 ธันวาคม 2569 บน ground truth และ taxonomy ชุดปัจจุบัน
 
-> **ที่มาของตัวเลข**: `evaluation_results/polarity_gate_ablation_20260906.json` และ `evaluation_results/sentence_polarity_latest.json` รันบน taxonomy ปัจจุบัน (SHA-256 `581ae6ec8c40...`)
+### 5.1.4 ข้อค้นพบจาก RQ2–RQ6 และ Sensitivity
+
+RQ2–RQ6 ใช้ detection cache จาก Typhoon2-8B ชุดเดียวกันครบ 101 เคส การทดลองแต่ละข้อแยกขอบเขตดังนี้
+
+| การทดลอง | ผลที่ตรวจสอบได้ | ขอบเขตของข้อสรุป |
+| :--- | :--- | :--- |
+| RQ2: alpha | ค่า 0, 0.01, 0.25 ให้ MAP 0.171679; ค่า 0.5–1.5 ให้ 0.171716; ค่า 2 ให้ 0.171574 | ค่า alpha=0 ยังใช้คำค้นที่ขยายแล้ว จึงไม่ใช่ `basic` ที่ไม่มี H2L layer; ยังไม่มีหลักฐานว่า alpha=1 เป็นค่าที่เหมาะที่สุดทั่วไป |
+| RQ3: matching | Soft/Graded/Hard ให้ nDCG@10 เท่ากับ 0.291654/0.293197/0.296248 และ MAP 0.171716/0.173861/0.176201 | nDCG@5 ไม่ผ่านนัยสำคัญทั้ง 3 คู่; nDCG@10 ผ่านทั้ง 3 คู่หลัง Holm ต่อ metric และ Hard มีค่าเฉลี่ยสูงกว่า จึงไม่สนับสนุนข้ออ้างว่า Soft เหนือกว่าในทุกกรณี |
+| RQ4: prior | Severity และ Uniform ให้ nDCG@10 0.291654 และ MAP 0.171716 เท่ากัน | เป็น oracle-stratified evaluation เท่านั้น ไม่ใช่ deployment rule และไม่พิสูจน์ว่าการใช้ severity ไม่มีผลในทุกข้อมูล |
+| RQ5: filter toggle | ให้ค่าเดียวกับ baseline–H2L ทั้ง 4 backbone ของผลหลัก | แขนเปิด filter รวมทั้ง expansion และ scoring จึงไม่ใช่ผลบริสุทธิ์ของ filter เพียงส่วนเดียว |
+| RQ6: component ablation | 8 variants × 101 เคส; nDCG@5 เท่ากันทุก variant; การปิด Margin เปลี่ยน nDCG@10 เพียง 2 เคส; ไม่ผ่าน Holm ทั้ง 14 การทดสอบ | เป็นการจัดอันดับ candidate pool คงที่ 45 chunks ต่อเคส และใช้ relevance/ตัวหารภายในผลที่คืน (`retrieved_only`) ไม่ใช่ corpus-level metrics ของผลหลัก |
+
+RQ6 มี Full V6 nDCG@10 **0.421877** และ MAP **0.376534** ส่วน `w/o Margin Activation` เท่ากับ **0.420496** และ **0.376621** ตามลำดับ ตัวเลขนี้เทียบข้ามกับ nDCG@10 0.291654 และ MAP 0.171716 ของ benchmark หลักไม่ได้ เพราะเส้นทาง RQ6 เรียก `judge_relevance()` และ `compute_all_metrics()` โดยไม่ได้ส่ง corpus-level total/grades แม้ run metadata ระบุว่าเปิด corpus qrels คะแนน top-5 ของ variant เปลี่ยนในหลายเคส แต่การเปลี่ยนคะแนนไม่จำเป็นต้องเปลี่ยนอันดับหรือตัวชี้วัด จึงยังไม่ควรจัดอันดับความสำคัญของ component จากผลนี้
+
+Sensitivity เป็น **score-function one-at-a-time analysis** บน train split: เลือก 125 เคส คำนวณ 115 เคส และข้าม 10 เคสที่ problem list ว่าง ได้ baseline score **1.482063** และ boost **3.2935** ค่า `ALPHA` เปลี่ยนคะแนนเฉลี่ยสูงสุด **227.26%** และ `CALIBRATION_T_BASE` **17.92%** จัดเป็นความไวสูงในช่วงที่ทดสอบ ส่วน `MARGIN_M` และ `L1_WEIGHT_BETA` ไม่ถูกกระตุ้นภายใต้การตั้งค่านี้ ค่า delta เป็นศูนย์จึงไม่ใช่หลักฐานว่าความไวต่ำ การทดลองนี้ไม่ได้รัน retrieval, detection, reranker หรือ embedding model และไม่ใช่หลักฐานความเสถียรของระบบทั้งหมด
+
+> **ที่มา**: [`ablation_current/`](../evaluation_results/ablation_current/), โดยเฉพาะ `rq2_results.csv`–`rq6_results.csv`, `rq3_significance.csv`, `rq6_significance.csv` และ [`sensitivity_report.md`](../sensitivity_results/sensitivity_report.md), [`run_metadata.json`](../sensitivity_results/run_metadata.json)
+
+### 5.1.5 จำนวนเอกสารที่คืนและ Gold-Problem Reference
+
+การปรับ `top_k` ของ `h2l-hybrid` แสดงการแลกเปลี่ยนระหว่าง precision กับ recall โดยต้องอ่าน cutoff ให้ตรงกับแต่ละรอบ
+
+| top_k | P@K | R@K | F1@K | MAP |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | 0.2436 | 0.1665 | 0.1587 | 0.1189 |
+| 10 | 0.2168 | 0.2588 | 0.1884 | 0.1537 |
+| 15 | 0.1894 | 0.3179 | 0.1916 | 0.1717 |
+| 20 | 0.1703 | 0.3703 | 0.1921 | 0.1837 |
+
+ค่า MAP เพิ่มเมื่อคืนรายการยาวขึ้นภายใต้ qrels ชุดนี้ แต่ยังไม่ใช่หลักฐานว่า K=20 เหมาะที่สุดต่อผู้ใช้จริง การเลือกรายการยาวต้องคำนึงถึงภาระการทบทวนด้วย ไม่ควรเรียกค่า P@15, R@15 และ F1@15 ของรอบหลักว่า P@10, R@10 และ F1@10
+
+เมื่อใช้ `problem_source=gold`, `top_k=15` ค่า `h2l-hybrid` nDCG@10 เพิ่มเป็น **0.375836** และ MAP **0.245003** เทียบกับ detected **0.291654** และ **0.171716** เป็น reference ที่ชี้ว่ายังมีช่องว่างจากการตรวจจับปัญหา แต่ gold labels มาจากชุดข้อมูลที่ผู้ประเมินมีอยู่แล้ว จึงไม่ใช่ผลของระบบที่นำไปใช้กับเคสใหม่ และไม่ใช่เพดานเชิงทฤษฎีของ retrieval
+
+> **ที่มา**: `proper_eval_latest_summary.json` ใน [`proper_eval_current_k5/`](../evaluation_results/proper_eval_current_k5/), [`k10/`](../evaluation_results/proper_eval_current_k10/), [`k15/`](../evaluation_results/proper_eval_current_k15/), [`k20/`](../evaluation_results/proper_eval_current_k20/) และ [`gold/`](../evaluation_results/proper_eval_current_gold/)
 
 ---
 
 ## 5.2 อภิปรายผลเชิงวิชาการและกรณีศึกษาเชิงลึก (Academic Discussion & Case-Based Evidence)
 
-### 5.2.1 H2L ในฐานะ Scoring and Safety Control Layer
+### 5.2.1 ความท้าทายของการตรวจจับปัญหาภาษาไทย
 
-ข้อค้นพบหลักของงานวิจัยนี้คือ H2L ไม่ได้มีคุณค่าเพียงเพราะการปรับเพิ่มตัวเลขประสิทธิภาพการค้นคืน (Retrieval Metrics) เท่านั้น แต่มีคุณค่าในฐานะ **ชั้นควบคุมความถูกต้องและความปลอดภัยเชิงโครงสร้าง (Structural Safety & Control Layer)** ที่ประยุกต์ครอบบน retrieval backbone ได้ **แต่มีเงื่อนไข** — `h2l-hybrid` เหนือ `basic` hybrid และ `h2l-bm25` เหนือ BM25 อย่างมีนัยสำคัญทุกเมทริกซ์ (effect size +0.40 ถึง +0.75) แต่ไม่ยก dense retrieval ล้วนอย่างมีนัยสำคัญและไม่ยก HyDE เลย ข้อค้นพบที่สำคัญไม่แพ้กันคือ **บทบาทของ Cross-Encoder Reranker ในฐานะด่านชดเชย** — เคสที่ L1 ตรวจจับได้เกิน 11 รหัสให้ผลลบเมื่อไม่มี reranker (−0.0258) แต่ยังให้ผลบวกเมื่อมี (+0.0672) สถาปัตยกรรม H2L มีจุดเด่นสำคัญ 4 ประการ:
+ปัญหาทางสังคมสงเคราะห์ต้องแยกทั้งอาการที่ยืนยัน อดีตที่สิ้นสุดแล้ว เหตุการณ์ของบุคคลอื่น และปัญหาที่แฝงอยู่ในข้อความเดียวกัน ความถูกต้องของรหัสจึงไม่อาจประเมินจากการพบคำสำคัญเพียงอย่างเดียว ผล L2 รอบปัจจุบันของ Typhoon2-8B ให้ macro precision **40.47%**, macro recall **48.73%**, macro-F1 **42.45%** และ Exact Match **24.75%** บน test split 101 เคส ผลนี้ยังมีทั้งรหัสขาดและรหัสเกิน และไม่สนับสนุนการแทนการวินิจฉัยของผู้เชี่ยวชาญ
 
-1. **Problem-Aware Alignment:** นำหมวดหมู่ปัญหามาตรฐาน (Taxonomy) ที่สกัดได้จากข้อความจริง ไปช่วยควบคุมขอบเขตและปรับอันดับเอกสาร
-2. **Negation & Context Suppression:** ลดอัตราการเกิด False Positive จากคำปฏิเสธ ประโยคอ้างถึงบุคคลอื่น หรือเหตุการณ์ในอดีต
-3. **Operational Review Status:** สรุปผลลัพธ์แยกตามระดับความมั่นใจทางคลินิกและสังคมสงเคราะห์ ได้แก่ `confirmed`, `needs_review`, `verify_documents` และ `filtered`
-4. **Transparent Traceability:** เปิดเผยเส้นทางการตัดสินใจของ AI (Execution Traces) ผ่าน Semantic Map ทำให้ผู้ปฏิบัติงานตรวจสอบย้อนกลับได้ทุกขั้นตอน
+ตารางพัฒนาการ detector v0–v4 เดิมถูกถอนจากบทที่ 4 เนื่องจากไม่มี artifact รายเคสและคู่ discordant รองรับ จึงไม่ใช้ยืนยันผลสุดท้ายหรือแนวโน้มของระบบปัจจุบัน
 
----
+### 5.2.2 H2L ในฐานะ Scoring and Safety Control Layer
 
-### 5.2.2 การวิเคราะห์กรณีศึกษาเชิงลึกใน 6 สถานการณ์จริง (In-Depth Case-Based Analysis)
+ผลปัจจุบันสนับสนุนการออกแบบให้ตรวจสอบเส้นทางจากข้อความไปยังรหัสปัญหา คำค้นที่ขยาย และเอกสารที่คืนได้ แต่หลักฐานด้าน retrieval และ safety ต้องตีความแยกกัน ผล hybrid ที่เหนือ baseline อย่างมีนัยสำคัญรวมทั้งผลของ expansion และ scoring ขณะที่แขน expansion control ให้ค่าใกล้ H2L-hybrid มาก จึงลดน้ำหนักคำอธิบายเดิมที่ยกผลส่วนใหญ่ให้ scoring หรือ reranker เพียงองค์ประกอบเดียว
 
-เพื่อให้เห็นภาพการทำงานของ H2L ในสภาวะการณ์จริง งานวิจัยนี้ได้สกัดกรณีศึกษาจากชุดทดสอบมาตรฐาน 100 กรณีศึกษา มาทำการอภิปรายเปรียบเทียบเชิงลึกใน 6 สถานการณ์สำคัญ ดังนี้:
+ระบบจึงควรนำเสนอรหัสที่ตรวจจับได้พร้อมบริบท เหตุผลของ gate และสถานะให้ผู้ปฏิบัติงานทบทวน การเรียกสถานะว่า `confirmed`, `needs_review`, `verify_documents` หรือ `filtered` เป็นกลไกจัดงานให้ผู้ใช้ ไม่ใช่หลักฐานว่าความถูกต้องเชิงคลินิกของสถานะนั้นผ่านการรับรองแล้ว
 
-```
-+---------------------------------------------------------------------------------------------------+
-| SUMMARY OF CASE-BASED EMPIRICAL EVIDENCE (100-CASE BENCHMARK MATRIX)                              |
-+----------------------+---------------------------------+-------------------+----------------------+
-| Case Scenario        | Case ID & Real Description      | Naive RAG nDCG@5  | H2L-Hybrid nDCG@5   |
-+----------------------+---------------------------------+-------------------+----------------------+
-| 1. Multi-dimensional | DISABLED_006 (CP + Pneumonia)   | 0.5036            | 0.9328 (+85.2%) 🏆   |
-| 2. Confounding Text  | CHILD_004_PAR_01 (Diarrhea/Abuse| 0.2576            | 0.7654 (+197.1%) 🏆  |
-| 3. Low-Context Short | TINY_ABUSE_01 ("ถูกทำร้ายร่างกาย")| 0.0000            | 0.5013 (Recovered) 🏆 |
-| 4. Short Mental Health| TINY_MENTAL_01 ("เป็นโรคจิตเภท") | 0.8262            | 1.0000 (+21.0%) 🏆   |
-| 5. Negation Polarity | NEG_LM_POS_V2 (Loan Shark Debt) | 0.6131            | 1.0000 (+63.1%) 🏆   |
-| 6. Over-filtering    | SHORT_ELDER_01 (Stroke/Diabetes)| 1.0000 (BM25)     | 1.0000 (Recovered) ⚖️|
-+----------------------+---------------------------------+-------------------+----------------------+
-```
+### 5.2.3 กรณีศึกษาจากผลปัจจุบัน
 
-#### **สถานการณ์ที่ 1: กรณีศึกษาที่มีความซับซ้อนและมีปัญหาร่วมหลายมิติ (Complex Multi-dimensional Cases)**
-* **กรณีศึกษาตัวอย่าง: `DISABLED_006`**
-  * *ข้อความเคส:* "เด็กหญิงอายุ 8 ปี เป็นโรค Cerebral Palsy (อัมพาตสมองพิการ) แบบ Spastic Quadriplegia อัมพาตทั้ง 4 แขนขา พูดไม่ชัด กลืนลำบาก มีอาการปอดบวมช้ำ..."
-  * *Expected Taxonomy:* `['G80.0', 'J18', '0301', '1001', '1405']` (โรคพิการ, ปอดบวม, ปัญหาครอบครัว, ยากจน, สิทธิการรักษา)
-  * *ผลการค้นคืน:* **`H2L-Hybrid` ทำ nDCG@5 = 0.9328** ในขณะที่ **`Naive RAG` ทำ nDCG@5 = 0.5036** (ต่างกันสูงถึง **+0.4292** หรือเพิ่มขึ้น +85.2%)
-  * *อภิปรายผล:* ระบบ Naive RAG แบบเดิมถูกรบกวนด้วยคำบรรยายอาการทางการแพทย์ที่ยาว ทำให้เอกสารระเบียบสิทธิคนพิการและทุนสงเคราะห์หลุดไปอยู่อันดับท้ายๆ ในขณะที่ H2L สามารถแยกแยะและสกัดรหัสปัญหาออกเป็น 4 หมวดหมู่อย่างเป็นระบบ ส่งผลให้ขั้นตอน Hybrid Retrieval และ Reranking สามารถดึงเอกสารคู่มือสิทธิคนพิการและสวัสดิการสังคมขึ้นมาติดอันดับ Top-5 ได้อย่างแม่นยำ
+ตารางต่อไปแสดง nDCG@10 จากรอบเดียวกับผลหลัก โดยจำนวนรหัสเป็นจำนวนที่ส่งเข้าสู่แขน H2L-hybrid ใน artifact รอบนี้ ไม่ใช่จำนวน raw L1 candidates จากรอบเก่า
 
-#### **สถานการณ์ที่ 2: กรณีศึกษามีคีย์เวิร์ดอาการทางกายบังปัญหาสังคมแฝง (Confounding Physical Symptoms vs. Hidden Social/Child Protection Issues)**
-* **กรณีศึกษาตัวอย่าง: `CHILD_004_PAR_01`**
-  * *ข้อความเคส:* "เด็กชายอายุ 12 ปี ป.6 เข้ารับการรักษาจากอาการท้องเสียรุนแรง ตรวจพบว่าได้รับการทารุณกรรมจากบิดาเลี้ยง มีรอยช้ำที่แขนและหลังหลายจุด..."
-  * *Expected Taxonomy:* `['T74.1', '0201', '1601']` (การถูกทารุณกรรมเด็ก, ปัญหาระหว่างบิดาเลี้ยง, สุรา/สารเสพติด)
-  * *ผลการค้นคืน:* **`H2L-Hybrid` ทำ nDCG@5 = 0.7654** ในขณะที่ **`Naive RAG` ทำ nDCG@5 = 0.2576** (ต่างกันถึง **+0.5078**)
-  * *อภิปรายผล:* ระบบ Naive RAG ถูกเบี่ยงเบนด้วยคำว่า "ท้องเสีย" จึงดึงเฉพาะเอกสารแนวทางรักษาโรคทางเดินอาหารขึ้นมา ส่งผลให้ nDCG@5 ต่ำเพียง 0.2576 แต่ระบบ H2L สามารถสกัดรหัสการทารุณกรรมเด็ก (`T74`) ออกมาได้สำเร็จ จึงช่วยดึงเอกสารกฎหมาย พ.ร.บ. คุ้มครองเด็ก และขั้นตอนการส่งต่อสวัสดิภาพเด็กขึ้นมาเป็นเอกสารอันดับแรกๆ
+| Case ID | รหัสตรวจจับ | BM25 | H2L-BM25 | Basic hybrid | Expand-hybrid | H2L-hybrid |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `IMPLICIT_051F27` | 1 | 0.0000 | 0.0000 | 0.1528 | 0.0544 | 0.0544 |
+| `ADV_004` | 1 | 0.0000 | 0.0000 | 0.7654 | 0.0000 | 0.0000 |
+| `ADV_009` | 1 | 0.0000 | 0.3040 | 0.0000 | 0.1383 | 0.1383 |
+| `ADV_001` | 1 | 0.0000 | 0.1524 | 0.0000 | 0.5524 | 0.5524 |
+| `FAMILY_001` | 6 | 0.5841 | 0.3951 | 0.3049 | 0.3254 | 0.3254 |
+| `DISABLED_006` | 4 | 0.2153 | 0.2424 | 0.1017 | 0.1925 | 0.1925 |
+| `TINY_ABUSE_01` | 2 | 0.4968 | 0.5421 | 0.4113 | 0.5909 | 0.5909 |
 
-#### **สถานการณ์ที่ 3: กรณีศึกษาข้อความสั้นมากและขาดบริบทแวดล้อม (Extremely Short / Low Context Inputs)**
-* **กรณีศึกษาตัวอย่าง: `TINY_ABUSE_01` ("ถูกทำร้ายร่างกาย...") และ `TINY_MENTAL_01` ("เป็นโรคจิตเภท...")**
-  * *ผลการค้นคืน:* ในเคส `TINY_ABUSE_01` **`Naive RAG` ล้มเหลวโดยสิ้นเชิง (nDCG@5 = 0.0000)** เนื่องจากข้อความขาดบริบทแวดล้อมสำหรับการสร้าง Dense Embedding เวกเตอร์ แต่ **`H2L-Hybrid` กู้คืนคะแนนขึ้นมาเป็น nDCG@5 = 0.5013** และในเคส `TINY_MENTAL_01` **`H2L-Hybrid` ทำ nDCG@5 = 1.0000** (สูงกว่า Naive RAG ที่ได้ 0.8262)
-  * *อภิปรายผล:* ข้อความสั้นเพียงไม่กี่คำสร้างปัญหารุนแรงต่อระบบ Vector Search ดั้งเดิมเพราะขาดมิติทางคำศัพท์ แต่โครงสร้าง L1-Context Map ของ H2L สามารถจับคู่หมวดหมู่ปัญหามาตรฐาน (`T74` และ `F20`) ได้ทันที จึงช่วยชี้นำให้ขั้นตอน Retrieval ค้นพบเอกสารแนวทางช่วยเหลือและระเบียบสิทธิได้อย่างถูกต้อง
+`IMPLICIT_051F27` ไม่ได้แสดงการพลิกผลดีขึ้นตามบทวิเคราะห์รอบเก่า: รอบนี้ H2L-BM25 ยังได้ศูนย์ และ H2L-hybrid ต่ำกว่า basic hybrid ส่วน `ADV_004` แขน H2L-hybrid ลดจาก 0.7654 เป็นศูนย์ แม้ค่าเฉลี่ยทั้ง benchmark ดีขึ้น จึงไม่ควรใช้เคส implicit หรือ adversarial เป็นตัวอย่างความสำเร็จทั่วไปโดยไม่อ่านผลใหม่
 
-#### **สถานการณ์ที่ 4: กรณีศึกษาย้อนศรประโยคปฏิเสธและบริบทลวง (Negation & Sentence Polarity Control)**
-* **กรณีศึกษาตัวอย่าง: `NEG_LM_POS_V2` (ปัญหาหนี้นอกระบบจริง) เปรียบเทียบกับ `NEG_LM_NEG_V2` (ประโยคปฏิเสธหนี้)**
-  * *ข้อความเคส `NEG_LM_POS_V2`:* "ครอบครัววิกฤตหนัก พ่อแม่ไปเล่นพนันเพื่อหาทางรอดแต่กลับเป็นหนี้นอกระบบหลายแสน มีแก๊งทวงหนี้มาข่มขู่..." -> **`H2L-Hybrid` ได้ nDCG@5 = 1.0000** (Naive RAG ได้ 0.6131)
-  * *ข้อความเคส `NEG_LM_NEG_V2`:* "ญาติระบุว่าบ้านนี้ไม่ได้มีหนี้นอกระบบเลย ปฏิเสธว่าไม่เคยเล่นพนัน เรื่องแก๊งทวงหนี้มาข่มขู่ไม่เป็นความจริง..."
-  * *อภิปรายผล:* ในเคสปฏิเสธ `NEG_LM_NEG_V2` ระบบ H2L Polarity Gate สามารถตรวจจับคำปฏิเสธ ("ไม่ได้มี", "ปฏิเสธว่า", "ไม่เป็นความจริง") และสั่งยับยั้ง (Suppress) รหัสปัญหา `1002` (หนี้นอกระบบ) ได้สำเร็จ ป้องกันไม่ให้ระบบดึงเอกสารช่วยเหลือหนี้นอกระบบมาแนะนำผิดพลาด ซึ่งระบบ Naive RAG ดั้งเดิมไม่สามารถทำได้
+`ADV_009` และ `ADV_001` แสดงผลบวกในบาง backbone แต่คะแนน H2L-hybrid เท่ากับ Expand-hybrid ในสองเคสนี้ จึงยังแยกเครดิตให้ scoring ไม่ได้ สำหรับ `FAMILY_001` H2L-BM25 ต่ำกว่า BM25 แต่แขน hybrid ดีขึ้นเล็กน้อย ขณะที่ `DISABLED_006` และ `TINY_ABUSE_01` ดีขึ้นจาก baseline ทั้งสอง backbone ผลเหล่านี้แสดงความแตกต่างรายเคส แต่ยังไม่พิสูจน์เหตุเชิงกลไก เช่น prior dilution หรือประโยชน์จำเพาะของ reranker โดยลำพัง
 
-#### **สถานการณ์ที่ 5: ปรากฏการณ์ Over-filtering และการกู้คืนด้วย Hybrid Reranking (Over-filtering Bottlenecks & Recovery)**
-* **กรณีศึกษาตัวอย่าง: `SHORT_ELDER_01`**
-  * *ข้อความเคส:* "ผู้ป่วยหญิงอายุ 78 ปี เป็นโรคหลอดเลือดสมอง ติดเตียง มีแผลเบาหวานที่เท้า..."
-  * *Expected Taxonomy:* `['I64', 'E11.5']`
-  * *ผลการประเมิน:* **`BM25 Only` ทำ nDCG@5 = 1.0000**, **`H2L-BM25` ลดลงเหลือ `0.6309`** แต่ **`H2L-Hybrid` ดึงคะแนนกลับมาเป็น `1.0000` สมบูรณ์**
-  * *อภิปรายผล:* กรณีนี้แสดงปรากฏการณ์ Over-filtering เมื่อใช้ H2L ร่วมกับ BM25 ล้วนๆ และแสดงว่า `H2L-Hybrid` สามารถกู้คืนอันดับเอกสารในตัวอย่างนี้ได้ อย่างไรก็ตาม หลักฐานรายกรณีไม่เพียงพอที่จะสรุปว่า Hybrid Reranking ขจัด Over-filtering ได้ทุกกรณี
+> **ที่มา**: [`proper_eval_latest_cases.json`](../evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json) ฟิลด์ `per_strategy` และ `metrics.num_detected_problems`
 
-#### **สถานการณ์ที่ 6: คีย์เวิร์ดลวงและการกด False Positive (Adversarial Distractors & False Positive Suppression)**
-* **กรณีศึกษาตัวอย่าง: `ADV_009`**
-  * *ข้อความเคส:* "ผู้รับบริการซึ่งเป็นครูใช้คลิปจำลองการทำร้ายร่างกายในการอบรม ไม่ได้เกิดเหตุกับตนเอง แต่กำลังถูกทวงหนี้นอกระบบและค้างชำระหลายเดือน..."
-  * *Expected Taxonomy:* `['1002']` (หนี้นอกระบบเท่านั้น)
-  * *ผลการประเมิน:* **`H2L-BM25` ได้ nDCG@5 = 0.5000** (โดนรหัส `T74` ลวง) แต่ **`H2L-Hybrid` ได้ nDCG@5 = 1.0000**
-  * *อภิปรายผล:* ในกรณีที่มีคีย์เวิร์ดลวง ("ทำร้ายร่างกาย" ในบริบทการสอน) L1 Detector อาจสกัดรหัส `T74` ติดเข้ามา ส่งผลให้ BM25 ดึงเอกสารเรื่องความรุนแรงปะปนเข้ามา แต่โครงสร้าง `H2L-Hybrid` ใช้ Cross-Encoder Reranker ทำการคัดแยกบริบทความหมายที่แท้จริง ตัด Noise ออก และดันเอกสารหนี้นอกระบบขึ้นสู่อันดับ 1 ได้อย่างแม่นยำ
+### 5.2.4 การเปรียบเทียบแบบจำลอง L2: Typhoon2-8B และ Typhoon2.1-Gemma3-4B
 
----
+การเปรียบเทียบปัจจุบันรันโมเดลละหนึ่งรอบบน 101 เคส โดย `with_retrieval=false` จึงวัดการตรวจจับและ latency ของ L2 ไม่ใช่คุณภาพ retrieval ข้ามโมเดล
 
-### 5.2.3 การเปรียบเทียบแบบจำลองข้ามสถาปัตยกรรมแบบพรรณนา (Single-Run Cross-Model Comparison)
+| ตัวชี้วัด | Typhoon2-8B | Typhoon2.1-Gemma3-4B |
+| :--- | ---: | ---: |
+| Macro precision | 40.47% | 37.43% |
+| Macro recall | 48.73% | 46.67% |
+| Macro-F1 | 42.45% | 39.74% |
+| Exact Match | 24.75% | 16.83% |
+| Micro-F1 | 41.29% | 43.60% |
+| Median L2 latency | 25.882 วินาที | 14.148 วินาที |
+| p95 L2 latency | 91.043 วินาที | 28.019 วินาที |
 
-ผลการประเมินข้ามโมเดลภาษาขนาดใหญ่ 2 โมเดล (`Typhoon2-8B`, `Typhoon-Gemma3-4B`) มีเพียง 1 รอบต่อกรณี จึงใช้เปรียบเทียบเชิงพรรณนาและยังไม่ใช้ยืนยันความเสถียรระหว่างรอบ:
+Typhoon2-8B มีค่าเฉลี่ย macro-F1 และ Exact Match สูงกว่า แต่ Gemma3-4B มี micro-F1 สูงกว่าและ median latency ต่ำกว่าประมาณ 45.34% ทั้งสองโมเดลเรียก L2 ใน 88/101 เคส โดย Typhoon2-8B มี degraded calls 2 ครั้ง ส่วน Gemma3-4B ไม่มี ผลจับคู่รายเคสมี Typhoon2-8B F1 สูงกว่า 18 เคส, Gemma3-4B สูงกว่า 11 เคส และเสมอ 72 เคส เมื่อคำนวณ paired two-sided Wilcoxon จาก `per_case[model][].detector_metrics` ของ artifact ปัจจุบันและปรับ Holm บน family 5 metrics ตามตาราง 4.10 พบ Exact Match (`p_holm = 0.0234`) และ Jaccard (`0.0392`) ผ่านเกณฑ์ แต่ Macro-F1 (`0.1707`), Macro-P (`0.1707`) และ Macro-R (`0.2393`) ไม่ผ่าน ตัวเลขนี้เป็นการคำนวณจากรอบปัจจุบัน ไม่ใช้ p-value ของรอบเก่า และหนึ่งรอบยังไม่เพียงพอสำหรับข้อสรุปเรื่องความเสถียรของ LLM
 
-1. **ผล detector ใกล้เคียงกันในรอบที่บันทึก:** Macro F1 อยู่ระหว่าง `0.3624` ถึง `0.3632` และ nDCG@10 ของ H2L-Hybrid อยู่ระหว่าง `0.2750` ถึง `0.2809` แต่ช่วงที่แคบนี้ยังไม่ใช่หลักฐานความเสถียรเชิงสถิติ
-2. **Latency แตกต่างกันตามโมเดล:** Median L2 latency เท่ากับ `14.37`, `22.25` และ `20.85` วินาทีสำหรับ Gemma 3, Typhoon 8B และ Typhoon-Gemma3 ตามลำดับ การเลือกโมเดลจึงต้องพิจารณาทั้งคุณภาพและเวลา แต่ยังควรรันวัดซ้ำก่อนสรุปเชิงปฏิบัติการ
+> **ที่มา**: [`l2_model_comparison_current.json`](../evaluation_results/model_comparison/l2_model_comparison_current.json) ฟิลด์ `aggregates`, `paired_comparisons` และ `metadata`
 
 ---
 
 ## 5.3 ข้อจำกัดของการวิจัย (Limitations)
 
-1. **ขนาดและความสมดุลของคลังเอกสารอ้างอิง (Corpus Size & Balance):** คลังเอกสารที่ใช้ทดสอบมีเอกสารต้นทาง **14 ฉบับ** แตกออกเป็น 896 chunks และกระจายตัวไม่สมดุลอย่างมาก — 861 จาก 896 chunks (96.1%) มาจากเอกสารเพียง 3 ฉบับ ขณะที่ พ.ร.บ. สำคัญหลายฉบับมีเพียง 2–5 chunks ความไม่สมดุลนี้ทำให้เคสที่ต้องอ้างกฎหมายเฉพาะทางมีเอกสารให้ค้นน้อยมาก และเป็นสาเหตุที่ 27 จาก 31 เคสที่ระบบเสมอกับ baseline ได้คะแนนศูนย์ทั้งคู่ (นับจาก `data/vector_db_lancedb/metadata.json` ฟิลด์ `source_document`)
-2. **ความซับซ้อนของภาษาถิ่นและคำสแลง:** ระบบยังพึ่งพาการตรวจจับคีย์เวิร์ดและบริบทมาตรฐาน การรับมือกับภาษาพูดที่ไม่เป็นทางการ ภาษาถิ่น หรือคำสแลงในโซเชียลมีเดียยังต้องการการขยายพจนานุกรมบริบทเพิ่มเติม
-3. **ข้อจำกัดด้านเวลาประมวลผล (Latency):** สถาปัตยกรรม H2L-Hybrid ที่ใช้ Cross-Encoder Reranking มีเวลาประมวลผลเฉลี่ย ~1.04 วินาทีต่อเคส ซึ่งหากนำไปใช้ในบริการที่มีปริมาณผู้รับบริการพร้อมกันจำนวนมาก (High-Throughput Concurrent Users) อาจต้องมีการปรับแต่งระบบ Caching เพิ่มเติม
-4. **ความเป็นปัจจุบันของหลักฐาน Retrieval:** frozen matrix ใช้ taxonomy คนละ hash กับ runtime ปัจจุบัน จึงต้องรัน matrix และสถิติใหม่ก่อนอ้างผลกับระบบรุ่นปัจจุบัน
+1. **ขนาดและความสมดุลของคลังเอกสาร:** คลังมีเอกสารต้นทาง 14 ฉบับ รวม 896 chunks โดย 861 chunks (96.1%) มาจากเพียง 3 ฉบับ ข้อจำกัดด้านความครอบคลุมและการกระจายเอกสารกระทบทั้งโอกาสพบเอกสารและคะแนนที่วัดได้ การมี 18 เคสที่ไม่มี qrels บวกยังทำให้คะแนนศูนย์บางส่วนตีความได้ต่างจากการจัดอันดับเอกสารที่มีอยู่แล้วผิด
+2. **แหล่งที่มาของกรณีศึกษา:** ข้อมูลรวม 226 เคสมีทั้งบันทึกเดิมและ augmentation; ตัวนับตาม audit rule จัดเป็น original/no-tag 105 และ augmentation 121 เคส โดย no-tag ไม่ยืนยันว่าเป็นเคสภาคสนามทั้งหมด จึงยังไม่ใช่ตัวแทนภาษาบันทึกทุกหน่วยงาน ภาษาเฉพาะถิ่น คำสแลง และโครงสร้างเรื่องเล่าที่ยาวกว่าชุดนี้ต้องได้รับการประเมินเพิ่มเติม
+3. **หน่วยเวลาที่วัดต่างกัน:** `retrieval_time` ของ H2L-hybrid เฉลี่ย 19.8 วินาที (ก่อนปัดเศษ 19.788 วินาที; median 20.412 วินาที) เทียบกับ basic 18.289 วินาที และ BM25 0.003 วินาที แต่ evaluator ตรวจจับและ cache problems ก่อนเริ่มจับเวลา retrieval ค่านี้จึง **ไม่รวม L1/L2 detection** และไม่ใช่ latency ตั้งแต่ผู้ใช้ส่งข้อความจนได้คำตอบ ตัวเลข L2 ในหัวข้อ 5.2.4 เป็นการวัดแยกต่างหาก ไม่ควรนำค่ากลางมาบวกแล้วถือเป็น end-to-end measurement
+4. **ขอบเขตของ qrels:** ผลหลักใช้ automated keyword matching ของ taxonomy แม้ใช้ตัวหาร corpus เดียวกันครบ 12 กลยุทธ์แล้ว ก็ยังมี circularity และยังไม่ใช่หลักฐานคุณภาพหรือความปลอดภัยทางคลินิก
+5. **Human relevance judgment มี coverage จำกัด:** artifact การประเมินผู้เชี่ยวชาญเดิมมี 3 คนตัดสิน 100 คู่จาก pool 5,497 คู่ (1.82%) ได้ Fleiss' κ = 0.5089, unanimous agreement 56% และ pairwise Cohen's kappa 0.4941–0.6729 เป็นการตัดสินความเกี่ยวข้องของเอกสารใน pool เดิม ไม่ใช่ detector-label agreement และยังไม่ได้ rerun ให้ครอบคลุม 12 กลยุทธ์ของผลล่าสุด จึงไม่ใช่ human ceiling ของ Exact Match หรือ macro-F1
+6. **ขอบเขตของ ablation:** RQ1 ไม่พบประโยชน์ส่วนเพิ่มของ L2 หลัง correction, RQ4 ใช้ oracle stratification, RQ6 ใช้ตัวหารภายในรายการที่คืน และ sensitivity วัดเฉพาะ score function ข้อจำกัดเหล่านี้ทำให้ไม่สามารถจัดอันดับความสำคัญของทุก component หรืออ้างความเสถียรทั้งระบบจากตัวเลขชุดเดียวได้
+7. **การรันซ้ำและทรัพยากร:** benchmark และ L2 comparison ใช้หนึ่งรอบ การทำงานของ LLM มี timeout/retry/degraded path และเครื่องที่ใช้ embedding บน MPS กับ reranker บน CPU ผลเวลาและความแปรปรวนจึงยังไม่แทนสภาพแวดล้อม production
+
+> **ที่มา**: [`metadata.json`](../data/vector_db_lancedb/metadata.json), metadata ของผลปัจจุบัน, [`relevance_judgment_agreement.json`](../evaluation_results/relevance_judgment_agreement.json) และ [`corpus_qrels_human.json`](../evaluation_results/corpus_qrels_human.json)
 
 ---
 
 ## 5.4 ภัยคุกคามต่อความเที่ยงตรงของงานวิจัย (Threats to Validity)
 
 ### 5.4.1 Internal Validity
-ความเที่ยงตรงภายในอาจได้รับผลกระทบจากความผิดพลาดของ Detector (Detector Error Propagation) โดยหาก L1/L2 Detector สกัดรหัสปัญหาผิดพลาด อาจส่งผลกระทบต่อขั้นตอน Pre-filtering ของ Retrieval เพื่อลดผลกระทบนี้ งานวิจัยได้ออกแบบให้ `H2L-Hybrid` ใช้ Soft Multi-vector Score Fusion และ Rerank ซึ่งช่วยบรรเทาความผิดพลาดในชั้น Detector ได้อย่างมีประสิทธิภาพ
+
+Detector error สามารถเปลี่ยนทั้งคำค้นที่ขยายและน้ำหนัก H2L จึงอาจทำให้ค่าเฉลี่ยดีขึ้นพร้อมกับบางเคสแย่ลง การใช้ detection ชุดเดียวกันใน baseline–expansion–H2L ของรอบเดียวช่วยควบคุมความต่างนี้ แต่ผล top_k และ gold reference เป็นคนละ run จึงควรอ่าน provenance ของแต่ละรอบก่อนอ้างการเปลี่ยนแปลงว่าเกิดจากตัวแปรเดียว RQ2–RQ6 ใช้ detection cache ส่วน RQ1 รันตรวจจับโดยตรง ข้อสรุปของสองกลุ่มจึงมีเงื่อนไขต่างกัน
 
 ### 5.4.2 Construct Validity
-ความเที่ยงตรงเชิงโครงสร้างได้รับการคุ้มครองโดยการแยกแปรผลระหว่าง **Retrieval Metrics (MAP, MRR, nDCG)** และ **Safety Metrics (Polarity Accuracy, NDR, FPR)** ออกจากกันอย่างชัดเจน เพื่อป้องกันอคติจากการนำตัวเลขวัดการจัดอันดับเพียงอย่างเดียวมาเป็นตัวแทนความปลอดภัยของระบบ AI
+
+การใช้ [`automated_corpus_qrels_current.json`](../evaluation_results/automated_corpus_qrels_current.json) ทำให้ตัวหาร total relevant, AP และ IDCG ของ benchmark หลักเป็นระดับ corpus และเหมือนกันทุกกลยุทธ์ แต่ยังตัดสินจากคำสำคัญของ gold taxonomy ขณะเดียวกัน `expand_query_with_problems()` เติมชื่อและคำสำคัญจาก taxonomy เข้าสู่ query ความคล้ายกันของสัญญาณทั้งสองฝั่งอาจเอื้อให้แขน expansion และ H2L ได้คะแนนสูงโดยยังไม่ยืนยันว่าตอบโจทย์ผู้ใช้ได้ดีขึ้น
+
+รอบปัจจุบันเพิ่ม `expand-*` ครบ 4 backbone แล้ว จึงมีแขนควบคุมสำหรับแยกผลการขยายคำค้นในระดับพรรณนา ผล `expand-hybrid` ที่ใกล้ `h2l-hybrid` ชี้ว่าคำอธิบายเชิง scoring ต้องระมัดระวังขึ้น แต่ยังต้องมีการทดสอบจับคู่ระหว่างสองแขนและ qrels ที่เป็นอิสระจาก taxonomy เพื่อยืนยันผล การเพิ่มแขนควบคุมไม่ได้ลบ circularity ของตัวผู้ตัดสิน relevance
+
+Retrieval metrics, polarity metrics และ detector metrics วัดคนละสิ่งกัน ค่า nDCG/MAP สูงจึงไม่ทดแทนความถูกต้องของรหัสหรือการยับยั้งรหัสลวง ค่า RQ6 และ score-function sensitivity ยังต้องแยกจาก corpus-level retrieval ด้วย
 
 ### 5.4.3 External Validity
-ความเที่ยงตรงภายนอกได้รับการประเมินเบื้องต้นด้วยชุดทดสอบ 100 กรณีที่ครอบคลุมเคสทั่วไป เคสยาก เคสปฏิเสธ และเคสท้าทาย แต่ยังไม่สามารถรับประกันการถ่ายโอนไปยังองค์กรหรือข้อมูลภาคสนามอื่น การใช้งานจริงต้องประเมินซ้ำกับข้อมูลเฉพาะหน่วยงานและกำหนดกระบวนการ human review
+
+ชุดทดสอบ 101 เคสและคลัง 14 ฉบับสนับสนุนข้อสรุปเฉพาะสภาพการทดลองนี้ การย้ายหน่วยงานหรือกฎระเบียบอาจเปลี่ยนทั้งภาษา taxonomy และเอกสารอ้างอิง ต้องประเมินกับเคสภาคสนามใหม่โดยผู้เชี่ยวชาญและกำหนด human review ก่อนใช้ช่วยตัดสินใจ
 
 ---
 
 ## 5.5 ข้อเสนอแนะสำหรับการวิจัยในอนาคต (Future Work)
 
-1. **การขยายสถาปัตยกรรมสู่ Multi-lingual Social Work Tasks:** พัฒนาและทดสอบ H2L กับข้อความภาษาต่างประเทศหรือภาษาเพื่อนบ้านในกลุ่มอาเซียนเพื่อรองรับแรงงานข้ามชาติ
-2. **การบูรณาการกับระบบสแกนเอกสารอัตโนมัติ (OCR to H2L Pipeline):** เชื่อมต่อ H2L เข้ากับระบบอ่านเอกสารประวัติผู้ป่วย/ผู้รับบริการในรูปแบบกระดาษ (Physical Case Files OCR) เพื่อแปลงข้อมูลเป็นรหัสปัญหาและแนะนำสิทธิโดยอัตโนมัติ
-3. **การพัฒนาโมเดลสกัดบริบทภาษาไทยเฉพาะทาง (Fine-tuned Thai Social Work LLM):** ทำการ Fine-tune โมเดลภาษาขนาดเล็ก (เช่น Gemma 3 4B หรือ Typhoon 8B) ด้วยคลังข้อมูลสังคมสงเคราะห์ภาษาไทยโดยตรง เพื่อลดเวลาประมวลผล L2 Detection ให้ต่ำกว่า 1 วินาที
+1. **ขยาย independent human qrels:** สร้าง pool ที่ครอบคลุมผลทั้ง 12 กลยุทธ์และเคสใหม่ ใช้ผู้ประเมินหลายคนพร้อมเกณฑ์ล่วงหน้า แล้วรัน corpus-level retrieval ซ้ำบน qrels ที่ coverage เพียงพอและเป็นอิสระจาก taxonomy keywords
+2. **ทดสอบผลส่วนเพิ่มเหนือ expansion:** เปรียบเทียบ `expand-*` กับ `h2l-*` แบบจับคู่โดยกำหนด family ของการทดสอบไว้ล่วงหน้า รายงานขนาดผลและช่วงความเชื่อมั่นเพื่อแยกความต่างเล็กน้อยออกจากประโยชน์ที่มีความหมายต่อผู้ใช้
+3. **พัฒนาการตรวจจับและขอบเขตบริบท:** ประเมิน code-level negation, ผู้ประสบเหตุ และเวลา โดยเฉพาะเคส partial negation และ adversarial ที่ต้องรักษารหัสจริงพร้อมยับยั้งรหัสลวง ควรวัด detector-label agreement โดยตรง
+4. **ทำ ablation ให้เทียบกันได้:** ปรับเส้นทาง RQ6 ให้ใช้ corpus qrels และตัวหารเดียวกับ benchmark หลักก่อนตีความขนาดผลข้ามการทดลอง แล้วประเมิน prior และ parameter sensitivity ผ่าน retrieval จริงเพิ่มจาก score-function OAT
+5. **รัน L2 ซ้ำและวัด workflow จริง:** เปรียบเทียบหลาย repeats รวม degraded calls วัด end-to-end latency บนฮาร์ดแวร์เป้าหมาย และทดสอบ selective triage หรือ asynchronous processing กับภาระงานพร้อมกัน
+6. **ขยายคลังและประเมินผลต่อผู้ใช้:** ปรับสมดุลเอกสารกฎหมายและคู่มือเฉพาะกลุ่ม แล้ววัดความถูกต้องของการอ้างอิง ภาระการทบทวน และประโยชน์ต่อการตัดสินใจของนักสังคมสงเคราะห์
 
 ---
 
 ## 5.6 บทสรุปสุดท้าย (Final Concluding Remarks)
 
-ผลการศึกษาสนับสนุนแนวคิดว่า **การพัฒนาระบบปัญญาประดิษฐ์เพื่อช่วยคัดกรองปัญหาสังคมและแนะนำสิทธิประโยชน์ในงานสังคมสงเคราะห์ ต้องพิจารณาร่วมกันทั้งการตรวจจับปัญหาตามหมวดหมู่มาตรฐาน (Taxonomy Detection), การควบคุมบริบทประโยคปฏิเสธ (Sentence Polarity Control), การค้นคืนข้อมูลเชิงความหมายแบบผสมผสาน (Hybrid Retrieval & Reranking) และการเปิดเผยเส้นทางการตัดสินใจที่ตรวจสอบย้อนกลับได้ (Explainability)**
+H2L เชื่อมการตรวจจับปัญหา การควบคุมบริบท และการค้นคืนเอกสารให้ตรวจสอบย้อนหลังได้ ผลล่าสุดครบ **12 กลยุทธ์ × 101 เคส** ให้ `h2l-hybrid` MAP **0.1717** และ nDCG@10 **0.2917** โดยเหนือ basic hybrid อย่างมีนัยสำคัญทั้ง 4 metrics หลัก แต่ expansion control ให้ผลใกล้กันมาก จึงยังไม่ควรให้เครดิตส่วนต่างทั้งหมดแก่ H2L scoring ส่วนคู่ HyDE ไม่พบประโยชน์ที่มีนัยสำคัญ และ RQ1 ยังไม่ยืนยันประโยชน์ส่วนเพิ่มของ L2 เหนือ L1-only หลัง correction
 
-จากการประเมินครบทั้ง 8 กลยุทธ์ × 101 เคส **`h2l-hybrid` เป็นระบบที่ดีที่สุด** (MAP 0.4354, nDCG@10 0.4654, MRR 0.4951) เหนือ `basic` hybrid ซึ่งเป็น baseline แข็งแรงที่สุดอย่างมีนัยสำคัญทุกเมทริกซ์ ส่วนคู่ BM25 ได้ผลชัดเจนที่สุดเชิงสัดส่วน (MAP +46.5%, nDCG@10 +43.6%) และบนชุด adversarial 21 เคส H2L ยกผลได้มากกว่าค่าเฉลี่ยทั้งชุดถึงสองเท่า ผล polarity เมื่อเปิด gate ได้ Accuracy = 88.12%, NDR = 55.56%, Precision = 71.43%, F1 = 0.6250 และ FPR = 4.82%
-
-หลักฐานนี้สนับสนุนการพัฒนาต่อในฐานะระบบช่วยตัดสินใจที่มี **มนุษย์กำกับเป็นเงื่อนไขบังคับ** ไม่ใช่ระบบตัดสินอัตโนมัติ เหตุผลคือ NDR ที่ 55.56% หมายความว่าเกือบครึ่งของเคสปฏิเสธยังหลุด gate และการตรวจจับรหัสมากเกินไปยังฉุดคุณภาพการจัดอันดับในเคสข้อความยาว ก่อนนำไปใช้งานจริงต้องดำเนินการเพิ่มอีก 4 ประการ คือ (1) รัน benchmark ให้ครบทั้ง 8 กลยุทธ์ (2) รัน ablation และ sensitivity analysis เพื่อแทนตารางที่ถอนออกไป (3) ขยายและปรับสมดุลคลังเอกสารจาก 14 ฉบับ และ (4) วัด Inter-Annotator Agreement เพื่อกำหนดเพดานประสิทธิภาพที่แท้จริง
-
+Polarity gate ให้ Accuracy **88.12%**, NDR **55.56%**, Precision **71.43%**, F1 **0.6250** และ FPR **4.82%** พร้อม joint pass เพียง **15.00%** บน adversarial cases ที่ประเมินร่วมได้ ผลจึงสนับสนุนการพัฒนาต่อในฐานะ **ระบบช่วยตัดสินใจที่มีมนุษย์กำกับ** การนำไปใช้จริงยังต้องอาศัย independent human qrels ที่ครอบคลุมขึ้น การประเมินรหัสปัญหาและบริบทโดยตรง การรันซ้ำ และการตรวจ workflow ภาคสนาม
 
 ---
+
+## 5.7 เอกสารอ้างอิงประจำบทที่ 5 (References - APA 7th Edition)
+
+กระทรวงการพัฒนาสังคมและความมั่นคงของมนุษย์. (2560). *ระเบียบกระทรวงการพัฒนาสังคมและความมั่นคงของมนุษย์ ว่าด้วยการสงเคราะห์ครอบครัวผู้มีรายได้น้อยและผู้ไร้ที่พึ่ง พ.ศ. 2560*. ราชกิจจานุเบกษา เล่ม 134 ตอนพิเศษ 171 ง. หน้า 10–13.
+
+กระทรวงสาธารณสุข. (2563). *คู่มือมาตรฐานการปฏิบัติงานสังคมสงเคราะห์ทางการแพทย์ (Medical Social Work Practice Standards)*. กรมการแพทย์ กระทรวงสาธารณสุข.
+
+Chapman, W. W., Bridewell, W., Hanbury, P., Cooper, G. F., & Buchanan, B. G. (2001). A simple algorithm for identifying negated findings and diseases in discharge summaries. *Journal of Biomedical Informatics*, 34(5), 301–310. https://doi.org/10.1006/jbin.2001.1029
+
+Cormack, G. V., Clarke, C. L., & Buettcher, S. (2009). Reciprocal rank fusion outperforms condorcet and individual rank learning methods. In *Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval* (pp. 758–759). https://doi.org/10.1145/1571941.1572114
+
+Harkema, H., Dowling, J. N., Thornblade, T., & Chapman, W. W. (2009). ConText: An algorithm for determining negation, experiencer, and temporality in clinical notes. *Journal of Biomedical Informatics*, 42(5), 839–851. https://doi.org/10.1016/j.jbi.2009.05.002
+
+Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W., Rocktäschel, T., Riedel, S., & Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *Advances in Neural Information Processing Systems*, 33, 9459–9474.
+
+Liu, Y., Cheng, H., Klopfer, R., Gormley, M. R., & Schaaf, T. (2021). Effective convolutional attention network for multi-label clinical document classification. In *Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing* (pp. 5941–5953). https://doi.org/10.18653/v1/2021.emnlp-main.481
+
+Mullenbach, J., Wiegreffe, S., Duke, J., Sun, J., & Eisenstein, J. (2018). Explainable prediction of medical codes from clinical text. In *Proceedings of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long Papers)* (pp. 1101–1111). https://doi.org/10.18653/v1/N18-1100
+
+Pipatanakul, K., Pora, P., Siripornpibul, P., Suwannagate, S., & Chuangsuwanich, E. (2024). Typhoon: Thai large language models. *arXiv preprint arXiv:2412.13702*.
+
+World Health Organization. (2019). *International statistical classification of diseases and related health problems (11th ed.)*. World Health Organization. https://icd.who.int/

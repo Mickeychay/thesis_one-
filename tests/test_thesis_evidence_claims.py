@@ -1,315 +1,332 @@
+import csv
 import hashlib
 import json
+import re
 import sys
+from collections import Counter, defaultdict
 from pathlib import Path
+from statistics import fmean
+
+import pytest
 
 from scripts.build_chapter4_evidence import EVIDENCE_SCOPE
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ACTIVE_CHAPTER5_FILES = (
-    ROOT / "md_report/THESIS_FULL_MASTER.md",
-    ROOT / "md_report/chapters/ch5_conclusion.md",
-    ROOT / "md_report/thesis_full_ch5_conclusion.md",
-)
+CH4 = ROOT / "md_report/chapters/ch4_results.md"
+CH5 = ROOT / "md_report/chapters/ch5_conclusion.md"
+MASTER = ROOT / "md_report/THESIS_FULL_MASTER.md"
+ACTIVE_CHAPTER5_FILES = (MASTER, CH5)
 HISTORICAL_CHAPTER4_FILES = (
-    ROOT / "md_report/chapters/ch4_results.md",
     ROOT / "md_report/thesis_full_ch4_results.md",
     ROOT / "md_report/thesis_ch4_verified_20260807.md",
 )
+STRATEGIES = {
+    "bm25_only", "naive_rag", "hyde", "basic",
+    "h2l-bm25", "h2l-naive_rag", "h2l-hyde", "h2l-hybrid",
+    "expand-bm25", "expand-naive_rag", "expand-hyde", "expand-hybrid",
+}
 
 
-def test_active_chapter5_claims_match_two_sided_single_run_evidence():
-    """Chapter 5 must not carry retracted or untraceable retrieval claims.
+def _json(path):
+    return json.loads((ROOT / path).read_text(encoding="utf-8"))
 
-    The frozen-matrix figures this test previously pinned (Holm p = 0.0676 /
-    0.0379 and MAP 0.2472 / MRR 0.2781 / nDCG@10 0.2763) could not be traced to
-    any artifact in the repository, so they were retracted on 2026-09-07 and
-    replaced with the BM25 -> H2L-BM25 pair measured on the current taxonomy.
-    """
-    stale_claims = (
-        "Holm p = 0.034",
-        "Holm p = 0.019",
-        "p >= 0.541",
-        "p ≥ 0.541",
-        "บนการรันประมวลผลซ้ำ 3 รอบ",
-        "98.2%",
-        "Production-Ready",
-        # Retracted frozen-matrix figures with no source artifact
-        "MAP = 0.2472",
-        "MRR = 0.2781",
-        "nDCG@10 = 0.2763",
-        "Holm p = 0.0676",
-        "Holm p = 0.3113",
-        "Accuracy = 89.00%",
+
+def _csv(path):
+    with (ROOT / path).open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _digest(path):
+    return hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+
+
+def _plain(text):
+    return text.replace("**", "").replace("`", "").strip()
+
+
+def _table_rows(text):
+    return [
+        [_plain(cell) for cell in line.strip().strip("|").split("|")]
+        for line in text.splitlines()
+        if line.lstrip().startswith("|")
+    ]
+
+
+def _assert_row_values(text, label, values):
+    """Match a named table row, so values elsewhere cannot mask stale cells."""
+    rows = [r for r in _table_rows(text) if r[0] == label or r[0].startswith(label + " (")]
+    rendered = [f"{value:.4f}" for value in values]
+    assert any(row[1:1 + len(rendered)] == rendered for row in rows), (
+        f"{label}: expected row cells {rendered}; found {rows}"
     )
 
+
+def _section(text, start, end):
+    assert start in text, f"missing section {start}"
+    return text.split(start, 1)[1].split(end, 1)[0]
+
+
+def _means(rows, column="variant"):
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row[column]].append(row)
+    return groups
+
+
+def test_active_chapter5_claims_do_not_restore_retracted_evidence():
+    stale_claims = (
+        "Holm p = 0.034", "Holm p = 0.019", "p >= 0.541", "p ≥ 0.541",
+        "บนการรันประมวลผลซ้ำ 3 รอบ", "98.2%", "Production-Ready",
+        "MAP = 0.2472", "MRR = 0.2781", "nDCG@10 = 0.2763",
+        "Holm p = 0.0676", "Holm p = 0.3113", "Accuracy = 89.00%",
+    )
     for path in ACTIVE_CHAPTER5_FILES:
-        if not path.exists():
-            continue
         text = path.read_text(encoding="utf-8")
         for claim in stale_claims:
             assert claim not in text, f"{path} still carries retracted claim {claim!r}"
 
 
-def test_chapter5_reports_verified_full_benchmark():
-    """Chapter 5 must report the completed 8-strategy run, including its negative findings.
-
-    The benchmark finished all 8 strategies x 101 cases on 2026-09-07. This guards
-    both that the winning numbers are present and that the two honest caveats are
-    not quietly dropped: H2L does not significantly help dense-only retrieval, and
-    over-detection hurts when there is no cross-encoder reranker.
-    """
-    text = (ROOT / "md_report/chapters/ch5_conclusion.md").read_text(encoding="utf-8")
-
-    # Current retrieval values come from shared automated corpus qrels.
-    for value in ("0.1853", "0.3232", "0.4951", "0.3189"):
-        assert value in text, f"missing h2l-hybrid value {value}"
-    for value in ("0.0695", "0.1802", "0.1603", "0.3176"):
-        assert value in text, f"missing BM25-pair value {value}"
-
-    # provenance must point at the completed derived artifact.
-    assert "retrieval_qrels_derived_20260912/retrieval_qrels_cases.json" in text
-    assert "05d0937b2d90" in text
-
-    # negative / limiting findings must survive
-    assert "0.0627" in text, "Naive RAG MRR failing Holm correction must be stated"
-    assert "automated corpus qrels" in text
+def test_chapter5_reports_the_current_twelve_strategy_benchmark():
+    summary = _json("evaluation_results/proper_eval_current_k15/proper_eval_latest_summary.json")
+    text = CH5.read_text(encoding="utf-8")
+    assert set(summary["aggregates"]) == STRATEGIES
+    assert summary["metadata"]["completed_strategy_count"] == 12
+    assert summary["metadata"]["num_cases"] == 101
+    for strategy in STRATEGIES:
+        _assert_row_values(text, strategy, [
+            summary["aggregates"][strategy][metric]["mean"]
+            for metric in ("nDCG@5", "nDCG@10", "MAP", "MRR")
+        ])
+    for source in ("proper_eval_current_k15", "proper_eval_current_gold", "expand-hybrid"):
+        assert source in text, f"chapter 5 lost {source} provenance/control"
+    assert "12" in text and "1,212" in text
     assert "human judgment" in text
+    assert "automated corpus qrels" in text
 
 
-def test_master_uses_current_polarity_strata_and_runtime_adversarial_metrics():
-    text = (ROOT / "md_report/THESIS_FULL_MASTER.md").read_text(encoding="utf-8")
+def test_master_contains_the_current_result_chapters():
+    """Editing a chapter must also update the corresponding master content."""
+    def normalized(text):
+        # The master is one directory above chapters, so artifact links differ.
+        text = text.replace("../../", "../")
+        return re.sub(r"\s+", " ", text).strip()
 
-    assert "| unknown | 56 | 0 | 0.0000 | 0.0357 |" in text
-    assert "| H2L-hybrid | 0.0500 | 0.0500 | 0.0574 | 0.0574 |" in text
-    assert "การเปรียบเทียบรูปแบบ window หลายค่าที่เคยจัดทำ" in text
-
-
-def test_current_ground_truth_audit_matches_226_case_dataset():
-    audit_path = ROOT / "evaluation_results/ground_truth_audit.json"
-    audit = json.loads(audit_path.read_text(encoding="utf-8"))
-
-    assert audit["total_cases"] == 226
-    assert audit["split_counts"] == {"train": 125, "test": 101}
-    assert audit["augmentation_counts"]["original"] == 105
-    assert audit["cross_split_families"] == []
-    assert audit["exact_duplicates"] == []
-    assert audit["near_duplicates"] == []
-
-    digest = hashlib.sha256(audit_path.read_bytes()).hexdigest()[:12]
-    master = (ROOT / "md_report/THESIS_FULL_MASTER.md").read_text(encoding="utf-8")
-    assert f"| Ground-truth audit | evaluation_results/ground_truth_audit.json | {digest} |" in master
-
-
-def test_chapter4_states_its_evidence_status_and_provenance():
-    """ch4_results.md is the working chapter 4 again as of 2026-09-07.
-
-    It was previously banner-marked as historical secondary evidence because its
-    numbers came from a different taxonomy revision. Those numbers have since
-    been rebuilt from current artifacts (or retracted where no artifact existed),
-    so what this guards now is that the chapter states its provenance and that
-    the still-unsourced tables stay labelled as retracted.
-
-        Tables 4.12 (RQ6) and 4.13 (RQ1) were rebuilt from real ablation artifacts
-        on 2026-09-12 and 2026-09-08, so they are no longer retracted; the
-        assertions below pin them to their source CSVs instead. 4.14 and 4.17
-        have no artifact yet.
-    """
-    ch4 = ROOT / "md_report/chapters/ch4_results.md"
-    text = ch4.read_text(encoding="utf-8")
-
-    # provenance of the current dataset and taxonomy must be stated up front
-    assert "581ae6ec8c40" in text
-    assert "05d0937b2d90" in text
-
-    # tables with no source artifact must remain marked as retracted
-    for table in ("4.11", "4.14", "4.17"):
-        assert f"ตารางที่ {table} ถูกถอนออก" in text, f"table {table} lost its retraction notice"
-
-    # 4.11's retraction must name why, not just that it is gone: it cited models
-    # (Qwen2.5 7B/14B) that are not in L2_MODEL_OPTIONS and a 68-case protocol
-    # that matches no artifact. A silent gap in the numbering reads as a
-    # formatting accident rather than a withdrawal of evidence.
-    assert "Qwen2.5" in text, "table 4.11's retraction must name the models it cited"
-    assert "68" in text, "table 4.11's retraction must name the case count it claimed"
-
-    # rebuilt tables must cite the artifact they were regenerated from
-    assert "evaluation_results/rq6_scorefix_20260912_v3/rq6_results.csv" in text, "table 4.12 lost its artifact citation"
-    assert "ablation_results/rq1_results.csv" in text, "table 4.13 lost its artifact citation"
-
-    # fabricated case IDs must not come back
-    for fake in ("TEST_042", "TEST_067", "TEST_019"):
-        assert fake not in text, f"{fake} does not exist in the dataset"
-
-    # the retracted ablation percentages must not be restated as findings
-    for claim in ("-14.2%", "-9.3%", "30/68 cases"):
-        assert claim not in text, f"retracted ablation claim {claim!r} is back"
-
-
-def test_chapter4_rebuilt_ablation_tables_match_their_artifacts():
-    """Tables 4.12 and 4.13 must keep matching the CSVs they were built from.
-
-    Both were fabricated once and retracted, so the guard is now numeric: if a
-    rerun changes the artifact, the chapter has to be regenerated rather than
-    left carrying figures that no longer trace back.
-    """
-    import csv
-    from statistics import fmean
-
-    text = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
-
-    def column_means(path, metrics):
-        with path.open(encoding="utf-8") as handle:
-            rows = list(csv.DictReader(handle))
-        by_variant = {}
-        for row in rows:
-            by_variant.setdefault(row["variant"], []).append(row)
-        return {
-            variant: {m: fmean(float(r[m]) for r in group) for m in metrics}
-            for variant, group in by_variant.items()
-        }
-
-    # Table 4.12 — RQ6 metrics collapse onto Full V6 for every variant.
-    # NOTE: the cause is NOT the cross-encoder reranker (H2L scoring runs after
-    # it and overwrites its score). Four of the seven components are per-problem
-    # factors in a multiplicative formula, so they rescale every document by the
-    # same constant and cannot reorder; the other three do reorder, but only
-    # among documents sharing a relevance grade, which nDCG's 0/1/2 scale cannot
-    # see. See the ch4 §4.5.1 note.
-    rq6 = column_means(
-        ROOT / "ablation_results/rq6_results.csv",
-        ("nDCG@5", "nDCG@10", "MAP", "MRR"),
-    )
-    assert len(rq6) == 8, "RQ6 should cover 8 configurations"
-    full_v6 = rq6["Full V6"]
-    for variant, means in rq6.items():
-        for metric, value in means.items():
-            assert round(value, 4) == round(full_v6[metric], 4), (
-                f"{variant} {metric} diverged from Full V6; table 4.12 needs regeneration"
-            )
-    for value in ("0.3734", "0.4654", "0.4354", "0.4951"):
-        assert value in text, f"table 4.12 lost artifact value {value}"
-
-    # Table 4.13 — every reported aggregate must appear verbatim in the chapter.
-    rq1 = column_means(
-        ROOT / "ablation_results/rq1_results.csv",
-        ("P@5", "R@5", "F1@5", "nDCG@5", "nDCG@10", "P@10", "R@10", "F1@10", "MAP", "MRR"),
-    )
-    with_l2 = rq1["L1+L2 detection"]
-    without_l2 = rq1["L1-only detection"]
-    for metric, value in with_l2.items():
-        assert value >= without_l2[metric], f"L2 no longer improves {metric}"
-        assert f"{value:.4f}" in text, f"table 4.13 lost L1+L2 {metric} = {value:.4f}"
-        assert f"{without_l2[metric]:.4f}" in text, f"table 4.13 lost L1-only {metric}"
-
-
-def test_chapter4_rq1_per_case_table_matches_the_artifact_row_by_row():
-    """Table 4.13.1's per-case numbers must come from the case it names.
-
-    This guard exists because the table shipped once with NEG_MM_NEG's values
-    filed under NEG_MM_NEG_V2 (4 and 6 detections, MAP 0.4250) when the real
-    _V2 row is 0 and 1 detections with MAP 0.0000, and with NEG_SM_NEG's L1+L2
-    count listed as 3 instead of 1. Aggregate-level guards cannot catch a
-    base-vs-_V2 case-ID substitution, so the per-case values are pinned here.
-    """
-    import csv
-    import re
-
-    text = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
-    with (ROOT / "ablation_results/rq1_results.csv").open(encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
-
-    by_case = {}
-    for row in rows:
-        by_case.setdefault(row["case_id"], {})[row["variant"]] = row
-
-    # The table's selection rule: L1-only detected nothing, L1+L2 detected something.
-    gained = sorted(
-        case_id
-        for case_id, arms in by_case.items()
-        if int(float(arms["L1-only detection"]["n_problems"])) == 0
-        and int(float(arms["L1+L2 detection"]["n_problems"])) > 0
-    )
-    assert gained == ["ADV_016", "MENTAL_009", "NEG_MM_NEG_V2", "NEG_SM_NEG"], (
-        f"the set of coverage-gain cases changed to {gained}; table 4.13.1 needs regeneration"
-    )
-
-    # Each case must appear in a markdown row carrying its own artifact values.
-    for case_id in gained:
-        arms = by_case[case_id]
-        l1 = arms["L1-only detection"]
-        l2 = arms["L1+L2 detection"]
-        row_match = re.search(rf"^\|\s*{re.escape(case_id)}\s*\|.*$", text, re.MULTILINE)
-        assert row_match, f"{case_id} has no row in table 4.13.1"
-        row_text = row_match.group(0)
-
-        for label, value in (
-            ("L1-only detections", int(float(l1["n_problems"]))),
-            ("L1+L2 detections", int(float(l2["n_problems"]))),
-        ):
-            assert f"| {value} |" in row_text, (
-                f"{case_id}: {label} = {value} not present in its table row: {row_text}"
-            )
-        for label, value in (("L1-only MAP", l1["MAP"]), ("L1+L2 MAP", l2["MAP"])):
-            assert f"{float(value):.4f}" in row_text, (
-                f"{case_id}: {label} = {float(value):.4f} not present in its table row"
-            )
-
-    # The two negation cases are true negatives; the chapter must say so rather
-    # than presenting the extra detections as a coverage benefit.
-    for case_id in ("NEG_MM_NEG_V2", "NEG_SM_NEG"):
-        row_text = re.search(rf"^\|\s*{re.escape(case_id)}\s*\|.*$", text, re.MULTILINE).group(0)
-        assert "true negative" in row_text, (
-            f"{case_id} is a true-negative case; its row must label it as such"
+    master = normalized(MASTER.read_text(encoding="utf-8"))
+    for path in (CH4, CH5):
+        assert normalized(path.read_text(encoding="utf-8")) in master, (
+            f"{path.name} and THESIS_FULL_MASTER.md are out of sync"
         )
 
 
-def test_chapter4_reports_rq1_significance_not_just_deltas():
-    """A null result must not be presented as an improvement.
+def test_current_dataset_counts_and_hashes_match_active_provenance():
+    dataset = _json("data/expanded_ground_truth.json")
+    cases = dataset["cases"]
+    assert len(cases) == 226
+    assert Counter(c["split"] for c in cases) == {"train": 125, "test": 101}
+    for path in (CH4, CH5, MASTER):
+        text = path.read_text(encoding="utf-8")
+        for source in ("data/expanded_ground_truth.json", "data/problem_codes.json"):
+            assert _digest(source)[:12] in text, f"{path.name} lost current {source} hash"
+    # The pre-migration audit remains historical evidence; its findings do not
+    # prove that the migrated file has the same bytes.
+    audit = _json("evaluation_results/ground_truth_audit.json")
+    assert audit["total_cases"] == len(cases)
+    for field in ("cross_split_families", "exact_duplicates", "near_duplicates"):
+        assert audit[field] == []
 
-    Every RQ1 metric has p >= 0.055 (paired two-sided Wilcoxon, n=101), so the
-    chapter has to carry the p-values and say the result is not significant.
-    """
-    import csv
-    from statistics import fmean
 
-    try:
-        from scipy.stats import wilcoxon
-    except ImportError:  # pragma: no cover - scipy is a hard dependency here
-        import pytest
+def test_chapter4_states_active_and_withdrawn_evidence_boundaries():
+    text = CH4.read_text(encoding="utf-8")
+    for source in (
+        "proper_eval_current_k15", "l2_model_comparison_current.json",
+        "polarity_gate_ablation_20261204.json", "rq1_current/rq1_results.csv",
+        "ablation_current/rq6_results.csv", "sensitivity_results/",
+    ):
+        assert source in text, f"chapter 4 lost active source {source}"
+    for table in ("4.11", "4.17"):
+        assert f"ตารางที่ {table} ถูกถอนออก" in text
+    assert "Qwen2.5" in text and "68" in text
+    for fake in ("TEST_042", "TEST_067", "TEST_019"):
+        assert fake not in text
+    for claim in ("-14.2%", "-9.3%", "30/68 cases"):
+        assert claim not in text
 
-        pytest.skip("scipy unavailable")
 
-    text = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
+@pytest.mark.parametrize("run,cutoff,problem_source", [
+    ("proper_eval_current_k5", 5, "detected"),
+    ("proper_eval_current_k10", 10, "detected"),
+    ("proper_eval_current_k15", 15, "detected"),
+    ("proper_eval_current_k20", 20, "detected"),
+    ("proper_eval_current_gold", 15, "gold"),
+])
+def test_all_current_benchmarks_complete_the_same_twelve_strategies(run, cutoff, problem_source):
+    summary = _json(f"evaluation_results/{run}/proper_eval_latest_summary.json")
+    cases = _json(f"evaluation_results/{run}/proper_eval_latest_cases.json")
+    metadata = summary["metadata"]
+    assert metadata["status"] == "complete"
+    assert metadata["top_k"] == cutoff
+    assert metadata["problem_source"] == problem_source
+    assert metadata["pending_strategies"] == []
+    assert metadata["completed_strategy_count"] == 12
+    assert set(summary["aggregates"]) == STRATEGIES == set(cases["per_strategy"])
+    expected_ids = {c["case_id"] for c in _json("data/expanded_ground_truth.json")["cases"] if c["split"] == "test"}
+    for rows in cases["per_strategy"].values():
+        assert len(rows) == 101
+        assert {r["case_id"] for r in rows} == expected_ids
+    for field, path in (
+        ("ground_truth_sha256", "data/expanded_ground_truth.json"),
+        ("taxonomy_sha256", "data/problem_codes.json"),
+        ("qrels_sha256", "evaluation_results/automated_corpus_qrels_current.json"),
+        ("h2l_core_sha256", "h2l/core.py"),
+    ):
+        assert metadata[field] == _digest(path), f"{run} has stale {field}"
+    for strategy in ("hyde", "h2l-hyde", "expand-hyde"):
+        generation = metadata["generation_integrity"][strategy]
+        assert generation["integrity"] == "verified_all_generated"
+        assert generation["generation_fallback_cases"] == 0
+        assert generation["flag_recorded_cases"] == 101
 
-    with (ROOT / "ablation_results/rq1_results.csv").open(encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
-    by_case = {}
-    for row in rows:
-        by_case.setdefault(row["case_id"], {})[row["variant"]] = row
-    case_ids = sorted(by_case)
 
-    significant = []
-    for metric in ("P@5", "nDCG@5", "nDCG@10", "P@10", "MAP", "MRR"):
-        a = [float(by_case[c]["L1+L2 detection"][metric]) for c in case_ids]
-        b = [float(by_case[c]["L1-only detection"][metric]) for c in case_ids]
-        if not any(x != y for x, y in zip(a, b)):
-            continue
-        p = wilcoxon(a, b, zero_method="wilcox").pvalue
-        if p < 0.05:
-            significant.append((metric, p))
+def test_chapter4_all_twelve_retrieval_rows_match_current_artifact():
+    text = _section(CH4.read_text(encoding="utf-8"), "**ตารางที่ 4.6:", "**ตารางที่ 4.6ข:")
+    summary = _json("evaluation_results/proper_eval_current_k15/proper_eval_latest_summary.json")
+    metrics = ("nDCG@5", "nDCG@10", "nDCG@15", "MAP", "MRR", "P@15", "R@15")
+    for strategy in STRATEGIES:
+        _assert_row_values(text, strategy, [summary["aggregates"][strategy][m]["mean"] for m in metrics])
 
-    assert not significant, (
-        f"RQ1 now has significant metrics {significant}; the chapter's null-result "
-        "framing must be updated"
-    )
-    # The chapter must disclose the test rather than reporting deltas alone.
-    assert "0.0551" in text, "P@10 p-value missing from chapter 4"
-    assert "0.5663" in text, "nDCG@5 p-value missing from chapter 4"
-    assert "ไม่มีเมทริกซ์ใดถึงระดับนัยสำคัญ" in text, (
-        "chapter 4 must state that no RQ1 metric reaches significance"
-    )
+
+def test_chapter4_scaling_and_gold_rows_match_their_own_runs():
+    text = _section(CH4.read_text(encoding="utf-8"), "**ตารางที่ 4.6ข:", "### 4.3.2")
+    for run, cutoff, marker in (
+        ("proper_eval_current_k5", 5, "Top-5"),
+        ("proper_eval_current_k10", 10, "Top-10"),
+        ("proper_eval_current_k15", 15, "Top-15 (หลัก)"),
+        ("proper_eval_current_k20", 20, "Top-20"),
+        ("proper_eval_current_gold", 15, "gold"),
+    ):
+        aggregates = _json(f"evaluation_results/{run}/proper_eval_latest_summary.json")["aggregates"]
+        rows = [r for r in _table_rows(text) if marker in r[0]]
+        assert len(rows) == 1, f"missing/ambiguous scaling row {marker}"
+        values = [aggregates[s][f"nDCG@{cutoff}"]["mean"] for s in ("basic", "h2l-hybrid", "expand-hybrid")]
+        values += [aggregates[s]["MAP"]["mean"] for s in ("basic", "h2l-hybrid")]
+        assert rows[0][1:6] == [f"{v:.4f}" for v in values]
+        bm25 = aggregates["h2l-bm25"]
+        assert rows[0][6] == f"{bm25[f'nDCG@{cutoff}']['mean']:.4f} / {bm25['MAP']['mean']:.4f}"
+
+
+def test_chapter4_retrieval_significance_and_win_loss_match_current_pairs():
+    text = CH4.read_text(encoding="utf-8")
+    significance = _section(text, "**ตารางที่ 4.7:", "### 4.3.3")
+    wins = _section(text, "**ตารางที่ 4.8:", "### 4.3.4")
+    artifact = _json("evaluation_results/proper_eval_current_k15/ch4_retrieval_tables.json")
+    for pair in artifact["pairs"]:
+        label = f"{pair['baseline']} vs {pair['h2l']}"
+        for metric, values in pair["significance"].items():
+            rows = [r for r in _table_rows(significance) if r[0] == label and r[1] == metric]
+            assert len(rows) == 1, f"missing {label} {metric} test row"
+            row = rows[0]
+            for cell, key in ((row[2], "raw_p"), (row[3], "holm_p")):
+                assert float(cell) == pytest.approx(values[key], rel=0.001, abs=0.0000005)
+            assert float(row[4].replace("−", "-")) == pytest.approx(values["effect_size_rank_biserial"], abs=0.0005)
+            assert row[5] == ("✓" if values["significant_at_0.05"] else "✗")
+        tally = pair["win_tie_loss"]["nDCG@10"]
+        rows = [r for r in _table_rows(wins) if r[0] == pair["baseline"] or r[0].startswith(pair["baseline"] + " (")]
+        assert len(rows) == 1
+        assert rows[0][1:4] == [str(tally[k]) for k in ("win", "tie", "loss")]
+
+
+def test_chapter4_rq6_rows_match_current_ablation_without_assuming_identical_metrics():
+    text = _section(CH4.read_text(encoding="utf-8"), "### 4.5.1", "### 4.5.2")
+    groups = _means(_csv("evaluation_results/ablation_current/rq6_results.csv"))
+    assert len(groups) == 8
+    metrics = ("nDCG@5", "nDCG@10", "MAP", "MRR")
+    for variant, rows in groups.items():
+        assert len(rows) == 101
+        _assert_row_values(text, variant, [fmean(float(r[m]) for r in rows) for m in metrics])
+    # Margin activation now changes nDCG@10: the former all-identical assertion
+    # would hide a real rerun result and is intentionally not carried forward.
+    assert "candidate" in text.lower() and "retrieved_only" in text
+    assert "ablation_current/rq6_results.csv" in text
+
+
+def test_chapter4_case_examples_match_current_case_ids_and_metrics():
+    text = _section(CH4.read_text(encoding="utf-8"), "## 4.6", "## 4.7")
+    current = _json("evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json")
+    by_strategy = {
+        strategy: {row["case_id"]: row for row in rows}
+        for strategy, rows in current["per_strategy"].items()
+    }
+    strategies = ("bm25_only", "h2l-bm25", "basic", "h2l-hybrid")
+    for case_id in ("ADV_003", "ADV_004", "IMPLICIT_051F27", "FAMILY_001"):
+        rows = [r for r in _table_rows(text) if r[0] == case_id]
+        assert len(rows) == 1, f"missing/ambiguous current case example {case_id}"
+        expected = [f"{by_strategy[s][case_id]['metrics']['nDCG@10']:.4f}" for s in strategies]
+        assert rows[0][2:6] == expected, f"case-ID substitution or stale example for {case_id}"
+
+
+def test_chapter4_adversarial_metrics_and_win_loss_use_the_current_run():
+    text = _section(CH4.read_text(encoding="utf-8"), "### 4.7.2", "## 4.8")
+    artifact = _json("evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json")
+    case_ids = {
+        c["case_id"] for c in _json("data/expanded_ground_truth.json")["cases"]
+        if c["split"] == "test" and c["case_id"].startswith("ADV_")
+    }
+    assert len(case_ids) == 21
+    tallies = set()
+    for baseline, h2l, end in (
+        ("bm25_only", "h2l-bm25", "**basic →"),
+        ("basic", "h2l-hybrid", "### 4.7.3"),
+    ):
+        section = _section(text, f"**{baseline} → {h2l}**", end)
+        paired = {
+            strategy: {r["case_id"]: r["metrics"] for r in artifact["per_strategy"][strategy] if r["case_id"] in case_ids}
+            for strategy in (baseline, h2l)
+        }
+        for metric in ("nDCG@5", "nDCG@10", "MAP", "MRR"):
+            _assert_row_values(section, metric, [fmean(paired[s][c][metric] for c in case_ids) for s in (baseline, h2l)])
+        differences = [paired[h2l][c]["nDCG@10"] - paired[baseline][c]["nDCG@10"] for c in case_ids]
+        tally = (sum(d > 1e-9 for d in differences), sum(abs(d) <= 1e-9 for d in differences), sum(d < -1e-9 for d in differences))
+        assert " / ".join(map(str, tally)) in section
+        tallies.add("/".join(map(str, tally)))
+    # Retraction notes remain visible prose, so their summaries must also use
+    # the current run rather than quietly preserving a contradictory tally.
+    assert set(re.findall(r"\b\d+/\d+/\d+\b", text)) <= tallies
+
+
+def test_chapter4_current_rq1_three_arm_table_and_detection_counts_match_csv():
+    text = _section(CH4.read_text(encoding="utf-8"), "### 4.5.2", "### 4.5.3")
+    metadata = _json("evaluation_results/rq1_current/run_metadata.json")
+    assert metadata["status"] == "complete"
+    assert metadata["failed_experiments"] == {}
+    assert metadata["detected_problems_cache"]["enabled"] is False
+    assert metadata["ground_truth_sha256"] == _digest("data/expanded_ground_truth.json")
+    groups = _means(_csv("evaluation_results/rq1_current/rq1_results.csv"))
+    assert set(groups) == {"No detection", "L1-only detection", "L1+L2 detection"}
+    metrics = ("P@5", "R@5", "F1@5", "nDCG@5", "nDCG@10", "P@10", "R@10", "F1@10", "MAP", "MRR")
+    for variant, rows in groups.items():
+        assert len(rows) == 101
+        _assert_row_values(text, variant, [fmean(float(r[m]) for r in rows) for m in metrics])
+        count = sum(int(float(r["n_problems"])) for r in rows)
+        assert str(count) in text, f"RQ1 lost {variant} detected-problem count {count}"
+    assert "rq1_current/rq1_results.csv" in text
+
+
+def test_chapter4_current_rq1_reports_holm_corrected_findings():
+    text = _section(CH4.read_text(encoding="utf-8"), "### 4.5.2", "### 4.5.3")
+    stats = _json("evaluation_results/rq1_current/rq1_pairwise_wilcoxon_holm.json")
+    assert stats["family_tests"] == 30 == len(stats["results"])
+    assert "Holm" in text and "30" in text
+    for pair in {r["pair"] for r in stats["results"]}:
+        results = [r for r in stats["results"] if r["pair"] == pair]
+        rows = [r for r in _table_rows(text) if r[0] == pair]
+        assert len(rows) == 1, f"missing current RQ1 comparison {pair}"
+        significant = sum(r["significant_holm"] for r in results)
+        assert rows[0][1] == f"{significant}/{len(results)}"
+    l2 = [r for r in stats["results"] if r["reference"] == "L1-only detection"]
+    assert not any(r["significant_holm"] for r in l2)
+    assert "มีนัยสำคัญครบ 10" not in text
+    assert "ไม่มี" in text and "นัยสำคัญ" in text
 
 
 def test_chapter4_does_not_carry_the_fabricated_implicit_discovery_example():
@@ -357,95 +374,197 @@ def test_chapter4_does_not_carry_the_fabricated_implicit_discovery_example():
         assert invented not in corpus
 
 
-def test_chapter4_latency_and_model_comparison_claims_match_the_artifact():
-    """Table 4.10 must not crown a winner without a test, and latency labels
-    must match what was actually measured.
+def test_implicit_discovery_distinguishes_case_success_from_code_precision():
+    payload = _json("evaluation_results/model_comparison/l2_model_comparison_current.json")
+    discovered = matched = cases_with_discovery = cases_with_match = 0
+    for case in payload["per_case"]["h2l/typhoon2-8b-instruct:latest"]:
+        codes = [p["code"] for p in case["detected_problems"]
+                 if p.get("detection_level", "").startswith("L2")]
+        hits = sum(code in case["expected_codes"] for code in codes)
+        discovered += len(codes)
+        matched += hits
+        cases_with_discovery += bool(codes)
+        cases_with_match += bool(hits)
+    assert (discovered, matched, cases_with_discovery, cases_with_match) == (77, 4, 34, 4)
+    text = _section(CH4.read_text(encoding="utf-8"), "### 4.4.3", "### 4.4.4")
+    assert f"{cases_with_match / cases_with_discovery:.1%}" in text
+    assert f"code-level precision = {matched / discovered:.2%}" in text
+    assert "ไม่ใช่ precision ระดับรหัส" in text
 
-    The row read "Throughput (average per case) 26.5s / 15.8s" while the
-    artifact records those as median L2 latency; the means are 39.5s and 20.9s.
-    Chapter 5 separately claimed h2l-hybrid runs at ~1.04 s/case when the
-    measured mean is 25.5 s/case.
-    """
-    import json
-    import re
 
-    ch4 = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
-    ch5 = (ROOT / "md_report/chapters/ch5_conclusion.md").read_text(encoding="utf-8")
+def test_chapter4_latency_and_model_comparison_claims_match_current_artifact():
+    ch4 = CH4.read_text(encoding="utf-8")
+    ch5 = CH5.read_text(encoding="utf-8")
+    payload = _json("evaluation_results/model_comparison/l2_model_comparison_current.json")
+    model_table = _section(ch4, "**ตารางที่ 4.10:", "### 4.4.3")
+    models = ("h2l/typhoon2-8b-instruct:latest", "h2l/typhoon2.1-gemma3-4b:latest")
+    aggregates = payload["aggregates"]
+    for model in models:
+        aggregate = aggregates[model]
+        for key in ("macro_precision", "macro_recall", "macro_f1", "micro_f1", "exact_match_rate", "mean_jaccard"):
+            assert f"{aggregate['all_cases'][key] * 100:.2f}%" in model_table
+        seconds = aggregate["latency_ms"]["median_l2"] / 1000
+        assert f"{seconds:.1f}" in model_table
+    assert "median" in model_table.lower()
+    assert payload["metadata"]["repeats"] == 1
+    # The five case-level tests share one Holm family. Micro-F1 and latency
+    # are descriptive rows and must not be mixed into that family.
+    from scipy.stats import wilcoxon
 
-    comparison = ROOT / "evaluation_results/model_comparison/l2_model_comparison_typhoon8b_vs_gemma4b.json"
-    if comparison.exists():
-        aggregates = json.loads(comparison.read_text(encoding="utf-8"))["aggregates"]
-        typhoon = aggregates["h2l/typhoon2-8b-instruct:latest"]["latency_ms"]
-        gemma = aggregates["h2l/typhoon2.1-gemma3-4b:latest"]["latency_ms"]
-        # Values quoted in the chapter are the medians, so the chapter must say so.
-        assert round(typhoon["median_l2"] / 1000, 1) == 26.5
-        assert round(gemma["median_l2"] / 1000, 1) == 15.9
-        assert "median" in ch4.lower(), "table 4.10 must label its latency as median"
-
-    # No winner trophies inside table rows. The correction note may mention the
-    # symbol to explain what was removed, so only table rows are checked.
-    table_rows = [line for line in ch4.splitlines() if line.lstrip().startswith("|")]
-    for row in table_rows:
-        assert "🏆" not in row, f"table row still crowns a winner: {row}"
-        assert "⚡" not in row, f"table row still crowns a winner: {row}"
-
-    # The retracted 1.04 s/case figure must not be stated as a finding. The
-    # correction note cites it as retracted, so bare numeric use is what fails.
+    by_model = {
+        model: {r["case_id"]: r["detector_metrics"] for r in payload["per_case"][model]}
+        for model in models
+    }
+    labels = {
+        "precision": "Macro Precision (Macro-P)",
+        "recall": "Macro Recall (Macro-R)",
+        "f1": "Macro F1-score (Macro-F1)",
+        "exact_match": "Exact Match Rate",
+        "jaccard": "Jaccard",
+    }
+    p_values = {}
+    for metric in labels:
+        case_ids = sorted(by_model[models[0]])
+        a = [by_model[models[0]][c][metric] for c in case_ids]
+        b = [by_model[models[1]][c][metric] for c in case_ids]
+        p_values[metric] = float(wilcoxon(a, b, zero_method="wilcox").pvalue)
+    adjusted = {}
+    running = 0.0
+    for index, metric in enumerate(sorted(p_values, key=p_values.get)):
+        running = max(running, min(1.0, (len(p_values) - index) * p_values[metric]))
+        adjusted[metric] = running
+    for metric, label in labels.items():
+        rows = [r for r in _table_rows(model_table) if r[0] == label]
+        assert len(rows) == 1, f"missing L2 comparison row {label}"
+        assert float(rows[0][5]) == pytest.approx(p_values[metric], abs=0.00005)
+        assert float(rows[0][6]) == pytest.approx(adjusted[metric], abs=0.00005)
+    assert "degraded" in ch4.lower() and "degraded" in ch5.lower()
+    for row in _table_rows(ch4):
+        assert "🏆" not in str(row) and "⚡" not in str(row)
+    summary = _json("evaluation_results/proper_eval_current_k15/proper_eval_latest_summary.json")
+    mean_seconds = summary["aggregates"]["h2l-hybrid"]["retrieval_time"]["mean"]
+    assert f"{mean_seconds:.1f}" in ch5, "chapter 5 must use current measured mean retrieval latency"
+    assert "mean" in ch5.lower() or "เฉลี่ย" in ch5
     for line in ch5.splitlines():
-        if "1.04" in line:
-            assert "แก้ไข" in line or "ก่อนหน้า" in line, (
-                f"the retracted 1.04 s/case latency claim is presented as fact: {line}"
-            )
-
-    latest_cases = ROOT / "evaluation_results/proper_eval_latest_cases.json"
-    if latest_cases.exists():
-        rows = json.loads(latest_cases.read_text(encoding="utf-8"))["per_strategy"]["h2l-hybrid"]
-        times = [
-            r["metrics"]["retrieval_time"]
-            for r in rows
-            if isinstance(r.get("metrics"), dict) and r["metrics"].get("retrieval_time")
-        ]
-        mean_seconds = sum(times) / len(times)
-        assert 20 < mean_seconds < 32, f"h2l-hybrid latency moved to {mean_seconds:.1f}s"
-        assert f"{mean_seconds:.1f}" in ch5, (
-            f"chapter 5 must state the measured latency {mean_seconds:.1f} s/case"
-        )
+        if re.search(r"(?<![\d.])1\.04(?!\d)", line):
+            assert "แก้ไข" in line or "ก่อนหน้า" in line
 
 
-def test_chapters_disclose_the_metric_denominator_and_circularity_threats():
-    """Reported IR metrics use a retrieved-only denominator and taxonomy-derived
-    relevance labels; both must be disclosed where the numbers appear.
-    """
-    import json
+def test_chapters_disclose_current_denominators_and_circularity_threats():
+    for path in (CH4, CH5):
+        text = path.read_text(encoding="utf-8")
+        for disclosure in ("automated corpus qrels", "human judgment", "circularity", "retrieved_only"):
+            assert disclosure in text, f"{path.name} lost {disclosure} evidence boundary"
+    current = _json("evaluation_results/proper_eval_current_k15/proper_eval_latest_cases.json")
+    sources = {
+        row["metrics"].get("total_relevant_source")
+        for rows in current["per_strategy"].values() for row in rows
+    }
+    assert sources == {"corpus_qrels"}
 
-    ch4 = (ROOT / "md_report/chapters/ch4_results.md").read_text(encoding="utf-8")
-    ch5 = (ROOT / "md_report/chapters/ch5_conclusion.md").read_text(encoding="utf-8")
 
-    for text, where in ((ch4, "chapter 4"), (ch5, "chapter 5")):
-        assert "automated corpus qrels" in text, (
-            f"{where} must disclose the corpus qrels source"
-        )
-        assert "human judgment" in text, (
-            f"{where} must disclose that qrels are not human judgment"
-        )
-        assert "circularity" in text.lower(), (
-            f"{where} must disclose the relevance-label circularity"
-        )
+def test_chapter4_current_rq2_to_rq5_artifacts_are_complete_and_cited():
+    text = CH4.read_text(encoding="utf-8")
+    metadata = _json("evaluation_results/ablation_current/run_metadata.json")
+    assert metadata["status"] == "complete"
+    assert metadata["failed_experiments"] == {}
+    assert metadata["rq_filter"] == [2, 3, 4, 5, 6]
+    assert metadata["ground_truth_sha256"] == _digest("data/expanded_ground_truth.json")
+    assert metadata["h2l_core_sha256"] == _digest("h2l/core.py")
+    assert metadata["corpus_qrels"]["sha256"] == _digest("evaluation_results/automated_corpus_qrels_current.json")
+    for rq, columns, groups_expected in (
+        (2, ("alpha",), 9),
+        (3, ("variant",), 3),
+        (4, ("variant",), 2),
+        (5, ("base_strategy", "h2l_filter"), 8),
+    ):
+        source = f"evaluation_results/ablation_current/rq{rq}_results.csv"
+        assert source in text, f"chapter 4 does not cite the current RQ{rq} result"
+        groups = defaultdict(list)
+        for row in _csv(source):
+            groups[tuple(row[c] for c in columns)].append(row)
+        assert len(groups) == groups_expected
+        for rows in groups.values():
+            assert len(rows) == 101
+            assert len({r["case_id"] for r in rows}) == 101
+    assert "oracle-stratified" in text, "RQ4 must disclose its gold-severity evaluation scope"
 
-    # Confirm the condition still holds in the artifact behind tables 4.6-4.8.
-    latest = ROOT / "evaluation_results/proper_eval_latest_cases.json"
-    if latest.exists():
-        per_strategy = json.loads(latest.read_text(encoding="utf-8"))["per_strategy"]
-        sources = {
-            row["metrics"].get("total_relevant_source")
-            for rows in per_strategy.values()
-            for row in rows
-            if isinstance(row.get("metrics"), dict)
-        }
-        assert sources == {"retrieved_only"}, (
-            "The legacy artifact is retained for historical provenance; the active "
-            "derived artifact is validated separately."
-        )
+
+def test_chapter4_matching_and_filter_tables_match_current_csv_means():
+    text = CH4.read_text(encoding="utf-8")
+    matching = _section(text, "**RQ3 —", "**RQ4 —")
+    for variant, rows in _means(_csv("evaluation_results/ablation_current/rq3_results.csv")).items():
+        _assert_row_values(matching, variant, [
+            fmean(float(r[metric]) for r in rows)
+            for metric in ("nDCG@5", "nDCG@10", "MAP", "MRR")
+        ])
+    filters = _section(text, "**RQ5 —", "## 4.6")
+    grouped = defaultdict(list)
+    for row in _csv("evaluation_results/ablation_current/rq5_results.csv"):
+        grouped[row["base_strategy"], row["h2l_filter"]].append(row)
+    for strategy in ("bm25_only", "naive_rag", "hyde", "basic"):
+        _assert_row_values(filters, strategy, [
+            fmean(float(r[metric]) for r in grouped[strategy, toggle])
+            for metric in ("nDCG@10", "MAP") for toggle in ("OFF", "ON")
+        ])
+
+
+def test_current_evidence_ledger_hashes_match_the_files_it_cites():
+    text = _section(CH4.read_text(encoding="utf-8"), "### 4.9.4", "## 4.10")
+    ledger = [row for row in _table_rows(text) if len(row) == 3 and re.fullmatch(r"[0-9a-f]{12}", row[2])]
+    assert len(ledger) >= 23, "the current evidence ledger lost an experiment source"
+    assert len({row[1] for row in ledger}) == len(ledger)
+    for label, path, digest in ledger:
+        assert (ROOT / path).is_file(), f"{label} cites a missing artifact"
+        assert _digest(path).startswith(digest), f"{label} has a stale evidence digest"
+
+
+def test_chapter4_current_polarity_strata_and_errors_match_latest_artifact():
+    payload = _json("evaluation_results/sentence_polarity_latest.json")
+    text = _section(CH4.read_text(encoding="utf-8"), "## 4.2", "## 4.3")
+    for label, values in payload["per_length_summary"].items():
+        rows = [r for r in _table_rows(text) if r[0] == label]
+        expected = [str(values["n_positive"]), str(values["n_negated"]), f"{values['ndr']:.4f}", f"{values['fpr']:.4f}"]
+        assert any(r[1:5] == expected for r in rows), f"stale/missing polarity stratum {label}: {expected}"
+    missed = {row["case_id"] for row in payload["per_case"] if row["is_negated"] and not row["negation_detected"]}
+    assert len(missed) == 8
+    for case_id in missed:
+        assert any(r[0] == case_id for r in _table_rows(text)), f"missing actual polarity miss {case_id}"
+    false_positive_ids = {row["case_id"] for row in payload["per_case"] if not row["is_negated"] and row["negation_detected"]}
+    for case_id in false_positive_ids:
+        assert case_id in text, f"polarity false positive {case_id} is not disclosed"
+
+
+def test_chapter4_sensitivity_uses_all_current_score_function_parameters():
+    metadata = _json("sensitivity_results/run_metadata.json")
+    rows = _csv("sensitivity_results/sensitivity_raw.csv")
+    text = _section(CH4.read_text(encoding="utf-8"), "### 4.5.3", "## 4.6")
+    assert metadata["status"] == "complete"
+    assert metadata["analysis_scope"] == "score_function_oat"
+    assert metadata["scoring_assumptions"]["retrieval_executed"] is False
+    assert metadata["parameter_count"] == 8
+    assert metadata["configuration_rows"] == len(rows) == 44
+    assert metadata["ground_truth_sha256"] == _digest("data/expanded_ground_truth.json")
+    assert metadata["h2l_core_sha256"] == _digest("h2l/core.py")
+    assert metadata["case_set_invariant_verified"] is True
+    assert all(int(r["n_scored"]) == metadata["scored_cases"] for r in rows)
+    for count in (metadata["selected_cases"], metadata["scored_cases"], metadata["skipped_empty_problem_lists"]):
+        assert str(count) in text
+    assert f"{metadata['baseline']['mean_score']:.6f}" in text
+    assert "score_function_oat" in text
+    labels = {p["name"]: p["label"].split(" (")[0] for p in metadata["parameters"]}
+    for name, group in _means(rows, "parameter").items():
+        deltas = [float(r["delta_score_pct"]) for r in group]
+        label = labels[name]
+        table_rows = [r for r in _table_rows(text) if any(r[0] == key or r[0].startswith(key + " (") for key in (name, label))]
+        assert len(table_rows) == 1, f"missing/ambiguous sensitivity row {name}"
+        for cell, value in ((table_rows[0][2], min(deltas)), (table_rows[0][3], max(deltas))):
+            numeric = float(cell.replace("−", "-").removesuffix("%"))
+            assert numeric == pytest.approx(value, abs=0.005)
+    for name in metadata["scoring_assumptions"]["not_exercised_parameters"]:
+        label = labels[name]
+        row = next(r for r in _table_rows(text) if any(r[0] == key or r[0].startswith(key + " (") for key in (name, label)))
+        assert "Not exercised" in row[-1], f"{name}'s zero delta must not be presented as low sensitivity"
 
 
 def test_methodology_formula_matches_the_implemented_scoring():
@@ -493,7 +612,7 @@ def test_methodology_formula_matches_the_implemented_scoring():
             )
 
     # 3. The implemented formula and its feature weights must be present.
-    for expected in ("S_{final}", "S_{rerank}", "log-linear"):
+    for expected in ("S_final", "S_rerank", "log-linear", "calculate_final_score_probabilistic"):
         assert expected in ch3, f"ch3 lost the implemented formula marker {expected!r}"
 
     # 4. The weights in ch3 must match FEATURE_WEIGHTS in the code.
